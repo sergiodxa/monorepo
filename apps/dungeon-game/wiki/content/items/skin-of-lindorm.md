@@ -34,6 +34,6 @@ Anyone who answers attacks by rolling through them and wants to stay close after
 
 ## Where it comes from
 
-[[enemies/lindorm|Lindorm]] leaves it if the last blow comes from behind it. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[enemies/lindorm|Lindorm]] leaves it if the last blow comes from behind it. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

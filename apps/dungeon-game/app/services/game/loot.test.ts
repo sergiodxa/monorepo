@@ -702,22 +702,15 @@ describe("wear", () => {
 		return progress;
 	}
 
-	test("a trophy never breaks, and is weaker until it is mended", () => {
-		let whole = powerOf(pieceNamed("nail"));
-		let progress = hitWith("nail");
-		expect(progress.gear.right).toMatchObject({ condition: 0 });
-		expect(powerOf(progress.gear.right!)).toBeCloseTo(whole * 0.6);
-		repair(progress, "right");
-		expect(powerOf(progress.gear.right!)).toBe(whole);
-	});
-
-	test("a mythic piece neither wears nor has anything to mend, and is always as strong", () => {
-		let hammer = pieceNamed("mjolnir");
-		let progress = hitWith("mjolnir");
-		expect(progress.gear.right).toMatchObject({ condition: 0.0001 });
-		expect(powerOf(progress.gear.right!)).toBe(powerOf(hammer));
-		expect(isFailure(repair(progress, "right"))).toBe(true);
-	});
+	test.each(["mjolnir", "nail"] as const)(
+		"%s neither wears nor has anything to mend, and is always as strong",
+		(unique) => {
+			let progress = hitWith(unique);
+			expect(progress.gear.right).toMatchObject({ condition: 0.0001 });
+			expect(powerOf(progress.gear.right!)).toBe(powerOf(pieceNamed(unique)));
+			expect(isFailure(repair(progress, "right"))).toBe(true);
+		},
+	);
 
 	test("a mythic piece is found whole", () => {
 		let found = Array.from({ length: 6000 }, (_, i) =>

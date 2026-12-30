@@ -35,7 +35,7 @@ Cada una tiene una página con su nombre.
 
 Cada uno de los jefes que cuidan las escaleras guarda una pieza suya, y la deja una vez en cada partida: cuando el último golpe de la pelea es el que está esperando. Puede ser en cualquier visita, y viene aparte de lo que el jefe deja siempre. Los aventureros de las calles del [[El pueblo|pueblo]] te dan pistas del golpe de los jefes a los que ya llegaste.
 
-Tampoco se rompen nunca, pero sí se gastan: un arma gastada del todo todavía pega con el {{percent fight.LASTING_WORN}} de su potencia.
+Tampoco se gastan ni se rompen nunca.
 
 <spoiler title="Los trofeos">
 

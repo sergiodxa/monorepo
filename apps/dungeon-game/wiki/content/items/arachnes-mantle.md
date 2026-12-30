@@ -34,6 +34,6 @@ Anyone who fights by rolling in and out, above all with daggers. Spells and arro
 
 ## Where it comes from
 
-[[Arachne]] leaves it if the last blow lands right after a roll, or while you roll. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[Arachne]] leaves it if the last blow lands right after a roll, or while you roll. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

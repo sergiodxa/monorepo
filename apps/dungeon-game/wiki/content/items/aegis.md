@@ -30,7 +30,7 @@ The aegis is what Zeus and Athena carry into battle in the Greek poems. It has t
 
 Those who already block just in time. One good block in a nest stops everybody, which is enough for a charged hit or a potion. Without that timing it is only a very strong shield.
 
-It never breaks, so even worn to the end it keeps stopping hits. Holding it up costs [[Stamina]] like any other.
+It never wears out, however many hits it stops. Holding it up costs [[Stamina]] like any other.
 
 ## Where it comes from
 

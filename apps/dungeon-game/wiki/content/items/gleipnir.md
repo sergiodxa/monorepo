@@ -34,6 +34,6 @@ Anyone who likes the fast fists but misses a shield.
 
 ## Where it comes from
 
-[[Fenrir]] leaves it if the last blow is his own attack given back, with a shield or with a short weapon of a pair. If what you hold cannot give attacks back, roll through his attack and hit him within {{fight.LAST_BLOW.answered}} seconds. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[Fenrir]] leaves it if the last blow is his own attack given back, with a shield or with a short weapon of a pair. If what you hold cannot give attacks back, roll through his attack and hit him within {{fight.LAST_BLOW.answered}} seconds. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

@@ -38,7 +38,6 @@ import {
 	FOCUS,
 	GRIMOIRES,
 	LEVEL_POWER,
-	LASTING_WORN,
 	PART_PRICES,
 	PRICE_SHARE,
 	RARITY,
@@ -234,10 +233,10 @@ export function isTrophy({ unique }: Pick<Equipment, "unique">): boolean {
 	return unique !== null && UNIQUE_PIECES[unique].rarity === "trophy";
 }
 
-/** The rarities of the pieces that stay, weaker, once they are fully worn, since nobody finds them twice. */
-const LASTING: ReadonlySet<Rarity> = new Set<Rarity>(["trophy", "set"]);
+/** The rarities of the pieces that are always whole, since nobody finds them twice. */
+const LASTING: ReadonlySet<Rarity> = new Set<Rarity>(["mythic", "trophy", "set"]);
 
-/** Whether a piece stays, weaker, once it is fully worn. */
+/** Whether a piece is always whole: a mythic one, a trophy or one of a set. */
 export function isLasting({ rarity }: Pick<Equipment, "rarity">): boolean {
 	return LASTING.has(rarity);
 }
@@ -273,9 +272,9 @@ export function isDurable(item: Item): item is Durable {
 	return isEquipment(item) && item.type !== "accessory";
 }
 
-/** Whether something wears down with use, can be mended and shows how worn it is. A mythic piece is always whole. */
+/** Whether something wears down with use, can be mended and shows how worn it is. */
 export function wearsDown(item: Item): item is Durable {
-	return isDurable(item) && item.rarity !== "mythic";
+	return isDurable(item) && !isLasting(item);
 }
 
 /** Whether an item is a weapon that takes both hands. */
@@ -320,11 +319,9 @@ export function createGems(count = 1): GemItem {
 	return { type: "gem", id: "gem", count };
 }
 
-/** What the floor an item is made for and the wear of a lasting one multiply its strength by. */
+/** What the floor an item is made for multiplies its strength by. */
 function strengthOf(item: Durable): number {
-	let made = 1 + (Math.max(1, item.level) - 1) * LEVEL_POWER;
-	if (!isLasting(item)) return made;
-	return made * (LASTING_WORN + (1 - LASTING_WORN) * item.condition);
+	return 1 + (Math.max(1, item.level) - 1) * LEVEL_POWER;
 }
 
 /** How hard a weapon hits, against the starting sword, before attributes; anything else hits for zero. */

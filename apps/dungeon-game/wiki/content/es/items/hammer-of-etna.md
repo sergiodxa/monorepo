@@ -34,6 +34,6 @@ A quien termina sus cadenas en medio de varios enemigos.
 
 ## De dónde sale
 
-La deja [[enemies/typhon|Tifón]] si el último golpe es un ataque cargado. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se rompe nunca: gastada del todo solo pierde fuerza hasta que el herrero la arregla. Mirá [[Piezas con nombre]].
+La deja [[enemies/typhon|Tifón]] si el último golpe es un ataque cargado. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

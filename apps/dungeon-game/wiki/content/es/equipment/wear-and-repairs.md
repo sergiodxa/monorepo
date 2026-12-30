@@ -17,7 +17,7 @@ La esquina de la pantalla muestra todo lo que llevás puesto y se gasta, cada pi
 - **Los escudos**, con cada golpe que bloquean. Cuanto más fuerte es el golpe, más los gasta. Un [[Bloqueo a tiempo]] no les cuesta nada.
 - **Las armaduras**, con cada golpe que recibís. Los que frenan las gastan mucho más que los que las atraviesan. El [[Fuego|fuego]] también las gasta.
 
-Los mejores materiales duran más, y un [[Cesto]] o una [[Daga]] duran más que un arma grande. Las piezas míticas no se gastan nunca, y por eso no tienen barra.
+Los mejores materiales duran más, y un [[Cesto]] o una [[Daga]] duran más que un arma grande. Las piezas míticas, los trofeos y las de un conjunto no se gastan nunca, y por eso no tienen barra.
 
 ## Reparar
 

@@ -34,6 +34,6 @@ Anyone who ends up with several enemies on top of them.
 
 ## Where it comes from
 
-[[enemies/leviathan|Leviathan]] leaves it if you land the last blow right after a roll. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[enemies/leviathan|Leviathan]] leaves it if you land the last blow right after a roll. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

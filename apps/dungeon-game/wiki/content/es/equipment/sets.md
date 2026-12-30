@@ -11,7 +11,7 @@ icon: /images/items/goblin-king-head.png
 
 Un conjunto son piezas que van juntas. Sola, cada una vale lo que una común de oricalco, y un anillo o un amuleto tiene dos propiedades. **Si llevás todas a la vez, el conjunto te da un poder que no tiene ninguna otra pieza.** Si falta una, no da nada: ninguna otra ocupa su lugar.
 
-Tienen una [[Rareza]] propia, con un marco verde claro y una cadena abajo. Nunca se rompen y nadie las compra. Una gastada se queda con vos, más débil, hasta que la reparás.
+Tienen una [[Rareza]] propia, con un marco verde claro y una cadena abajo. No se gastan nunca y nadie las compra.
 
 ## Cuáles tenés
 

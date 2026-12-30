@@ -34,6 +34,6 @@ Anyone who waits for the opening. A charged attack after a stun or beside a wall
 
 ## Where it comes from
 
-[[Asterion]] leaves them if the last blow of the fight is a charged attack. Hold the button before he has almost no life left, and let it go when he rests. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[Asterion]] leaves them if the last blow of the fight is a charged attack. Hold the button before he has almost no life left, and let it go when he rests. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

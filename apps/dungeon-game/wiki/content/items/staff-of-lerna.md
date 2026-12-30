@@ -34,6 +34,6 @@ Mages who hit many at once: a spell that reaches a whole room poisons a whole ro
 
 ## Where it comes from
 
-[[enemies/hydra|Lerna]] leaves it if the last blow is a spell. Any spell will do, but it has to be the spell itself: the fire or the poison it leaves behind does not count. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[enemies/hydra|Lerna]] leaves it if the last blow is a spell. Any spell will do, but it has to be the spell itself: the fire or the poison it leaves behind does not count. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

@@ -34,6 +34,6 @@ A quien termina con varios enemigos encima.
 
 ## De dónde sale
 
-La deja [[enemies/leviathan|Leviatán]] si das el último golpe apenas salís de rodar. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se rompe nunca: gastada del todo solo pierde fuerza hasta que el herrero la arregla. Mirá [[Piezas con nombre]].
+La deja [[enemies/leviathan|Leviatán]] si das el último golpe apenas salís de rodar. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

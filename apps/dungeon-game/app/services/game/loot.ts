@@ -29,6 +29,7 @@ import type {
 
 import { DROPS, EFFECT_AMOUNTS, FOUND, GEMS, LEVEL_POWER, LOOT, RARITY } from "./balance";
 import {
+	isLasting,
 	ARMOR_MATERIALS,
 	createPart,
 	FOCUS_MATERIALS,
@@ -307,7 +308,7 @@ function finish(
 	let made = { id, rarity, level: Math.max(1, making.level), properties, unique };
 	if (shape.type === "accessory") return { ...made, type: "accessory", shape: shape.shape };
 	let worn = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
-	let condition = rarity === "mythic" ? 1 : worn;
+	let condition = isLasting({ rarity }) ? 1 : worn;
 	let found = weighted(random, materialWeights(materialsFor(shape), making.level));
 	let material = making.material ?? found;
 	if (shape.type === "weapon") {

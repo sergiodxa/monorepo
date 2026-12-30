@@ -24,7 +24,7 @@ export interface WornView {
 	item: Durable | null;
 	/** How far across it starts. */
 	x: number;
-	/** Whether its state shows, which a mythic piece has no need of. */
+	/** Whether its state shows, which a piece that never wears has no need of. */
 	hasBar: boolean;
 	/** Whether it is about to break. */
 	isAtRisk: boolean;

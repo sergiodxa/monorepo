@@ -477,9 +477,6 @@ export const HEAVY_FROM = 2;
 /** What each floor below the first adds to the power or protection of equipment made for it. */
 export const LEVEL_POWER = 0.02;
 
-/** The share of its power a trophy or a piece of a set keeps once it is fully worn. */
-export const LASTING_WORN = 0.6;
-
 /**
  * The properties of each rarity, what it multiplies a price by, and how often it is found on floor 1. Luck alone never
  * finds a trophy or a piece of a set.

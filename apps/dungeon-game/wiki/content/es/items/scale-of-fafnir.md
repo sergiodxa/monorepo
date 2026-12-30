@@ -34,6 +34,6 @@ A quien responde los ataques rodando a través de ellos, sobre todo con muchos e
 
 ## De dónde sale
 
-La deja [[enemies/fafnir|Fafnir]] si el último golpe le llega cuando está por atacar, como cuando toma aire. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se rompe nunca: gastada del todo solo pierde fuerza hasta que el herrero la arregla. Mirá [[Piezas con nombre]].
+La deja [[enemies/fafnir|Fafnir]] si el último golpe le llega cuando está por atacar, como cuando toma aire. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

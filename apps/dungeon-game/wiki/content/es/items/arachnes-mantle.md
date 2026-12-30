@@ -34,6 +34,6 @@ A quien pelea entrando y saliendo con cada rodada, sobre todo con dagas. Los hec
 
 ## De dónde sale
 
-Lo deja [[Aracne]] si el último golpe llega justo después de rodar, o mientras rodás. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Lo deja [[Aracne]] si el último golpe llega justo después de rodar, o mientras rodás. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

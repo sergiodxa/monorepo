@@ -32,7 +32,7 @@ Talaria es el nombre romano de las sandalias con alas de Hermes, el mensajero de
 
 A quien esquiva en lugar de bloquear, y sobre todo a los que siguen a [[Hermes]]. También se luce donde falta el aguante: el calor de [[La forja de lo profundo]], el frío de [[El inframundo helado]] o un buen [[Veneno|veneno]].
 
-Como toda armadura, lo que frena baja con su estado, así que reparala aunque no se rompa nunca.
+No se gastan nunca, así que siempre frenan lo mismo.
 
 ## De dónde sale
 

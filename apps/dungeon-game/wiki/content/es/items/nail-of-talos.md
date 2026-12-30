@@ -34,6 +34,6 @@ A quien le da la vuelta al enemigo en lugar de quedarse adelante. Es corta, así
 
 ## De dónde sale
 
-Lo deja [[Talos]] si el último golpe le llega por la espalda. Gira despacio, y mientras descansa no gira nada. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Lo deja [[Talos]] si el último golpe le llega por la espalda. Gira despacio, y mientras descansa no gira nada. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

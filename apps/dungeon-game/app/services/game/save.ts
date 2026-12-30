@@ -30,7 +30,7 @@ import { GROWTH } from "./growth/schema";
 import { GUILDMATES } from "./guildmates/cast";
 import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
-import { createGems, createPart, isTrophy, materialsOf } from "./items";
+import { createGems, createPart, isLasting, isTrophy, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { LIBRARY_SCHEMA, libraryFrom, SAVED_GRIMOIRE } from "./library";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
@@ -104,9 +104,9 @@ function asTrophy<T extends Pick<Equipment, "before" | "rarity" | "unique">>(ite
 	return { ...item, ...before, rarity: "trophy" };
 }
 
-/** A piece as the game knows it now: a mythic one kept from when they wore down is whole again. */
+/** A piece as the game knows it now: one that never wears, kept from when it did, is whole again. */
 function asWhole<T extends Pick<Durable, "condition" | "rarity">>(item: T): T {
-	return item.rarity === "mythic" ? { ...item, condition: 1 } : item;
+	return isLasting(item) ? { ...item, condition: 1 } : item;
 }
 
 const WEAPON = s

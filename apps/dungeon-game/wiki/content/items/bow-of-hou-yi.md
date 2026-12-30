@@ -34,6 +34,6 @@ Archers who like a full room. Up close, all three can hit the same enemy.
 
 ## Where it comes from
 
-From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never breaks and can never be sold. The [[enemies/forerunner|forerunner]] can also be the one who gives it to you. See [[Named pieces]].
+From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never wears out and can never be sold. The [[enemies/forerunner|forerunner]] can also be the one who gives it to you. See [[Named pieces]].
 
 </spoiler>

@@ -110,7 +110,7 @@ import { nearHero, skilledBlow, tell } from "./growing";
 import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
 import { hasCrystal, isComing } from "./hordes/horde";
-import { armorOf, focusOf, isLasting, wearsDown } from "./items";
+import { armorOf, focusOf, wearsDown } from "./items";
 import { isKing } from "./kings/kinds";
 import { spoilsOf } from "./loot";
 import { isEnchanted } from "./magic/boons";
@@ -618,7 +618,7 @@ export function wearArmor(game: Game, { wear = 1 }: Protection, lost: number): v
 
 /**
  * Takes condition from the piece in a slot: it warns once when it is about to break, and is lost at
- * zero, except a trophy or one of a set, which stay. A mythic one is always whole.
+ * zero. A mythic one, a trophy and one of a set are always whole.
  */
 export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let { gear } = game.progress;
@@ -627,7 +627,7 @@ export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let piece = pieceOf(item);
 	let about = piece === null ? { item } : { item, piece };
 	let condition = Math.max(0, item.condition - lost);
-	if (condition === 0 && !isLasting(item)) {
+	if (condition === 0) {
 		gear[slot] = null;
 		game.emit("lost", game.hero, about);
 		return;

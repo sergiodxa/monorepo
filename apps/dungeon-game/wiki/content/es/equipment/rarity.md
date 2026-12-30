@@ -26,7 +26,7 @@ Las piezas legendarias y míticas tienen un nombre y un poder propio, y aparecen
 
 Un trofeo nunca sale por suerte: es lo que un jefe deja una vez por partida, por el último golpe que pide. El marco de cada pieza muestra su rareza: una gema por cada escalón hasta mítico, un par de cuernos para un trofeo y una cadena para una pieza de los [[Conjuntos]], que solo cae del enemigo al que pertenece.
 
-Las piezas míticas no se gastan nunca. Los trofeos y las piezas de un conjunto se gastan, pero no se rompen: una gastada se queda con vos, más débil, hasta que la reparás.
+Las piezas míticas, los trofeos y las piezas de un conjunto no se gastan nunca.
 
 ## Cada cuánto aparece cada una
 

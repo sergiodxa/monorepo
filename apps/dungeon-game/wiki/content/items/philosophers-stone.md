@@ -34,6 +34,6 @@ Mages who clean whole rooms: the more there are, the longer you last.
 
 ## Where it comes from
 
-From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never breaks and can never be sold. See [[Named pieces]].
+From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never wears out and can never be sold. See [[Named pieces]].
 
 </spoiler>

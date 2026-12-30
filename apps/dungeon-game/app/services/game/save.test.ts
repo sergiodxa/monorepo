@@ -357,15 +357,15 @@ test("the trophies of a save from when they were legendary have a rarity of thei
 	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
 	if (!isSuccess(read)) throw read.error;
 	let kept = read.data.progress;
-	expect(kept.gear.head).toEqual({ ...trophies[0], rarity: "trophy" });
+	expect(kept.gear.head).toEqual({ ...trophies[0], rarity: "trophy", condition: 1 });
 	expect(kept.gear.accessory).toEqual({
 		...apple,
 		rarity: "trophy",
 		before: { rarity: "trophy", level: 40 },
 	});
-	expect(kept.bag.items).toEqual([{ ...trophies[1], rarity: "trophy" }, luck]);
+	expect(kept.bag.items).toEqual([{ ...trophies[1], rarity: "trophy", condition: 1 }, luck]);
 	expect(kept.chest.items).toEqual(
-		trophies.slice(2).map((trophy) => ({ ...trophy, rarity: "trophy" })),
+		trophies.slice(2).map((trophy) => ({ ...trophy, rarity: "trophy", condition: 1 })),
 	);
 });
 

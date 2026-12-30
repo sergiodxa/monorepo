@@ -32,7 +32,7 @@ Talaria is the Roman name for the winged sandals of Hermes, the messenger of the
 
 Anyone who dodges instead of blocking, and above all the followers of [[Hermes]]. They also shine wherever stamina is scarce: the heat of [[The forge of the deep]], the cold of [[The frozen underworld]] or a bad [[Poison|poison]].
 
-Like all armor, what they stop goes down with their condition, so mend them even though they never break.
+They never wear out, so they always stop as much.
 
 ## Where it comes from
 

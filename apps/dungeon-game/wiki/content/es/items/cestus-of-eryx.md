@@ -34,6 +34,6 @@ A quien nunca deja de pegar, de un enemigo al siguiente.
 
 ## De dónde sale
 
-Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. Sale una sola vez en cada partida, no se rompe nunca y no se puede vender. También te la puede dar [[enemies/forerunner|quien espera]] en el piso {{world.DEPTHS.last}}. Mirá [[Piezas con nombre]].
+Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. Sale una sola vez en cada partida, no se gasta nunca y no se puede vender. También te la puede dar [[enemies/forerunner|quien espera]] en el piso {{world.DEPTHS.last}}. Mirá [[Piezas con nombre]].
 
 </spoiler>

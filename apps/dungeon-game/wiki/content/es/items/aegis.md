@@ -30,7 +30,7 @@ La égida es lo que Zeus y Atenea llevan a la batalla en los poemas griegos. Tie
 
 A quien ya sabe bloquear justo a tiempo. Un solo bloqueo en un nido los detiene a todos, y alcanza para un golpe cargado o una poción. Sin ese pulso es nada más que un escudo muy fuerte.
 
-No se rompe nunca, así que aun gastada del todo sigue frenando golpes. Mantenerla en alto cuesta [[Aguante|aguante]] como con cualquier otro.
+No se gasta nunca, por más golpes que frene. Mantenerla en alto cuesta [[Aguante|aguante]] como con cualquier otro.
 
 ## De dónde sale
 

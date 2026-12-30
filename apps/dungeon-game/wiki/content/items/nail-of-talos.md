@@ -34,6 +34,6 @@ Anyone who circles an enemy instead of standing in front of it. It is short, so 
 
 ## Where it comes from
 
-[[Talos]] leaves it if the last blow comes from behind him. He turns slowly, and while he rests he does not turn at all. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never breaks: worn to the end, it only gets weaker until the smith mends it. See [[Named pieces]].
+[[Talos]] leaves it if the last blow comes from behind him. He turns slowly, and while he rests he does not turn at all. It happens once in each game, on the first visit or on any later one, and it comes besides what the boss always leaves. No chest has it, and it never wears out. See [[Named pieces]].
 
 </spoiler>

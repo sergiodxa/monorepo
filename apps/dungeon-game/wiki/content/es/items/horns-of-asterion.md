@@ -34,6 +34,6 @@ A quien espera el momento justo. Un ataque cargado después de aturdir ya saca m
 
 ## De dónde sale
 
-Los deja [[Asterión]] si el último golpe de la pelea es un ataque cargado. Mantené el botón cuando casi no le quede vida, y soltalo cuando descanse. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Los deja [[Asterión]] si el último golpe de la pelea es un ataque cargado. Mantené el botón cuando casi no le quede vida, y soltalo cuando descanse. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

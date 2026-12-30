@@ -11,7 +11,7 @@ icon: /images/items/goblin-king-head.png
 
 A set is made of pieces that belong together. Each piece alone is worth what a common one of orichalcum is, and a ring or an amulet has two properties. **Wear all of them at once and the set gives you a power that no other piece has.** One missing, and there is none: nothing stands in for a piece of a set.
 
-They have a [[Rarity]] of their own, with a pale green frame and a chain under it. They never break, and nobody buys them. A worn-out one stays with you, weaker, until you mend it.
+They have a [[Rarity]] of their own, with a pale green frame and a chain under it. They never wear out, and nobody buys them.
 
 ## Which ones you have
 

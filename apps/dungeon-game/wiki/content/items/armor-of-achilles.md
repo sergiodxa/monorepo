@@ -34,6 +34,6 @@ Those who answer a wound by going forward. Those {{fight.UNIQUE.achilles}} secon
 
 ## Where it comes from
 
-From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never breaks and can never be sold. See [[Named pieces]].
+From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never wears out and can never be sold. See [[Named pieces]].
 
 </spoiler>

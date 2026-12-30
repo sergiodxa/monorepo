@@ -34,6 +34,6 @@ A quien espera el ataque para rodar a través de él y contesta con un hechizo.
 
 ## De dónde sale
 
-Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. Sale una sola vez en cada partida, no se rompe nunca y no se puede vender. Mirá [[Piezas con nombre]].
+Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. Sale una sola vez en cada partida, no se gasta nunca y no se puede vender. Mirá [[Piezas con nombre]].
 
 </spoiler>

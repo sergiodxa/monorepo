@@ -34,6 +34,6 @@ A quien pelea con hechizos, sobre todo contra los jefes, que pasan media pelea e
 
 ## De dónde sale
 
-La deja [[enemies/nidhogg|Nidhogg]] si el último golpe es un hechizo. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se rompe nunca: gastada del todo solo pierde fuerza hasta que el herrero la arregla. Mirá [[Piezas con nombre]].
+La deja [[enemies/nidhogg|Nidhogg]] si el último golpe es un hechizo. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre la tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

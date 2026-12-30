@@ -34,6 +34,6 @@ A quien le gustan los puños rápidos pero extraña el escudo.
 
 ## De dónde sale
 
-Lo deja [[Fenrir]] si el último golpe es su propio ataque devuelto, con un escudo o con un arma corta de un par. Si lo que tenés en las manos no puede devolver ataques, rodá a través del suyo y pegale en menos de {{fight.LAST_BLOW.answered}} segundos. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Lo deja [[Fenrir]] si el último golpe es su propio ataque devuelto, con un escudo o con un arma corta de un par. Si lo que tenés en las manos no puede devolver ataques, rodá a través del suyo y pegale en menos de {{fight.LAST_BLOW.answered}} segundos. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>

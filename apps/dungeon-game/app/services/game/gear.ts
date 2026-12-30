@@ -37,7 +37,6 @@ import {
 	focusOf,
 	HANDS,
 	isForSpells,
-	isLasting,
 	isTwoHanded,
 	powerOf,
 	protectionOfItem,
@@ -237,17 +236,13 @@ export function armorShares(gear: Gear): { piece: ArmorItem; stops: number; shar
 	});
 }
 
-/** The condition a shield that never breaks still guards with once it is fully worn. */
-const LASTING_GUARD = 0.05;
-
 /** The shield held in either hand, as a guard measures it; without one its condition is zero. */
 export function guardOf(gear: Gear): { condition: number; wear?: number; cost?: number } {
 	let shield = HANDS.map((hand) => gear[hand]).find((item) => item?.type === "shield");
 	if (shield === undefined || shield === null) return { condition: 0 };
-	let least = isLasting(shield) ? LASTING_GUARD : 0;
 	let { cost, wear } = shieldOf(shield.material);
 	return {
-		condition: Math.max(least, shield.condition),
+		condition: shield.condition,
 		cost,
 		wear,
 	};

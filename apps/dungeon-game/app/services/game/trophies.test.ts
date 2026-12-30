@@ -332,13 +332,13 @@ describe("a trophy", () => {
 		}
 	});
 
-	test("stays worn out where another legendary piece breaks", () => {
+	test("stays as it is where another legendary piece breaks", () => {
 		let { game } = lastBreath("talos", only("long-sword"));
 		let nail = makeTrophy(1, "nail", 14);
 		if (nail.type !== "weapon") throw new Error("The nail is a weapon");
 		game.progress.gear.right = { ...nail, condition: 0.001 };
 		press(game, "right", 0.05);
-		expect(game.progress.gear.right).toMatchObject({ unique: "nail", condition: 0 });
+		expect(game.progress.gear.right).toMatchObject({ unique: "nail", condition: 0.001 });
 	});
 
 	test("belongs to one boss each", () => {

@@ -34,6 +34,6 @@ A los magos que le pegan a muchos a la vez: un hechizo que alcanza a toda la sal
 
 ## De dónde sale
 
-Lo deja [[enemies/hydra|Lerna]] si el último golpe es un hechizo. Sirve cualquiera, pero tiene que ser el hechizo mismo: el fuego o el veneno que deja atrás no cuenta. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Lo deja [[enemies/hydra|Lerna]] si el último golpe es un hechizo. Sirve cualquiera, pero tiene que ser el hechizo mismo: el fuego o el veneno que deja atrás no cuenta. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se gasta nunca. Mirá [[Piezas con nombre]].
 
 </spoiler>
