@@ -22,6 +22,14 @@ Rooms are not all alike. Some are round, long and narrow, in a cross, bent aroun
 - The rooms of a floor keep their shape for the whole game.
 - In a game begun before the 30 December 2026 update, the floors you had already reached keep the rectangular rooms they had, and their hall under the safe zone. The deeper ones have the new shapes and places.
 
+## Doors that lead back
+
+The rooms of a floor branch out from its entrance, and many branches meet again further on, so you can often come back by another way. A floor has up to four of these round trips. The rest still end in a room with a single door.
+
+- When a room goes badly, look at the map for a door that is not the one you came in by.
+- The room of a boss has only one door, and no short cut brings the stairs down closer.
+- In a game begun before the 30 December 2026 update, the floors you had already reached keep the doors they had. The deeper ones have the new ones.
+
 ## Rooms with traps
 
 From floor {{world.ROOMS.hazard.from}}, about one in every {{world.ROOMS.hazard.every}} rooms.

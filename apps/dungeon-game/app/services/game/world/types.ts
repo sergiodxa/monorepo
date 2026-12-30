@@ -329,6 +329,11 @@ export interface WorldProgress {
 	 * that time, until `settleWorld` reads it.
 	 */
 	hung: number | null;
+	/**
+	 * The deepest floor known while every branch was a dead end and every room was made by chance, which stays that
+	 * way. Null in a save from that time, until `settleWorld` reads it.
+	 */
+	branched: number | null;
 	/** Names this playthrough among the ones that ended. */
 	run: string;
 	/** Whether the character has only one life. */

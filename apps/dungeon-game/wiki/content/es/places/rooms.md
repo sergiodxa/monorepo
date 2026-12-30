@@ -22,6 +22,14 @@ No todas las salas son iguales. Hay redondas, largas y angostas, en cruz, doblad
 - Las salas de un piso conservan su forma toda la partida.
 - En una partida empezada antes de la actualización del 30 de diciembre de 2026, los pisos a los que ya habías llegado conservan las salas rectangulares que tenían, y su salón debajo de la zona segura. Los más profundos tienen las formas y los lugares nuevos.
 
+## Puertas para volver por otro lado
+
+Las salas de un piso se abren en ramas desde la entrada, y muchas ramas se vuelven a juntar más adelante, así que muchas veces podés volver por otro camino. Un piso tiene hasta cuatro de estas vueltas. Las demás ramas siguen terminando en una sala con una sola puerta.
+
+- Cuando una sala se complica, buscá en el mapa una puerta que no sea la que usaste para entrar.
+- La sala de un jefe tiene una sola puerta, y ningún atajo te acerca a la escalera para bajar.
+- En una partida empezada antes de la actualización del 30 de diciembre de 2026, los pisos a los que ya habías llegado conservan las puertas que tenían. Los más profundos tienen las nuevas.
+
 ## Salas con trampas
 
 Desde el piso {{world.ROOMS.hazard.from}}, más o menos una de cada {{world.ROOMS.hazard.every}} salas.

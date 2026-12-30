@@ -20,7 +20,7 @@ import { LAIR_STYLE, STRATA, STYLES_OF, wornIn } from "./types";
 
 /** The part of a playthrough's memory that decides its strata. */
 export type Charted = Pick<WorldProgress, "charted"> &
-	Partial<Pick<WorldProgress, "bosses" | "squared">>;
+	Partial<Pick<WorldProgress, "bosses" | "branched" | "squared">>;
 
 /** A playthrough that has seen nothing of the dungeon. */
 const UNCHARTED: Charted = { charted: 0 };
@@ -33,6 +33,11 @@ export function isCharted({ charted }: Charted, floor: number): boolean {
 /** Whether the rooms of a floor can have any shape and size, as those of a floor the playthrough had not seen before them. */
 export function isShaped({ squared }: Pick<Charted, "squared">, floor: number): boolean {
 	return floor > (squared ?? 0) && !isThreshold(floor) && !isCity(floor);
+}
+
+/** Whether some branches of a floor come back by another way, as on those the playthrough had not seen before they did. */
+export function isLooped({ branched }: Pick<Charted, "branched">, floor: number): boolean {
+	return floor > (branched ?? 0) && !isThreshold(floor) && !isCity(floor);
 }
 
 /**

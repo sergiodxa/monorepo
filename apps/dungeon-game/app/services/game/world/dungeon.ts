@@ -58,6 +58,7 @@ import {
 	SPIKE_FIELDS,
 	THICKETS,
 } from "./interiors";
+import { canAvoid, openLoops } from "./loops";
 import { drawOutlines } from "./outlines";
 import {
 	CITY_ARRIVALS,
@@ -78,6 +79,7 @@ import {
 	hasSafeZone,
 	isCharted,
 	isCity,
+	isLooped,
 	isShaped,
 	isThreshold,
 	stratumOf,
@@ -181,12 +183,14 @@ export function roomsOn(floor: number): number {
 	return Math.min(most, soon + Math.floor((early - soon) / moreEvery));
 }
 
-/** The rooms of a floor of any stratum. */
-function shellOf(seed: number, floor: number): Shell {
+/** The rooms of a floor of any stratum, with loops or with nothing but dead ends. A boss keeps a single way in. */
+function shellOf(seed: number, floor: number, hasLoops: boolean): Shell {
 	let random = createRandom(seed).derive(`floor-${floor}`);
 	let side = floor <= FLOOR.smallUntil ? FLOOR.smallGrid : FLOOR.grid;
 	let plots = connect(roomsOn(floor), side, random);
 	let end = furthest(plots);
+	let loops = createRandom(seed).derive(`loops-${floor}`);
+	if (hasLoops) openLoops(plots, { end, kept: hasBoss(floor) ? [end] : [], random: loops });
 	let rooms = plots.map((plot, id) => {
 		let interior = random.pick([...INTERIORS, ...MORE_INTERIORS]);
 		if (id === end) interior = hasBoss(floor) ? ARENA : OPEN;
@@ -381,7 +385,7 @@ function veinsOf(tiles: ReadonlyArray<string>, floor: number, random: SeededRand
 	});
 }
 
-/** The numbers of the rooms from the entrance to the stairs, both ends left out. */
+/** The numbers of the rooms from the entrance to the stairs, both ends left out: the first way made, whatever loops there are. */
 function wayDown({ end, rooms }: Shell): number[] {
 	let way: number[] = [];
 	let id = end;
@@ -577,6 +581,8 @@ function tellStory(rooms: WorldRoom[], end: number, setting: Setting): void {
 	let { floor, seed } = setting;
 	let random = createRandom(seed).derive(`story-${floor}`);
 	let way = wayDown({ rooms, end });
+	let sure = way.filter((room) => !canAvoid(rooms, { end, room }));
+	let passed = sure.length > 0 ? sure : way;
 	for (let [index, fragment] of fragmentsOn(floor).entries()) {
 		if (rooms[0]!.world.kind === "safe") {
 			let spot = safeZoneOn(seed, floor, setting.stratum.id).tellers[index]!;
@@ -590,10 +596,10 @@ function tellStory(rooms: WorldRoom[], end: number, setting: Setting): void {
 			rooms[0]!.world.fixtures.push({ kind, fragment, x: 200, y: 76 });
 			continue;
 		}
-		let ids = way.length > 0 ? way : [end];
+		let ids = passed.length > 0 ? passed : [end];
 		if (kind === "barricade") {
 			raiseBarricade(
-				[...random.shuffle(way), end].map((id) => rooms[id]!),
+				[...new Set([...random.shuffle(passed), end, ...way])].map((id) => rooms[id]!),
 				fragment,
 				random,
 			);
@@ -841,7 +847,10 @@ export function createFloor(
 	};
 	if (isCharted(world, floor)) return furnish(chartedShell(seed, floor), setting);
 	if (isCity(floor)) return createCityFloor(setting);
-	return furnish(isThreshold(floor) ? thresholdShell() : shellOf(seed, floor), setting);
+	return furnish(
+		isThreshold(floor) ? thresholdShell() : shellOf(seed, floor, isLooped(world, floor)),
+		setting,
+	);
 }
 
 /** The room with the way down of a floor, shut or not, which is where the far end of it is. */

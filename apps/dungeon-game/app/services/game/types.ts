@@ -645,7 +645,7 @@ export interface Room {
 	tiles: string[];
 	/** The room each open side leads to. */
 	doors: Partial<Record<Side, number>>;
-	/** Steps from the entrance. */
+	/** Steps from the entrance by the way its floor was laid with; a loop may make them fewer. */
 	depth: number;
 	foes: Foe[];
 	fixtures: Fixture[];

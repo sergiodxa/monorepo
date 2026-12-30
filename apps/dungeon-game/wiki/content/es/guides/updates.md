@@ -13,6 +13,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - El suelo de cada parte de la mazmorra tiene un color propio: verde en el jardín, azul en las ruinas, violeta en el castillo, el verde del bronce viejo en la Ciudad de Bronce. Antes casi todos eran grises o marrones. Mirá [[Pisos]].
 - Los enemigos, el botín y los avisos de un golpe se distinguen igual que antes. Las zonas seguras, las ciudades, las cortes de los reyes y los salones de las hordas se ven como siempre.
+## 30 de diciembre de 2026, volver por otro lado
+
+**Cambió**
+
+- Muchas ramas de un piso se vuelven a juntar más adelante, así que hay menos salas sin salida y muchas veces podés volver por otro camino. La escalera para bajar queda igual de lejos que antes. En una partida que ya habías empezado, es así en los pisos a los que todavía no habías llegado. Mirá [[Salas y trampas]].
 
 ## 30 de diciembre de 2026, dos lugares nuevos en el pueblo
 

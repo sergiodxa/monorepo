@@ -13,6 +13,11 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The floor of each part of the dungeon has a color of its own: green in the garden, blue in the ruins, violet in the castle, old bronze green in the City of Bronze. Before, almost all of them were gray or brown. See [[Floors]].
 - Enemies, loot and the warnings of a hit stand out as much as before. Safe zones, cities, the courts of kings and the halls of the hordes look the same as always.
+## 30 December 2026, another way back
+
+**Changed**
+
+- Many branches of a floor meet again further on, so there are fewer dead ends and you can often come back by another way. The stairs down are as far as before. In a game you had begun, this is so on the floors you had not reached yet. See [[Rooms and traps]].
 
 ## 30 December 2026, two new places in the town
 

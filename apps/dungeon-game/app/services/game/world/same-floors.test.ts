@@ -9,7 +9,9 @@
 import { describe, expect, test } from "vitest";
 
 import { COMPARED_WORLDS, dwellersOf, shapesOf } from "../../../test/floor-shape";
-import { KNOWN_FLOORS } from "../../../test/known-floors";
+import { KNOWN_BRANCHED, KNOWN_FLOORS } from "../../../test/known-floors";
+
+import { newWorld } from "./memory";
 
 /** The signs of a text, one for each floor, so a failure names the floor. */
 function signs(text: string): string[] {
@@ -31,4 +33,11 @@ describe("the dungeon of a seed", () => {
 			expect(signs(dwellersOf(seed, world))).toEqual(signs(known.dwellers));
 		},
 	);
+
+	test("keeps the floors known with rooms of every shape and only dead ends", () => {
+		let { seed, shapes } = KNOWN_BRANCHED;
+		let world = { ...newWorld({ seed, run: "a" }), branched: 200 };
+
+		expect(signs(shapesOf(seed, world))).toEqual(signs(shapes));
+	});
 });

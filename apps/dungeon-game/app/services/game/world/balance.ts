@@ -23,6 +23,9 @@ export const FLOOR = {
 	smallUntil: 2,
 } as const;
 
+/** A floor has one loop for this many rooms, as long as it has walls for them. */
+export const LOOPS = { every: 5 } as const;
+
 /**
  * The rooms of the floors from when the whole dungeon was caves. Saved playthroughs have their bags and
  * passages in those rooms, so these numbers stay as they are for good.

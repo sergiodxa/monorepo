@@ -49,3 +49,13 @@ export const KNOWN_FLOORS: ReadonlyArray<KnownFloors> = [
 		dwellers: "r2gnh5hk9lb1zkcx78xoxd51fr4t786ukrfruk0renm3s09vbw5w611hc05uipzp5c70guvrrh7",
 	},
 ];
+
+/**
+ * The floors of seed 5 while rooms already had every shape but every branch was a dead end, for whoever began then. They
+ * are the ones the game published on 30 December 2026.
+ */
+export const KNOWN_BRANCHED = {
+	seed: 5,
+	shapes:
+		"xul94tirgux5d294c7eisc37ruhfqztyyb5xrd5nmc7f326n1ytyt0dqf4cctdlu5bcf29pppm2yx0oigt5ykp5yz2wwwby9dlvvzbt0yu2fjppghyob47gum26aa7nkcbp9dp7o9p10dbh76i9ln08nh62dsomb8opj74jvd3jbe590pas0fb2dmwtsw3luf3mojq739zc8nzx4uiyzsnq1chgkp6p9t1f5j8zftdftn30b7kw4u2p0uvdrnekxgi0y66xso9muhari9f0v7cc17qaaydzbre1ld0lraryda6zwlpnr60oe7ea09vhrs8qnaypxoi0oj4o6hjlhwt82fndwewlmwfwhx3nn6odyc94eklpluw2hakkortbt73pukt5lwic3yjtorbux83uejj6ikg0m00j13ux1pkeok4nx0ehisk58ybh6of6y8v",
+} as const;

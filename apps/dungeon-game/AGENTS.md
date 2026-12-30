@@ -54,6 +54,8 @@ ones say how the game does it today, which playtesting may still change.
 - An outline of rooms is an id in `SHAPE_IDS` of `world/shapes.ts`, how it is cut, and its place in `PREFERRED` for the styles that like it; `world/outlines.ts` gives
   the rooms of a new floor their outlines and sizes once their kinds are known. Floors down to `squared` in the save keep their rectangles. Nothing assumes a rectangle or a door in
   the middle of a side: ask `sizeOf`, `spanOf`, `doorAt` and the tiles. `bun app/test/floors.ts --seeds 20` walks every floor and prints what cannot be reached; `--draw 7` shows one.
+- The rooms of a floor are a tree (`connect`) with some more doors (`world/loops.ts`), so whatever needs the way to a room searches for it by its doors, and
+  `depth` is how far it is in the tree. The doors come from a stream of their own, never bring the stairs closer and never open in the room of a boss. Floors down to `branched` in the save have none.
 - The plan of a safe zone is its entry in `CAMPS` of `world/camps.ts`, one for each stratum; the stairs, the passage and the doors are the same in all.
 - A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, hanging from the rooms where `world/openings.ts` finds that a door can open. On floors down to `hung` in the save it is under the safe zone. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what

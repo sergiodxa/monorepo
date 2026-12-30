@@ -1012,6 +1012,11 @@ The three objects and the four gods are built.
   one, as spikes or lava, leaves it free. Safe zones and the rooms of bosses stay rectangles.
 - A playthrough that began while all rooms were rectangles keeps them on every floor it had reached, and on
   the ones where a request it had taken waits. Deeper floors have the new outlines.
+- Rooms branch out from the entrance, and about one door more for every five rooms joins two branches, so most of them lead back
+  another way instead of to a dead end. A door never opens where it would bring the stairs down closer, in the first room or in
+  the room of a boss, which keeps its only way in. What tells the story waits where every way to the stairs goes through.
+- A playthrough that began while every branch was a dead end keeps its floors that way down to the deepest one it had reached or
+  has a request on. Deeper floors have the new doors.
 - A safe zone is a refuge people settled in, with an open floor in the middle and a plan for each stratum. The forge is
   against the far wall in all of them; the bank, the shop, the carrier and the tent, which has a fire, share the rest of that
   wall and the near side, which the seed can mirror. The stairs, the passage, the doors and the way between them are the same

@@ -53,6 +53,7 @@ export function worldSchema(item: s.Schema<unknown, Equipment>): s.Schema<unknow
 			charted: s.nullable(s.number()),
 			squared: s.defaulted(s.nullable(s.number()), null),
 			hung: s.defaulted(s.nullable(s.number()), null),
+			branched: s.defaulted(s.nullable(s.number()), null),
 			run: s.string(),
 			hardcore: s.boolean(),
 			over: s.boolean(),
