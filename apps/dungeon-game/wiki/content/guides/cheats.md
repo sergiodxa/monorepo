@@ -33,6 +33,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 - **{{name cheats.forge.title}}** puts a new piece in your bag, and shows it with its numbers before you make it:
   - Made to measure: the kind, the material, the rarity, the floor it is for and the properties you want. Luck gives the ones you leave free.
   - With a name: any of the [[Named pieces|named pieces]] and trophies. There is only one of each, so one you already have cannot be made again. If you sell it or lose it, it can. While you have a trophy, its boss keeps the other.
+  - Sets: all the [[Sets|sets]], each with its pieces and the name of the god, king or dragon it belongs to.
 - Change your god, the only way to do it in a game that has begun.
 
 Going to a floor, changing god, making equipment and having gems wait until you register at [[The Guild]].

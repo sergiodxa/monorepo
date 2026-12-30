@@ -92,6 +92,7 @@ export default {
 		parts: "Maneras de crearlo",
 		measure: "A medida",
 		named: "Con nombre",
+		sets: "Conjuntos",
 		groups: {
 			weapons: "Armas",
 			armor: "Escudo y armadura",

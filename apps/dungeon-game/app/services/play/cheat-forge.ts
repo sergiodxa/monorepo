@@ -9,7 +9,7 @@
 import type { Cheat } from "~/app/services/game/cheats/cheats";
 import type { NamedRequest, PieceGroup } from "~/app/services/game/cheats/forge";
 import type { CommissionRequest } from "~/app/services/game/economy/state";
-import type { EffectId, Equipment, Material, Rarity } from "~/app/services/game/types";
+import type { EffectId, Equipment, Material, Rarity, UniqueId } from "~/app/services/game/types";
 import type { Drawing } from "~/resources/art/item";
 
 import { RARITY } from "~/app/services/game/balance";
@@ -23,6 +23,7 @@ import {
 } from "~/app/services/game/cheats/forge";
 import { kindOf, materialsFor } from "~/app/services/game/loot";
 import { takenIn } from "~/app/services/game/named/having";
+import { piecesOf, SET_PIECES, SETS } from "~/app/services/game/sets/kinds";
 
 import type { Play } from "./play";
 
@@ -30,8 +31,8 @@ import { CHEAT_WINDOWS } from "./cheat-ids";
 import { OFFER_INTENT, startOffers } from "./focus";
 import { drawingFor, iconFor, itemName, pieceName } from "./items";
 
-/** The two ways to make a piece, in the order the menu shows them. */
-export const FORGE_PARTS = ["measure", "named"] as const;
+/** The ways to make a piece, in the order the menu shows them: to measure, one with a name, or one of a set. */
+export const FORGE_PARTS = ["measure", "named", "sets"] as const;
 
 /** One of the ways to make a piece. */
 export type ForgePart = (typeof FORGE_PARTS)[number];
@@ -52,6 +53,16 @@ export interface ForgeGroup {
 	id: string;
 	name: string;
 	entries: ReadonlyArray<ForgeEntry>;
+}
+
+/** The pieces with a name of each kind, without the ones made for a set, which are listed with the rest of it. */
+function aloneByKind(): ReturnType<typeof namesByKind> {
+	return namesByKind()
+		.map(({ kind, names }) => ({
+			kind,
+			names: names.filter((name) => !(SET_PIECES as ReadonlyArray<string>).includes(name)),
+		}))
+		.filter(({ names }) => names.length > 0);
 }
 
 /** The equipment the cheats make in one page. */
@@ -80,7 +91,7 @@ export class CheatForge {
 		this.isOpen = true;
 		this.part = "measure";
 		this.#craft = fitCraft({ ...this.#craft, piece: piecesByGroup().weapons[0]!, level });
-		this.#named = fitNamed({ unique: namesByKind()[0]!.names[0]!, level, material: null });
+		this.#named = fitNamed({ unique: aloneByKind()[0]!.names[0]!, level, material: null });
 	}
 
 	/** Puts it away. */
@@ -94,13 +105,17 @@ export class CheatForge {
 		let next = FORGE_PARTS.find((one) => one === part);
 		if (next === undefined || next === this.part) return;
 		this.part = next;
+		let names = this.#names;
+		if (names.length > 0 && !names.includes(this.#named.unique)) {
+			this.#named = fitNamed({ ...this.#named, unique: names[0]! });
+		}
 		await this.#play.update();
 		if (!(document.activeElement instanceof HTMLInputElement)) startOffers();
 	}
 
 	/** What is asked for now, as the cheat that makes it. */
 	get cheat(): Extract<Cheat, { kind: "craft" | "named" }> {
-		return this.part === "named"
+		return this.part !== "measure"
 			? { kind: "named", request: this.#named }
 			: { kind: "craft", request: this.#craft };
 	}
@@ -122,7 +137,16 @@ export class CheatForge {
 
 	/** The list of the part in sight, in the words of the player, with each piece as it would come out. */
 	get groups(): ForgeGroup[] {
-		return this.part === "named" ? this.#namedGroups() : this.#measureGroups();
+		if (this.part === "measure") return this.#measureGroups();
+		return this.part === "sets" ? this.#setGroups() : this.#namedGroups();
+	}
+
+	/** The names of the part in sight, or none when it makes pieces to measure. */
+	get #names(): UniqueId[] {
+		if (this.part === "measure") return [];
+		return this.part === "sets"
+			? SETS.flatMap(piecesOf)
+			: aloneByKind().flatMap(({ names }) => names);
 	}
 
 	/** Follows the pointer to a kind of piece or to a name. Any other button leaves the piece as it is. */
@@ -188,40 +212,54 @@ export class CheatForge {
 		}));
 	}
 
-	/** Every piece with a name, by its kind, with the ones the playthrough has marked. */
+	/** Every piece with a name that was not made for a set, by its kind. */
 	#namedGroups(): ForgeGroup[] {
+		let { t } = this.#play;
+		return aloneByKind().map(({ kind, names }) => ({
+			id: kind,
+			name: t(`items.kinds.${kind}`),
+			entries: this.#entriesOf(names),
+		}));
+	}
+
+	/** Every set whole, under the name of whoever it belongs to. */
+	#setGroups(): ForgeGroup[] {
+		let { t } = this.#play;
+		return SETS.map((set) => ({
+			id: set,
+			name: t(`sets.names.${set}`),
+			entries: this.#entriesOf(piecesOf(set)),
+		}));
+	}
+
+	/** Some pieces with a name, with the ones the playthrough has marked. */
+	#entriesOf(names: ReadonlyArray<UniqueId>): ForgeEntry[] {
 		let { engine, t } = this.#play;
 		let had = takenIn(engine)();
 		let { level } = this.#named;
-		return namesByKind().map(({ kind, names }) => ({
-			id: kind,
-			name: t(`items.kinds.${kind}`),
-			entries: names.map((unique) => {
-				let piece = namedFor(engine, { unique, level, material: null });
-				return {
-					id: unique,
-					name: itemName(t, piece),
-					rarity: piece.rarity,
-					icon: iconFor(piece),
-					isHad: had.has(unique),
-				};
-			}),
-		}));
+		return names.map((unique) => {
+			let piece = namedFor(engine, { unique, level, material: null });
+			return {
+				id: unique,
+				name: itemName(t, piece),
+				rarity: piece.rarity,
+				icon: iconFor(piece),
+				isHad: had.has(unique),
+			};
+		});
 	}
 
 	/** Changes what both ways to make a piece have. */
 	#change(change: Partial<Pick<NamedRequest, "level" | "material">>): void {
-		if (this.part === "named") this.#named = fitNamed({ ...this.#named, ...change });
+		if (this.part !== "measure") this.#named = fitNamed({ ...this.#named, ...change });
 		else this.#craft = fitCraft({ ...this.#craft, ...change });
 		void this.#play.update();
 	}
 
 	/** Picks a kind of piece or a name of the list in sight, keeping every choice it can have too. */
 	#pick(id: string): void {
-		if (this.part === "named") {
-			let unique = namesByKind()
-				.flatMap(({ names }) => names)
-				.find((name) => name === id);
+		if (this.part !== "measure") {
+			let unique = this.#names.find((name) => name === id);
 			if (unique === undefined || unique === this.#named.unique) return;
 			this.#named = fitNamed({ ...this.#named, unique });
 		} else {

@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, los conjuntos por nombre
+
+**Cambió**
+
+- [[Trucos]]: al crear equipo, los conjuntos tienen su propia lista, cada uno con el nombre del dios, el rey o el dragón al que pertenece.
+
 ## 29 de diciembre de 2026, los conjuntos
 
 **Nuevo**

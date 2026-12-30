@@ -33,6 +33,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 - **{{name cheats.forge.title}}** te pone una pieza nueva en la mochila, y te la muestra con sus números antes de hacerla:
   - A medida: el tipo, el material, la rareza, el piso para el que es y las propiedades que quieras. Las que dejás libres las da la suerte.
   - Con nombre: cualquiera de las [[Piezas con nombre|piezas con nombre]] y los trofeos. Hay uno solo de cada uno, así que el que ya tenés no se puede crear otra vez. Si lo vendés o lo perdés, sí. Mientras tenés un trofeo, su jefe se guarda el otro.
+  - Conjuntos: todos los [[Conjuntos|conjuntos]], cada uno con sus piezas y el nombre del dios, el rey o el dragón al que pertenece.
 - Cambiar de dios, la única manera de hacerlo en una partida empezada.
 
 Para ir a un piso, para cambiar de dios, para crear equipo y para tener gemas primero tenés que anotarte en [[El Gremio]].

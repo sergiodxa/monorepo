@@ -92,6 +92,7 @@ export default {
 		parts: "Ways to make it",
 		measure: "Made to measure",
 		named: "With a name",
+		sets: "Sets",
 		groups: {
 			weapons: "Weapons",
 			armor: "Shield and armor",

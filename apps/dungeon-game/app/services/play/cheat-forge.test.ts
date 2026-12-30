@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "~/app/services/game/engine";
 
 import { namesInUse } from "~/app/services/game/magic/objects";
+import { piecesOf, SETS } from "~/app/services/game/sets/kinds";
 import { readyProgress, startGame } from "~/app/test/game";
 
 import type { Play } from "./play";
@@ -72,11 +73,30 @@ describe("the equipment", () => {
 		expect(forge.cheat).toMatchObject({ request: { chosen: [], properties: 1 } });
 	});
 
+	test("each set is whole under the name of whoever it belongs to", async () => {
+		let { forge } = desk;
+		await forge.turnTo("sets");
+		expect(forge.groups).toHaveLength(SETS.length);
+		let group = forge.groups.find(({ id }) => id === "kagutsuchi")!;
+		expect(group.name).toContain("Kagutsuchi");
+		expect(group.entries.map(({ id }) => id)).toEqual(piecesOf("kagutsuchi"));
+		expect(forge.chosen).toBe(piecesOf(SETS[0]!)[0]);
+		await forge.take("kagutsuchi-body");
+		expect(forge.cheat).toMatchObject({ kind: "named", request: { unique: "kagutsuchi-body" } });
+		await forge.turnTo("named");
+		expect(forge.groups.flatMap(({ entries }) => entries).map(({ id }) => id)).toContain(
+			forge.chosen,
+		);
+	});
+
 	test("the names are all there, and the one made is marked", async () => {
 		let { forge } = desk;
+		await forge.turnTo("sets");
+		let ofSets = forge.groups.flatMap((group) => group.entries.map(({ id }) => id));
 		await forge.turnTo("named");
 		let entries = () => forge.groups.flatMap((group) => group.entries);
-		expect(entries()).toHaveLength(namesInUse().length);
+		let all = new Set([...ofSets, ...entries().map(({ id }) => id)]);
+		expect(all).toEqual(new Set(namesInUse()));
 		expect(entries().some(({ isHad }) => isHad)).toBe(false);
 		await forge.take("gram");
 		engine.progress.cheats.used = true;

@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, the sets by name
+
+**Changed**
+
+- [[Cheats]]: the sets have a list of their own when you make equipment, each under the name of the god, king or dragon it belongs to.
+
 ## 29 December 2026, the sets
 
 **New**

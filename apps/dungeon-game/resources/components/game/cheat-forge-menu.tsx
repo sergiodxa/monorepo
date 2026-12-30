@@ -1,6 +1,6 @@
 /**
- * The equipment the cheats make: a list with every kind of piece, or every piece with a name, with the one
- * under the pointer told beside it, and the window where it is given its shape and made.
+ * The equipment the cheats make: a list with every kind of piece, every piece with a name or every set, with
+ * the one under the pointer told beside it, and the window where it is given its shape and made.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
