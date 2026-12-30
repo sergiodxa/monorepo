@@ -37,7 +37,7 @@ function along({ turn, x, y }: { turn: number } & Vector, distance: number, asid
 	return { x: x + sin * distance + cos * aside, y: y - cos * distance + sin * aside };
 }
 
-/** The light behind a blade that sweeps, taken from where the blade was. */
+/** The light behind a blade that sweeps, taken from where the blade was since it stopped being raised. */
 function drawArc(brush: Brush, { game, time }: Scene, stance: Stance): void {
 	let { hero } = game;
 	let { action } = hero;
@@ -48,7 +48,7 @@ function drawArc(brush: Brush, { game, time }: Scene, stance: Stance): void {
 		if (ago > action.time) return;
 		let past = stanceFor(game, time, ago);
 		let held = past.held.find(({ hand }) => hand === strikingHand(action.hand, stance));
-		if (held === undefined || (past.frame !== stance.frame && past.pose === "heave")) return;
+		if (held === undefined || (past.pose === "heave" && past.frame === 0)) return;
 		let faded = moment / TRAIL.moments;
 		let length = held.from[1];
 		brush.context.fillStyle = air(1 - faded);

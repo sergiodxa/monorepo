@@ -7,8 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Finish } from "./finish";
 import type { FightPose, Pose, View } from "./hero";
 import type { HeldWeapon, Pull, WeaponKind } from "./weapons";
+
+import { finishAt } from "./finish";
 
 /** The side the character faces. */
 export type Facing = "down" | "up" | "left" | "right";
@@ -59,6 +62,8 @@ export interface Moment {
 	share: number;
 	/** The hit of the chain, which decides the way it swings and the fist it uses. */
 	step?: number;
+	/** How it moves when it ends its chain, or nothing for any other hit. */
+	finish?: Finish | null;
 	/** The frame of the walk, while resting. */
 	stride?: number;
 	/** How far a thrust or a bow turns away from the way the character faces, in radians, clockwise. */
@@ -299,9 +304,14 @@ function rest(moment: Moment, view: View): Body {
 
 /** The character through a movement of its weapon. */
 function move(moment: Moment, view: View): Body {
-	let { act, share, step = 0, weapon } = moment;
+	let { act, finish = null, share, step = 0, weapon } = moment;
 	let side = step % 2 === 1 ? -1 : 1;
 	let aim = AIMS[view];
+	if (finish !== null && weapon !== "cestus") {
+		let { body, turn, ...place } = finishAt(finish, view, share);
+		let held = hold("right", weapon, { ...place, turn: aim + turn });
+		return { pose: body[0], frame: body[1], held: [held, ...waiting(moment, view)] };
+	}
 	if (act === "punch" || weapon === "cestus") {
 		return { pose: "jab", frame: Math.min(2, step), held: waiting(moment, view) };
 	}

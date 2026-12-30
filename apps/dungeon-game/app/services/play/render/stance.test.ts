@@ -12,6 +12,7 @@ import type { Controls, Facing, Gear, WeaponKind } from "~/app/services/game/typ
 
 import { FIXED_STEP } from "~/app/services/game/balance";
 import { NO_CONTROLS } from "~/app/services/game/engine";
+import { isFinisher } from "~/app/services/game/weapons/chain";
 import { arena, hold, weapon } from "~/app/test/arena";
 
 import { chargeOf, shieldPlace, stanceFor } from "./stance";
@@ -79,6 +80,37 @@ describe("the drawing of an attack", () => {
 		expect(hands).toHaveLength(2);
 		expect(new Set(hands)).toEqual(new Set(["right", "left"]));
 	});
+});
+
+describe("the last hit of a chain", () => {
+	/** Every place of the right hand's weapon through the last hit of a chain, facing right. */
+	function finisher(kind: WeaponKind): { turn: number; x: number; y: number }[] {
+		let game = arena({ right: weapon(kind) });
+		game.hero.facing = "right";
+		let places: { turn: number; x: number; y: number }[] = [];
+		for (let frame = 0; frame < 240; frame++) {
+			game.hero.stamina = 100;
+			game.step({ ...NO_CONTROLS, right: frame % 4 < 2 });
+			let { action } = game.hero;
+			let isLast = action.kind === "swing" && isFinisher(action.weapon, action.step);
+			if (isLast) places.push(stanceFor(game, frame * FIXED_STEP).held[0]!);
+			else if (places.length > 0) break;
+		}
+		return places;
+	}
+
+	it.each(["long-sword", "scepter", "staff", "heavy-sword", "hammer"] as const)(
+		"takes a %s back before the blow, and never lets it jump",
+		(kind) => {
+			let places = finisher(kind);
+			let turns = places.map(({ turn }) => turn);
+			expect(turns.indexOf(Math.min(...turns))).toBeGreaterThan(0);
+			expect(turns.indexOf(Math.min(...turns))).toBeLessThan(turns.length / 2);
+			for (let index = 1; index < places.length; index++) {
+				expect(Math.abs(turns[index]! - turns[index - 1]!)).toBeLessThan(0.75);
+			}
+		},
+	);
 });
 
 describe("the hands", () => {

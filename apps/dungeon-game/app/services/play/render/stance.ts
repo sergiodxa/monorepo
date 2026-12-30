@@ -9,6 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Facing, Gear, Hand, Hero, HeroAction, Vector } from "~/app/services/game/types";
 import type { Fighting } from "~/app/services/game/weapons/moves";
+import type { Finish } from "~/resources/art/finish";
 import type { HeldWeapon, WeaponKind } from "~/resources/art/weapons";
 import type { Act, Moment, Stance } from "~/resources/art/wield";
 
@@ -34,6 +35,15 @@ const AROUND = 6;
 
 /** The weapons whose last hit is a thrust, as is their charged attack. */
 const THRUSTERS: ReadonlySet<Fighting> = new Set<Fighting>(["dagger", "short-sword"]);
+
+/** How each weapon ends its chain. A thrust or a punch is over too soon for more frames to be seen. */
+const FINISHES: Readonly<Partial<Record<Fighting, Finish>>> = {
+	"long-sword": "slash",
+	scepter: "slash",
+	"heavy-sword": "sweep",
+	staff: "sweep",
+	hammer: "smash",
+};
 
 /** Whoever is drawn as the character: what they do, with what gear, and whether it is put away. */
 export type Posing = Pick<Game, "hero" | "progress" | "weaponsAway"> &
@@ -124,6 +134,13 @@ function momentShare(action: Strike, act: Act, hero: Hero, ago: number): number 
 	return HEAVE_FROM + ((share - from) / (1 - from)) * (1 - HEAVE_FROM);
 }
 
+/** How a hit moves when it ends its chain, or null for any other one. A heavy hit keeps its own movement. */
+function finishOf(action: Strike): Finish | null {
+	if (action.kind !== "swing" || action.isHeavy) return null;
+	if (!isFinisher(action.weapon, action.step)) return null;
+	return FINISHES[action.weapon] ?? null;
+}
+
 /** The step a hit is drawn as: fists alternate, unless one holds a shield, and end with an uppercut. */
 function stepOf(action: Strike, isLone: boolean): number {
 	if (action.kind !== "swing") return 0;
@@ -170,6 +187,7 @@ function striking(game: Posing, action: Strike, time: number, ago: number): Stan
 		share: momentShare(action, act, hero, ago),
 		step: stepOf(action, action.weapon === "fists" && isLone),
 		tilt: tiltOf(hero),
+		finish: finishOf(action),
 	};
 	if (action.kind === "charge" && act === "punch") return bracing(moment);
 	let stance = stanceOf(moment);
