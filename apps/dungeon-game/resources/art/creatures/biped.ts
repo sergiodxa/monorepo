@@ -191,12 +191,17 @@ const GRIPS: Readonly<Record<Style, Readonly<Record<Moment["view"], readonly Gri
 	},
 };
 
+/** How far an attack is as the hand passes halfway. */
+const HALFWAY = 0.6;
+
 /** Where the striking hand is in a moment, as shares of the arm's length. */
-function gripOf({ isHurt, thrust, view }: Moment, style: Style): Grip {
+function gripOf({ eased, isHurt, thrust, view }: Moment, style: Style): Grip {
 	let [rest, gathered, half, struck] = GRIPS[style][view] as [Grip, Grip, Grip, Grip];
 	if (isHurt) return style === "shoot" ? rest : between(rest, gathered, 0.3);
 	if (thrust < 0) return between(rest, gathered, -thrust);
 	if (thrust === 0) return rest;
+	if (eased > 0) return between(struck, rest, eased);
+	if (thrust < HALFWAY) return between(gathered, half, thrust / HALFWAY);
 	return thrust < 1 ? half : struck;
 }
 

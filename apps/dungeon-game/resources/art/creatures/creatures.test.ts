@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { ABYSS_GUARDS } from "~/app/services/game/foes/guards";
 import { LORDS } from "~/app/services/game/lords/kinds";
 import { SLIMES_SPECIES } from "~/app/services/game/styles/slimes/species";
 import { STRATA } from "~/app/services/game/world/types";
@@ -18,6 +19,7 @@ import {
 	drawCreature,
 	drawMoment,
 	feetOf,
+	HEAVY,
 	momentOf,
 	poseFor,
 	POSES,
@@ -233,7 +235,15 @@ test("a creature without a pose does the nearest thing it can", () => {
 	expect(poseFor(CREATURES.wolf, "roll")).toBe("walk");
 	expect(poseFor(CREATURES.fallen, "roll")).toBe("roll");
 	expect(poseFor(CREATURES.fallen, "yield")).toBe("tired");
-	expect(posesOf(CREATURES.forerunner)).toEqual(Object.keys(POSES));
+	let guards: ReadonlyArray<string> = [...HEAVY, "rush"];
+	let own = Object.keys(POSES).filter((pose) => !guards.includes(pose));
+	expect(posesOf(CREATURES.forerunner)).toEqual(own);
+	expect(poseFor(CREATURES.forerunner, "swing")).toBe("attack");
+	expect(poseFor(CREATURES.forerunner, "recover")).toBe("idle");
+});
+
+test.each(ABYSS_GUARDS)("the dragon %s has the frames of a boss at the stairs", (species) => {
+	expect(HEAVY.map((pose) => poseFor(CREATURES[species], pose))).toEqual([...HEAVY]);
 });
 
 test.each(Object.entries(CREATURES))("the head of a %s is where its signs go", (id, creature) => {

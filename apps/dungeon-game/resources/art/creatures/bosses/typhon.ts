@@ -10,7 +10,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Figure, Point, Shape } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
-import { ownCoatsOf } from "../creature";
+import { HEAVY, ownCoatsOf } from "../creature";
 import { ball, choose, flat, limb, shaped } from "../figure";
 
 import {
@@ -26,7 +26,7 @@ import {
 	turned,
 } from "./great";
 
-const CANVAS = { width: 176, height: 136, feet: [86, 126], scale: 1.2 } as const;
+const CANVAS = { width: 176, height: 141, feet: [86, 131], scale: 1.2 } as const;
 const { figure, size } = canvasOf(CANVAS);
 
 /** A place by how far it is from the feet: ahead of them, and over the floor. */
@@ -692,6 +692,7 @@ export const typhon: CreatureDrawing = {
 	...size,
 	shadow: 5,
 	rest: null,
+	extras: HEAVY,
 	draw: drawTyphon,
 	palettes: ownCoatsOf({
 		a: "#e86048",

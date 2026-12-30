@@ -10,7 +10,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Figure, Point } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
-import { ownCoatsOf } from "../creature";
+import { HEAVY, ownCoatsOf } from "../creature";
 import { ball, choose, flat, limb, shaped } from "../figure";
 
 import {
@@ -449,6 +449,7 @@ export const ladon: CreatureDrawing = {
 	...size,
 	shadow: 4.8,
 	rest: null,
+	extras: HEAVY,
 	draw: drawLadon,
 	palettes: ownCoatsOf({
 		a: "#8cb860",

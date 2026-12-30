@@ -10,7 +10,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Figure, Point } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
-import { ownCoatsOf } from "../creature";
+import { HEAVY, ownCoatsOf } from "../creature";
 import { ball, flat, limb } from "../figure";
 
 import {
@@ -414,6 +414,7 @@ export const nidhogg: CreatureDrawing = {
 	...size,
 	shadow: 5,
 	rest: null,
+	extras: [...HEAVY, "rush"],
 	draw: drawNidhogg,
 	palettes: ownCoatsOf({
 		a: "#686080",

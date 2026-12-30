@@ -37,6 +37,7 @@ import type { Tone } from "./studio";
 import { BODY } from "./aftermath";
 import { castShadow } from "./brush";
 import { crackStepOf } from "./cracks";
+import { heavyPosture } from "./heavy";
 import { restingPosture } from "./pastimes";
 import { drawCreatureAt, drawEffectAt, isCreature } from "./studio";
 
@@ -115,6 +116,8 @@ function risingPosture({ length, time }: Foe["action"] & { kind: "act" }): Postu
 export function postureOf(foe: Foe, time: number): Posture {
 	let { action, mind } = foe;
 	let walks = isMoving(foe, time);
+	let heavy = isCreature(foe.species) ? heavyPosture(foe, CREATURES[foe.species]) : null;
+	if (heavy !== null && !isPoised(foe)) return heavy;
 	if (action.kind === "windup") {
 		let share = signalOf(foe) ?? 0;
 		let { move = "" } = action;

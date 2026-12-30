@@ -10,7 +10,7 @@ import type { Breed } from "../../styles/dragons/breeds";
 import type { CreatureDrawing } from "../creature";
 
 import { dragonOf } from "../../styles/dragons/dragon";
-import { ownCoatsOf } from "../creature";
+import { HEAVY, ownCoatsOf } from "../creature";
 import { ball, flat, limb } from "../figure";
 
 /** What only it has, with its plates of a color, which is what changes as the fight goes on. */
@@ -68,5 +68,6 @@ const LIT = dragonOf(breedOf("y")).drawing;
 /** The drawing of Fafnir. */
 export const fafnir: CreatureDrawing = {
 	...CALM,
+	extras: HEAVY,
 	draw: (moment) => (moment.phase === 0 ? CALM : LIT).draw(moment),
 };

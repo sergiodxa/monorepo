@@ -9,7 +9,7 @@
 import type { CreatureDrawing, Moment } from "../creature";
 import type { Point, Shape } from "../figure";
 
-import { coatsOf } from "../creature";
+import { coatsOf, HEAVY } from "../creature";
 import { ball, choose, curve, Figure, flat, limb, pixels } from "../figure";
 import { drawSpiderLegs } from "../forest";
 import { drawEyes, drawHead } from "../human";
@@ -267,6 +267,7 @@ export const arachne: CreatureDrawing = {
 	feet: [52, 74],
 	shadow: 3.4,
 	rest: "back",
+	extras: [...HEAVY, "rush"],
 	draw: drawArachne,
 	palettes: coatsOf(
 		{

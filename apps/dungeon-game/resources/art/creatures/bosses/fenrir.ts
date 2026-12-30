@@ -9,7 +9,7 @@
 import type { CreatureDrawing, Moment } from "../creature";
 import type { Point, Shape } from "../figure";
 
-import { coatsOf } from "../creature";
+import { coatsOf, HEAVY } from "../creature";
 import { ball, choose, curve, Figure, flat, limb, pixels } from "../figure";
 import { drawEyes } from "../human";
 
@@ -448,6 +448,7 @@ export const fenrir: CreatureDrawing = {
 	feet: [46, 67],
 	shadow: 3,
 	rest: "back",
+	extras: [...HEAVY, "rush"],
 	draw: (moment) => {
 		let figure = new Figure(100, 76);
 		if (moment.view === "side") drawSide(figure, moment);

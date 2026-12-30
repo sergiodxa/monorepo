@@ -11,7 +11,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Point, Shape } from "../figure";
 
 import { drawBiped } from "../biped";
-import { coatsOf } from "../creature";
+import { coatsOf, HEAVY } from "../creature";
 import { ball, curve, Figure, flat, limb, pixels, reach, rod } from "../figure";
 import { drawEyes } from "../human";
 
@@ -324,7 +324,8 @@ function drawMinotaur(moment: Moment): Figure {
 	let build = MINOTAUR[Math.min(2, moment.phase)]!;
 	let charges = moment.phase === 0 && moment.thrust !== 0 && !moment.isHurt;
 	if (!charges) return drawBiped(figure, build, kneel(moment));
-	let step = moment.pose === "attack" ? 1 - moment.frame * 2 : 0;
+	let isLunging = moment.pose === "attack" && moment.step === 0 && moment.sink === 0;
+	let step = isLunging ? 1 - moment.frame * 2 : moment.step;
 	let head = { ...build, head: (into: Figure, at: Point) => drawBull(into, at, moment) };
 	return drawBiped(figure, head, { ...moment, thrust: 0, sink: 2, step });
 }
@@ -336,6 +337,7 @@ export const minotaur: CreatureDrawing = {
 	feet: [50, 72],
 	shadow: 2.8,
 	rest: "side",
+	extras: [...HEAVY, "rush"],
 	draw: drawMinotaur,
 	palettes: coatsOf(
 		{
@@ -652,6 +654,7 @@ export const talos: CreatureDrawing = {
 	feet: [60, 80],
 	shadow: 2.6,
 	rest: "side",
+	extras: [...HEAVY, "rush"],
 	draw: (moment) =>
 		drawBiped(new Figure(120, 92), TALOS[Math.min(2, moment.phase)]!, kneel(moment)),
 	palettes: coatsOf(

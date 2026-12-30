@@ -24,8 +24,17 @@ export type CommonPose = "idle" | "walk" | "signal" | "attack" | "stagger" | "ti
 /** What only those who fight as adventurers do: roll, drink, cover themselves and give up. */
 export type RarePose = "roll" | "drink" | "guard" | "yield";
 
+/**
+ * What only some of those who guard stairs do, between the frames every creature has: gather a blow and give it all its
+ * strength, swing it and put their weight on it, come back from it, and run while they charge.
+ */
+export type HeavyPose = "gather" | "swing" | "recover" | "rush";
+
 /** What a creature can be drawn doing. */
-export type CreaturePose = CommonPose | RarePose;
+export type CreaturePose = CommonPose | RarePose | HeavyPose;
+
+/** The poses of one who strikes standing, for a list of what a creature has besides the common ones. */
+export const HEAVY = ["gather", "swing", "recover"] as const satisfies ReadonlyArray<HeavyPose>;
 
 /** How a pose plays: its frames, how many show each second, and whether it starts over. */
 export interface PoseTiming {
@@ -48,6 +57,10 @@ export const POSES = {
 	drink: { frames: 2, rate: 3, loops: false },
 	guard: { frames: 1, rate: 1, loops: false },
 	yield: { frames: 2, rate: 1, loops: true },
+	gather: { frames: 2, rate: 6, loops: false },
+	swing: { frames: 2, rate: 20, loops: false },
+	recover: { frames: 2, rate: 8, loops: false },
+	rush: { frames: 4, rate: 12, loops: true },
 } as const satisfies Record<CreaturePose, PoseTiming>;
 
 /** The sides a creature is drawn from. The side one faces right. */
@@ -62,8 +75,10 @@ export interface Moment {
 	step: number;
 	/** How far the body sinks, in pixels. */
 	sink: number;
-	/** How far an attack is: below zero while it gathers, 1 when it lands. */
+	/** How far an attack is: below zero while it gathers, below -1 with all its strength, 1 when it lands. */
 	thrust: number;
+	/** How far back to rest it is after a blow, from 0 to 1. */
+	eased: number;
 	/** Whether it has just been hurt, which closes its eyes. */
 	isHurt: boolean;
 	/** Whether it is out of breath, which leaves it open. */
@@ -81,7 +96,10 @@ export interface Moment {
 /** What makes the same creature look another way for a whole fight. */
 export type Condition = Partial<Pick<Moment, "phase" | "isBare" | "variant" | "weapon">>;
 
-/** The numbers of each frame of each pose. */
+/**
+ * The numbers of each frame of each pose. The ones between two others name the pose they belong to, so a drawing
+ * that changes with the signal or the blow does it in all of them.
+ */
 const MOMENTS: Readonly<Record<CreaturePose, ReadonlyArray<Partial<Moment>>>> = {
 	idle: [{}, { sink: 1 }],
 	walk: [{}, { step: 1, sink: 1 }, {}, { step: -1, sink: 1 }],
@@ -106,6 +124,24 @@ const MOMENTS: Readonly<Record<CreaturePose, ReadonlyArray<Partial<Moment>>>> = 
 		{ isTired: true, sink: 3 },
 		{ isTired: true, sink: 4 },
 	],
+	gather: [
+		{ pose: "signal", thrust: -0.3 },
+		{ pose: "signal", thrust: -1.2, sink: 2 },
+	],
+	swing: [
+		{ pose: "attack", thrust: 0.3 },
+		{ pose: "attack", thrust: 1, sink: 2 },
+	],
+	recover: [
+		{ thrust: 0.6, eased: 0.35, sink: 2 },
+		{ thrust: 0.25, eased: 0.75, sink: 1 },
+	],
+	rush: [
+		{ pose: "attack", thrust: 1, step: 2 },
+		{ pose: "attack", thrust: 0.92, sink: 2 },
+		{ pose: "attack", thrust: 1, step: -2 },
+		{ pose: "attack", thrust: 0.92, sink: 2 },
+	],
 };
 
 /** The numbers of a frame of a pose. */
@@ -126,6 +162,7 @@ export function momentOf(
 		step: 0,
 		sink: 0,
 		thrust: 0,
+		eased: 0,
 		isHurt: false,
 		isTired: false,
 	};
@@ -133,15 +170,19 @@ export function momentOf(
 }
 
 /** What a creature without a pose of its own does instead. */
-const NEAREST: Readonly<Record<RarePose, CommonPose>> = {
+const NEAREST: Readonly<Record<RarePose | HeavyPose, CommonPose>> = {
 	roll: "walk",
 	drink: "idle",
 	guard: "idle",
 	yield: "tired",
+	gather: "signal",
+	swing: "attack",
+	recover: "idle",
+	rush: "attack",
 };
 
 /** Whether a pose is one of the few that only some have. */
-function isRare(pose: CreaturePose): pose is RarePose {
+function isRare(pose: CreaturePose): pose is RarePose | HeavyPose {
 	return pose in NEAREST;
 }
 
@@ -171,7 +212,7 @@ export interface CreatureDrawing {
 	/** How it ends on the floor, or null for one whose drawing already covers its end. */
 	rest: Rest | null;
 	/** The poses it has besides the ones every creature does. */
-	extras?: ReadonlyArray<RarePose>;
+	extras?: ReadonlyArray<RarePose | HeavyPose>;
 	draw: (moment: Moment) => Figure;
 	palettes: Readonly<Record<FoeCoat, Palette>>;
 	/** Its colors in a condition, for one that changes them with it. */

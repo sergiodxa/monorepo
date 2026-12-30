@@ -10,7 +10,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Figure, Point } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
-import { ownCoatsOf } from "../creature";
+import { HEAVY, ownCoatsOf } from "../creature";
 import { ball, choose, flat, limb } from "../figure";
 
 import type { Place } from "./great";
@@ -441,6 +441,7 @@ export const leviathan: CreatureDrawing = {
 	...size,
 	shadow: 0,
 	rest: null,
+	extras: HEAVY,
 	draw: drawLeviathan,
 	palettes: ownCoatsOf({
 		a: "#4c90e8",
