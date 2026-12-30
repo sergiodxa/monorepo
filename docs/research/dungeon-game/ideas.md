@@ -9,9 +9,9 @@ which whoever builds it may change if playing shows something better.
 ### Loot and selling
 
 - **What goes in by itself.** Decided: crystals, materials, gems and money go straight into the inventory, perhaps with
-  a sound. Materials and gems that do not fit in the bag stay on the floor. Money has no limit today, so it always
-  fits. Open: whether crystals always fit too, which would end the limit of the pouch (200 in the basic bag, up to
-  1,200 in the best one).
+  a sound. Materials and gems that do not fit in the bag stay on the floor. Money and crystals always fit: the
+  limit of the pouch goes away (200 in the basic bag, up to 1,200 in the best one), so bags differ only in their
+  slots for items. This replaces what the design document agrees in "Carrying things", where crystals have a limit.
 - **A great find (7).** Decided: equipment stays on the floor until the character picks it up, and legendary pieces and
   above stand in a column of light, as in Diablo 3, each rank with its own color. Later this allows ignoring
   whatever is below a chosen rarity.
