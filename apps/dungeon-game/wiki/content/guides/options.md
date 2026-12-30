@@ -16,6 +16,7 @@ You open them from the title or from the pause menu. They are kept apart from yo
 | {{name options.vibration}}  | The gamepad shakes when you are wounded and with each [[Well-timed block]]. You only see this option with a gamepad that can do it |
 | {{name options.language}}   | English or Spanish. Until you choose, the game follows your browser                                                                |
 | {{name options.fullScreen}} | Hides the rest of the browser                                                                                                      |
+| {{name games.files}}        | From the title only: takes a game to a file, or brings one. See [[Saving and versions]]                                            |
 
 The list of buttons is in [[Controls]].
 

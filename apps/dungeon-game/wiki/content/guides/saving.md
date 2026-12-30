@@ -54,8 +54,8 @@ In the browser you play with, on that device. There is no account, so:
 
 A file with your game survives whatever happens to the browser, and takes the game to another device.
 
-1. On the title, open **{{name title.games}}** and choose **{{name games.copy}}**. A computer leaves the file with your downloads. A phone asks where to keep it.
-2. On the other device, open **{{name title.games}}**, choose **{{name games.bring}}** and pick the file.
+1. On the title, open **{{name title.options}}**, go to **{{name games.files}}** and choose **{{name games.copy}}**. A computer leaves the file with your downloads. A phone asks where to keep it.
+2. On the other device, go to the same place, choose **{{name games.bring}}** and pick the file.
 3. Choose a place for it. If there is a game there, you are asked before it is replaced.
 
 The file has one game, as it was the last time it was saved. Your options, the graves and the memorial stay in the browser. If the file is damaged or is about something else, the game says so and nothing changes.

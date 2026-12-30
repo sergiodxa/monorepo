@@ -16,6 +16,7 @@ Se abren desde el título o desde el menú de pausa. Se guardan aparte de tu par
 | {{name options.vibration}}  | El mando vibra cuando te hieren y con cada [[Bloqueo a tiempo\|bloqueo a tiempo]]. Solo ves esta opción con un mando que pueda hacerlo |
 | {{name options.language}}   | Español o inglés. Hasta que elegís, el juego sigue a tu navegador                                                                      |
 | {{name options.fullScreen}} | Esconde el resto del navegador                                                                                                         |
+| {{name games.files}}        | Solo desde el título: lleva una partida a un archivo, o trae una. Mirá [[Guardado y versiones]]                                        |
 
 La lista de botones está en [[Controles]].
 

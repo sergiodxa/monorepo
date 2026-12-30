@@ -1,7 +1,6 @@
 /**
  * The list of the games of this browser, each with enough to tell it from the others: the character, the
- * god, how far they got, and whether they have one life or used cheats. A free place offers a new game, and
- * under the places a game goes to a file or comes from one.
+ * god, how far they got, and whether they have one life or used cheats. A free place offers a new game.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,7 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css, ref } from "remix/component";
 
-import type { GamesNews, Place, Purpose } from "~/app/services/play/games";
+import type { Place, Purpose } from "~/app/services/play/games";
 import type { KeptGame, Slot } from "~/app/services/play/slots";
 import type { Picture } from "~/resources/art/sprite";
 
@@ -241,8 +240,6 @@ namespace GamesMenu {
 		portraitOf: (slot: Slot) => Picture | null;
 		/** What choosing a place does. */
 		purpose: Purpose;
-		/** What there is to tell about the files, or null for nothing. */
-		news?: GamesNews | null;
 	}
 }
 
@@ -264,7 +261,7 @@ const NOTES = {
 /** Shows the list. The page answers its bubbling `click` events with the place each button names. */
 export function GamesMenu(handle: Handle<GamesMenu.Props>) {
 	return () => {
-		let { id, news = null, places, portraitOf, purpose, t } = handle.props;
+		let { id, places, portraitOf, purpose, t } = handle.props;
 		let games = places.filter(({ kept }) => isOpenable(kept));
 		let shown = purpose === "copy" ? games : places;
 		return (
@@ -281,16 +278,6 @@ export function GamesMenu(handle: Handle<GamesMenu.Props>) {
 								{t(NOTES[purpose])}
 							</p>
 						)}
-						<p
-							role="status"
-							mix={css({
-								margin: "0",
-								"&:not(:empty)": { marginBlockStart: px(3) },
-								color: news === "copied" || news === "placed" ? INK.rise : "#ffa878",
-							})}
-						>
-							{news === null ? null : t(`games.news.${news}`)}
-						</p>
 						<div data-grid mix={css({ marginBlockStart: px(5) })}>
 							<Menu>
 								{shown.map((place, index) => (
@@ -304,18 +291,9 @@ export function GamesMenu(handle: Handle<GamesMenu.Props>) {
 										autofocus={index === 0}
 									/>
 								))}
-								{purpose === "play" && games.length > 0 ? (
-									<Choice intent="copy-game">{t("games.copy")}</Choice>
-								) : null}
-								{purpose === "play" ? (
-									<Choice intent="place-game">{t("games.bring")}</Choice>
-								) : null}
-								<Choice intent={purpose === "copy" || purpose === "place" ? "games-back" : "back"}>
-									{t("title.cancel")}
-								</Choice>
+								<Choice intent="back">{t("title.cancel")}</Choice>
 							</Menu>
 						</div>
-						<input type="file" name="game-file" accept=".json,application/json" hidden />
 					</div>
 				</Panel>
 			</GameDialog>

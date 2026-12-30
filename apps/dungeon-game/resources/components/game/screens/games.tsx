@@ -1,6 +1,6 @@
 /**
- * The games of this browser over the title: playing one, beginning another in a free place, moving
- * one to a file or from it, and the questions before one is replaced or deleted.
+ * The games of this browser over the title: playing one, beginning another in a free place, choosing
+ * the one a file takes or the place for the one it brings, and the questions before any is lost.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -32,7 +32,6 @@ export function GamesView(handle: Handle<ScreenProps>) {
 					places={games.places}
 					portraitOf={(slot) => games.portraitOf(slot)}
 					purpose={games.purpose}
-					news={games.news}
 				/>
 				<Question
 					id={PLACE_ID}
@@ -74,13 +73,7 @@ function withSlot(button: HTMLButtonElement, act: (slot: Slot) => Promise<void>)
 export const GAMES_SCREEN: Screen = {
 	id: GAMES_ID,
 	View: GamesView,
-	stepBack: ({ games }) => games.stepBack(),
-	change: ({ games }, field) => {
-		let file = field.files?.[0];
-		if (field.name !== "game-file" || file === undefined) return;
-		field.value = "";
-		void games.take(file);
-	},
+	left: ({ games }) => games.leave(),
 	intents: {
 		"pick-game": ({ games }, button) =>
 			withSlot(button, async (slot) => {
@@ -88,12 +81,6 @@ export const GAMES_SCREEN: Screen = {
 				else await games.pick(slot);
 			}),
 		"ask-delete": ({ games }, button) => withSlot(button, (slot) => games.askDelete(slot)),
-		"copy-game": ({ games }) => void games.copy(),
-		"place-game": ({ games }, button) =>
-			games.openFiles(
-				button.closest("dialog")?.querySelector<HTMLInputElement>("[name=game-file]") ?? null,
-			),
-		"games-back": ({ games }) => void games.stepBack(),
 		"replace-with-file": ({ games }) => void games.place(),
 		"replace-game": ({ games }) => void games.replace(),
 		"delete-game": ({ games }) => void games.delete(),

@@ -26,7 +26,7 @@ const INSTALL_ID = "install-guide";
 export function OptionsView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { isRefused, overlay, renderer, settings, t } = play;
+		let { entrance, isRefused, overlay, renderer, settings, t } = play;
 		return (
 			<>
 				<OptionsMenu
@@ -39,6 +39,7 @@ export function OptionsView(handle: Handle<ScreenProps>) {
 					fullScreenWay={renderer === null ? null : fullScreenWay()}
 					isFullScreen={renderer !== null && isFullScreen()}
 					isRefused={isRefused}
+					hasFiles={entrance.isOutside}
 					installId={INSTALL_ID}
 				/>
 				<InstallGuide id={INSTALL_ID} t={t} />

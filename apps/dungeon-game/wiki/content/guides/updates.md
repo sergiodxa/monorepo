@@ -41,7 +41,7 @@ Prices are the same.
 
 **New**
 
-- You can save a copy of a game to a file, and bring a game from a file, also on another device. Both are in **{{name title.games}}** on the title screen. A file that cannot be read changes nothing, and you are asked before a game is replaced. See [[Saving and versions]].
+- You can save a copy of a game to a file, and bring a game from a file, also on another device. Both are in **{{name title.options}}**, on the title screen. A file that cannot be read changes nothing, and you are asked before a game is replaced. See [[Saving and versions]].
 - A game with an only life shares it with its copies: after a fall, none of them opens on that browser.
 - The game asks your browser to keep your games when it makes room.
 

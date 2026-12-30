@@ -41,7 +41,7 @@ Los precios son los mismos.
 
 **Nuevo**
 
-- Podés guardar una copia de una partida en un archivo, y traer una partida de un archivo, también en otro dispositivo. Las dos cosas están en **{{name title.games}}**, en la pantalla de título. Un archivo que no se puede leer no cambia nada, y el juego te pregunta antes de reemplazar una partida. Mirá [[Guardado y versiones]].
+- Podés guardar una copia de una partida en un archivo, y traer una partida de un archivo, también en otro dispositivo. Las dos cosas están en **{{name title.options}}**, en la pantalla de título. Un archivo que no se puede leer no cambia nada, y el juego te pregunta antes de reemplazar una partida. Mirá [[Guardado y versiones]].
 - Una partida con una sola vida la comparte con sus copias: después de una caída, ninguna se abre en ese navegador.
 - El juego le pide a tu navegador que cuide tus partidas cuando haga lugar.
 

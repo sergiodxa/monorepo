@@ -26,6 +26,9 @@ import { eraseSlot, isOpenable, nameOf, readSlot, SLOTS, writeSlot } from "./slo
 /** The list of the games. */
 export const GAMES_ID = "games-menu";
 
+/** The window that takes games to files and brings them from files. */
+export const FILES_ID = "game-files";
+
 /** The question before a new game takes the place of another one. */
 export const REPLACE_ID = "replace-game";
 
@@ -42,7 +45,7 @@ export const PLACE_ID = "place-game";
 export type Purpose = "play" | "replace" | "copy" | "place";
 
 /**
- * What the list tells: why a file cannot be taken, how the last copy went, or that the browser wants
+ * What the window of the files tells: why a file cannot be taken, how the last copy went, or that the browser wants
  * another kind of press to open its files.
  */
 export type GamesNews = Unusable | "copied" | "placed" | "full" | "press";
@@ -59,7 +62,7 @@ export class Games {
 	places: ReadonlyArray<Place> = SLOTS.map((slot) => ({ slot, kept: null }));
 	/** What the player is choosing a place for. */
 	purpose: Purpose = "play";
-	/** What the list has to tell, or null for nothing. */
+	/** What there is to tell about the files, or null for nothing. */
 	news: GamesNews | null = null;
 	/** The game of the file the player picked, which waits for its place. */
 	#filed: FiledGame | null = null;
@@ -116,6 +119,13 @@ export class Games {
 		await this.#show();
 	}
 
+	/** Opens the window of the files, with nothing told yet. */
+	async seeFiles(): Promise<void> {
+		await this.refresh();
+		this.#turnTo("play");
+		await this.#play.screens.open(FILES_ID);
+	}
+
 	/** Has the list serve for something else, with nothing told yet. */
 	#turnTo(purpose: Purpose, news: GamesNews | null = null): void {
 		this.purpose = purpose;
@@ -123,16 +133,13 @@ export class Games {
 		if (purpose !== "place") this.#filed = null;
 	}
 
-	/** Goes back from choosing a game to copy or a place for one, answering whether that is what the list was for. */
-	stepBack(): boolean {
-		if (this.purpose !== "copy" && this.purpose !== "place") return false;
-		let from = this.purpose;
-		this.#turnTo("play");
-		void this.#play.update().then(() => pointTo(`button[value="${from}-game"]`));
-		return true;
+	/** Leaves the list with nothing chosen. */
+	leave(): void {
+		this.#turnTo("play", this.news);
+		void this.#play.update();
 	}
 
-	/** Tells something in the list, with a sound for what went wrong. */
+	/** Tells something in the window of the files, with a sound for what went wrong. */
 	#tell(news: GamesNews): void {
 		this.news = news;
 		if (news !== "copied" && news !== "placed") this.#play.sounds.play("refuse", 0.4);
@@ -147,21 +154,19 @@ export class Games {
 			return;
 		}
 		this.#turnTo("copy");
-		await this.#play.update();
-		pointTo(`button[data-place="${kept[0]?.slot ?? SLOTS[0]}"]`);
+		await this.#show();
 	}
 
 	/** Hands the game of a place to the player as a file, and says so once it left. */
 	async #copyFrom(slot: Slot): Promise<void> {
 		let kept = this.at(slot);
 		if (!isOpenable(kept)) return;
-		let { input, keeping } = this.#play;
+		let { input, keeping, screens } = this.#play;
 		void keeping.ask();
 		if (!(await handOver(toFile(kept), input.device === "touch"))) return;
-		let wasChoosing = this.purpose === "copy";
+		screens.close(GAMES_ID);
 		this.#turnTo("play", "copied");
 		await this.#play.update();
-		if (wasChoosing) pointTo('button[value="copy-game"]');
 	}
 
 	/**
@@ -183,7 +188,7 @@ export class Games {
 		await this.refresh();
 		this.#turnTo("place");
 		this.#filed = filed;
-		await this.#play.update();
+		await this.#show();
 		let name = nameOf(filed.game);
 		let same = this.places.find(({ kept }) => isOpenable(kept) && nameOf(kept) === name);
 		let free = this.places.find(({ kept }) => kept === null);
@@ -192,7 +197,7 @@ export class Games {
 
 	/**
 	 * Leaves the game of the file in the place asked about, as long as it still has what the player saw there.
-	 * The title goes on with it.
+	 * The title goes on with it, and the window of the files says how it went.
 	 */
 	async place(): Promise<void> {
 		let { entrance, keeping, playthrough, screens } = this.#play;
@@ -205,7 +210,9 @@ export class Games {
 			void this.#play.update();
 			return;
 		}
+		screens.close(GAMES_ID);
 		if (!writeSlot(slot, filed.stored)) {
+			this.#turnTo("play");
 			this.#tell("full");
 			return;
 		}
@@ -214,8 +221,7 @@ export class Games {
 		playthrough.hasSave = true;
 		this.#turnTo("play", "placed");
 		await entrance.reload();
-		await this.#show();
-		pointTo(`button[data-place="${slot}"]`);
+		await this.#play.update();
 	}
 
 	/** Begins a new game in the first free place, or asks which game it replaces when there is none. */

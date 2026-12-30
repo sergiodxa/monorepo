@@ -72,6 +72,7 @@ export class Entrance {
 
 	/** Shows the title, with the playthrough played last as it was when it was saved behind it. */
 	async showTitle(): Promise<void> {
+		this.isOutside = true;
 		await this.reload();
 		await this.#play.update();
 		this.#play.screens.show(TITLE_ID);
@@ -102,9 +103,9 @@ export class Entrance {
 
 	/** Takes the title and what it opened from the page. */
 	#closeTitle(): void {
-		this.#play.screens.close(GAMES_ID);
 		this.isOutside = false;
 		this.#play.screens.close(START_ID);
+		this.#play.screens.close(GAMES_ID);
 		this.#play.screens.close(TITLE_ID);
 	}
 
@@ -229,7 +230,6 @@ export class Entrance {
 		this.enter();
 	}
 
-	/** Leaves the playthrough, which goes back to how it was saved, for the title. */
 	/** Whether the game on the page is a quick one that waits for its god. */
 	get isQuick(): boolean {
 		return this.#before !== null;
@@ -283,9 +283,10 @@ export class Entrance {
 		this.#play.openPlaythrough(engine, look);
 	}
 
+	/** Leaves the playthrough, which goes back to how it was saved, for the title. */
 	leave(): void {
-		this.#play.notices.clear();
 		this.#undo();
+		this.#play.notices.clear();
 		void this.showTitle();
 	}
 

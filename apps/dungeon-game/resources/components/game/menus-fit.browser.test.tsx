@@ -167,6 +167,7 @@ describe.each([
 						fullScreenWay="switch"
 						isFullScreen
 						isRefused={false}
+						hasFiles
 						installId="install"
 					/>
 				);
@@ -281,7 +282,6 @@ describe.each([
 	});
 });
 
-/** The pages the cheats are laid out for, and whether a finger presses them. */
 describe.each([
 	["a laptop", 1280, 720, false],
 	["an iPhone held sideways", 844, 390, true],
@@ -305,6 +305,7 @@ describe.each([
 	);
 });
 
+/** The pages the cheats are laid out for, and whether a finger presses them. */
 const CHEAT_PAGES = [
 	["a laptop", 1440, 789, false],
 	["a small window", 1280, 720, false],

@@ -252,6 +252,8 @@ namespace OptionsMenu {
 		isFullScreen: boolean;
 		/** Whether the browser just refused it. */
 		isRefused: boolean;
+		/** Whether games can go to files and come from them, which they do from the title. */
+		hasFiles?: boolean;
 		/** The dialog that explains how to install the game. */
 		installId: string;
 	}
@@ -262,7 +264,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 	return () => {
 		let { device, fullScreenWay, id, installId, isFullScreen, isRefused, options, t } =
 			handle.props;
-		let { language, vibration } = handle.props;
+		let { hasFiles = false, language, vibration } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -304,19 +306,30 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 										lang,
 									}))}
 								/>
-								{fullScreenWay === null ? null : (
-									<div mix={css({ marginInline: px(-4) })}>
-										<Menu>
-											{fullScreenWay === "install" ? (
-												<Choice opens={installId}>{t("options.fullScreen")}</Choice>
-											) : (
-												<Choice intent="full-screen">
-													{t(isFullScreen ? "options.leaveFullScreen" : "options.fullScreen")}
-												</Choice>
-											)}
-										</Menu>
-									</div>
-								)}
+								<div
+									data-grid
+									mix={css({
+										marginInline: px(-4),
+										"--columns": "repeat(3, max-content)",
+										[NARROW]: { "--columns": "auto" },
+										[SIDEWAYS]: {
+											"--columns": "1fr 1fr",
+											"& button:first-child:nth-last-child(odd)": { gridColumn: "1 / -1" },
+										},
+									})}
+								>
+									<Menu>
+										{fullScreenWay === "install" ? (
+											<Choice opens={installId}>{t("options.fullScreen")}</Choice>
+										) : null}
+										{fullScreenWay === "switch" ? (
+											<Choice intent="full-screen">
+												{t(isFullScreen ? "options.leaveFullScreen" : "options.fullScreen")}
+											</Choice>
+										) : null}
+										{hasFiles ? <Choice intent="game-files">{t("games.files")}</Choice> : null}
+									</Menu>
+								</div>
 								{isRefused ? (
 									<p role="status" mix={css({ margin: `${px(3)} 0 0`, color: INK.gold })}>
 										{t("options.fullScreenRefused")}

@@ -97,18 +97,19 @@ export default {
 		deleteTitle: "¿Borrar la partida {$number}?",
 		deleteNote: "Se borra para siempre, con su personaje.",
 		deleteConfirm: "Borrar",
-		copy: "Guardar una copia en un archivo",
+		files: "Copias",
+		copy: "Guardar una copia",
 		copyNote: "Elegí la partida que querés copiar.",
-		bring: "Traer una partida de un archivo",
+		bring: "Traer una copia",
 		place: "Traer una partida",
 		placeNote: "El archivo está bien. Elegí dónde va la partida.",
 		replacedNote: "La partida que hay ahí se borra para siempre, y la del archivo ocupa su lugar.",
 		placeConfirm: "Reemplazarla",
 		/** What the list tells about the files. */
 		news: {
-			copied: "La copia está lista. Guardá el archivo en un lugar seguro.",
-			placed: "La partida del archivo ya está en su lugar.",
-			broken: "Este archivo no tiene una partida que se pueda leer. No cambió nada.",
+			copied: "La copia está lista.",
+			placed: "Tu partida está en su lugar.",
+			broken: "En este archivo no hay una partida. No cambió nada.",
 			newer:
 				"Este archivo es de una versión más nueva del juego. Actualizá el juego y probá otra vez.",
 			ended: "Este personaje tenía una sola vida y ya la perdió acá. Su partida terminó.",
@@ -591,13 +592,13 @@ export default {
 			home: "Cruzando la plaza, hacia el sur. Ahí dormís, rezás y guardás tus cosas.",
 			leave: "Listo",
 		},
-		/** What a new character reads before anything else. */
 		/** The same welcome, for whoever begins at the entrance of the dungeon. */
 		below: {
 			writes: "Ya estás en el registro del Gremio.",
 			job: "Cristales y trabajo, al Gremio.",
 			home: "Al sur de la plaza. Ahí dormís y rezás.",
 		},
+		/** What a new character reads before anything else. */
 		arrival: {
 			title: "Tu primer día",
 			guild: {
@@ -628,8 +629,8 @@ export default {
 		next: "Dios siguiente",
 		magic: "Rama de magia",
 		choose: "Elegir",
-		leave: "Salir",
 		chance: "Que elija el azar",
+		leave: "Salir",
 		sure: "¿Elegir a {$god}?",
 		keep: "No",
 		confirm: "Sí",
@@ -873,7 +874,6 @@ export default {
 		pending: "algo nuevo para escribir en la estatua",
 	},
 	create: {
-		title: "Creá tu personaje",
 		/** How a new game begins. */
 		ways: {
 			create: "Crear un personaje",
@@ -881,6 +881,7 @@ export default {
 			quick: "Partida rápida",
 			quickAbout: "Al azar y directo al dungeon.",
 		},
+		title: "Creá tu personaje",
 		note: "Es quien sos toda la partida.",
 		begin: "Empezar",
 		random: "Al azar",

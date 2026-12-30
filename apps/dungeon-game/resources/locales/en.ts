@@ -98,9 +98,10 @@ export default {
 		deleteTitle: "Delete game {$number}?",
 		deleteNote: "It is deleted for good, with its character.",
 		deleteConfirm: "Delete",
-		copy: "Save a copy to a file",
+		files: "Copies",
+		copy: "Save a copy",
 		copyNote: "Choose the game to copy.",
-		bring: "Bring a game from a file",
+		bring: "Bring a copy",
 		place: "Bring a game",
 		placeNote: "The file is fine. Choose where the game goes.",
 		replacedNote:
@@ -108,9 +109,9 @@ export default {
 		placeConfirm: "Replace it",
 		/** What the list tells about the files. */
 		news: {
-			copied: "The copy is ready. Keep the file somewhere safe.",
-			placed: "The game of the file is in its place.",
-			broken: "This file has no game that can be read. Nothing changed.",
+			copied: "The copy is ready.",
+			placed: "Your game is in its place.",
+			broken: "This file has no game in it. Nothing changed.",
 			newer: "This file is from a newer version of the game. Update the game and try again.",
 			ended: "This character had one life and already lost it here. The game stays over.",
 			full: "Your browser has no room for this game. Nothing changed.",
@@ -587,13 +588,13 @@ export default {
 			home: "Across the square, to the south. It is where you sleep, pray and keep your things.",
 			leave: "Done",
 		},
-		/** What a new character reads before anything else. */
 		/** The same welcome, for whoever begins at the entrance of the dungeon. */
 		below: {
 			writes: "You are in the Guild's book.",
 			job: "Crystals and job: both to the Guild.",
 			home: "South of the square. Sleep and pray there.",
 		},
+		/** What a new character reads before anything else. */
 		arrival: {
 			title: "Your first day",
 			guild: {
@@ -624,8 +625,8 @@ export default {
 		next: "Next god",
 		magic: "Branch of magic",
 		choose: "Choose",
-		leave: "Leave",
 		chance: "Let chance choose",
+		leave: "Leave",
 		sure: "Choose {$god}?",
 		keep: "No",
 		confirm: "Yes",
@@ -867,7 +868,6 @@ export default {
 		pending: "something new to write at the statue",
 	},
 	create: {
-		title: "Create your character",
 		/** How a new game begins. */
 		ways: {
 			create: "Create a character",
@@ -875,6 +875,7 @@ export default {
 			quick: "Quick Play",
 			quickAbout: "Drawn at random, straight to the dungeon.",
 		},
+		title: "Create your character",
 		note: "This is you for the whole game.",
 		begin: "Begin",
 		random: "Random",

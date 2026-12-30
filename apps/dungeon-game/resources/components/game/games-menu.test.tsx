@@ -10,7 +10,7 @@ import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import type { Progress } from "~/app/services/game/types";
-import type { GamesNews, Place, Purpose } from "~/app/services/play/games";
+import type { Place, Purpose } from "~/app/services/play/games";
 
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { newWorld } from "~/app/services/game/world/memory";
@@ -35,16 +35,9 @@ describe.each(LANGUAGES)("in %s", (language) => {
 	let t = translatorFor(language);
 
 	/** The list as the page gets it. */
-	function read(purpose: Purpose, news: GamesNews | null = null): Promise<string> {
+	function read(purpose: Purpose): Promise<string> {
 		return renderToString(
-			<GamesMenu
-				id="games"
-				t={t}
-				places={placesOf()}
-				portraitOf={() => null}
-				purpose={purpose}
-				news={news}
-			/>,
+			<GamesMenu id="games" t={t} places={placesOf()} portraitOf={() => null} purpose={purpose} />,
 		);
 	}
 
@@ -93,28 +86,5 @@ describe.each(LANGUAGES)("in %s", (language) => {
 		expect(places(await read("copy"))).toEqual(["1"]);
 		expect(places(await read("place"))).toEqual(["1", "2", "3"]);
 		expect(await read("place")).not.toContain(t("games.emptyNote"));
-		expect(await read("play")).toContain('value="copy-game"');
 	});
-
-	test("offers a file to a browser without games, which has none to copy", async () => {
-		let html = await renderToString(
-			<GamesMenu
-				id="games"
-				t={t}
-				places={[{ slot: 1, kept: null }]}
-				portraitOf={() => null}
-				purpose="play"
-			/>,
-		);
-
-		expect(html).toContain('value="place-game"');
-		expect(html).not.toContain('value="copy-game"');
-	});
-
-	test.each(["broken", "newer", "ended", "full", "press", "copied", "placed"] as const)(
-		"says in words that a file is %s",
-		async (news) => {
-			expect(await read("play", news)).toContain(t(`games.news.${news}`));
-		},
-	);
 });

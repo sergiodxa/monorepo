@@ -37,6 +37,7 @@ import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
 import { FEAT_SCREEN } from "./screens/feat";
+import { FILES_SCREEN } from "./screens/files";
 import { GAMES_SCREEN } from "./screens/games";
 import { GATE_SCREEN } from "./screens/gate";
 import { GEMS_SCREEN } from "./screens/gems";
@@ -61,8 +62,8 @@ import { OVER_SCREEN, RUN_SCREEN } from "./screens/run";
 import { SETS_SCREEN } from "./screens/sets";
 import { SKILL_SCREEN } from "./screens/skill";
 import { SPELLS_SCREEN } from "./screens/spells";
-import { STATUE_SCREEN } from "./screens/statue";
 import { START_SCREEN } from "./screens/start";
+import { STATUE_SCREEN } from "./screens/statue";
 import { STYLES_SCREEN } from "./screens/styles";
 import { TITLE_SCREEN } from "./screens/title";
 import { TRADE_SCREEN } from "./screens/trade";
@@ -73,6 +74,7 @@ import { TouchControls } from "./touch-controls";
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
 	GAMES_SCREEN,
+	FILES_SCREEN,
 	STYLES_SCREEN,
 	PAUSE_SCREEN,
 	CHEATS_SCREEN,
@@ -112,9 +114,9 @@ const SCREENS: ReadonlyArray<Screen> = [
 	COUNTER_SCREEN,
 	LETTERS_SCREEN,
 	BLESSING_SCREEN,
+	START_SCREEN,
 	CREATION_SCREEN,
 	RUN_SCREEN,
-	START_SCREEN,
 ];
 
 namespace Game {

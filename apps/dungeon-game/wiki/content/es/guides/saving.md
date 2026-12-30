@@ -54,8 +54,8 @@ En el navegador con el que jugás, en ese dispositivo. No hay una cuenta, así q
 
 Un archivo con tu partida sobrevive a lo que le pase al navegador, y sirve para llevarla a otro dispositivo.
 
-1. En el título, abrí **{{name title.games}}** y elegí **{{name games.copy}}**. Una computadora deja el archivo con tus descargas. Un teléfono te pregunta dónde guardarlo.
-2. En el otro dispositivo, abrí **{{name title.games}}**, elegí **{{name games.bring}}** y buscá el archivo.
+1. En el título, abrí **{{name title.options}}**, entrá en **{{name games.files}}** y elegí **{{name games.copy}}**. Una computadora deja el archivo con tus descargas. Un teléfono te pregunta dónde guardarlo.
+2. En el otro dispositivo, entrá en el mismo lugar, elegí **{{name games.bring}}** y buscá el archivo.
 3. Elegí un lugar. Si ahí hay una partida, el juego te pregunta antes de reemplazarla.
 
 El archivo tiene una sola partida, como estaba la última vez que se guardó. Tus opciones, las tumbas y el memorial quedan en el navegador. Si el archivo está dañado o es de otra cosa, el juego te lo dice y no cambia nada.
