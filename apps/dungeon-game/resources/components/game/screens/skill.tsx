@@ -141,7 +141,7 @@ export function SkillWindow(handle: Handle<SkillWindow.Props>) {
 		} = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice={god === null ? "game" : "god"}>
 					<div
 						mix={css({
 							inlineSize: atMost(268),

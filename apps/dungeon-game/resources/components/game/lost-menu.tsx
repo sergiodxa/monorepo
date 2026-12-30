@@ -38,7 +38,7 @@ export function LostMenu(handle: Handle<LostMenu.Props>) {
 		let name = t(`people.${who}.name`);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="person">
 					<div mix={css({ inlineSize: atMost(236) })}>
 						<Heading id={`${id}-title`}>{name}</Heading>
 						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>

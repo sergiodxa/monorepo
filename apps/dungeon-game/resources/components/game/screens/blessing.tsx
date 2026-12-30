@@ -30,7 +30,7 @@ export function BlessingView(handle: Handle<ScreenProps>) {
 		let { t, tidings } = play;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`}>
-				<Panel>
+				<Panel voice="god">
 					<div mix={css({ inlineSize: atMost(212) })}>
 						<Heading id={`${id}-title`}>{t("economy.blessings.title")}</Heading>
 						<p id={`${id}-note`} mix={css({ margin: `${px(5)} 0 ${px(7)}` })}>

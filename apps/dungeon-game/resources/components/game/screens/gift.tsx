@@ -53,7 +53,7 @@ export function GiftWindow(handle: Handle<GiftWindow.Props>) {
 		let count = pieces.length + spells.length;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="god">
 					<div
 						mix={css({
 							display: "flex",

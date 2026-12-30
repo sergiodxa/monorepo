@@ -38,7 +38,7 @@ export function MeetingWindow(handle: Handle<MeetingWindow.Props>) {
 		let { id, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="glow">
 					<div mix={css({ inlineSize: atMost(220), [SIDEWAYS]: { inlineSize: atMost(300) } })}>
 						<div mix={css({ display: "flex", alignItems: "center", gap: px(7) })}>
 							<PixelIcon grid={GLOW_ICON.grid} palette={GLOW_ICON.palette} />

@@ -10,6 +10,8 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Voice } from "~/resources/art/voices";
+
 import { atMost } from "~/app/services/play/page";
 
 import { GameDialog } from "./game-dialog";
@@ -22,6 +24,8 @@ namespace Reader {
 		id: string;
 		/** Who says it, or where it is written. */
 		from: string;
+		/** Whose words they are, which the frame tells. */
+		voice: Voice;
 		/** What follows the words, as what was found. */
 		note?: string;
 		/** What the way out says. */
@@ -33,10 +37,10 @@ namespace Reader {
 /** Shows the words. The page takes its only choice as having read them. */
 export function Reader(handle: Handle<Reader.Props>) {
 	return () => {
-		let { children, close, from, id, note } = handle.props;
+		let { children, close, from, id, note, voice } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-from`} describedby={`${id}-text`}>
-				<Panel>
+				<Panel voice={voice}>
 					<div mix={css({ inlineSize: atMost(236) })}>
 						<Heading id={`${id}-from`}>{from}</Heading>
 						<div id={`${id}-text`}>

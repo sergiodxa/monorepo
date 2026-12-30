@@ -35,7 +35,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			case "fragment": {
 				let { fragment } = current;
 				return (
-					<Reader id={id} from={t(`story.fragments.${fragment}.from`)} close={close}>
+					<Reader id={id} voice="game" from={t(`story.fragments.${fragment}.from`)} close={close}>
 						{t(`story.fragments.${fragment}.text`)}
 					</Reader>
 				);
@@ -46,6 +46,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 				return (
 					<Reader
 						id={id}
+						voice="guild"
 						from={t("story.telling.title", { number, all: TRUTHS.length })}
 						note={t("story.telling.note")}
 						close={close}
@@ -56,13 +57,13 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			}
 			case "visit":
 				return (
-					<Reader id={id} from={t("story.name")} close={close}>
+					<Reader id={id} voice="person" from={t("story.name")} close={close}>
 						{visitText(t, current.line)}
 					</Reader>
 				);
 			case "door":
 				return (
-					<Reader id={id} from={t("world.reading.door")} close={close}>
+					<Reader id={id} voice="game" from={t("world.reading.door")} close={close}>
 						{t("story.notices.doorShut")}
 					</Reader>
 				);
@@ -73,7 +74,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						? undefined
 						: t("story.hardcore.graveItem", { item: itemName(t, item).toLocaleLowerCase() });
 				return (
-					<Reader id={id} from={t("world.reading.grave")} note={found} close={close}>
+					<Reader id={id} voice="game" from={t("world.reading.grave")} note={found} close={close}>
 						{t("story.hardcore.grave", { day })}
 					</Reader>
 				);
@@ -115,6 +116,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 				return (
 					<Reader
 						id={id}
+						voice="person"
 						from={name}
 						note={t(`guildmates.lost.notes.${kind}`, { name })}
 						close={close}
@@ -145,6 +147,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					return (
 						<Reader
 							id={id}
+							voice="person"
 							from={name}
 							note={t("requests.notices.paid", { from: name, pay })}
 							close={t("requests.met.close")}
@@ -157,6 +160,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 				return (
 					<Reader
 						id={id}
+						voice="person"
 						from={t(`requests.strangers.${goal.who}`)}
 						note={t("requests.met.note", { from: t(`people.${from}.name`) })}
 						close={t("requests.met.close")}

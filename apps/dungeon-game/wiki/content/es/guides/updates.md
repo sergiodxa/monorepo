@@ -66,6 +66,11 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
+## 30 de diciembre de 2026, quién habla
+
+**Nuevo**
+
+- Se sabe quién habla por el marco del texto, antes de leerlo. Los dioses tienen un marco dorado con un sol, tu brillo uno redondo con chispas, las personas un globo de diálogo, [[El Gremio]] una placa de acero con un escudo, y los avisos del juego una línea fina y simple.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

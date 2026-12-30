@@ -76,6 +76,10 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 
 **Proposed**
 
+- Whoever speaks is told by the frame before the text is read. There are five, each with a shape of its own and not only a
+  color: a god, a gold band with a sun on top; the glow, a round band with loose sparks; a person, a word balloon with
+  its tail; the Guild, a steel plate with cut corners and a shield; and the game itself, a thin plain line. A voice has
+  the same frame everywhere it speaks, and a menu where nobody speaks keeps the usual one.
 - One near-black outline goes around each figure and also draws its folds. Each material uses two or
   three flat tones with strong contrast, and highlights are blocks of light, with no gradients.
 - A sprite is a small grid of palette keys painted pixel by pixel, so edges stay sharp. Raster's

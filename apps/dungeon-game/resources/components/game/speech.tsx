@@ -69,7 +69,7 @@ export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 				})}
 			>
 				{speech === null ? null : (
-					<Panel>
+					<Panel voice="person">
 						<div mix={css({ position: "relative", inlineSize: atMost(290) })}>
 							<Heading>{t(`people.${speech.person}.name`)}</Heading>
 							<p mix={css({ margin: `${px(2)} 0 0`, minBlockSize: px(12 * ROWS) })}>

@@ -28,7 +28,7 @@ export function LettersView(handle: Handle<ScreenProps>) {
 		let { t, tidings } = play;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
-				<Panel>
+				<Panel voice="person">
 					<div mix={css({ inlineSize: atMost(236) })}>
 						<Heading id={`${id}-title`}>{t("economy.letters.title")}</Heading>
 						{tidings.letters.length > 0 ? null : (

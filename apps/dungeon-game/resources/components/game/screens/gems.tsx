@@ -41,7 +41,7 @@ export function GemsWindow(handle: Handle<GemsWindow.Props>) {
 		let { cost, update } = GEMS;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="person">
 					<div mix={css({ inlineSize: atMost(300), [SIDEWAYS]: { inlineSize: atMost(350) } })}>
 						<Heading id={`${id}-title`}>{t("trade.keepers.smith.name")}</Heading>
 						<div id={`${id}-about`}>

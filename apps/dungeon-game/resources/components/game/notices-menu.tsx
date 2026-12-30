@@ -98,7 +98,7 @@ export function NoticesMenu(handle: Handle<NoticesMenu.Props>) {
 		let isEmpty = papers.length === 0;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-papers`}>
-				<Panel>
+				<Panel voice="guild">
 					<div mix={css({ inlineSize: atMost(270) })}>
 						<Heading id={`${id}-title`}>{t("board.title")}</Heading>
 						{hasRequests ? (

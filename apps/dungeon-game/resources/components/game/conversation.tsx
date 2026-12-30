@@ -59,7 +59,7 @@ export function Conversation(handle: Handle<Conversation.Props>) {
 		let names = { them: t("story.name"), you: t("world.talk.you"), narrator: "" };
 		return (
 			<GameDialog id={id} labelledby={`${id}-line`}>
-				<Panel>
+				<Panel voice={speaker === "narrator" ? "game" : "person"}>
 					<div mix={css({ inlineSize: atMost(270) })}>
 						<div
 							id={`${id}-line`}

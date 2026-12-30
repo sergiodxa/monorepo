@@ -295,6 +295,8 @@ namespace TradeMenu {
 		t: I18n["t"];
 		/** The keeper's name, and what they are saying now. */
 		keeper: string;
+		/** Whether the keeper speaks for the Guild, which the frame tells. Without it, they speak for themselves. */
+		voice?: "guild" | "person";
 		says: string;
 		/** What the town thinks of the character, when it matters here. */
 		standing: string | null;
@@ -322,7 +324,7 @@ namespace TradeMenu {
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
 		let { coins, crystals, hasStep = false, id, isInside, keeper, marks } = handle.props;
-		let { paint, says, section, sections, standing, t } = handle.props;
+		let { paint, says, section, sections, standing, t, voice = "person" } = handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		let { isGrid = false, isSale = false, offers } = open;
 		let direct = directOf(open);
@@ -368,7 +370,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 						},
 					})}
 				>
-					<Panel snug>
+					<Panel snug voice={voice}>
 						<div
 							mix={css({
 								display: "flex",

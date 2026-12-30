@@ -38,7 +38,7 @@ export function OfferingMenu(handle: Handle<OfferingMenu.Props>) {
 		let name = t(`gods.${god}.name`);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="god">
 					<div mix={css({ display: "flex", gap: px(8), inlineSize: atMost(250) })}>
 						<GodPortrait god={god} isBright />
 						<div mix={css({ flex: "1", minInlineSize: "0" })}>

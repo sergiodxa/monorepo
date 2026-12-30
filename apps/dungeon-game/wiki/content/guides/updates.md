@@ -66,6 +66,11 @@ Prices are the same.
 **New**
 
 - The walls have crystal in them that slowly lights up and fades, more brightly the deeper you go. See [[Rooms and traps]].
+## 30 December 2026, who is speaking
+
+**New**
+
+- You can tell who is speaking by the frame around the words, before you read them. A god has a golden frame with a sun, your glow a round one with sparks, a person a word balloon, [[The Guild]] a steel plate with a shield, and the notices of the game a thin plain line.
 
 ## 30 December 2026, rarer treasures
 

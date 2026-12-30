@@ -149,7 +149,7 @@ export function Captions(handle: Handle<Captions.Props>) {
 				/>
 				<div role="status">
 					{notice === null || isBelow || speech !== null || !isPlaying ? null : (
-						<Notice margin={covered ? Math.max(THUMBS.left, THUMBS.right) : 0}>
+						<Notice voice={notice.voice} margin={covered ? Math.max(THUMBS.left, THUMBS.right) : 0}>
 							{notice.text()}
 						</Notice>
 					)}

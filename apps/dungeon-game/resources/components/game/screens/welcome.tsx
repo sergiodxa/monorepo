@@ -77,7 +77,7 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 		let { isBelow = false, job, potions } = welcome;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="guild">
 					<div mix={css({ inlineSize: atMost(236), [SIDEWAYS]: { inlineSize: atMost(330) } })}>
 						<Heading id={`${id}-title`}>{t("trade.keepers.guild.name")}</Heading>
 						<div id={`${id}-about`}>

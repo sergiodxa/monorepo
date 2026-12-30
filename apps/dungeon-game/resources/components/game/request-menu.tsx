@@ -48,7 +48,7 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 		let headway = taken === undefined ? null : headwayText(t, progress, taken);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="person">
 					<div mix={css({ inlineSize: atMost(236) })}>
 						<Heading id={`${id}-title`}>{t(`people.${request.from}.name`)}</Heading>
 						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>

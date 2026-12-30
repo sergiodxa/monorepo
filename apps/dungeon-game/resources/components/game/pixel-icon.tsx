@@ -12,20 +12,11 @@ import { css } from "remix/component";
 
 import type { Grid, Palette } from "~/resources/art/sprite";
 
+import { pathsOf } from "~/resources/art/paths";
+
 /** A length in pixels of the game, as large as the menus draw them. */
 export function px(count: number): string {
 	return `calc(var(--pixel) * ${count})`;
-}
-
-/** One path for each color of a drawing, with a rectangle for each run of the same color. */
-function pathsOf(grid: Grid): Map<string, string> {
-	let paths = new Map<string, string>();
-	for (let [y, row] of grid.entries()) {
-		for (let { 0: run, index: x } of row.matchAll(/([^.])\1*/g)) {
-			paths.set(run[0]!, `${paths.get(run[0]!) ?? ""}M${x} ${y}h${run.length}v1h-${run.length}z`);
-		}
-	}
-	return paths;
 }
 
 namespace PixelIcon {

@@ -10,6 +10,8 @@ Del Gremio a tu propia cama, paso a paso.
 
 La línea de arriba de la pantalla dice qué es lo próximo, y una **flecha dorada** te muestra dónde está. En el pueblo, cada lugar donde hay algo para hacer tiene su nombre en un cartel arriba de la puerta.
 
+El marco del texto te dice quién habla: un sol arriba es un dios, las chispas son el brillo que va con vos, un globo es una persona, un escudo es el Gremio, y una línea simple es un aviso.
+
 ## Con apuro
 
 **{{name create.ways.quick}}**, en **{{name title.new}}**, saltea los dos primeros pasos de esta página. El juego arma un personaje al azar, vos elegís el dios o se lo dejás al azar, y empezás en la entrada del piso 1, con tu nombre ya en el registro de [[El Gremio]]. Te dan el mismo equipo, la misma bolsa, las mismas pociones y el mismo primer trabajo que a cualquiera. Desde el paso 3 en adelante, todo es igual.

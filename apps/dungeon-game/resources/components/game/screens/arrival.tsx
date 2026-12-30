@@ -37,7 +37,7 @@ export function ArrivalWindow(handle: Handle<ArrivalWindow.Props>) {
 		let { id, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="game">
 					<div mix={css({ inlineSize: atMost(240), [SIDEWAYS]: { inlineSize: atMost(330) } })}>
 						<Heading id={`${id}-title`}>{t("beginning.arrival.title")}</Heading>
 						<div id={`${id}-about`}>

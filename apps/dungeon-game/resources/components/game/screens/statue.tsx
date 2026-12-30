@@ -61,7 +61,7 @@ export function StatueWindow(handle: Handle<StatueWindow.Props>) {
 		let words = wordsOf(handle.props);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice={god === null ? "game" : "god"}>
 					<div mix={css({ display: "flex", gap: px(9), inlineSize: atMost(228) })}>
 						{god === null ? null : <GodPortrait god={god} />}
 						<div mix={css({ flex: "1", minInlineSize: "0" })}>

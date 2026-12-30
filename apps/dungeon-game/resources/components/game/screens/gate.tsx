@@ -38,7 +38,7 @@ export function GateWindow(handle: Handle<GateWindow.Props>) {
 		let { gate, id, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="guild">
 					<div mix={css({ inlineSize: atMost(212) })}>
 						<Heading id={`${id}-title`}>{t("growth.gate.title")}</Heading>
 						<p id={`${id}-about`} mix={css({ margin: `${px(5)} 0 ${px(7)}` })}>

@@ -239,7 +239,7 @@ export function CompanyMenu(handle: Handle<CompanyMenu.Props>) {
 		if (chosen === null) {
 			return (
 				<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`}>
-					<Panel>
+					<Panel voice="person">
 						<div mix={css({ inlineSize: atMost(212) })}>
 							<Heading id={`${id}-title`}>{t("company.title")}</Heading>
 							<p id={`${id}-note`} mix={css({ margin: `${px(5)} 0 ${px(7)}` })}>
@@ -257,7 +257,7 @@ export function CompanyMenu(handle: Handle<CompanyMenu.Props>) {
 		}
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-says`}>
-				<Panel>
+				<Panel voice="person">
 					<div
 						mix={css({
 							inlineSize: atMost(300),

@@ -11,6 +11,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item, Progress } from "~/app/services/game/types";
+import type { Voice } from "~/resources/art/voices";
 
 import { isEquipment, isTrophy } from "~/app/services/game/items";
 
@@ -101,10 +102,22 @@ function isOfFloor(kind: GameEvent["kind"]): kind is keyof typeof OF_FLOORS {
 	return Object.hasOwn(OF_FLOORS, kind);
 }
 
+/** What is on the page. */
+export interface Notice {
+	text: () => string;
+	/** Whose words they are, which the frame around them tells. */
+	voice: Voice;
+	/** How long it stays, and how long it has been there, in seconds. */
+	left: number;
+	age: number;
+	/** The prompt it took the place of. */
+	prompt: string | null;
+}
+
 /** The notices of one page, one at a time. */
 export class Notices {
 	/** The one on the page. Its text is written each time it is shown, so it follows a change of language. */
-	current: { text: () => string; left: number; age: number; prompt: string | null } | null = null;
+	current: Notice | null = null;
 	/** Where the character was when the last events were read. */
 	#whereabouts = "";
 	#hadBag = false;
@@ -129,10 +142,10 @@ export class Notices {
 	}
 
 	/** Shows a notice for a few seconds, in the place of the prompt the player is reading. */
-	say(text: () => string): void {
+	say(text: () => string, voice: Voice = "game"): void {
 		let { engine, t } = this.#play;
 		let left = Math.max(NOTICE_TIME, text().length / READS);
-		this.current = { text, left, age: 0, prompt: promptText(t, engine) };
+		this.current = { text, voice, left, age: 0, prompt: promptText(t, engine) };
 		void this.#play.update();
 	}
 

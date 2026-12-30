@@ -53,6 +53,7 @@ import { SPELL_ICONS } from "./spells/looks/index";
 import { flip, ink } from "./sprite";
 import { START_LEVEL_ICONS } from "./start-level";
 import { HELD_TROPHIES, TROPHY_ICONS } from "./trophies";
+import { VOICE_FRAMES, VOICES } from "./voices";
 
 /** Checks a grid's size and that its palette knows every key. */
 function expectWhole(grid: Grid, palette: Palette, size?: { width: number; height: number }): void {
@@ -382,5 +383,24 @@ describe("allies", () => {
 			expectWhole(frame, look.walk!.palette, { width: 16, height: 24 });
 		}
 		for (let { grid, palette } of Object.values(look.held ?? {})) expectWhole(grid, palette);
+	});
+});
+
+describe.each(VOICES)("the frame of the voice %s", (voice) => {
+	let { crest, edge, grid, palette } = VOICE_FRAMES[voice];
+
+	test("is a whole square with room for its edge on every side", () => {
+		expectWhole(grid, palette, { width: grid.length, height: grid.length });
+		expect(edge * 2).toBeLessThan(grid.length);
+		if (crest !== null) expectWhole(crest.grid, palette);
+	});
+
+	test("has a shape no other voice has", () => {
+		let shapeOf = (rows: Grid) => rows.map((row) => row.replaceAll(/[^.]/g, "#")).join("/");
+		let others = VOICES.filter((other) => other !== voice).map((other) => VOICE_FRAMES[other]);
+		let shape = `${shapeOf(grid)} ${shapeOf(crest?.grid ?? [])}`;
+		for (let other of others) {
+			expect(`${shapeOf(other.grid)} ${shapeOf(other.crest?.grid ?? [])}`).not.toBe(shape);
+		}
 	});
 });

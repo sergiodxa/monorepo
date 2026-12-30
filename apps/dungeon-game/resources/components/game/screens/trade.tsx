@@ -41,6 +41,7 @@ export function TradeView(handle: Handle<ScreenProps>) {
 						id={id}
 						t={t}
 						keeper={keeperName(t, trade.building, priceRate)}
+						voice={trade.building === "guild" ? "guild" : "person"}
 						says={trade.says()}
 						standing={standingText(t, trade.building, progress)}
 						coins={progress.coins}

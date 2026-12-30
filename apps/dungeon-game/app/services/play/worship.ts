@@ -30,20 +30,24 @@ export function answerGod(play: Play, isYes: boolean, pick = 0): void {
 	if (isYes) playthrough.save();
 	if (prayer.step === "offer") {
 		let { floor, god } = prayer;
-		notices.say(() =>
-			isYes
-				? settings.t(`growth.mission.${god}.accepted`, { floor })
-				: settings.t(`growth.mission.${god}.later`),
+		notices.say(
+			() =>
+				isYes
+					? settings.t(`growth.mission.${god}.accepted`, { floor })
+					: settings.t(`growth.mission.${god}.later`),
+			"god",
 		);
 	}
 	if (prayer.step === "choose" && isYes) {
 		let { god } = prayer;
 		let deed = prayer.choice.options[pick]?.deed;
 		if (god !== null && deed !== undefined) {
-			notices.say(() =>
-				deed === "secret"
-					? settings.t(`growth.deeds.secret.${god}`)
-					: settings.t(`growth.deeds.${god}.${deed}`),
+			notices.say(
+				() =>
+					deed === "secret"
+						? settings.t(`growth.deeds.secret.${god}`)
+						: settings.t(`growth.deeds.${god}.${deed}`),
+				"god",
 			);
 		}
 	}

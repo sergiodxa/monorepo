@@ -42,7 +42,7 @@ export function MissionWindow(handle: Handle<MissionWindow.Props>) {
 		let { floor, god, id, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="god">
 					<div mix={css({ display: "flex", gap: px(9), inlineSize: atMost(268) })}>
 						<GodPortrait god={god} />
 						<div mix={css({ flex: "1", minInlineSize: "0" })}>

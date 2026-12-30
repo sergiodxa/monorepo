@@ -10,6 +10,8 @@ From the Guild to your own bed, step by step.
 
 The line at the top of the screen says what comes next, and a **golden arrow** shows where it is. In town, every place with something to do has its name on a board over the door.
 
+The frame around the words tells you who is speaking: a sun on top is a god, sparks are the glow that goes with you, a word balloon is a person, a shield is the Guild, and a plain line is a notice.
+
 ## In a hurry
 
 **{{name create.ways.quick}}**, in **{{name title.new}}**, skips the first two steps of this page. The game draws a character at random, you choose the god or let chance do it, and you begin at the entrance of floor 1 with your name already in the book of [[The Guild]]. You get the same gear, bag, potions and first job as anybody. Everything from step 3 on is the same.

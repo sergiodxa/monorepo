@@ -12,8 +12,13 @@ import { css, ref } from "remix/component";
 
 import type { Corner } from "~/app/services/play/clearing";
 
+import { VOICE_FRAMES } from "~/resources/art/voices";
+
 import { INK } from "./panel";
 import { px } from "./pixel-icon";
+
+/** The line around the words of the game itself, the same as around its notices. */
+const GAME_LINE = VOICE_FRAMES.game.palette["l"];
 
 namespace Strip {
 	export interface Props {
@@ -43,7 +48,8 @@ export function Strip(handle: Handle<Strip.Props>) {
 						boxSizing: "border-box",
 						inlineSize: "max-content",
 						maxInlineSize: `calc(100% - ${px(4)})`,
-						padding: `${px(2)} ${px(5)} ${px(3)}`,
+						padding: `${px(1)} ${px(4)} ${px(2)}`,
+						border: `${px(1)} solid ${GAME_LINE}`,
 						background: INK.window,
 					}),
 					ref((node: HTMLElement) => onNode(node)),
