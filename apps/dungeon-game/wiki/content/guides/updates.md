@@ -18,6 +18,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **Changed**
 
 - Many branches of a floor meet again further on, so there are fewer dead ends and you can often come back by another way. The stairs down are as far as before. In a game you had begun, this is so on the floors you had not reached yet. See [[Rooms and traps]].
+- There are new things to find on those floors.
 
 ## 30 December 2026, two new places in the town
 

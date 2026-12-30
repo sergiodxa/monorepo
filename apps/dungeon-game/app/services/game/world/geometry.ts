@@ -283,14 +283,15 @@ export function clearDoors(room: MaybeWorld, figure: Vector): void {
 const FOOTPRINT: ReadonlyArray<Vector> = [-5, 5].flatMap((x) => [0, -6].map((y) => ({ x, y })));
 
 /**
- * The closest place to stand for whatever was left where today there is a chest, or the furniture of a safe
- * zone, as in a trip saved before it was there. Anywhere else a point stays as it is.
+ * The closest place to stand for whatever was left where today there is a chest, the furniture of a safe
+ * zone or the scenery of a room made by hand, as in a trip saved before it was there. Anywhere else a point stays as it is.
  */
 export function stepOffFurniture(room: MaybeWorld, { x, y }: Vector): Vector {
 	let { tiles, world } = room;
 	let isOnFurniture = FOOTPRINT.some((corner) => {
 		let sign = tiles[Math.floor((y + corner.y) / TILE)]?.[Math.floor((x + corner.x) / TILE)];
-		return sign === CHEST_TILE || (world?.kind === "safe" && sign === "x");
+		let isFurnished = world?.kind === "safe" || world?.adorned === true;
+		return sign === CHEST_TILE || (isFurnished && sign === "x");
 	});
 	return isOnFurniture ? closestFloor(room, { x, y }) : { x, y };
 }

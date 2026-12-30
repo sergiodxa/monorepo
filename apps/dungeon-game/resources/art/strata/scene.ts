@@ -26,6 +26,7 @@ import type { Stand } from "../town/build";
 import type { LitTile, TownLight } from "../town/lights";
 
 import { clearOf, layEnormous } from "../enormous/index";
+import { coveredBy, layHandmade } from "../handmade/index";
 import { layRoom } from "../layout";
 import { dressOddity, isUnderOddity } from "../oddities/index";
 import { growCrystals, LAIR_LIGHTS, openWay } from "../tiamat/lair";
@@ -166,7 +167,8 @@ function layBase(
 ): Layout {
 	if (world.kind !== "lair") {
 		let { ground, pillars, veins } = layRoom({ id, tiles }, place);
-		let grown = clearOf(veins, world);
+		let covered = coveredBy(world.handmade, ground);
+		let grown = clearOf(veins, world).filter((vein) => !covered.has(vein));
 		let hidden = new Set(veins.filter((vein) => !grown.includes(vein)));
 		return {
 			ground: ground.filter((one) => !hidden.has(one)),
@@ -189,7 +191,10 @@ export function layWorld(
 	let bare = isCity ? { ground: [], pillars: [], veins: [] } : layBase(room, place);
 	let { base, flat, stands } = dressOddity(bare, world);
 	let { oddity } = world;
-	let free = base.ground.filter((at) => oddity === undefined || !isUnderOddity(at, oddity));
+	let covered = coveredBy(world.handmade, base.ground);
+	let free = base.ground.filter(
+		(at) => !covered.has(at) && (oddity === undefined || !isUnderOddity(at, oddity)),
+	);
 	let [beside, over] = [clearOf(free, world), free].map((ground) =>
 		crystalsOf(room, { ground }, place.seed).filter(({ from }) =>
 			isBeside(world, from.x + TILE * 1.5),
@@ -222,6 +227,7 @@ export function layWorld(
 	let terrain = layTerrain(world.bed ?? world.ground);
 	let { moving, still } = splitMoments(terrain.flat);
 	let residents = residentsOf(world);
+	let made = layHandmade(world.handmade);
 	return {
 		ground: [
 			...base.ground.filter(isBare),
@@ -230,6 +236,7 @@ export function layWorld(
 			...layEnormous(room),
 			...crystals.flatMap(({ asleep }) => asleep),
 			...flat,
+			...made.ground,
 			...notesOf(world.fixtures),
 		],
 		pillars: isLair ? growCrystals(base.pillars) : base.pillars,
@@ -247,11 +254,13 @@ export function layWorld(
 		stands: [
 			...stands,
 			...(refuge?.stands ?? []),
+			...made.stands,
 			...barricadesOf(room, world),
 			...gravesOf(world.fixtures),
 		],
 		lamps: [
 			...(refuge?.lights ?? []),
+			...made.lamps,
 			...(isLair ? LAIR_LIGHTS : []),
 			...residents.map(({ x, y }): TownLight => ({
 				kind: "window",

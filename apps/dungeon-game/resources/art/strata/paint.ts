@@ -18,6 +18,7 @@ import type { StyleLook } from "../styles/look";
 import type { Stone } from "../tiamat/door";
 
 import { withEnormous } from "../enormous/index";
+import { withHandmade } from "../handmade/index";
 import { paintGrid } from "../imprint";
 import { paintLight, paintSheet } from "../room";
 import { STYLE_LOOKS } from "../styles/looks";
@@ -140,7 +141,10 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 	let stratum = drawnAs(look);
 	let { palette, tiles } = look.isLair
 		? stratum
-		: withEnormous(createRefuge(stratum), look.isAbyss ? "abyss" : look.stratum);
+		: withHandmade(
+				withEnormous(createRefuge(stratum), look.isAbyss ? "abyss" : look.stratum),
+				look.style ?? look.stratum,
+			);
 	let { floor, night, vein } = stratum.light;
 	return {
 		sheet: paintSheet(tiles, palette),

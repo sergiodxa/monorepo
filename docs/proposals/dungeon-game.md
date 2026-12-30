@@ -1017,6 +1017,12 @@ The three objects and the four gods are built.
   the room of a boss, which keeps its only way in. What tells the story waits where every way to the stairs goes through.
 - A playthrough that began while every branch was a dead end keeps its floors that way down to the deepest one it had reached or
   has a request on. Deeper floors have the new doors.
+- Some rooms are made by hand: a derailed train, a colossus broken in two, a mushroom as wide as half the room that lights it, a fallen
+  tree, a wrecked ship, a great bell, a crucible with metal still in it and a frozen fountain. Four floors of every ten have one, never
+  two, in place of a common fight and only in the styles it suits. They keep the doors, the foes and the chest of the room they take, have
+  no rule and no prize of their own, and nothing in the game says they are different.
+- What is in them stands in the way like rock, with at least two tiles free from every door to the others, and is always the same: the
+  design is the point. They wait on the same floors as the new doors.
 - A safe zone is a refuge people settled in, with an open floor in the middle and a plan for each stratum. The forge is
   against the far wall in all of them; the bank, the shop, the carrier and the tent, which has a fire, share the rest of that
   wall and the near side, which the seed can mirror. The stairs, the passage, the doors and the way between them are the same

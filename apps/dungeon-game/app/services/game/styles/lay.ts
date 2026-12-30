@@ -60,7 +60,7 @@ export function layDetails(
 	if (style?.lay === undefined) return;
 	for (let room of rooms) {
 		let { id, tiles, world } = room;
-		if (id === 0 || !KINDS.has(world.kind)) continue;
+		if (id === 0 || !KINDS.has(world.kind) || world.adorned === true) continue;
 		let random = createRandom(seed).derive(`style-${floor}-${id}`);
 		let { ground, kind } = world;
 		let free = freeTilesOf(room);

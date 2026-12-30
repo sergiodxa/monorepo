@@ -47,6 +47,7 @@ import {
 	TILE,
 } from "./geometry";
 import { CAVE_CAST, fill, findSpot, isFight, maskOf, populate, SAFE_GROUND } from "./groups";
+import { chooseHandmade, rebuildAs } from "./handmade";
 import {
 	ARENA,
 	DRIFTS,
@@ -792,27 +793,27 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 	}
 	tellStory(rooms, end, setting);
 	leaveChests(rooms, setting);
-	settleChests(rooms);
+	let made = createRandom(seed).derive(`handmade-${floor}`);
+	let choice = isLooped(world, floor) ? chooseHandmade(rooms, style, made) : null;
+	let replaced = choice === null ? undefined : rooms[choice.id];
+	if (choice !== null) rooms[choice.id] = rebuildAs(rooms[choice.id]!, choice.plan);
+	settleChests(replaced === undefined ? rooms : [...rooms, replaced]);
 	digGrave(rooms, end, setting);
 	let foes = createRandom(seed).derive(`foes-${floor}-${day}`);
-	for (let room of rooms) {
+	/** The foes a room gets from a stream, which moves on by as many draws as that room takes. */
+	function foesOf(room: WorldRoom, stream: SeededRandom): Foe[] {
 		let taken: Vector[] = [...room.fixtures, ...room.world.fixtures];
 		if (room.id === end) taken.push(...Object.values(BESIDE));
 		if (room.world.boss !== null) taken.push(room.world.boss);
-		let { depth, tiles, world: own } = room;
-		if (!isFight(own.kind)) continue;
-		let filling = {
-			cast,
-			depth,
-			floor,
-			id: room.id,
-			stratum,
-			random: foes,
-			taken,
-			tiles,
-			world: own,
-		};
-		room.foes = areShaped ? fillShaped(room, filling) : fill(filling);
+		let { depth, id, tiles, world: own } = room;
+		if (!isFight(own.kind)) return [];
+		let filling = { cast, depth, floor, id, stratum, random: stream, taken, tiles, world: own };
+		return areShaped ? fillShaped(room, filling) : fill(filling);
+	}
+	for (let room of rooms) {
+		let isMade = replaced?.id === room.id;
+		let common = foesOf(isMade ? replaced! : room, foes);
+		room.foes = isMade ? foesOf(room, made.derive(`day-${day}`)) : common;
 	}
 	layDetails(rooms, { end, floor, seed, stratum });
 	return rooms;

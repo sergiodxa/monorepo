@@ -26,6 +26,9 @@ export const FLOOR = {
 /** A floor has one loop for this many rooms, as long as it has walls for them. */
 export const LOOPS = { every: 5 } as const;
 
+/** The share of the floors with a common room to spare that have one made by hand. */
+export const HANDMADE = { chance: 0.4 } as const;
+
 /**
  * The rooms of the floors from when the whole dungeon was caves. Saved playthroughs have their bags and
  * passages in those rooms, so these numbers stay as they are for good.

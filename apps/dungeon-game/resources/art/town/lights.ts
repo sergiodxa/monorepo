@@ -96,6 +96,15 @@ export const TOWN_LIGHTS = {
 			[18, 0.1],
 		],
 	},
+	mushroom: {
+		tint: "#5ce0c4",
+		rings: [
+			[18, 0.95],
+			[32, 0.66],
+			[46, 0.4],
+			[60, 0.18],
+		],
+	},
 	hero: {
 		tint: "#b4c8ff",
 		rings: [

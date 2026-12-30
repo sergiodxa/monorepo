@@ -18,6 +18,7 @@ import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
 import type { Enormous } from "./enormous";
+import type { HandmadeId } from "./handmade";
 import type { Idol } from "./idols";
 import type { Oddity } from "./oddities";
 
@@ -254,6 +255,8 @@ export interface RoomWorld {
 	oddity?: Oddity;
 	/** The statues of the gods that stand in the place of some of its pillars, which are only there to be seen. */
 	idols?: ReadonlyArray<Idol>;
+	/** Which of the rooms made by hand it is; missing in one the seed made. */
+	handmade?: HandmadeId;
 }
 
 /** A room of the dungeon with what its world holds. */

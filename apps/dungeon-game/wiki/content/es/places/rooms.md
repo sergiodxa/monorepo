@@ -22,6 +22,13 @@ No todas las salas son iguales. Hay redondas, largas y angostas, en cruz, doblad
 - Las salas de un piso conservan su forma toda la partida.
 - En una partida empezada antes de la actualización del 30 de diciembre de 2026, los pisos a los que ya habías llegado conservan las salas rectangulares que tenían, y su salón debajo de la zona segura. Los más profundos tienen las formas y los lugares nuevos.
 
+## Lo que quedó de otros tiempos
+
+Cada tanto una sala tiene algo grande adentro: un tren fuera de las vías, una estatua partida en dos, un hongo enorme, un barco. Ahí se pelea como en cualquier otra sala.
+
+- No podés atravesar lo que hay, y los enemigos lo rodean igual que vos.
+- El hongo enorme y el crisol dan luz propia, así que ves quién se les acerca.
+
 ## Puertas para volver por otro lado
 
 Las salas de un piso se abren en ramas desde la entrada, y muchas ramas se vuelven a juntar más adelante, así que muchas veces podés volver por otro camino. Un piso tiene hasta cuatro de estas vueltas. Las demás ramas siguen terminando en una sala con una sola puerta.

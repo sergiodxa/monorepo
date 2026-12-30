@@ -22,6 +22,13 @@ Rooms are not all alike. Some are round, long and narrow, in a cross, bent aroun
 - The rooms of a floor keep their shape for the whole game.
 - In a game begun before the 30 December 2026 update, the floors you had already reached keep the rectangular rooms they had, and their hall under the safe zone. The deeper ones have the new shapes and places.
 
+## What people left behind
+
+Now and then a room has something large in it: a train off its rails, a statue broken in two, a huge mushroom, a ship. You fight there as in any other room.
+
+- You cannot walk through what is there, and foes go around it as you do.
+- The huge mushroom and the crucible give light of their own, so you see who comes near them.
+
 ## Doors that lead back
 
 The rooms of a floor branch out from its entrance, and many branches meet again further on, so you can often come back by another way. A floor has up to four of these round trips. The rest still end in a room with a single door.

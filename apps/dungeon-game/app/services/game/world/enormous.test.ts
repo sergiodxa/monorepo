@@ -114,11 +114,12 @@ describe("the enormous things of the dungeon", () => {
 	test("change nothing else of a floor, and are the same every day", () => {
 		let progress = ready();
 		for (let { floor, rooms } of MADE.get(3)!.slice(0, 4)) {
-			let bare = structuredClone(rooms);
-			for (let { world } of bare) delete world?.enormous;
-			let after = structuredClone(bare);
+			let before = structuredClone(rooms);
+			for (let { world } of before) delete world?.oddity;
+			let after = structuredClone(before);
+			for (let { world } of after) delete world?.enormous;
 			leaveEnormous(3, { floor, world: progress.world }, after);
-			expect(after).toEqual(rooms);
+			expect(after).toEqual(before);
 			let tomorrow = bareFloor(3, { ...progress, day: 9 }, floor);
 			expect(tomorrow.map(({ world }) => world?.enormous)).toEqual(
 				rooms.map(({ world }) => world?.enormous),

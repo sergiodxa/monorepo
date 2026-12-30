@@ -20,6 +20,7 @@ import { readyProgress } from "~/app/test/game";
 import type { Grid } from "../sprite";
 
 import { clearOf } from "../enormous/index";
+import { withHandmade } from "../handmade/index";
 
 import { lookOf } from "./paint";
 import { layWorld } from "./scene";
@@ -47,7 +48,7 @@ function tilesOf(floor: number): Readonly<Record<string, Grid>> {
 	let stratum = look.isAbyss
 		? createAbyss(look.rules, look)
 		: createStratum(look.stratum, look.colors, look.style);
-	return createRefuge(stratum).tiles;
+	return withHandmade(createRefuge(stratum), look.style ?? look.stratum).tiles;
 }
 
 describe("the rooms of the world", () => {
