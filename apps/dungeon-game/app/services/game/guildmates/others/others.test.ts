@@ -255,10 +255,21 @@ describe("somebody hurt", () => {
 		}
 		let game = walking(4);
 		game.travelTo(5);
+		game.encounter = null;
 		expect(escortedOf(game)).not.toBeNull();
-		let { coins } = game.progress;
-		game.travelTo(0);
-		expectHome(game, coins, rescueFee(5));
+		let room = game.rooms.find(({ world }) =>
+			world?.fixtures.some(({ kind }) => kind === "carrier"),
+		)!;
+		let carrier = room.world!.fixtures.find(({ kind }) => kind === "carrier")!;
+		game.current = room.id;
+		game.people = [];
+		Object.assign(game.hero, { x: carrier.x, y: carrier.y + 12 });
+		game.progress.coins = 900;
+		game.step(NO_CONTROLS);
+		game.step({ ...NO_CONTROLS, dodge: true });
+		expect(game.encounter).toMatchObject({ kind: "trips" });
+		game.answerEncounter({ to: 0 });
+		expectHome(game, 900 - tripHomePrice(game.progress, 5), rescueFee(5));
 	});
 
 	test("is carried home by the Guild when hurt again, or when the character falls, and nobody pays", () => {
