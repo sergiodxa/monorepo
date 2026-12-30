@@ -172,3 +172,9 @@ test("the gate says where the way down ends and what opens it", async () => {
 	expect(words).toContain("From floor 16 on, you need to be level 2.");
 	expect(buttons).toEqual([">back"]);
 });
+
+test.each(UNIQUE_SKILLS)("what earned %s is written in each language", (skill) => {
+	let lines = LANGUAGES.map((language) => translatorFor(language)(`growth.earned.${skill}`));
+
+	expect(new Set(lines).size).toBe(LANGUAGES.length);
+});
