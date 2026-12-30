@@ -191,7 +191,7 @@ export default {
 			},
 		},
 		"adventurer-10": {
-			note: "The third carving is a forgery.¹ Do not cite it. Casilda. ¹ I made it, for practice.",
+			note: "The third carving is a forgery. (1) Do not cite it. Casilda. (1) I made it, for practice.",
 			bundle:
 				"A book with eleven bookmarks. On the first page it says: property of Casilda, return before Thursday.",
 			call: "Behind you! See page forty!",
@@ -199,7 +199,7 @@ export default {
 			rescued: "I read that walking heals. We'll see.",
 			"foe-near": "A live source. Keep it off me!",
 			hurt: "That will need a footnote.",
-			ask: "I was reading and walking. The sources agree that one should do only one. I've twisted my ankle, I believe.¹ Would you see me home? ¹ I looked it up.",
+			ask: "I was reading and walking. The sources agree that one should do only one. I've twisted my ankle, I believe. (1) Would you see me home? (1) I looked it up.",
 			home: "Home, with all eleven bookmarks. I'll write it down: the author owes her return to a kind reader.",
 			later: {
 				note: "You read my note, footnote included! Nobody reads the footnotes. I'm moved.",

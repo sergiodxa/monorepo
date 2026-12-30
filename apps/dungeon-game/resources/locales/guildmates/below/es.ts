@@ -192,7 +192,7 @@ export default {
 			},
 		},
 		"adventurer-10": {
-			note: "La tercera inscripción es falsa.¹ No citar. Casilda. ¹ La hice yo, para practicar.",
+			note: "La tercera inscripción es falsa. (1) No citar. Casilda. (1) La hice yo, para practicar.",
 			bundle:
 				"Un libro con once señaladores. En la primera hoja dice: propiedad de Casilda, devolver antes del jueves.",
 			call: "¡Atrás tuyo! ¡Ver página cuarenta!",
@@ -200,7 +200,7 @@ export default {
 			rescued: "Leí que caminar cura. Veremos.",
 			"foe-near": "Una fuente viva. ¡Alejala de mí!",
 			hurt: "Esto va a necesitar una nota al pie.",
-			ask: "Iba leyendo y caminando. Las fuentes coinciden en que conviene hacer una sola cosa. Creo que me torcí el tobillo.¹ ¿Me acompañás a casa? ¹ Lo consulté.",
+			ask: "Iba leyendo y caminando. Las fuentes coinciden en que conviene hacer una sola cosa. Creo que me torcí el tobillo. (1) ¿Me acompañás a casa? (1) Lo consulté.",
 			home: "En casa, con los once señaladores. Lo voy a dejar escrito: la autora le debe la vuelta a una persona muy amable.",
 			later: {
 				note: "¡Leíste mi nota, con nota al pie y todo! Nadie lee las notas al pie. Me emociona.",
@@ -330,7 +330,7 @@ export default {
 			},
 		},
 		"adventurer-18": {
-			note: "Cuydado. El pizo aca es mas vajo de lo que parese. Lo provè. Einar",
+			note: "Cuydado. El pizo aca es mas vajo de lo que parese. Lo prove. Einar",
 			bundle:
 				'Una piedra chata con una palabra tallada. Tendría que decir "suerte". Dice "suegra". Es de Einar.',
 			call: "¡Ojo con la runa! ¡Está fresca!",
