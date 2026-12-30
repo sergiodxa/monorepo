@@ -2517,7 +2517,8 @@ How the game does three of them, since what they asked for did not fit as writte
   wrote the note mentions it in town.
 - **A fight**: they fight on their own in a room of common foes, with 1.8 times the life of a companion. The
   character can help or go on, and nothing is lost by going on. Whoever was helped says thanks, trusts the character as
-  after a trip and speaks of it later; the reputation goes up by 1.
+  after a trip and speaks of it later; the reputation goes up by 1. What they bring down is theirs: it leaves no
+  crystal nor pieces, teaches nothing and counts for no job. What the character brings down pays as always.
 - **Hurt**: they wait by a lamp and ask to be taken home. They follow like a neighbor who is taken to a floor, and do not
   fight. The three ways out are to climb, a return stone and the trip a safe zone or a city sells. The Guild pays what it
   charges for a rescue from the floor they were found on, or from the one the trip was bought on when that is up to five
