@@ -51,19 +51,19 @@ chain, they are heard from further away, and too many hits send the animal away 
 The capybara has the plain numbers of this plan, and each of the others changes them in one way. What they gain costs them
 a little of something else, so the capybara stays a fair choice. Every number starts from this table and is settled by measuring:
 
-| Animal         | Name   | What is different                                | What it costs                        | Drawn |
-| -------------- | ------ | ------------------------------------------------ | ------------------------------------ | ----- |
-| Capybara       | Siesta | Nothing: it is the measure of the rest           | Nothing                              | Yes   |
-| Hare           | Pampa  | Runs the fastest                                 | Shorter bar, one heart less          | Yes   |
-| Armadillo      | Nuez   | Longest bar, one heart more                      | Runs slower                          | Yes   |
-| Lizard         | Lima   | Its bar comes back soonest                       | Dodges shorter                       | Yes   |
-| Otter          | Perla  | Dodges further                                   | Each dodge spends more               | No    |
-| Llama          | Nube   | Two hearts more                                  | Runs slower                          | No    |
-| Skunk          | Menta  | Its smell drives foes away when the rider is hit | Shorter bar                          | No    |
-| Fox            | Brasa  | Quiet, almost like walking on foot               | Shorter bar                          | Yes   |
-| Glowing beetle | Farol  | Lights further in the dark                       | Foes see the rider from further away | No    |
-| Boar           | Trufa  | Its dodge pushes small foes aside                | Heard furthest                       | Yes   |
-| Porcupine      | Cardo  | Whoever hits the rider from up close is pricked  | Runs slower                          | No    |
+| Animal         | Name   | What is different                                | What it costs                        | Taller than on foot |
+| -------------- | ------ | ------------------------------------------------ | ------------------------------------ | ------------------- |
+| Capybara       | Siesta | Nothing: it is the measure of the rest           | Nothing                              | 25%                 |
+| Hare           | Pampa  | Runs the fastest                                 | Shorter bar, one heart less          | 25%                 |
+| Armadillo      | Nuez   | Longest bar, one heart more                      | Runs slower                          | 29%                 |
+| Lizard         | Lima   | Its bar comes back soonest                       | Dodges shorter                       | 17%                 |
+| Otter          | Perla  | Dodges further                                   | Each dodge spends more               | 21%                 |
+| Llama          | Nube   | Two hearts more                                  | Runs slower                          | 29%                 |
+| Skunk          | Menta  | Its smell drives foes away when the rider is hit | Shorter bar                          | 25%                 |
+| Fox            | Brasa  | Quiet, almost like walking on foot               | Shorter bar                          | 25%                 |
+| Glowing beetle | Farol  | Lights further in the dark                       | Foes see the rider from further away | 29%                 |
+| Boar           | Trufa  | Its dodge pushes small foes aside                | Heard furthest                       | 25%                 |
+| Porcupine      | Cardo  | Whoever hits the rider from up close is pricked  | Runs slower                          | 25%                 |
 
 - The pairs are hare and armadillo, lizard and otter, llama and skunk, fox and glowing beetle, boar and porcupine. Two that
   answer the same wish in opposite ways are found close to each other.
@@ -288,11 +288,13 @@ They are in the folder `mounts` of the notes shared by the sessions, outside of 
 - `03-en-la-mazmorra.png`: in the dark, beside foes, over five kinds of floor.
 - `04-la-barra.png`: its face, bar and hearts in one line, on a computer and on a phone held both ways.
 - `05-corriendo.gif`: the same six running.
+- `06-los-cinco-nuevos.png`: the otter, the llama, the skunk, the porcupine and the glowing beetle, from every side.
+- `07-los-nuevos-en-la-mazmorra.png`: those five in the dark, with the light of the beetle and the smell of the skunk.
+- `08-los-once-corriendo.gif`: the eleven running.
 
 They are drawings put together outside of the game, and several still show the shield on the arm. In the
 game it hangs on the back. How riding feels, and how the dodge looks, is still to be tried.
 
 ## Open questions
 
-- How the otter, the llama, the glowing beetle, the porcupine and the skunk look.
 - How riding feels, which parts 1 to 3 answer on a real device.
