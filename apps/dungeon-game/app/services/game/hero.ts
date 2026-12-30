@@ -33,7 +33,7 @@ import {
 import { countOf, isPotion, spendItem } from "./belt";
 import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
-import { isCovered } from "./foes/state";
+import { isAwake, isBeaten, isCovered } from "./foes/state";
 import { hitBack } from "./foes/throws";
 import { isBurdened } from "./gear";
 import { HANDS } from "./items";
@@ -42,6 +42,7 @@ import { leaveTrace } from "./magic/branches/runes/craft";
 import { move } from "./movement";
 import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
 import { happen, powerOfPiece } from "./named/named";
+import { HOUNDED } from "./sets/balance";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
@@ -165,6 +166,14 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	game.emit("swing", hero);
 }
 
+/** Whether a foe that sees the character is close enough to follow their roll. */
+function isHounded({ hero, room }: Game): boolean {
+	return room.foes.some(
+		(foe) =>
+			!isBeaten(foe) && isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) <= HOUNDED,
+	);
+}
+
 /** Starts a roll in the direction held, or straight ahead. It gives the combo time to go on. */
 function startDodge(game: Game, controls: Controls): void {
 	let { hero } = game;
@@ -177,6 +186,7 @@ function startDodge(game: Game, controls: Controls): void {
 	hero.action = { kind: "dodge", time: 0, direction, evaded: false };
 	if (hero.combo.hits > 0) hero.combo.time = Math.max(hero.combo.time, COMBO.window);
 	leaveTrace(game);
+	if (isHounded(game)) happen(game, "roll");
 	game.emit("dodge", hero);
 }
 

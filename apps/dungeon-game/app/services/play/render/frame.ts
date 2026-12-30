@@ -64,7 +64,7 @@ import {
 } from "./places";
 import { drawRequestSigns } from "./requests";
 import { isApart, MARGIN } from "./scene";
-import { drawGuard, drawRavens } from "./set-signs";
+import { drawFury, drawGuard, drawLost, drawRavens } from "./set-signs";
 import { drawArrows, drawEffects } from "./spells";
 import { spellsOf } from "./spells";
 import { prepareCast } from "./studio";
@@ -247,6 +247,8 @@ export class Renderer {
 		drawReady(brush, scene);
 		drawWards(brush, scene);
 		drawGuard(brush, scene);
+		drawLost(brush, scene);
+		drawFury(brush, scene);
 		drawRavens(brush, scene);
 		drawNotes(brush, scene);
 		drawRooted(brush, scene);

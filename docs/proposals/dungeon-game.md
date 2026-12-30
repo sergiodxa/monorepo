@@ -2089,29 +2089,29 @@ They fall from monsters, rarely, from floor 10 on (the floor is proposed). The s
 and the pieces of the character's own god fall more often than those of the rest (Sergio's decision; three times as
 often, proposed).
 
-| God        | Set             | Head, body, feet and jewel                                                                 | Complete                                                                                   |
-| ---------- | --------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Týr        | La promesa      | Vincha del juramento, Cota del juez, Botas del firme, Anillo de la palabra                 | After a timely block, the next blow stuns                                                  |
-| Neith      | La cazadora     | Velo de la cazadora, Manto de hilos, Sandalias silenciosas, Amuleto de la lanzadera        | A foe that falls without seeing the character hides them from the rest again               |
-| Kagutsuchi | Las brasas      | Vincha de brasas, Armadura de ceniza, Botas de carbón, Amuleto de la brasa viva            | A foe that falls burning bursts into flames                                                |
-| Athena     | La lechuza      | Casco de la lechuza, Coraza de la guardiana, Sandalias de la estratega, Amuleto del olivo  | Standing still for a moment, a shield of light that lasts a few seconds and stops a blow   |
-| Thor       | La tormenta     | Casco del trueno, Cota de la tormenta, Botas del gigante, Amuleto de las dos cabras        | A heavy blow to a stunned foe calls a bolt of lightning                                    |
-| Pollux     | Los gemelos     | Vincha de los gemelos, Chaleco del luchador, Botas del luchador, Anillo del hermano        | A long combo brings a twin of light that strikes along for a few seconds                   |
-| Hermes     | El mensajero    | Sombrero alado, Capa del viajero, Sandalias del mensajero, Amuleto de la tortuga           | Rolling through an attack leaves a copy that distracts                                     |
-| Hephaestus | La fragua       | Vincha de la fragua, Delantal del herrero, Botas de hierro negro, Anillo del yunque        | With an enchanted weapon, blows let out sparks that hurt whoever is near                   |
-| Hecate     | La encrucijada  | Corona de tres lunas, Túnica de la encrucijada, Zapatos de medianoche, Amuleto de la llave | After three different spells in a row, the fourth is free and stronger                     |
-| Hades      | El inframundo   | Casco de sombras, Manto del inframundo, Botas del barquero, Amuleto de la granada          | Now and then a foe that falls gets up as a shadow and fights for the character for a while |
-| Cernunnos  | El bosque       | Cuernos del ciervo, Manto de hojas, Botas de musgo, Anillo de raíz                         | An animal that is called brings a cub that fights too                                      |
-| Odin       | Los cuervos     | Sombrero del caminante, Manto de los cuervos, Botas del caminante, Amuleto del ojo perdido | Two ravens attack whoever is marked                                                        |
-| Loki       | El engaño       | Vincha del embustero, Capa de mil caras, Zapatos sin huellas, Anillo de la risa            | Once in a while, a copy takes the wound that was coming                                    |
-| Skadi      | El invierno     | Gorro de piel, Abrigo de nieve, Botas de nieve, Amuleto del copo                           | A slowed foe that keeps being hit freezes                                                  |
-| Shu        | El cielo        | Pluma del cielo, Túnica del viento, Sandalias de nube, Anillo de la brisa                  | A foe that hits a wall lets out a gust that hurts those near it                            |
-| Poseidon   | La marea        | Corona de coral, Armadura de escamas, Botas de la marea, Amuleto del caballito de mar      | A blow to a soaked foe raises a wave, every few seconds                                    |
-| Morrigan   | El cuervo negro | Vincha de plumas negras, Capa del cuervo, Botas de la bruma, Anillo del presagio           | A foe that falls poisoned passes its poison to those near it                               |
-| Ogun       | El camino       | Casco del camino, Coraza del camino, Botas del camino, Anillo del camino                   | A blow that reaches three or more sends a wave ahead                                       |
-| Pachamama  | La tierra       | Chullo de colores, Poncho de la tierra, Ojotas del sendero, Amuleto de la mazorca          | Blocking a blow raises stones around that hurt whoever is near                             |
-| Illapa     | El relámpago    | Vincha del relámpago, Túnica brillante, Sandalias de la lluvia, Amuleto del granizo        | The last leap comes back to the first foe                                                  |
-| Amaterasu  | El amanecer     | Diadema del amanecer, Manto del sol, Sandalias de la mañana, Amuleto del alba              | A foe that falls by light bursts into a flash that blinds the rest                         |
+| God        | Set             | Head, body, feet and jewel                                                                 | Complete                                                                                    |
+| ---------- | --------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Týr        | La promesa      | Vincha del juramento, Cota del juez, Botas del firme, Anillo de la palabra                 | After a timely block, the next blow stuns                                                   |
+| Neith      | La cazadora     | Velo de la cazadora, Manto de hilos, Sandalias silenciosas, Amuleto de la lanzadera        | A foe that falls far away or without seeing the character hides them from the rest          |
+| Kagutsuchi | Las brasas      | Vincha de brasas, Armadura de ceniza, Botas de carbón, Amuleto de la brasa viva            | A foe that falls burning bursts into flames                                                 |
+| Athena     | La lechuza      | Casco de la lechuza, Coraza de la guardiana, Sandalias de la estratega, Amuleto del olivo  | Standing still for a moment, a shield of light that lasts a few seconds and stops a blow    |
+| Thor       | La tormenta     | Casco del trueno, Cota de la tormenta, Botas del gigante, Amuleto de las dos cabras        | A heavy blow and the last of a combo call a bolt of lightning                               |
+| Pollux     | Los gemelos     | Vincha de los gemelos, Chaleco del luchador, Botas del luchador, Anillo del hermano        | A combo of four brings a twin of light that strikes along for a few seconds                 |
+| Hermes     | El mensajero    | Sombrero alado, Capa del viajero, Sandalias del mensajero, Amuleto de la tortuga           | Rolling with a foe near leaves a copy that distracts                                        |
+| Hephaestus | La fragua       | Vincha de la fragua, Delantal del herrero, Botas de hierro negro, Anillo del yunque        | With an enchanted weapon, blows let out sparks that hurt whoever is near                    |
+| Hecate     | La encrucijada  | Corona de tres lunas, Túnica de la encrucijada, Zapatos de medianoche, Amuleto de la llave | After three different spells in a row, the fourth is free and stronger                      |
+| Hades      | El inframundo   | Casco de sombras, Manto del inframundo, Botas del barquero, Amuleto de la granada          | Now and then a foe that falls gets up as a shadow and fights for the character for a while  |
+| Cernunnos  | El bosque       | Cuernos del ciervo, Manto de hojas, Botas de musgo, Anillo de raíz                         | An animal that is called brings a cub that fights too                                       |
+| Odin       | Los cuervos     | Sombrero del caminante, Manto de los cuervos, Botas del caminante, Amuleto del ojo perdido | Two ravens attack whoever is marked                                                         |
+| Loki       | El engaño       | Vincha del embustero, Capa de mil caras, Zapatos sin huellas, Anillo de la risa            | Once in a while, a copy takes the wound that was coming                                     |
+| Skadi      | El invierno     | Gorro de piel, Abrigo de nieve, Botas de nieve, Amuleto del copo                           | Hits slow, and a slowed foe that keeps being hit freezes                                    |
+| Shu        | El cielo        | Pluma del cielo, Túnica del viento, Sandalias de nube, Anillo de la brisa                  | Pushes go much further, and a foe that hits a wall lets out a gust that hurts those near it |
+| Poseidon   | La marea        | Corona de coral, Armadura de escamas, Botas de la marea, Amuleto del caballito de mar      | A blow to a soaked foe raises a wave, every few seconds                                     |
+| Morrigan   | El cuervo negro | Vincha de plumas negras, Capa del cuervo, Botas de la bruma, Anillo del presagio           | A foe that falls poisoned passes its poison to those near it                                |
+| Ogun       | El camino       | Casco del camino, Coraza del camino, Botas del camino, Anillo del camino                   | A blow that reaches two or more sends a wave ahead                                          |
+| Pachamama  | La tierra       | Chullo de colores, Poncho de la tierra, Ojotas del sendero, Amuleto de la mazorca          | Blocking a blow raises stones around that hurt whoever is near                              |
+| Illapa     | El relámpago    | Vincha del relámpago, Túnica brillante, Sandalias de la lluvia, Amuleto del granizo        | Lightning and echoes leap, and the last leap comes back to the first foe                    |
+| Amaterasu  | El amanecer     | Diadema del amanecer, Manto del sol, Sandalias de la mañana, Amuleto del alba              | A foe that falls by light bursts into a flash that blinds the rest                          |
 
 How the game does them:
 
@@ -2130,9 +2130,15 @@ How the game does them:
   follower of their own on floor 20, 35 or 50. Kagutsuchi, Morrigan and Hephaestus change a horde the most. Those of Athena, Thor, Hermes,
   Pollux, Skadi, Shu, Ogun and Loki hardly acted and were raised. Athena's shield, lost at the first step, now stays six
   seconds: on floor 50, whoever fights only with weapons takes 0.9 wounds a floor instead of 1.5, and 1.1 with Loki.
-- Hermes, Skadi, Thor and Ogun still act less than once a floor in those hands, which seldom roll through a blow, look for
-  slowed or stunned foes, or gather three. They ask for a way of fighting that the measure does not have.
-- Illapa's comes back to the first foe for his followers and for whoever casts chain lightning.
+- Sergio asked on 2026-12-29 for the quiet ones to be noticed in any fight. The same followers, before and after, by how often each
+  acts on a floor and in a horde: Neith 0.6 and 0, now 2.4 and 4; Thor 0.8 and 0.9, now 1.9 and 5; Hermes 0.3 and 1.5, now 1.6 and
+  4.3; Pollux 0.4 and 2.1, now 0.9 and 2.9; Skadi 0.9 and 0.1, now 4.3 and 32; Shu 0.4 and 0.7, now 4.9 and 20; Ogun 0.5 and 5, now
+  1.4 and 18. A floor takes the same time within 2%. With weapons on floor 50 the hordes won go from 55 to 70% with Hermes and from
+  52 to 72% with Pollux, and stay as they were with the rest.
+- They do it by happening more often, with weaker lightning for Thor, and by showing more: a mark over who lost the character with Neith
+  and embers on the character for each wound with the orc king.
+- Illapa's comes back to the first foe for his followers and for whoever casts lightning or an echo, twice a floor and thirteen times a
+  horde. The first measure read zero because it only counted chain lightning.
 - The cub of Cernunnos stays forty seconds, and the shadow of Hades eighteen, one of every four foes that fall and can rise.
 
 **By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three
@@ -2157,29 +2163,29 @@ more gems. Played by an average hand on floors 20 and 50, no set of a king chang
 
 Fighting only with weapons on floor 50, the lich, the toad, the wight and the wasp act many times a floor, and those that wait for
 a wound or a charged attack once or twice. The wasp poisons at the third blow, no longer the fifth, the orc king gives 25% for each
-wound and the lizardman's armor stops blows 60% stronger.
+wound and pushes foes further, and the lizardman's armor stops blows 60% stronger.
 
 Those of the lizardman and of the rat were still the least noticed, so Sergio agreed to give them more on 2026-12-29. A blow the
 lizardman's armor stops no longer knocks the character back, which happens twice a floor and five times a horde. The rat king's also
 quickens swings, draws and shots, by 8% for each foe near and up to 40%: an average hand beats 60% of the hordes of floor 50 with it and
 48% without, 60 of them each.
 
-| King           | Pieces                                   | Complete                                                              |
-| -------------- | ---------------------------------------- | --------------------------------------------------------------------- |
-| Goblin king    | Corona de lata, Anillo del tesoro        | More coins turn up                                                    |
-| Lich           | Corona de huesos, Amuleto del liche      | Each foe that falls gives back some mana                              |
-| Rat king       | Corona mordida, Anillo de queso          | The more foes are near, the faster the character moves and attacks    |
-| Slime king     | Corona gelatinosa, Anillo pegajoso       | A wound lets out a small slime that fights for the character          |
-| Wasp queen     | Corona de panal, Amuleto de miel         | Every third blow in a row poisons                                     |
-| Toad king      | Corona de la laguna, Anillo de burbuja   | Rolling reaches further and hurts at the end                          |
-| Harpy queen    | Corona de plumas, Amuleto del chillido   | A wound lets out a screech that pushes everyone away                  |
-| Triton king    | Corona de perlas, Anillo de caracola     | A charged attack throws a wave                                        |
-| Lizardman king | Corona del pantano, Amuleto de caparazón | Armor stops stronger blows, and those do not knock the character back |
-| Lamia queen    | Corona de la serpiente, Anillo enroscado | The last blow of each chain holds the foe in place                    |
-| Orc king       | Corona de hierro, Amuleto del colmillo   | The more wounds the character has, the harder they hit                |
-| Imp king       | Corona de llamas, Anillo de humo         | After a wound, the character comes out on the other side of the room  |
-| Wight king     | Corona helada, Amuleto del invierno      | A cold around the character slows whoever comes near                  |
-| Oni king       | Corona de cuernos, Amuleto del garrote   | A charged attack splits the ground ahead                              |
+| King           | Pieces                                   | Complete                                                                         |
+| -------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
+| Goblin king    | Corona de lata, Anillo del tesoro        | More coins turn up                                                               |
+| Lich           | Corona de huesos, Amuleto del liche      | Each foe that falls gives back some mana                                         |
+| Rat king       | Corona mordida, Anillo de queso          | The more foes are near, the faster the character moves and attacks               |
+| Slime king     | Corona gelatinosa, Anillo pegajoso       | A wound lets out a small slime that fights for the character                     |
+| Wasp queen     | Corona de panal, Amuleto de miel         | Every third blow in a row poisons                                                |
+| Toad king      | Corona de la laguna, Anillo de burbuja   | Rolling reaches further and hurts at the end                                     |
+| Harpy queen    | Corona de plumas, Amuleto del chillido   | A wound lets out a screech that pushes everyone away                             |
+| Triton king    | Corona de perlas, Anillo de caracola     | A charged attack throws a wave                                                   |
+| Lizardman king | Corona del pantano, Amuleto de caparazón | Armor stops stronger blows, and those do not knock the character back            |
+| Lamia queen    | Corona de la serpiente, Anillo enroscado | The last blow of each chain holds the foe in place                               |
+| Orc king       | Corona de hierro, Amuleto del colmillo   | The more wounds the character has, the harder they hit and the further they push |
+| Imp king       | Corona de llamas, Anillo de humo         | After a wound, the character comes out on the other side of the room             |
+| Wight king     | Corona helada, Amuleto del invierno      | A cold around the character slows whoever comes near                             |
+| Oni king       | Corona de cuernos, Amuleto del garrote   | A charged attack splits the ground ahead                                         |
 
 ### A third legendary piece of each kind
 

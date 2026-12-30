@@ -1303,6 +1303,7 @@ export interface GameEvent extends Vector {
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
 		| "bound"
 		| "escaped"
+		| "veiled"
 		| "primed"
 		| "swift"
 		| "flowed"

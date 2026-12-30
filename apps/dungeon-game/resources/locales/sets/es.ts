@@ -205,7 +205,7 @@ export default {
 		"wasp-queen": "Cada tercer golpe seguido envenena.",
 		"toad-king": "Rodás más lejos y, donde caés, lastimás a quien esté cerca.",
 		"triton-king": "Cada ataque cargado lanza una ola hacia adelante.",
-		"orc-king": "Cuantas más heridas tenés, más fuerte pegás.",
+		"orc-king": "Cuantas más heridas tenés, más fuerte pegás, y tus golpes empujan más lejos.",
 		"imp-king": "Tras una herida, aparecés al otro lado de la sala.",
 		"wight-king": "El frío que te rodea hace más lento a quien se acerca.",
 		"harpy-queen": "Cuando te hieren, un chillido empuja a todos lejos.",
@@ -220,25 +220,29 @@ export default {
 			"El último golpe de cada cadena hace crecer brotes que sujetan los pies de los enemigos.",
 		fafnir: "Cada tanto, un ataque cargado lanza el fuego del dragón hacia adelante.",
 		tyr: "Después de un bloqueo justo a tiempo, tu próximo golpe aturde.",
-		neith: "Cuando derribás a alguien que no te vio, los demás te pierden de vista.",
+		neith:
+			"Cuando derribás a alguien que te perdió de vista o que está lejos, los demás también te pierden.",
 		kagutsuchi: "Quien cae en llamas estalla, y el fuego quema a quienes tiene cerca.",
 		athena:
 			"Si te quedás un momento en tu lugar, un escudo de luz te cubre unos segundos y frena un golpe.",
-		thor: "Tus golpes fuertes llaman un rayo sobre los enemigos aturdidos.",
-		hermes: "Cuando rodás a través de un ataque, dejás una copia que distrae a tus enemigos.",
-		pollux: "Un combo largo trae a un gemelo de luz que pelea a tu lado unos segundos.",
-		skadi: "Si le seguís pegando a un enemigo lento, se congela.",
-		illapa: "El último salto de tus rayos vuelve al primer enemigo.",
+		thor: "Tus golpes fuertes y el último de cada combo llaman un rayo.",
+		hermes:
+			"Cuando rodás para escapar de un enemigo, dejás una copia que los distrae a todos un momento.",
+		pollux: "Un combo de cuatro golpes trae a un gemelo de luz que pelea a tu lado unos segundos.",
+		skadi:
+			"Tus golpes vuelven lentos a tus enemigos, y si le seguís pegando a uno lento, se congela.",
+		illapa:
+			"Tus rayos y tus ecos saltan a un enemigo cercano, y el último salto vuelve al primero.",
 		hecate:
 			"Después de tres hechizos distintos seguidos, el cuarto es más fuerte y no te cuesta nada.",
-		shu: "Un enemigo que empujás contra una pared suelta una ráfaga que lastima a quienes tiene cerca.",
+		shu: "Empujás mucho más lejos, y un enemigo que choca contra una pared suelta una ráfaga que lastima a quienes tiene cerca.",
 		pachamama:
 			"Cuando bloqueás un golpe, salen piedras a tu alrededor que lastiman a quien esté cerca.",
 		amaterasu: "Cuando derribás a alguien con luz, estalla en un destello que ciega a los demás.",
 		morrigan: "Quien cae con veneno se lo pasa a quienes tiene cerca.",
 		hades:
 			"Cada tanto, alguien que derribás se levanta como una sombra y pelea a tu favor un rato.",
-		ogun: "Un golpe que alcanza a tres enemigos o más lanza una onda hacia adelante.",
+		ogun: "Un golpe que alcanza a dos enemigos o más lanza una onda hacia adelante.",
 		cernunnos: "Cada animal que llamás trae una cría que también pelea por vos.",
 		odin: "Tus golpes marcan a un enemigo, y dos cuervos atacan a quien tenga la marca.",
 		loki: "Cada tanto, una copia tuya recibe la herida que venía para vos.",

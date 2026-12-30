@@ -67,13 +67,15 @@ export type Condition =
 	| "heavy"
 	/** The weapon is enchanted. */
 	| "enchanted"
-	/** The foe is the third the same swing reaches. */
-	| "third"
+	/** It is a strong one of any weapon: a heavy blow, a full draw or the last of a chain. */
+	| "strong"
+	/** The same swing reaches two foes or more. */
+	| "paired"
 	/** The foe is slowed. */
 	| "slowed";
 
-/** How a foe fell: before it noticed, on fire, poisoned, or to light. */
-export type FallenAs = "unseen" | "burning" | "poisoned" | "lit";
+/** How a foe fell: before it noticed, with no idea of where the character was or from afar, on fire, poisoned, or to light. */
+export type FallenAs = "unseen" | "unnoticed" | "burning" | "poisoned" | "lit";
 
 /**
  * What a hit has to be made with: the piece itself, any weapon, a spell, an ally, or anything the character
@@ -181,6 +183,8 @@ export interface Answer {
 	leaves?: Leaves;
 	/** An ally that comes for some seconds, as strong as its spell at a level, besides the ones the spells call. */
 	calls?: { kind: AllyKind; species?: FoeSpecies; seconds: number; level: number };
+	/** Whether the character vanishes from sight, which shows and sounds around them. */
+	veils?: boolean;
 	/** Whether whoever comes stands where the character is, as a copy they leave behind. */
 	isBehind?: boolean;
 	/** The foe that fell gets up on the side of the character, one of every few. */
@@ -205,6 +209,8 @@ export type Moment =
 	| "parry"
 	| "block"
 	| "evade"
+	/** A roll began with a foe awake close by. */
+	| "roll"
 	| "wound"
 	| "ally-called"
 	| "ally-fell"

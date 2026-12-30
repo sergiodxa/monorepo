@@ -239,8 +239,10 @@ function meets(game: Game, foe: Foe, strike: NamedStrike, condition: Condition):
 			return strike.isHeavy === true;
 		case "enchanted":
 			return isEnchanted(hero);
-		case "third":
-			return strike.reached === 3;
+		case "strong":
+			return [strike.isHeavy, strike.isCharged, strike.isFinisher].includes(true);
+		case "paired":
+			return (strike.reached ?? 1) >= 2;
 		case "slowed":
 			return foe.slowed > 0;
 		case "owing":
@@ -563,7 +565,9 @@ function give(
 		raises,
 		safe = 0,
 		stamina = 0,
+		veils = false,
 	} = answer;
+	if (veils) game.emit("veiled", hero);
 	breathe(game, stamina);
 	game.magic.restore(mana);
 	hero.safe = Math.max(hero.safe, safe);

@@ -78,7 +78,7 @@ import { unguarded } from "./foes/fear";
 import { isLone } from "./foes/guardian";
 import { mindOf } from "./foes/mind";
 import { standsFirm } from "./foes/poise";
-import { isRenowned, statsOf } from "./foes/state";
+import { isLost, isRenowned, statsOf } from "./foes/state";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import {
 	amountOf,
@@ -149,6 +149,7 @@ import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
+import { UNNOTICED } from "./sets/balance";
 import { earnSetPiece } from "./sets/drops";
 import { craftOf, guardedHit, landedHit } from "./styles/crafts";
 import { earnTrophy } from "./trophies";
@@ -980,6 +981,11 @@ function isCleared({ room }: Game): boolean {
 	return room.foes.every(isBeaten) && !isComing(room);
 }
 
+/** Whether a foe falls without knowing where the character is, or too far to tell. */
+function isUnnoticed({ hero }: Game, foe: Foe): boolean {
+	return isLost(foe) || Math.hypot(foe.x - hero.x, foe.y - hero.y) >= UNNOTICED;
+}
+
 /** Tells the growth about a foe that has just fallen, and about the last one of the room. */
 function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 	if (harm === "companion") {
@@ -1022,7 +1028,13 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		harm: how.blow === undefined ? "fire" : harm,
 		weapon: how.weapon ?? null,
 		power: how.power ?? 0,
-		fallen: { unseen: isUnseen, burning: isBurning, poisoned: isPoisoned, lit: isLit },
+		fallen: {
+			unseen: isUnseen,
+			unnoticed: isUnseen || isUnnoticed(game, foe),
+			burning: isBurning,
+			poisoned: isPoisoned,
+			lit: isLit,
+		},
 	});
 	if (isLit) dawn(game, foe);
 	harvest(game, foe);

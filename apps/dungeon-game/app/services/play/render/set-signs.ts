@@ -8,10 +8,12 @@
 
 import type { Vector } from "~/app/services/game/types";
 
+import { isBeaten, isLost, isUnseen } from "~/app/services/game/foes/state";
 import { featsOf } from "~/app/services/game/named/feats";
 import { guardReady } from "~/app/services/game/named/named";
 import { preyOf } from "~/app/services/game/named/ravens";
 import { powerWith } from "~/app/services/game/named/using";
+import { completeSet } from "~/app/services/game/sets/sets";
 import { snap } from "~/resources/art/sprite";
 
 import type { Brush, Scene } from "./scene";
@@ -90,6 +92,44 @@ export function drawRavens(brush: Brush, { effects, game, time }: Scene): void {
 		drawRaven(brush, at, { isFlapped: Math.floor(time * 7 + raven) % 2 === 0, isLeft });
 	}
 }
+
+/** The mark over a foe that lost sight of the character, its outline and its light. */
+const LOST_MARK = ["#####", "#ooo#", "###o#", " #o##", " ###", " #o#", " ###"] as const;
+
+/** Draws a mark over every foe the set of Neith keeps from seeing the character. */
+export function drawLost({ context }: Brush, { effects, game, time }: Scene): void {
+	if (completeSet(game.progress.gear) !== "neith") return;
+	for (let foe of game.room.foes) {
+		if (!isLost(foe) || isBeaten(foe) || isUnseen(foe)) continue;
+		let lifts = effects.calm ? 0 : Math.round(Math.sin(time * 5 + foe.id));
+		for (let [down, row] of LOST_MARK.entries()) {
+			for (let [across, key] of Array.from(row).entries()) {
+				if (key === " ") continue;
+				context.fillStyle = key === "o" ? "#d8f0c8" : "#18281c";
+				context.fillRect(snap(foe.x) - 2 + across, snap(foe.y) - 38 + down + lifts, 1, 1);
+			}
+		}
+	}
+}
+
+/** The embers that rise from whoever wears the set of the orc king, more of them with each wound. */
+export function drawFury({ context }: Brush, { effects, game, time }: Scene): void {
+	let { hero, progress } = game;
+	if (completeSet(progress.gear) !== "orc-king" || hero.wounds === 0) return;
+	let turn = effects.calm ? 0 : time;
+	context.save();
+	for (let ember = 0; ember < hero.wounds * EMBERS; ember++) {
+		let share = (turn * 0.9 + ember * 0.37) % 1;
+		let across = Math.sin(ember * 2.4 + turn) * 11;
+		context.globalAlpha = 1 - share * 0.8;
+		context.fillStyle = ember % 3 === 0 ? "#ffd070" : "#ff5038";
+		context.fillRect(snap(hero.x + across), snap(hero.y - share * 30), 2, 2);
+	}
+	context.restore();
+}
+
+/** The embers each wound adds. */
+const EMBERS = 9;
 
 /** Draws the shield of light that is ready to stop a blow while the character holds their ground. */
 export function drawGuard({ context }: Brush, { effects, game, time }: Scene): void {

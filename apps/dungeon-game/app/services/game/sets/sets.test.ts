@@ -14,6 +14,7 @@ import type { SpellEffect } from "../magic/spells";
 import type { Foe, GodId, UniqueId, WeaponKind } from "../types";
 
 import { run } from "../../../test/foes";
+import { readyProgress, startGame } from "../../../test/game";
 import { pieceNamed, wearing } from "../../../test/named";
 import { cast, evade, fell, fight, guard, HERO, tap, wounded } from "../../../test/named-fights";
 import { WOUNDS } from "../balance";
@@ -122,6 +123,19 @@ describe("a set", () => {
 				expect(completeSet(less), piece).toBeNull();
 			}
 		}
+	});
+
+	test.each(SETS)("%s works when every piece of it is made with the cheat", (set) => {
+		let game = startGame(5, readyProgress());
+		for (let unique of piecesOf(set)) {
+			game.cheat({ kind: "named", request: { unique, level: 30, material: null } });
+			let made = game.progress.bag.items.at(-1);
+			if (made === undefined || !isEquipment(made)) throw new Error("It is not a piece");
+			expect(made.unique).toBe(unique);
+			Object.assign(game.progress.gear, wearing(made));
+		}
+		expect(completeSet(game.progress.gear)).toBe(set);
+		expect(inUse(game.progress.gear).map(({ power }) => power)).toContain(SET_POWERS[set]);
 	});
 
 	test("does not take a piece of another set for its own", () => {
@@ -330,6 +344,20 @@ describe("the power of a king", () => {
 		expect(powerAt(WOUNDS - 1)).toBeCloseTo(1.5);
 	});
 
+	test("orc: with a wound, each blow throws the foe further", () => {
+		let thrown = (set: SetId | null, wounds: number) => {
+			let { foe, game } = wear(set);
+			Object.assign(foe, { x: 160, y: 95 });
+			game.hero.wounds = wounds;
+			let { y } = foe;
+			game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 }, hand: "right" });
+			run(game, 0.4);
+			return y - foe.y;
+		};
+		expect(thrown("orc-king", 1)).toBeGreaterThan(thrown(null, 1) + 1);
+		expect(thrown("orc-king", 0)).toBeCloseTo(thrown(null, 0));
+	});
+
 	test("imp: a wound takes the character far from the foes, safe for a moment", () => {
 		let { game } = wear("imp-king");
 		let from = { x: game.hero.x, y: game.hero.y };
@@ -487,6 +515,16 @@ describe("the power of a god", () => {
 	let strike = (game: Game, foe: Foe, power = 1) =>
 		game.strikeFoe(foe, { power, direction: { x: 0, y: -1 }, hand: "right", damage: "slash" });
 
+	/** Charges a blow and lets it go on a foe that has not moved. */
+	let chargeOn = (game: Game, foe: Foe) => {
+		game.room.foes = [];
+		run(game, 1.35, { controls: { right: true } });
+		game.room.foes = [foe];
+		foe.action = { kind: "rest", time: 0, length: 99 };
+		run(game, 0.05, { controls: { right: true } });
+		run(game, 0.4);
+	};
+
 	/** The seconds a foe is open for. */
 	let openFor = ({ action }: Foe) => (action.kind === "stagger" ? action.length : 0);
 
@@ -538,6 +576,24 @@ describe("the power of a god", () => {
 		expect(whole).toBeGreaterThan(0);
 	});
 
+	test.each([
+		["with no idea of where the character is", { lost: 3, y: 107 }, true],
+		["far away", { lost: 0, y: 30 }, true],
+		["up close and looking", { lost: 0, y: 107 }, false],
+	] as const)(
+		"Neith: whether the rest lose the character when one falls %s",
+		(_, { lost, y }, isVeiled) => {
+			let { whole } = compare("neith", (fought) => {
+				let other = fall((foe) => {
+					foe.y = y;
+					mindOf(foe).lost = lost;
+				})(fought);
+				return mindOf(other).lost;
+			});
+			expect(whole > 0).toBe(isVeiled);
+		},
+	);
+
 	test("Kagutsuchi: whoever falls on fire burns the ones near", () => {
 		let { less, whole } = compare(
 			"kagutsuchi",
@@ -573,31 +629,45 @@ describe("the power of a god", () => {
 		expect(hurtAfter(0.2, 0)[0]).toBe(1);
 	});
 
-	test("Thor: a heavy blow calls lightning on a stunned foe", () => {
-		let bolts = (open: boolean) =>
-			compare("thor", ({ foe, game }) => {
-				if (open) foe.action = { kind: "stagger", time: 0, length: 99, push: { x: 0, y: 0 } };
-				charge(game);
-				return foe.life;
-			});
-		let { less, whole } = bolts(true);
-		expect(whole).toBeLessThan(less);
-		let awake = bolts(false);
-		expect(awake.whole).toBeCloseTo(awake.less);
+	test("Thor: a heavy blow calls lightning, and a light one does not", () => {
+		let heavy = compare("thor", ({ foe, game }) => {
+			chargeOn(game, foe);
+			return foe.life;
+		});
+		expect(heavy.whole).toBeLessThan(heavy.less);
+		let light = compare("thor", ({ foe, game }) => {
+			tap(game, "right", 0.2);
+			return foe.life;
+		});
+		expect(light.whole).toBeCloseTo(light.less);
 	});
 
-	test("Hermes: rolling through an attack leaves a copy where it was", () => {
+	test("Hermes: rolling with a foe near leaves a copy where it was, once every few seconds", () => {
 		let { less, whole } = compare("hermes", ({ game }) => {
 			evade(game);
 			return game.allies.map(({ kind }) => kind);
 		});
 		expect(whole).toEqual(["decoy"]);
 		expect(less).toEqual([]);
+
+		let { foe, game } = wear("hermes");
+		let roll = () => {
+			run(game, 0.05, { controls: { dodge: true, move: { x: 1, y: 0 } } });
+			let came = game.allies.length;
+			run(game, 4);
+			Object.assign(game.hero, HERO);
+			return came;
+		};
+		Object.assign(foe, { x: 40, y: 40 });
+		expect(roll()).toBe(0);
+		Object.assign(foe, { x: 160, y: 95 });
+		expect(roll()).toBe(1);
+		expect(roll()).toBe(0);
 	});
 
-	test("Pollux: the sixth hit in a row brings the twin, who leaves after a while", () => {
+	test("Pollux: the fourth hit in a row brings the twin, who leaves after a while", () => {
 		let { game, foe } = wear("pollux");
-		for (let hit = 0; hit < 5; hit++) strike(game, foe);
+		for (let hit = 0; hit < 3; hit++) strike(game, foe);
 		expect(game.allies).toEqual([]);
 		strike(game, foe);
 		expect(game.allies.map(({ kind }) => kind)).toEqual(["castor"]);
@@ -605,16 +675,15 @@ describe("the power of a god", () => {
 		expect(game.allies).toEqual([]);
 	});
 
-	test("Skadi: a slowed foe freezes at the third hit", () => {
-		let frozen = (hits: number, slowed: number) => {
-			let { foe, game } = wear("skadi");
-			foe.slowed = slowed;
-			for (let hit = 0; hit < hits; hit++) strike(game, foe);
-			return mindOf(foe).frozen;
-		};
-		expect(frozen(2, 9)).toBe(0);
-		expect(frozen(3, 9)).toBeGreaterThan(1);
-		expect(frozen(3, 0)).toBe(0);
+	test("Skadi: every second hit in a row slows, and a slowed foe freezes at the second one", () => {
+		let { foe, game } = wear("skadi");
+		strike(game, foe);
+		expect([foe.slowed > 0, mindOf(foe).frozen]).toEqual([false, 0]);
+		strike(game, foe);
+		expect([foe.slowed > 0, mindOf(foe).frozen]).toEqual([true, 0]);
+		strike(game, foe);
+		strike(game, foe);
+		expect(mindOf(foe).frozen).toBeGreaterThan(1);
 	});
 
 	test.each(["illapa", "tyr"] as const)(
@@ -629,6 +698,23 @@ describe("the power of a god", () => {
 					return life - foe.life;
 				},
 				{ spell: "chain-lightning" },
+			);
+			expect(whole).toBeGreaterThan(less * 1.1);
+		},
+	);
+
+	test.each(["illapa", "tyr"] as const)(
+		"Illapa: an echo jumps to whoever is near and comes back, for a follower of %s",
+		(god) => {
+			let { less, whole } = compare(
+				"illapa",
+				({ foe, game }) => {
+					game.progress.god = god;
+					let { life } = foe;
+					cast(game);
+					return life - foe.life;
+				},
+				{ spell: "echo-wave" },
 			);
 			expect(whole).toBeGreaterThan(less * 1.1);
 		},
@@ -678,6 +764,23 @@ describe("the power of a god", () => {
 		expect(less).toBe(0);
 	});
 
+	test.each([
+		["the last blow of a chain", undefined],
+		["a spell", "spark"],
+	] as const)("Shu: %s throws the foe much further", (_, spell) => {
+		let { less, whole } = compare(
+			"shu",
+			({ foe, game }) => {
+				let { y } = foe;
+				if (spell === undefined) chargeOn(game, foe);
+				else cast(game, 0.4);
+				return y - foe.y;
+			},
+			spell === undefined ? {} : { spell },
+		);
+		expect(whole).toBeGreaterThan(less + 3);
+	});
+
 	test("Pachamama: a block raises stones that hurt", () => {
 		let { less, whole } = compare("pachamama", ({ foe, game }) => {
 			let { life } = foe;
@@ -721,19 +824,14 @@ describe("the power of a god", () => {
 		]);
 	});
 
-	test("Ogún: a blow that reaches three foes sends a wave ahead", () => {
+	test("Ogún: a blow that reaches two foes sends a wave ahead", () => {
 		let reached = (others: Setting["others"]) => {
 			let { game } = wear("ogun", { others: others ?? [], weapon: "long-sword" });
 			tap(game, "right", 0.2);
 			return game.workings.length;
 		};
-		expect(
-			reached([
-				{ x: 148, y: 108 },
-				{ x: 172, y: 108 },
-			]),
-		).toBe(1);
-		expect(reached([{ x: 148, y: 108 }])).toBe(0);
+		expect(reached([{ x: 148, y: 108 }])).toBe(1);
+		expect(reached([])).toBe(0);
 	});
 
 	test("Cernunnos: an animal that is called brings a cub, and nobody else does", () => {

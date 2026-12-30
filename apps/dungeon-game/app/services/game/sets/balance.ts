@@ -14,6 +14,12 @@ export const SET_GEMS = 2;
 /** The properties of the jewel of a set, which stops no blow. */
 export const JEWEL_PROPERTIES = 2;
 
+/** How close a foe awake has to be, in pixels, for a roll to be one that gets away from it. */
+export const HOUNDED = 96;
+
+/** How far a foe has to fall from the character, in pixels, to do so without knowing who it was. */
+export const UNNOTICED = 90;
+
 /** What each set of a king does. Seconds, pixels and shares of the blow, as in the pieces with a name. */
 export const KING_POWERS = {
 	"goblin-king": { on: { kill: { coins: { every: 3, from: 4, each: 0.4 } } } },
@@ -52,7 +58,10 @@ export const KING_POWERS = {
 			},
 		},
 	},
-	"orc-king": { hurting: 0.25 },
+	"orc-king": {
+		hurting: 0.25,
+		edges: [{ scope: "weapons", when: ["hurt"], effects: { push: 0.6 } }],
+	},
 	"imp-king": { on: { wound: { escapes: 0.8 } } },
 	"wight-king": { chills: { radius: 52, slow: 0.5 } },
 	"harpy-queen": { on: { wound: { around: { radius: 110, push: 6, stun: 0.5 } } } },
@@ -92,7 +101,11 @@ export const GOD_POWERS = {
 		edges: [{ scope: "weapons", when: ["countering"], around: { radius: 2, stun: 1.5 } }],
 		on: { parry: { counters: true }, block: { counters: true } },
 	},
-	neith: { on: { kill: { when: "unseen", around: { radius: Infinity, blind: 4 } } } },
+	neith: {
+		on: {
+			kill: { when: "unnoticed", around: { radius: Infinity, blind: 4 }, rests: 9, veils: true },
+		},
+	},
 	kagutsuchi: {
 		on: {
 			kill: {
@@ -113,23 +126,33 @@ export const GOD_POWERS = {
 		edges: [
 			{
 				scope: "weapons",
-				when: ["heavy", "open"],
-				leaves: { kind: "bolt", lasts: 0.35, radius: 32, share: 1, damage: "lightning" },
+				when: ["strong"],
+				rests: 0.8,
+				leaves: { kind: "bolt", lasts: 0.35, radius: 32, share: 0.45, damage: "lightning" },
 			},
 		],
 	},
 	hermes: {
 		on: {
-			evade: { calls: { kind: "decoy", seconds: 4, level: 1 }, isBehind: true, rests: 3 },
+			roll: { calls: { kind: "decoy", seconds: 3, level: 1 }, isBehind: true, rests: 9 },
 		},
 	},
 	pollux: {
-		on: { combo: { hits: 6, calls: { kind: "castor", seconds: 8, level: 6 }, rests: 12 } },
+		on: { combo: { hits: 4, calls: { kind: "castor", seconds: 8, level: 6 }, rests: 12 } },
 	},
-	skadi: { edges: [{ scope: "all", when: ["slowed"], insists: 3, freezes: 1.8 }] },
+	skadi: {
+		edges: [
+			{ scope: "all", every: 2, effects: { slow: 2 } },
+			{ scope: "all", when: ["slowed"], insists: 2, freezes: 1.8 },
+		],
+	},
 	illapa: { returns: 0.5 },
 	hecate: { weaves: { spells: 3, power: 1.5 } },
 	shu: {
+		edges: [
+			{ scope: "weapons", when: ["strong"], effects: { push: 1.4 } },
+			{ scope: "spells", rests: 1.5, effects: { push: 1.4 } },
+		],
 		on: {
 			slam: {
 				leaves: {
@@ -180,7 +203,7 @@ export const GOD_POWERS = {
 		edges: [
 			{
 				scope: "weapons",
-				when: ["third"],
+				when: ["paired"],
 				leaves: {
 					kind: "gale",
 					lasts: 0.6,

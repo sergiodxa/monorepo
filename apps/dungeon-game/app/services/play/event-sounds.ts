@@ -116,6 +116,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"set-piece": ["loot-legendary", 0.7],
 	bound: ["block", 0.3],
 	escaped: ["invisibility-impact", 0.5],
+	veiled: ["invisibility-impact", 0.4],
 	guarded: ["locked-door", 0.6],
 	sheltered: ["rest-camp", 0.6],
 	searched: ["equip", 0.5],
