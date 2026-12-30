@@ -1534,8 +1534,12 @@ What she leaves follows the rules of the sets:
   a plum grip, in each of the 13 shapes. The five heads of light have a neck each, which comes out of the character.
 - **How it is won.** The last head to fall leaves its piece, so the player chooses which one to go for. If they have it
   already, the head that fell before it does. Five victories complete the set.
-- **Complete**, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and
-  poison. Once the five have landed, her five heads rise in light around the character and strike whoever is near.
+- **Complete**, every fifth hit makes her five heads rise in light around the character and strike whoever is near. Hits of
+  the weapon, of spells and of allies all go to the same count, in any mix, and a spell or a blow that reaches several foes
+  counts once for each (Sergio's decision).
+- **What each hit does** (proposed). The five hits take an element in turn, fire, water, ice, shadow and poison, so the
+  color says how many are left. The hits of the heads and what goes on burning or poisoning do not count, and while the
+  heads are out the count waits. As the count is quick, how hard the heads hit is measured with weapons, spells and allies.
 - **The weapon** is the one exception to the rule that no set has any (Sergio's decision): there are four places to wear
   something besides the hands. Its shape is the weapon of the character's god (Sergio's idea), the one each playthrough
   begins with:
