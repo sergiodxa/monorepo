@@ -92,6 +92,9 @@ async function hiddenOf(menu: RemixNode): Promise<number> {
 	return Math.max(down, aside);
 }
 
+/** Milliseconds for a test that opens the window of every piece there is, over two hundred with those of the sets. */
+const EVERY_PIECE_MS = 90_000;
+
 describe.each([
 	[1512, 944],
 	[1440, 789],
@@ -235,36 +238,41 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 		}
 	});
 
-	test.each(["en", "es"] as const)("the equipment fits in %s", async (locale) => {
-		await page.viewport(width, height);
-		let play = { engine: startGame(7, readyProgress()), t: translatorFor(locale) };
-		let forge = new CheatForge({ ...play, update: async () => {} } as unknown as Play);
-		play.engine.progress.deepest = 998;
-		let desk = { forge };
-		let view = () => <CheatForgeView id="forge" play={{ ...play, desk } as unknown as Play} />;
-		forge.open();
-		for (let part of FORGE_PARTS) {
-			await forge.turnTo(part);
-			for (let { entries } of forge.groups) {
-				for (let { id } of entries) {
-					forge.follow(`trade:${id}`);
-					if (part === "measure") forge.pickRarity("epic");
-					expect(await mount(view(), isTouch), id).toEqual({ down: 0, aside: 0 });
-					let piece = document.querySelector<HTMLDialogElement>(`#${CHEAT_WINDOWS.piece}`)!;
-					piece.showModal();
-					expect(document.activeElement?.getAttribute("value"), id).toBe("cheat-forge-make");
-					if (height < 480) {
-						expect(piece.scrollHeight - piece.clientHeight, id).toBeLessThanOrEqual(0);
-						let { bottom, top } = document.activeElement!.getBoundingClientRect();
-						expect(top, id).toBeGreaterThanOrEqual(0);
-						expect(bottom, id).toBeLessThanOrEqual(height);
+	test.each(["en", "es"] as const)(
+		"the equipment fits in %s",
+		async (locale) => {
+			await page.viewport(width, height);
+			let play = { engine: startGame(7, readyProgress()), t: translatorFor(locale) };
+			let forge = new CheatForge({ ...play, update: async () => {} } as unknown as Play);
+			play.engine.progress.deepest = 998;
+			let desk = { forge };
+			let view = () => <CheatForgeView id="forge" play={{ ...play, desk } as unknown as Play} />;
+			forge.open();
+			for (let part of FORGE_PARTS) {
+				await forge.turnTo(part);
+				for (let { entries } of forge.groups) {
+					for (let { id } of entries) {
+						forge.follow(`trade:${id}`);
+						if (part === "measure") forge.pickRarity("epic");
+						expect(await mount(view(), isTouch), id).toEqual({ down: 0, aside: 0 });
+						let piece = document.querySelector<HTMLDialogElement>(`#${CHEAT_WINDOWS.piece}`)!;
+						piece.showModal();
+						expect(document.activeElement?.getAttribute("value"), id).toBe("cheat-forge-make");
+						if (height < 480) {
+							expect(piece.scrollHeight - piece.clientHeight, id).toBeLessThanOrEqual(0);
+							let { bottom, top } = document.activeElement!.getBoundingClientRect();
+							expect(top, id).toBeGreaterThanOrEqual(0);
+							expect(bottom, id).toBeLessThanOrEqual(height);
+						}
+						expect(piece.scrollWidth - piece.clientWidth, id).toBe(0);
+						if (!isPhone)
+							expect(piece.scrollHeight - piece.clientHeight, id).toBeLessThanOrEqual(0);
 					}
-					expect(piece.scrollWidth - piece.clientWidth, id).toBe(0);
-					if (!isPhone) expect(piece.scrollHeight - piece.clientHeight, id).toBeLessThanOrEqual(0);
 				}
 			}
-		}
-	});
+		},
+		EVERY_PIECE_MS,
+	);
 });
 
 test.each(CHEAT_PAGES)(
