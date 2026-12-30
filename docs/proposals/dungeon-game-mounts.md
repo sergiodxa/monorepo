@@ -75,6 +75,31 @@ a little of something else, so the capybara stays a fair choice. Every number st
 - The cloth on every mount has the colors of the character, which tells it apart from anything wild or summoned.
 - The hearts of the llama, five of them, still fit in the line on a computer, with a shorter bar.
 
+### How each one is met
+
+**Agreed**: every animal is met in its own way, and the meeting shows what that animal is good at. The capybara only has to be
+calmed, because it is the first. **Proposed**: what each of the other ten asks, and the order of the pairs.
+
+| Stratum | Animal         | What it does in its room                                | How it is won                                              |
+| ------- | -------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| 1       | Hare           | Runs around the room as soon as somebody comes close    | Corner it, and use the button beside it                    |
+| 1       | Armadillo      | Stays rolled in a ball while a foe is near              | Clear the room, and wait beside it until it opens          |
+| 2       | Lizard         | Hides in a crack whenever somebody moves near it        | Stand still for a moment, and it comes out                 |
+| 2       | Otter          | Slides around the character, playing                    | Dodge along with it three times                            |
+| 3       | Llama          | Stays where it is, and turns its head from whoever asks | Walk away slowly, and it follows                           |
+| 3       | Skunk          | Lets out its smell when it is startled                  | Wait for the cloud to go, and come closer without a fight  |
+| 4       | Fox            | Leaves when it hears somebody                           | Reach it at a walk, without running, dodging or striking   |
+| 4       | Glowing beetle | Shines from far away in a dark room, and flies off      | Follow its light from one corner to the next               |
+| 5       | Boar           | Charges at the character                                | Dodge it three times, and it tires and calms down          |
+| 5       | Porcupine      | Raises its quills when somebody comes near              | Wait beside it until they go down, and use the button then |
+
+- None of them is a fight. They cannot be wounded, and what they do pushes or stops the character without wounding.
+- A failed meeting loses nothing: the animal leaves, and waits again on another floor of its stratum.
+- Each is short, about ten seconds once it is understood, and what the animal does is the only explanation.
+- What matters is seen as well as heard, so every one can be won without sound.
+- The stable is built with the first pair, because from the second animal on there is one to choose.
+- The hare and the armadillo come first, to try whether meetings like these are fun before the other eight.
+
 ### Animals that help in a fight
 
 The boar, the porcupine and the skunk fight a little, and the rest do not. The help is the same in kind for the three:
@@ -273,7 +298,7 @@ Each one can be played before the next.
 5. **Places.** Doors, stairs, camps that bring it back, rest, noise, companions, the save. Depends on 1.
 6. **Measures.** Scripted players on foot and riding, and the numbers that come out, with every boss. Depends on 4 and 5.
 7. **Finding it.** The meeting below, the place in the town, the wiki and the news. Depends on 5.
-8. **More animals**, the stable and what each is good at. Depends on 6 and 7.
+8. **More animals.** The stable with the hare and the armadillo first, each with its own meeting, and then the other pairs. Depends on 6 and 7.
 9. **Perhaps later**: riding in the streets, and a hurt adventurer on the saddle.
 
 Parts 1 to 3 are enough for Sergio to try on a real device whether riding feels good, before the rest is paid for.
