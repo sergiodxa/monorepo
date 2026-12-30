@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, un carpincho para montar
+
+**Nuevo**
+
+- Podés andar por la mazmorra montando un carpincho. Tiene su propia barra para correr y esquivar, así la tuya queda para atacar. Es una primera versión para probar: por ahora solo aparece con un truco, y como los otros que cambian el juego, marca la partida. Mirá [[Trucos]].
+
 ## 30 de diciembre de 2026, una bolsa más liviana
 
 **Cambió**

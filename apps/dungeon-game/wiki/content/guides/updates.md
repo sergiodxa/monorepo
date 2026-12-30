@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, a capybara to ride
+
+**New**
+
+- You can go through the dungeon riding a capybara. It has a bar of its own for running and dodging, so yours is left for attacks. This is a first version to try: for now it only comes with a cheat, and like the others that change the game, it marks the playthrough. See [[Cheats]].
+
 ## 30 December 2026, a lighter bag
 
 **Changed**
