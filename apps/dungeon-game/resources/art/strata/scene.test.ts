@@ -12,10 +12,14 @@ import type { Room } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { createFloor } from "~/app/services/game/floor";
+import { bareFloor } from "~/app/services/game/floors";
 import { isLitRoom } from "~/app/services/game/world/lit";
 import { newWorld } from "~/app/services/game/world/memory";
+import { readyProgress } from "~/app/test/game";
 
 import type { Grid } from "../sprite";
+
+import { clearOf } from "../enormous/index";
 
 import { lookOf } from "./paint";
 import { layWorld } from "./scene";
@@ -81,6 +85,23 @@ describe("the rooms of the world", () => {
 			}
 		},
 	);
+
+	test("grow crystal beside something enormous, and over it only where the wall leaves no other place", () => {
+		let progress = readyProgress();
+		let beside = 0;
+		for (let floor of EVERY_FLOOR) {
+			for (let { world, ...room } of bareFloor(SEED, progress, floor)) {
+				if (world?.enormous === undefined) continue;
+				let { crystals } = layWorld({ ...room, world }, { floor, place: "floor", seed: SEED });
+				let corners = crystals.map(({ from }) => from);
+				let clear = clearOf(corners, world);
+				if (!isLitRoom({ ...room, world })) expect(corners).not.toHaveLength(0);
+				expect([0, corners.length]).toContain(clear.length);
+				beside += clear.length;
+			}
+		}
+		expect(beside).toBeGreaterThan(0);
+	});
 
 	test("light up everybody who waits in a safe zone", () => {
 		let room = roomsOf(5).find(({ world }) => world.kind === "safe")!;

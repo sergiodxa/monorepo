@@ -213,9 +213,12 @@ export function layWorld(
 	let { base, flat, stands } = dressOddity(bare, world);
 	let { oddity } = world;
 	let free = base.ground.filter((at) => oddity === undefined || !isUnderOddity(at, oddity));
-	let crystals = crystalsOf(room, { ground: free }, place.seed).filter(({ from }) =>
-		isBeside(world, from.x + TILE * 1.5),
+	let [beside, over] = [clearOf(free, world), free].map((ground) =>
+		crystalsOf(room, { ground }, place.seed).filter(({ from }) =>
+			isBeside(world, from.x + TILE * 1.5),
+		),
 	);
+	let crystals = beside!.length > 0 ? beside! : over!;
 	let isBare = (at: Placement) => !at.tile.startsWith("vein") || !isUnder(at, crystals);
 	let refuge = null;
 	if (isCity) {
