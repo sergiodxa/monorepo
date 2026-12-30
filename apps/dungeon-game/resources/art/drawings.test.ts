@@ -30,6 +30,7 @@ import type { Grid, Palette } from "./sprite";
 import { ALLY_LOOKS } from "./allies/index";
 import { TALL } from "./attire/attire";
 import { BODIES, FEET, HANDS, HEADS } from "./attire/index";
+import { CANDLES, drawDeparted, FLOWERS, GRAVESTONE, shutEyes } from "./farewell/pieces";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
@@ -328,6 +329,42 @@ test("layers keep what is under their dots, and mirroring turns a row around", (
 
 /** The sides an ally that never walks has a picture for. */
 const FACINGS_DRAWN = ["up", "down", "left", "right"] as const;
+
+test("the last scene of an only life is whole, whoever lies there and whatever they wear", () => {
+	for (let { grid, palette } of [GRAVESTONE, FLOWERS, ...CANDLES]) expectWhole(grid, palette);
+	let bare: Outfit = { head: null, body: null, feet: null };
+	let heads = (Object.keys(HEADS) as HeadLook[]).map((head) => ({ ...bare, head }));
+	let people = [
+		...HAIRSTYLES.map((hair) => ({ look: { ...DEFAULT_LOOK, hair }, outfit: bare })),
+		...heads.map((outfit) => ({ look: DEFAULT_LOOK, outfit })),
+	];
+	for (let { look, outfit } of people) {
+		let { body, spirit } = drawDeparted(look, outfit);
+		expectWhole(body.grid, body.palette);
+		expectWhole(spirit.grid, spirit.palette);
+		expect(body.grid[0]!.length, "lying down").toBeGreaterThan(body.grid.length);
+		expect(spirit.grid.length, "standing").toBeGreaterThan(spirit.grid[0]!.length);
+	}
+});
+
+test("whoever lies there has their eyes shut, with every face", () => {
+	for (let face of FACES) {
+		let front = heroFrames({ ...DEFAULT_LOOK, face }, { head: null, body: null, feet: null }).walk
+			.down[0]!;
+		let shut = shutEyes(front);
+		expect(shut.join("")).not.toMatch(/[we]/);
+		expect(shut.map((row) => row.length)).toEqual(front.map((row) => row.length));
+	}
+});
+
+test("a spirit is paler than the character it leaves, with a line of light around it", () => {
+	let { body, spirit } = drawDeparted(DEFAULT_LOOK, { head: null, body: null, feet: null });
+	let dark = (paint: string) => Number.parseInt(paint.slice(5, 7), 16) < 0x80;
+	expect(Object.values(body.palette).some(dark)).toBe(true);
+	expect(Object.values(spirit.palette).some(dark)).toBe(false);
+	expect(spirit.grid.join("")).toContain("~");
+	expect(body.grid.join("")).not.toContain("~");
+});
 
 describe("allies", () => {
 	test.each(Object.entries<AllyLook>(ALLY_LOOKS))("the %s is whole", (kind, look) => {

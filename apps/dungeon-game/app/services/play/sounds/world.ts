@@ -343,4 +343,26 @@ export const world = {
 		effects: [{ type: "reverb", size: 0.7, mix: 0.25 }],
 		loudness: -13,
 	}),
+	/** The light that takes a spirit away: air, a low chord as it comes down, and bells that go up with it. */
+	farewell: (v: number): Recipe => ({
+		blips: [
+			rush(0.7, { attack: 0.8, decay: 1.4, cutoff: 900, gain: 0.07, opens: 1 }),
+			...[50, 57, 62].map((pitch) => ({
+				instrument: HORN,
+				pitch,
+				at: 1,
+				length: 2.4,
+				gain: 0.12,
+			})),
+			...[69, 74, 78, 81, 86, 90].map((pitch, index) => ({
+				instrument: CELESTA,
+				pitch,
+				at: 1.7 + index * (0.38 + v * 0.015),
+				length: 1.2,
+				gain: 0.26 - index * 0.025,
+			})),
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.4 }],
+		loudness: -19,
+	}),
 };

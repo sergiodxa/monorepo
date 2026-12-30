@@ -69,6 +69,32 @@ function pictureOf(arms: Arms, gear: Gear, held: Held, stance: Stance) {
 	return piece.weapon === "bow" ? arms.bows[metal][stance.pull] : arms.weapons[piece.weapon][metal];
 }
 
+/** The shield, or null for none. */
+function shieldPicture(arms: Arms, gear: Gear): Picture | null {
+	let hand = shieldHand(gear);
+	let shield = hand === null ? null : gear[hand];
+	if (shield?.type !== "shield") return null;
+	return (
+		ownPicture(arms, shield) ??
+		arms.shields[shield.material === "leather" ? "wood" : shield.material]
+	);
+}
+
+/** The object for spells, or null for none. */
+function objectPicture(arms: Arms, gear: Gear): Picture | null {
+	let item = heldFocus(gear);
+	return item === null ? null : (ownPicture(arms, item) ?? arms.focuses[item.focus][metalOf(item)]);
+}
+
+/** What the character holds, out of its hands: the weapons, point up, and what goes beside them. */
+export function belongingsOf(arms: Arms, gear: Gear): { weapons: Picture[]; others: Picture[] } {
+	let { held, ...stance } = restOf(gear, "down");
+	let weapons = held.map((one) => pictureOf(arms, gear, one, { held, ...stance }));
+	let others = [shieldPicture(arms, gear), objectPicture(arms, gear)];
+	let isThere = (picture: Picture | null): picture is Picture => picture !== null;
+	return { weapons: weapons.filter(isThere), others: others.filter(isThere) };
+}
+
 /** Draws what the hands hold on one side of the body, with the arrow on the string of a drawn bow. */
 export function drawArms(
 	brush: Pick<Brush, "context">,
@@ -76,11 +102,10 @@ export function drawArms(
 	isFront: boolean,
 ): void {
 	let hand = shieldHand(gear);
-	let shield = hand === null ? null : gear[hand];
+	let shield = shieldPicture(arms, gear);
 	let at = hand === null || hero.shield <= 0 ? null : shieldPlace(hero, stance, hand);
-	if (shield?.type === "shield" && at !== null && at.isFront === isFront) {
-		let material = shield.material === "leather" ? "wood" : shield.material;
-		hold(brush, ownPicture(arms, shield) ?? arms.shields[material], {
+	if (shield !== null && at !== null && at.isFront === isFront) {
+		hold(brush, shield, {
 			x: hero.x + at.x,
 			y: hero.y + at.y,
 			from: [5, 9],
@@ -117,7 +142,7 @@ function drawObject(
 	if (item === null) return;
 	let at = shieldPlace(hero, stance, gear.left === item ? "left" : "right");
 	if (at === null || at.isFront !== isFront) return;
-	let picture = ownPicture(arms, item) ?? arms.focuses[item.focus][metalOf(item)];
+	let picture = objectPicture(arms, gear)!;
 	let x = hero.x + at.x + (isFront ? 0 : Math.sign(at.x) * PEEK);
 	hold(brush, picture, {
 		x,

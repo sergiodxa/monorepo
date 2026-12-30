@@ -358,11 +358,11 @@ export class Play {
 		};
 	}
 
-	/** Plays what goes with this moment, lower while the game is paused. */
+	/** Plays what goes with this moment, lower while the game is paused. No fight is heard once an only life ended. */
 	#playMusic(): void {
-		let { music, screens, sounds } = this;
+		let { music, run, screens, sounds } = this;
 		let page = { hour: this.sky.hour, isTitle: screens.isOpen(TITLE_ID) };
-		let mood = moodOf(this.engine, this.#calm, page);
+		let mood = moodOf(this.engine, run.ending === null ? this.#calm : Infinity, page);
 		music.play(sounds.context, mood, { isPaused: screens.isPaused, signal: this.#page.signal });
 	}
 

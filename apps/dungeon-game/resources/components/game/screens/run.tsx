@@ -12,6 +12,7 @@ import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { CREATION_ID } from "~/app/services/play/entrance";
+import { stageOf } from "~/app/services/play/farewell";
 import { RUN_ID } from "~/app/services/play/run";
 
 import { Question } from "../game-dialog";
@@ -81,14 +82,17 @@ export function OverView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
 		let { ending } = play.run;
-		return ending === null ? null : <RunOver id={id} t={play.t} ending={ending} />;
+		if (ending === null) return null;
+		return <RunOver id={id} t={play.t} ending={ending} stage={stageOf(play)} />;
 	};
 }
 
-/** The end of an only life, which leads to the title or straight to another character. */
+/** The end of an only life, which leads to the title or straight to another character. The music goes down for it. */
 export const OVER_SCREEN: Screen = {
 	id: OVER_ID,
 	View: OverView,
+	isPause: true,
+	opened: ({ sounds }) => sounds.play("farewell", 0.7),
 	isCalled: ({ engine: { hero }, run }) =>
 		run.ending !== null && hero.action.kind === "fallen" && hero.action.time > SILENCE,
 	left: ({ entrance, run }) => {

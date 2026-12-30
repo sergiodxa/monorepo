@@ -103,7 +103,7 @@ export default {
 			"Si te caés, se terminó, y esta partida no se abre nunca más. Quizás quede una tumba.",
 		skip: "Sin las ayudas",
 		ask: "Una sola vida. ¿Es lo que querés?",
-		over: "Caíste en el piso {$floor}, el día {$day}. Tu historia termina acá.",
+		over: "Caíste en el piso {$floor}, el día {$day}.",
 		overNote: "Quien venga a este mismo dungeon va a encontrar tu tumba.",
 		again: "Empezar otra",
 		seed: "Número de dungeon",

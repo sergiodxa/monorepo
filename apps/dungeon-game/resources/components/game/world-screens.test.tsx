@@ -79,7 +79,7 @@ describe.each(LANGUAGES)("in %s", (language) => {
 					last={12}
 					isAsked
 				/>
-				<RunOver id="o" t={t} ending={{ seed: 7, floor: 9, day: 3, hasGrave: true }} />
+				<RunOver id="o" t={t} ending={{ seed: 7, floor: 9, day: 3, hasGrave: true }} stage={null} />
 				<OfferingMenu id="f" t={t} god="tyr" price={30} isAffordable={false} />
 				<TripsMenu id="v" t={t} trips={[]} funds={3} isRefused />
 				<TripsMenu

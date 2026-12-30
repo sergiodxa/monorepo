@@ -102,7 +102,7 @@ export default {
 			"If you fall, it is over, and this game never opens again. You may leave a grave behind.",
 		skip: "Without the prompts",
 		ask: "Only one life. Are you sure?",
-		over: "You fell on floor {$floor}, on day {$day}. Your story ends here.",
+		over: "You fell on floor {$floor}, on day {$day}.",
 		overNote: "Whoever comes to this same dungeon will find your grave.",
 		again: "Start another",
 		seed: "Dungeon number",

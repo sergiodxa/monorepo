@@ -37,3 +37,5 @@ El enemigo que te venció te espera cerca de tu bolsa, con más fuerza y con un 
 ## Una sola vida
 
 Cuando empezás una partida podés elegir tener una sola vida. En ese caso, caer la termina para siempre. El próximo personaje en la misma mazmorra puede encontrar tu tumba, con una de tus piezas adentro, y el memorial de [[La iglesia]] te recuerda en todas las partidas de ese navegador.
+
+La última pantalla muestra a tu personaje en el piso donde cayó, al lado de una lápida, mientras una luz del color de su dios se lleva su espíritu. Las opciones están desde el principio, así que podés irte cuando quieras.

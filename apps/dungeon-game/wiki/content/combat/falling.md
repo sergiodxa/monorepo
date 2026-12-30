@@ -37,3 +37,5 @@ The enemy that beat you waits near your bag, stronger, with a name, and with a t
 ## Only one life
 
 When you start a game you can choose to have only one life. Then falling ends it for good. The next character in the same dungeon can find your grave, with one of your pieces in it, and the memorial of [[The church]] remembers you in every game of that browser.
+
+The last screen shows your character at rest on the floor where they fell, beside a gravestone, while a light in the color of their god takes their spirit away. The choices are there from the start, so you can leave whenever you want.

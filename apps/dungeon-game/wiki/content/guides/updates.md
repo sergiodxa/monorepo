@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, the last light
+
+**Changed**
+
+- The end of a game with only one life is a scene now: your character rests beside a gravestone, on the floor where they fell and with what they held, while a light from above takes their spirit away. It has a sound of its own. See [[Falling]].
+
 ## 29 December 2026, luck
 
 **New**

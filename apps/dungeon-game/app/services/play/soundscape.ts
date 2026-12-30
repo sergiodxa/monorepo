@@ -74,6 +74,7 @@ const FLOOR_SOUNDS: ReadonlyArray<SoundName> = [
 	"spikes",
 	"letter",
 	"level-up",
+	"farewell",
 ];
 
 /** What the town and its houses can need. */
