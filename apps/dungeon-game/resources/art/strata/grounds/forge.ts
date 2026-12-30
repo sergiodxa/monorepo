@@ -15,7 +15,7 @@ import type { Grounds } from "./index";
 export const FORGE = {
 	forge: {
 		others: [
-			{ pattern: bricks({ high: 16, wide: 32 }), color: "#54505a", light: 0.96 },
+			{ pattern: bricks({ high: 16, wide: 32 }), color: "#54505a", light: 0.96, below: 0.93 },
 			{ pattern: diamonds(24), color: "#4c525c" },
 		],
 		path: { pattern: loose(827), color: "#625c5a" },

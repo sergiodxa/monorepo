@@ -101,13 +101,13 @@ interface GroundedStratum extends Stratum {
 /** Draws the walls and the floor of a stratum or of one of its styles. */
 function drawPlace(
 	id: StratumId,
-	{ colors = 0, isDyed = true, style = null }: Dress,
+	{ colors = 0, isBelow = false, isDyed = true, style = null }: Dress & { isBelow?: boolean },
 ): GroundedStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
 	let drawn = look?.draw() ?? DRAWN[id](colors);
 	if (!isDyed) return { ...drawn, grounds: null };
-	let kit = dyeFloor(drawn, style ?? id);
-	return { ...kit, light: drawn.light, grounds: drawGrounds(style ?? id, kit) };
+	let kit = dyeFloor(drawn, style ?? id, { isBelow });
+	return { ...kit, light: drawn.light, grounds: drawGrounds(style ?? id, kit, { isBelow }) };
 }
 
 /** A stratum with everything its rooms can hold. */
@@ -196,7 +196,7 @@ export function createAbyss(
 	{ isDyed = true, stratum, style }: AbyssDress,
 ): WholeStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
-	let { grounds, light, palette, tiles } = drawPlace(stratum, { isDyed, style });
+	let { grounds, light, palette, tiles } = drawPlace(stratum, { isBelow: true, isDyed, style });
 	let pick = (isFloor: boolean): TileSet =>
 		Object.fromEntries(
 			Object.entries(tiles).filter(([name]) => FLOOR_TILES.test(name) === isFloor),

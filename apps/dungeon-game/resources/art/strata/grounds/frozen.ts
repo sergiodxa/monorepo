@@ -14,11 +14,12 @@ import type { Grounds } from "./index";
 export const FROZEN = {
 	frozen: {
 		others: [
-			{ pattern: bricks({ high: 24, wide: 48 }), color: "#36588e", light: 0.97 },
+			{ pattern: bricks({ high: 24, wide: 48 }), color: "#36588e", light: 0.97, below: 1.02 },
 			{
 				pattern: stones(32, { joint: 1.8, salt: 8130 }),
 				color: "#4a5a76",
 				light: 0.94,
+				below: 1.02,
 			},
 		],
 		path: { pattern: loose(833), color: "#4a5c80", light: 1.06 },

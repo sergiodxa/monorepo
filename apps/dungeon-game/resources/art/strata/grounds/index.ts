@@ -33,6 +33,8 @@ export interface Material {
 	color: string;
 	/** How light it is against the usual floor of its style, which is 1. */
 	light?: number;
+	/** The same in the Abyss, where loot is found by the floor its glow uncovers; without it, `light`. */
+	below?: number;
 }
 
 /** The other grounds of a style. */
@@ -73,9 +75,9 @@ const WORN = 1.18;
 
 /** Draws a material as light as it has to be, with its part of the color of a style. */
 function drawSwatch(
-	{ color, light = 1, pattern }: Material,
+	{ below, color, light = 1, pattern }: Material,
 	style: StyleId,
-	floor: number,
+	{ floor, isBelow }: { floor: number; isBelow: boolean },
 ): Swatch {
 	let grid = Array.from({ length: SWATCH }, (_row, y) =>
 		Array.from({ length: SWATCH }, (_column, x) => pattern(x, y)).join(""),
@@ -87,17 +89,21 @@ function drawSwatch(
 		3: mixPaint(color, "#ffffff", TONES.light),
 	};
 	let counts = countSlabs({ "slab-swatch": grid });
-	let kept = (floor * light) / lightOf(palette, counts);
+	let kept = (floor * (isBelow ? (below ?? light) : light)) / lightOf(palette, counts);
 	return { grid, palette: dyePaints(palette, counts, style, { kept, part: MIXED }) };
 }
 
-/** Draws the other grounds of a style for its floor. */
-export function drawGrounds(style: StyleId, { palette, tiles }: Kit): Swatches {
+/** Draws the other grounds of a style for its floor, which can be one of the Abyss. */
+export function drawGrounds(
+	style: StyleId,
+	{ palette, tiles }: Kit,
+	{ isBelow = false }: { isBelow?: boolean } = {},
+): Swatches {
 	let grounds = GROUNDS[style];
-	let floor = lightOf(palette, countSlabs(tiles));
+	let place = { floor: lightOf(palette, countSlabs(tiles)), isBelow };
 	let [one, other] = grounds.others;
 	return {
-		others: [drawSwatch(one, style, floor), drawSwatch(other, style, floor)],
-		path: drawSwatch({ light: WORN, ...grounds.path }, style, floor),
+		others: [drawSwatch(one, style, place), drawSwatch(other, style, place)],
+		path: drawSwatch({ light: WORN, ...grounds.path }, style, place),
 	};
 }

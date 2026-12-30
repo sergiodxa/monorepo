@@ -75,6 +75,12 @@ const DIMMED: Readonly<Partial<Record<StyleId, number>>> = {
 	swamp: 0.91,
 };
 
+/** How much of its light a floor keeps in the Abyss, whose own dark is enough: there loot is found by the floor its glow uncovers. */
+const KEPT_BELOW = 0.95;
+
+/** The floors that keep less light in the Abyss: the lair of the dragons is only there, and the walls of the Marsh are dark. */
+const DIMMED_BELOW: Readonly<Partial<Record<StyleId, number>>> = { dragons: 0.91, marsh: 0.87 };
+
 /** The tiles that take the dye: the stones of the floor and the marks of age on them. */
 const DYED = /^(slab|crack|moss|chips)-/;
 
@@ -132,8 +138,14 @@ export function dyePaints(
 /**
  * Gives the floor of a kit the color of a style, in a few calm tones. Its walls, its doorsteps and everything else
  * keep theirs.
+ *
+ * @param options Whether it is a floor of the Abyss, which darkens it once more
  */
-export function dyeFloor({ palette, tiles }: Kit, style: StyleId): Kit {
+export function dyeFloor(
+	{ palette, tiles }: Kit,
+	style: StyleId,
+	{ isBelow = false }: { isBelow?: boolean } = {},
+): Kit {
 	let names = Object.keys(tiles);
 	let pick = (isDyed: boolean) =>
 		Object.fromEntries(
@@ -146,7 +158,8 @@ export function dyeFloor({ palette, tiles }: Kit, style: StyleId): Kit {
 	});
 	let counts = countSlabs(calm.tiles);
 	let light = lightOf(palette, countSlabs(drawn)) / lightOf(calm.palette, counts);
-	let kept = (DIMMED[style] ?? KEPT) * light;
+	let below = DIMMED_BELOW[style] ?? KEPT_BELOW;
+	let kept = (isBelow ? below : (DIMMED[style] ?? KEPT)) * light;
 	return joinKits(
 		{ tiles: pick(false), palette },
 		{ tiles: calm.tiles, palette: dyePaints(calm.palette, counts, style, { kept }) },

@@ -32,8 +32,8 @@ export const CAVES = {
 	},
 	catacombs: {
 		others: [
-			{ pattern: bricks({ high: 16, wide: 32 }), color: "#6c685c", light: 0.92 },
-			{ pattern: stones(24, { joint: 2.8, salt: 7590 }), color: "#746a50", light: 0.93 },
+			{ pattern: bricks({ high: 16, wide: 32 }), color: "#6c685c", light: 0.92, below: 1 },
+			{ pattern: stones(24, { joint: 2.8, salt: 7590 }), color: "#746a50", light: 0.93, below: 1 },
 		],
 		path: { pattern: loose(755), color: "#7a7462" },
 	},
@@ -46,7 +46,7 @@ export const CAVES = {
 	},
 	labyrinth: {
 		others: [
-			{ pattern: herringbone(), color: "#6e5a54", light: 0.95 },
+			{ pattern: herringbone(), color: "#6e5a54", light: 0.95, below: 1 },
 			{ pattern: slabs({ high: 48, wide: 192 }), color: "#626470" },
 		],
 		path: { pattern: loose(758), color: "#706a66" },

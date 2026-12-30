@@ -15,12 +15,12 @@ import { stratumOfStyle } from "~/app/services/game/world/strata";
 import { NEW_STYLES, STYLE_IDS } from "~/app/services/game/world/types";
 import { MATTERS, MOST_LOST, partsOf, seen, standsOut } from "~/app/test/seen";
 
-import { FLOOR_DYES } from "./dye";
+import { countSlabs, FLOOR_DYES, lightOf } from "./dye";
 import { lookOf } from "./paint";
 
 import type { WholeStratum } from "./index";
 
-import { createStratum } from "./index";
+import { createAbyss, createStratum } from "./index";
 
 /** The paints of the slabs of a floor. */
 function slabsOf({ palette, tiles }: WholeStratum): Covers {
@@ -83,4 +83,26 @@ test("the places with a light of their own keep the plain floor", () => {
 	}
 	expect(lookOf(world, 12).isDyed).toBe(true);
 	expect(lookOf(world, 15).isDyed).toBe(false);
+});
+
+describe("the floors of the Abyss", () => {
+	/** How light the floor of a style is there. */
+	function lightBelow(style: StyleId, isDyed: boolean): number {
+		let worn = NEW_STYLES.find((id) => id === style) ?? null;
+		let { palette, tiles } = createAbyss(["caves", "frozen"], {
+			isDyed,
+			stratum: stratumOfStyle(style),
+			style: worn,
+		});
+		return lightOf(palette, countSlabs(tiles));
+	}
+
+	test.each(["caves", "catacombs", "garden", "frozen"] as const)(
+		"keep the light loot is found by in %s",
+		(style) => {
+			let share = lightBelow(style, true) / lightBelow(style, false);
+			expect(share).toBeGreaterThan(0.92);
+			expect(share).toBeLessThan(1);
+		},
+	);
 });
