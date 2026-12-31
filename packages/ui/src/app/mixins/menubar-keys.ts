@@ -24,6 +24,7 @@ import {
 	queryItems as queryMenuItems,
 	setRovingTabindex,
 } from "../../utils/keyboard-nav.js";
+import { logicalArrowKey } from "../../utils/writing-direction.js";
 
 /**
  * Selector matching a top-level trigger's role, evaluated against the row's
@@ -224,7 +225,7 @@ export const menubarKeys: MixinFactory<HTMLElement, [options?: MenubarKeys.Optio
 
 						let index = triggers.indexOf(current);
 
-						switch (event.key) {
+						switch (logicalArrowKey(event.key, host)) {
 							case "ArrowRight": {
 								event.preventDefault();
 								let next = triggers[(index + 1) % triggers.length]!;
