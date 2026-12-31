@@ -240,6 +240,12 @@ const LANDING: Foundations = {
 					controls: "Mark height from the lg container width up.",
 				},
 				{
+					name: "--ui-landing-logo-align",
+					default: "center",
+					controls:
+						"Where a logo cloud's label and flowing marks sit; a start-aligned landing header sets it to start.",
+				},
+				{
 					name: "--ui-landing-logo-tile",
 					default: "4% of --ui-neutral-fg-emphasis over --ui-bg",
 					controls: "Fill behind each mark in a tiled logo cloud.",
