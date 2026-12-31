@@ -11,7 +11,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { Handle, RemixNode } from "remix/component";
 
 import { ActivityIcon, ClockIcon, GlobeIcon, NetworkIcon, PlusIcon } from "@sdxc/icons";
-import { justify } from "@sdxc/u/layout";
+import { justify, shrink } from "@sdxc/u/layout";
 import { is } from "@sdxc/u/size";
 import { LinkButton, Tabs } from "@sdxc/ui";
 import { AutoRefresh, Empty, Sparkline, Table } from "@sdxc/ui/app";
@@ -25,6 +25,7 @@ import type {
 	SelectTcpMonitor,
 } from "~/database/schema";
 
+import ClippedText from "~/resources/components/clipped-text";
 import PanelToolbar from "~/resources/views/dashboard/panel-toolbar";
 import routes from "~/routes/web";
 
@@ -36,6 +37,9 @@ export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 /** The tone a status cell's dot is drawn in. */
 type SemanticColor = NonNullable<Table.StatusCellProps["color"]>;
+
+/** Every tab's width, which the line under the chosen one is measured by; four fit on a phone. */
+const TAB_SIZE = "min(110px, 21vw)";
 
 /** Seconds between the panel's automatic reloads the menu offers; 0 is off. */
 const REFRESH_INTERVALS = [0, 30, 60, 300] as const;
@@ -176,7 +180,7 @@ export default function DashboardPanel(handle: Handle<DashboardPanel.Props>) {
 							<Tabs.List
 								aria-label={intl.t("page.dashboard.panel.tabsLabel")}
 								activeIndex={DASHBOARD_TABS.findIndex((tab) => tab === props.tab)}
-								tabSize="110px"
+								tabSize={TAB_SIZE}
 							>
 								{DASHBOARD_TABS.map((tab) => {
 									let href = dashboardHref(slug, tab, refresh);
@@ -189,7 +193,8 @@ export default function DashboardPanel(handle: Handle<DashboardPanel.Props>) {
 											aria-controls="dashboard-panel-content"
 											tabIndex={tab === props.tab ? 0 : -1}
 											mix={[
-												is("110px"),
+												is(TAB_SIZE),
+												shrink(0),
 												justify("center"),
 												link(href, {
 													target: "dashboard-panel",
@@ -476,7 +481,7 @@ function HttpTable(handle: Handle<HttpTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										{monitor.name}
+										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.StatusCell color={HEALTH_COLOR[health]}>
@@ -561,11 +566,13 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										{monitor.name}
+										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.Cell>
-									<code>{monitor.domain}</code>
+									<code>
+										<ClippedText text={monitor.domain} />
+									</code>
 								</Table.Cell>
 								<Table.StatusCell color={DNS_STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}>
 									{monitor.last_status === null
@@ -640,12 +647,12 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										{monitor.name}
+										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.Cell>
 									<code>
-										{monitor.host}:{monitor.port}
+										<ClippedText text={`${monitor.host}:${monitor.port}`} />
 									</code>
 								</Table.Cell>
 								<Table.StatusCell color={TCP_STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}>
@@ -727,7 +734,7 @@ function CronJobsTable(handle: Handle<CronJobsTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										{monitor.name}
+										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.Cell>{schedule}</Table.Cell>

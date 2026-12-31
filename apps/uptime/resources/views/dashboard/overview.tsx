@@ -77,17 +77,19 @@ export default function DashboardOverview(handle: Handle<DashboardOverview.Props
 					))}
 				</StatCard.Group>
 
-				<Frame
-					name="dashboard-panel"
-					src={panelSrc(team.slug, tab, refresh)}
-					fallback={
-						<Table.Container>
-							<Table>
-								<Skeleton.Table rows={5} columns={5} label={intl.t("page.dashboard.loading")} />
-							</Table>
-						</Table.Container>
-					}
-				/>
+				<div>
+					<Frame
+						name="dashboard-panel"
+						src={panelSrc(team.slug, tab, refresh)}
+						fallback={
+							<Table.Container>
+								<Table>
+									<Skeleton.Table rows={5} columns={5} label={intl.t("page.dashboard.loading")} />
+								</Table>
+							</Table.Container>
+						}
+					/>
+				</div>
 			</div>
 		);
 	};
