@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
@@ -15,7 +16,6 @@ import { hstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
 import { fontSize } from "@sdxc/u/typography";
 import { Badge, LinkButton } from "@sdxc/ui";
-import { getContext } from "remix/middleware/async-context";
 
 import type { SelectStatusPage } from "~/database/schema";
 
@@ -25,15 +25,16 @@ import routes from "~/routes/web";
 export namespace ThemeSection {
 	export interface Props {
 		page: SelectStatusPage;
+		team: { slug: string };
+		intl: I18n;
 	}
 }
 
 /** Renders the row, its badge naming what visitors see now. */
 export default function ThemeSection(handle: Handle<ThemeSection.Props>) {
 	return () => {
-		let ctx = getContext();
-		let { t } = ctx.intl;
-		let { page } = handle.props;
+		let { page, team, intl } = handle.props;
+		let { t } = intl;
 		let enabled = Boolean(page.theme_enabled && page.theme_source);
 
 		return (
@@ -60,7 +61,7 @@ export default function ThemeSection(handle: Handle<ThemeSection.Props>) {
 								</div>
 								<LinkButton
 									href={routes.app.team.statusPages.theme.href({
-										team: ctx.team.slug,
+										team: team.slug,
 										statusPageId: page.id,
 									})}
 									variant="outline"

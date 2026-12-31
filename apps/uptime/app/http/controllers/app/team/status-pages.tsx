@@ -7,12 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { ExternalLinkIcon, FileTextIcon, PlusIcon } from "@sdxc/icons";
-import { fg } from "@sdxc/u/color";
-import { hover } from "@sdxc/u/state";
-import { font, textDecoration } from "@sdxc/u/typography";
+import { PlusIcon } from "@sdxc/icons";
 import { LinkButton } from "@sdxc/ui";
-import { Empty, Table } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 import { Session } from "remix/session";
 
@@ -22,6 +18,7 @@ import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
+import StatusPageListView from "~/resources/views/status-pages/list";
 import routes from "~/routes/web";
 
 /** The flash the create, update and delete actions leave for the list they redirect to. */
@@ -85,100 +82,13 @@ export default createAction(routes.app.team.statusPages.index, {
 						</LinkButton>
 					}
 				>
-					{pages.length === 0 ? (
-						<Empty kind="first-run">
-							<Empty.Icon>
-								<FileTextIcon size={24} strokeWidth={1.5} />
-							</Empty.Icon>
-							<Empty.Title>{ctx.intl.t("page.statusPages.empty.title")}</Empty.Title>
-							<Empty.Description>
-								{ctx.intl.t("page.statusPages.empty.description")}
-							</Empty.Description>
-							<Empty.Action>
-								<LinkButton href={newHref}>
-									<PlusIcon size={16} strokeWidth={1.5} />
-									{ctx.intl.t("page.statusPages.empty.cta")}
-								</LinkButton>
-							</Empty.Action>
-						</Empty>
-					) : (
-						<Table.Container>
-							<Table aria-label={ctx.intl.t("page.statusPages.table.label")}>
-								<Table.Header>
-									<Table.Row>
-										<Table.Column>{ctx.intl.t("page.statusPages.table.columns.name")}</Table.Column>
-										<Table.Column>{ctx.intl.t("page.statusPages.table.columns.slug")}</Table.Column>
-										<Table.Column numeric>
-											{ctx.intl.t("page.statusPages.table.columns.services")}
-										</Table.Column>
-										<Table.Column>
-											{ctx.intl.t("page.statusPages.table.columns.visibility")}
-										</Table.Column>
-										<Table.ActionsColumn
-											label={ctx.intl.t("page.statusPages.table.columns.actions")}
-										/>
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									{pages.map((page) => {
-										let editHref = routes.app.team.statusPages.edit.href({
-											...team,
-											statusPageId: page.id,
-										});
-										let publicHref = routes.statusPage.href({ slug: page.slug });
-
-										return (
-											<Table.Row key={page.id}>
-												<Table.Cell>
-													<Table.RowLink href={editHref}>{page.name}</Table.RowLink>
-												</Table.Cell>
-												<Table.Cell>
-													<a
-														href={publicHref}
-														target="_blank"
-														rel="noreferrer"
-														mix={[
-															font("mono"),
-															fg("neutral.muted"),
-															textDecoration("none"),
-															hover(textDecoration("underline")),
-														]}
-													>
-														/status/{page.slug}
-													</a>
-												</Table.Cell>
-												<Table.NumberCell
-													value={countsByPageId.get(page.id) ?? 0}
-													locale={ctx.locale}
-												/>
-												<Table.StatusCell color={page.is_public ? "success" : "neutral"}>
-													{page.is_public
-														? ctx.intl.t("page.statusPages.table.visibility.public")
-														: ctx.intl.t("page.statusPages.table.visibility.private")}
-												</Table.StatusCell>
-												<Table.Actions>
-													<LinkButton
-														href={publicHref}
-														target="_blank"
-														rel="noreferrer"
-														size="sm"
-														variant="ghost"
-														color="neutral"
-													>
-														<ExternalLinkIcon size={14} strokeWidth={1.5} />
-														{ctx.intl.t("page.statusPages.table.actions.view")}
-													</LinkButton>
-													<LinkButton href={editHref} size="sm" variant="ghost" color="neutral">
-														{ctx.intl.t("page.statusPages.table.actions.edit")}
-													</LinkButton>
-												</Table.Actions>
-											</Table.Row>
-										);
-									})}
-								</Table.Body>
-							</Table>
-						</Table.Container>
-					)}
+					<StatusPageListView
+						pages={pages}
+						countsByPageId={countsByPageId}
+						team={ctx.team}
+						intl={ctx.intl}
+						locale={ctx.locale}
+					/>
 				</AppShell>
 			</DocumentLayout>,
 		);
