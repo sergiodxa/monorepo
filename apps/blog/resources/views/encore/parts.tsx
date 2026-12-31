@@ -452,11 +452,12 @@ export function Sparkles(handle: Handle<Sparkles.Props>) {
 						raw({
 							position: "absolute",
 							insetInlineStart: sparkle.start
-								? `calc(var(--sparkle-gutter) * ${sparkle.depth.toFixed(2)})`
-								: `calc(100% - var(--sparkle-gutter) * ${sparkle.depth.toFixed(2)} - ${sparkle.size}px)`,
+								? `calc((var(--sparkle-gutter) - var(--sparkle-size)) * ${sparkle.depth.toFixed(2)})`
+								: `calc(100% - (var(--sparkle-gutter) - var(--sparkle-size)) * ${sparkle.depth.toFixed(2)} - var(--sparkle-size))`,
 							insetBlockStart: `${sparkle.y.toFixed(1)}%`,
-							inlineSize: `${sparkle.size}px`,
-							blockSize: `${sparkle.size}px`,
+							"--sparkle-size": `min(${sparkle.size}px, var(--sparkle-gutter))`,
+							inlineSize: "var(--sparkle-size)",
+							blockSize: "var(--sparkle-size)",
 							backgroundColor: sparkle.color,
 							maskImage: SPARKLE_MASK,
 							maskSize: "contain",
