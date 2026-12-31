@@ -16,9 +16,9 @@ import { bg, border, fg, outline } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
 import { cursor, mergeMix } from "@sdxc/u/general";
 import { block } from "@sdxc/u/layout";
-import { bs, is, pb, pi } from "@sdxc/u/size";
+import { bs, is, mie, pb, pi, pis } from "@sdxc/u/size";
 import { focusVisible, hover, invalid, when } from "@sdxc/u/state";
-import { text } from "@sdxc/u/typography";
+import { text, weight } from "@sdxc/u/typography";
 
 import { FIELD_FILL } from "../styles/field-fill.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
@@ -122,6 +122,26 @@ export function Input(handle: Handle<Input.Props>) {
 							`&:is(:user-invalid, [aria-invalid="true"])${STANDALONE}`,
 							outline({ color: "danger.ring", offset: 2 }),
 						),
+						/** The button of a file field, inset evenly from the field's edge and drawn as a small one. */
+						when('&[type="file"]', [
+							pis(1),
+							pb(1),
+							cursor("pointer"),
+							when("&::file-selector-button", [
+								bs("full"),
+								mie(3),
+								pi(3),
+								pb(0),
+								rounded("sm"),
+								border("none"),
+								bg("neutral.bg-tint-hover"),
+								fg("neutral.emphasis"),
+								text("sm"),
+								weight("medium"),
+								cursor("inherit"),
+							]),
+							when("&:hover:not(:disabled)::file-selector-button", bg("neutral.bg-tint-pressed")),
+						]),
 						when("&:disabled", [opacity(50), bg("neutral.bg-tint-hover"), cursor("not-allowed")]),
 						text("sm"),
 					],
