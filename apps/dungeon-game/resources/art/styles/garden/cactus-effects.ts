@@ -6,18 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
 import type { StyleEffects } from "../look";
 
-import { drawPlant, PLANT } from "./cactus";
+import { dress, only } from "../../creatures/figure";
+import { DETAIL } from "../../sprite";
 
-/** Writes every key of a grid as four, so a drawing of a creature takes its size among the effects. */
-function doubled(grid: Grid): Grid {
-	return grid.flatMap((row) => {
-		let wide = Array.from(row, (key) => key + key).join("");
-		return [wide, wide];
-	});
-}
+import { drawPlant, PLANT } from "./cactus";
 
 /** The effects of the Cactus. */
 export const CACTUS_EFFECTS: StyleEffects = {
@@ -29,6 +23,6 @@ export const CACTUS_EFFECTS: StyleEffects = {
 		frames: 2,
 		rate: 1,
 		loops: true,
-		draw: (frame) => ({ detail: 2, grid: doubled(drawPlant(frame).grid()), palette: PLANT }),
+		draw: (frame) => dress(drawPlant(frame).grid(), only(PLANT), [28, 46]).scale(DETAIL),
 	},
 };

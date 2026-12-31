@@ -324,6 +324,19 @@ export class Figure {
 /** The colors of a bitmap by the names of its palettes, `default` with every key. */
 export type Coats = Readonly<{ default: Palette }> & Readonly<Record<string, PaletteOf<Palette>>>;
 
+/** Each palette worn by itself, so the drawings that share one also share its colors once worked out. */
+const WORN = new WeakMap<Palette, Coats>();
+
+/** A palette as the only one of a bitmap. */
+export function only(palette: Palette): Coats {
+	let known = WORN.get(palette);
+	if (known === undefined) {
+		known = { default: palette };
+		WORN.set(palette, known);
+	}
+	return known;
+}
+
 /**
  * A finished drawing as a bitmap whose colors are named by their keys and whose anchor is the place of its feet.
  * Shapes are worked out over rows first, which takes a third of the time of setting each pixel of a bitmap.

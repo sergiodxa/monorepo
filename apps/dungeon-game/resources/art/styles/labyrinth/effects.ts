@@ -7,11 +7,12 @@
  */
 
 import type { Animation } from "../../spells/effect";
-import type { Grid, Palette } from "../../sprite";
+import type { Palette } from "../../sprite";
 import type { StyleEffects } from "../look";
 
-import { ball, flat } from "../../creatures/figure";
+import { ball, dress, flat, only } from "../../creatures/figure";
 import { animate } from "../../spells/effect";
+import { DETAIL } from "../../sprite";
 
 import { drawStatue, STONE } from "./gargoyle";
 
@@ -47,14 +48,6 @@ function drawPrint(turn: number): Animation {
 	);
 }
 
-/** Writes every key of a grid as four, so a drawing of a creature takes its size among the effects. */
-function doubled(grid: Grid): Grid {
-	return grid.flatMap((row) => {
-		let wide = Array.from(row, (key) => key + key).join("");
-		return [wide, wide];
-	});
-}
-
 /** The effects of the labyrinth. */
 export const LABYRINTH_EFFECTS: StyleEffects = {
 	...Object.fromEntries(
@@ -68,7 +61,7 @@ export const LABYRINTH_EFFECTS: StyleEffects = {
 		frames: 1,
 		rate: 1,
 		loops: true,
-		draw: () => ({ detail: 2, grid: doubled(drawStatue().grid()), palette: STONE }),
+		draw: () => dress(drawStatue().grid(), only(STONE), [40, 52]).scale(DETAIL),
 	},
 	/** The eyes of the one that is no statue, which open now and then. */
 	"labyrinth/eyes": animate(

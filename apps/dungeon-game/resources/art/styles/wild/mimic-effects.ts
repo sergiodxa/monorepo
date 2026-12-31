@@ -6,15 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Drawing } from "../../item";
-import type { Grid } from "../../sprite";
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { StyleEffects } from "../look";
 
+import { flatOf } from "../../bitmap";
 import { CHESTS } from "../../loot";
-import { asRows } from "../../rows";
 
-/** The tooth, whose root is under the edge of the lid. */
-const TOOTH: Grid = ["owwwo", "owwIo", ".owo.", "..o.."];
+import { TOOTH } from "./mimic-effects/tooth";
 
 /** Where the tooth is on the chest, and the first line its shadow is seen on. */
 const PLACE = { column: 9, line: 22 } as const;
@@ -30,24 +29,19 @@ function isShaded(column: number, line: number): boolean {
 }
 
 /** The chest with its tooth, over its shadow. */
-function drawHidden(): Drawing {
-	let { grid, palette } = asRows(CHESTS.closed);
-	let [tall, wide] = [grid.length, grid[0]!.length];
-	let rows = Array.from({ length: tall + AROUND.under }, (_line, line) =>
-		Array.from({ length: wide + AROUND.sides * 2 }, (_column, place) => {
-			let column = place - AROUND.sides;
-			let tooth = TOOTH[line - PLACE.line]?.[column - PLACE.column] ?? ".";
-			if (tooth !== ".") return tooth;
-			let key = grid[line]?.[column] ?? ".";
-			if (key !== ".") return key;
-			return isShaded(column - wide / 2, line - tall) ? "_" : ".";
-		}).join(""),
-	);
-	return {
-		detail: 2,
-		grid: rows,
-		palette: { ...palette, w: "#fffaf0", I: "#d8ccb8", _: "#12101c88" },
-	};
+function drawHidden(): Bitmap {
+	let chest = flatOf(CHESTS.closed);
+	let [width, height] = [chest.width + AROUND.sides * 2, chest.height + AROUND.under];
+	let colors = { ...chest.colors, ...TOOTH.colors, "floor shadow": "#12101c88" };
+	return new Bitmap<string>({
+		width,
+		height,
+		anchor: { x: width / 2, y: chest.height },
+		palettes: { default: colors },
+	})
+		.paint((x, y) => (isShaded(x - width / 2, y - chest.height) ? "floor shadow" : null))
+		.stamp(chest, AROUND.sides + chest.anchor.x, chest.anchor.y)
+		.stamp(TOOTH, AROUND.sides + PLACE.column, PLACE.line);
 }
 
 /** The effects of the Mimic. */

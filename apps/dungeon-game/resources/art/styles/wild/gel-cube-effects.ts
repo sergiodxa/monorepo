@@ -6,22 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
 import type { StyleEffects } from "../look";
+
+import { dress, only } from "../../creatures/figure";
+import { DETAIL } from "../../sprite";
 
 import { drawSwallowed, JELLY } from "./gel-cube";
 
 /** How many frames it floats for, and the one the glint shows in. */
 const FRAMES = 8;
 const GLINT = 5;
-
-/** Writes every key of a grid as four, so a drawing of a creature takes its size among the effects. */
-function doubled(grid: Grid): Grid {
-	return grid.flatMap((row) => {
-		let wide = Array.from(row, (key) => key + key).join("");
-		return [wide, wide];
-	});
-}
 
 /** The effects of the Jelly Cube. */
 export const GEL_CUBE_EFFECTS: StyleEffects = {
@@ -33,10 +27,9 @@ export const GEL_CUBE_EFFECTS: StyleEffects = {
 		frames: FRAMES,
 		rate: 3,
 		loops: true,
-		draw: (frame) => ({
-			detail: 2,
-			grid: doubled(drawSwallowed(Math.floor(frame / 4), frame === GLINT).grid()),
-			palette: JELLY,
-		}),
+		draw: (frame) => {
+			let floating = drawSwallowed(Math.floor(frame / 4), frame === GLINT);
+			return dress(floating.grid(), only(JELLY), [34, 48]).scale(DETAIL);
+		},
 	},
 };

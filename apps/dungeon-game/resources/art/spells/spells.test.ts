@@ -39,6 +39,7 @@ import { BANNER, CRY, TERROR } from "~/app/services/game/magic/branches/war/bala
 import { GEYSER } from "~/app/services/game/magic/branches/water/balance";
 import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
+import { flatten } from "~/app/test/pixel-art";
 
 import type { Drawing } from "../item";
 
@@ -84,7 +85,7 @@ function missingKeys({ grid, palette }: Drawing): string[] {
 function reachOf({ anchor, draw, frames }: Animation): number {
 	return Math.max(
 		...Array.from({ length: frames }, (_, frame) => {
-			let columns = draw(frame).grid.flatMap((row) =>
+			let columns = flatten(draw(frame)).grid.flatMap((row) =>
 				Array.from(row, (key, x) => (key === "." ? 0 : Math.abs((x + 0.5) / 2 - anchor[0]))),
 			);
 			return columns.reduce((most, one) => Math.max(most, one), 0);
@@ -94,14 +95,16 @@ function reachOf({ anchor, draw, frames }: Animation): number {
 
 test.each(ANIMATIONS)("%s keeps its size and has all its colors", (_name, animation) => {
 	let drawn = Array.from({ length: animation.frames }, (_, frame) => animation.draw(frame));
-	for (let drawing of drawn) {
-		expect(drawing.grid).toHaveLength(animation.height * 2);
-		expect(new Set(drawing.grid.map((row) => row.length))).toEqual(new Set([animation.width * 2]));
+	let [x, y] = animation.anchor;
+	for (let bitmap of drawn) {
+		expect(bitmap).toMatchObject({ width: animation.width * 2, height: animation.height * 2 });
+		expect(bitmap.anchor).toEqual({ x: x * 2, y: y * 2 });
+		let drawing = flatten(bitmap);
 		expect(missingKeys(drawing)).toEqual([]);
 		expect(drawing.grid.join("")).toMatch(/[^.]/);
 	}
-	expect(new Set(drawn.map(({ grid }) => grid.join("\n"))).size).toBeGreaterThan(1);
-	expect(animation.draw(0)).toEqual(drawn[0]);
+	expect(new Set(drawn.map((bitmap) => JSON.stringify(bitmap))).size).toBeGreaterThan(1);
+	expect(JSON.stringify(animation.draw(0))).toBe(JSON.stringify(drawn[0]));
 });
 
 describe("what hurts is as wide as it looks", () => {

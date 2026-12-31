@@ -60,6 +60,15 @@ export function bitmapOf({ grid, palette }: Flat): Bitmap {
 	return Bitmap.parse(grid, { palettes, keys }) as unknown as Bitmap;
 }
 
+/** A bitmap as rows of keys, one made for each of its colors, for what checks or paints it key by key. */
+export function flatten(bitmap: Bitmap<any, any>): Flat {
+	let names = Object.keys(bitmap.colors);
+	let keys = Object.fromEntries(
+		names.map((name, index) => [String.fromCodePoint(0xe000 + index), name]),
+	);
+	return { grid: rowsOf(bitmap, keys), palette: colorsOf(bitmap, keys) };
+}
+
 /** Whether two pictures are the same to the last byte. */
 export function isSame(one: Pixels, other: Pixels): boolean {
 	if (one.width !== other.width || one.height !== other.height) return false;

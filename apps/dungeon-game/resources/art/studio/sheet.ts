@@ -13,11 +13,9 @@ import type { Condition, CreatureDrawing, CreaturePose } from "../creatures/crea
 import type { CREATURES } from "../creatures/index";
 import type { FoeCoat } from "../foe";
 import type { View } from "../hero";
-import type { Drawing } from "../item";
 import type { Animation } from "../spells/effect";
 import type { Palette, Pixels } from "../sprite";
 
-import { bitmapOf } from "../bitmap";
 import {
 	drawBitmap,
 	momentOf,
@@ -61,7 +59,7 @@ export interface PaintedSheet {
 }
 
 /** Puts bitmaps of one size, with one anchor, in a sheet as close to a square as they allow. */
-function paintFrames(bitmaps: ReadonlyArray<Bitmap>): PaintedSheet {
+export function paintFrames(bitmaps: ReadonlyArray<Bitmap>): PaintedSheet {
 	let { anchor, height, width } = bitmaps[0]!;
 	let columns = Math.ceil(Math.sqrt((bitmaps.length * height) / width));
 	let size = { width: columns * width, height: Math.ceil(bitmaps.length / columns) * height };
@@ -71,11 +69,6 @@ function paintFrames(bitmaps: ReadonlyArray<Bitmap>): PaintedSheet {
 		y: Math.floor(index / columns) * height + anchor.y,
 	}));
 	return { pixels: Bitmap.compose(size, pieces), frame: { width, height }, columns };
-}
-
-/** Puts drawings of one size in a sheet as close to a square as they allow. */
-export function paintSheet(drawings: ReadonlyArray<Drawing>): PaintedSheet {
-	return paintFrames(drawings.map(bitmapOf));
 }
 
 /** Every frame of a creature by its pose, its side and its turn, in all of its coats. A coat changes no pixel. */
@@ -104,9 +97,15 @@ export function paintSprite(sprite: Sprite, coat: FoeCoat): PaintedSheet {
 	return paintFrames([...dressed].map(([, frame]) => frame));
 }
 
-/** Paints every frame of an effect. */
-export function paintAnimation({ draw, frames }: Animation): PaintedSheet {
-	return paintSheet(Array.from({ length: frames }, (_, frame) => draw(frame)));
+/** Every frame of an effect, by its number. */
+export function effectSprite({ draw, frames }: Animation): Sprite {
+	let drawn = Array.from({ length: frames }, (_, frame) => [frame, draw(frame)] as const);
+	return new Sprite({ frames: Object.fromEntries(drawn) as Record<string, Bitmap> });
+}
+
+/** Paints every frame of an effect, in the order it plays them. */
+export function paintAnimation(animation: Animation): PaintedSheet {
+	return paintFrames([...effectSprite(animation)].map(([, frame]) => frame));
 }
 
 /** Where a frame of a creature is in its sheet; one asked for a pose it lacks does the nearest. */

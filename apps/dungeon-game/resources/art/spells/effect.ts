@@ -6,11 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art";
+
 import type { Point, Shape, Tones } from "../creatures/figure";
-import type { Drawing } from "../item";
 import type { Palette } from "../sprite";
 
-import { ball, flat, limb, paint } from "../creatures/figure";
+import { ball, dress, flat, limb, only, paint } from "../creatures/figure";
 import { DETAIL } from "../sprite";
 
 /** An effect that plays by itself. Its sizes are in units of the game, and each frame is drawn when asked for. */
@@ -24,7 +25,8 @@ export interface Animation {
 	rate: number;
 	/** Whether it starts over; one that ends goes away with its last frame. */
 	loops: boolean;
-	draw: (frame: number) => Drawing;
+	/** A frame with two pixels for each unit, whose anchor is the place of the effect. */
+	draw: (frame: number) => Bitmap;
 }
 
 /** The colors of fire, from its heart to its edge, and of what it burned. */
@@ -193,9 +195,11 @@ export class Effect {
 		return this;
 	}
 
-	/** The drawing with its colors. */
-	drawing(palette: Palette): Drawing {
-		return { detail: 2, grid: this.#keys.map((row) => row.join("")), palette };
+	/** The finished effect, in its colors and with its place as the anchor. */
+	bitmap(palette: Palette): Bitmap {
+		let [left, top] = this.#anchor;
+		let rows = this.#keys.map((row) => row.join(""));
+		return dress(rows, only(palette), [left * DETAIL, top * DETAIL]);
 	}
 }
 
@@ -213,7 +217,7 @@ export function animate(
 		draw: (frame) => {
 			let effect = new Effect(width, height, anchor);
 			drawFrame(effect, frame);
-			return effect.drawing(palette);
+			return effect.bitmap(palette);
 		},
 	};
 }

@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { bitmapOf } from "../bitmap";
 import { drawMoment, momentOf, paletteOf, POSES, posesOf, VIEWS } from "../creatures/creature";
 import { CREATURES } from "../creatures/index";
 
@@ -15,10 +16,13 @@ import type { CreatureId } from "./sheet";
 
 import { EFFECTS, effectsOf, FOE_EFFECTS } from "./effects";
 import { orderOf, paintOrder } from "./orders";
-import { paintSheet, placeOf } from "./sheet";
+import { paintFrames, placeOf } from "./sheet";
 
 /** The shape of a frame of a sheet, with a mark for each painted pixel. */
-function shapeOf({ columns, frame, pixels }: ReturnType<typeof paintSheet>, index: number): string {
+function shapeOf(
+	{ columns, frame, pixels }: ReturnType<typeof paintFrames>,
+	index: number,
+): string {
 	let [left, top] = [(index % columns) * frame.width, Math.floor(index / columns) * frame.height];
 	return Array.from({ length: frame.height }, (_, y) =>
 		Array.from({ length: frame.width }, (_pixel, x) =>
@@ -28,7 +32,9 @@ function shapeOf({ columns, frame, pixels }: ReturnType<typeof paintSheet>, inde
 }
 
 test("a color keeps how much it lets through, and a key without one stays clear", () => {
-	let { pixels } = paintSheet([{ grid: ["ab."], palette: { a: "#ff8000", b: "#10203040" } }]);
+	let { pixels } = paintFrames([
+		bitmapOf({ grid: ["ab."], palette: { a: "#ff8000", b: "#10203040" } }),
+	]);
 	expect([...pixels.data]).toEqual([255, 128, 0, 255, 16, 32, 48, 64, 0, 0, 0, 0]);
 });
 
@@ -67,7 +73,7 @@ test.each(["common", "strong", "rare", "rare-strong"] as const)(
 				),
 			);
 			let painted = paintOrder(orderOf({ id: "wolf", coat, condition: {}, isGiant }));
-			expect(painted).toEqual(paintSheet(drawings));
+			expect(painted).toEqual(paintFrames(drawings.map(bitmapOf)));
 		}
 	},
 );
