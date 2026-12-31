@@ -9,8 +9,8 @@
 
 import type { run as runRemix } from "@remix-run/component";
 
-import { reportNavigation } from "./message.js";
 import { FRAME_PATH, RUNTIME_META } from "./names.js";
+import { stopNavigation } from "./navigation.js";
 import { onServerChange } from "./reload.js";
 import { followScheme } from "./scheme.js";
 
@@ -34,29 +34,5 @@ async function start() {
 			let query = new URLSearchParams({ src });
 			return await fetch(`${FRAME_PATH}?${query}`, { signal: options?.signal });
 		},
-	});
-}
-
-/**
- * Stops a navigation to another page and reports it. Reloads, history moves, downloads and
- * changes within the page, such as a hash link, go through.
- */
-function stopNavigation(event: NavigateEvent) {
-	let { destination, navigationType, formData } = event;
-	if (navigationType === "reload" || navigationType === "traverse") return;
-	if (destination.sameDocument || event.downloadRequest !== null || !event.cancelable) return;
-
-	event.preventDefault();
-	event.stopImmediatePropagation();
-
-	let url = new URL(destination.url);
-	let path = url.pathname === window.location.pathname ? "" : url.pathname;
-	reportNavigation({
-		method: formData ? "POST" : "GET",
-		url: url.origin === window.location.origin ? path + url.search : url.href,
-		fields: Array.from(formData ?? [], ([name, value]) => [
-			name,
-			typeof value === "string" ? value : value.name,
-		]),
 	});
 }
