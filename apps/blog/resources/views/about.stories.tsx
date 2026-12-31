@@ -7,21 +7,11 @@
 
 import type { Stories } from "@sdxc/stories";
 
-import type { PageLocale } from "~/app/services/page-locale";
-
-import { aboutPageFor } from "~/app/services/about-page";
-import { renderPage, STORY_PICTURE } from "~/app/test/stories";
+import { renderPage } from "~/app/test/stories";
+import { aboutPage } from "~/app/test/story-author";
 import { AboutView } from "~/resources/views/about";
 
-/** The page in one language, with a portrait that needs no request. */
-function about(locale: PageLocale) {
-	let page = aboutPageFor(locale);
-	return renderPage(AboutView, {
-		page: { ...page, portrait: { ...page.portrait, src: STORY_PICTURE } },
-	});
-}
-
 export default {
-	english: () => about("en"),
-	spanish: () => about("es-AR"),
+	english: () => renderPage(AboutView, { page: aboutPage("en") }),
+	spanish: () => renderPage(AboutView, { page: aboutPage("es-AR") }),
 } satisfies Stories;
