@@ -23,6 +23,7 @@ import type {
 	SelectMonitor,
 	SelectMonitorContentCheck,
 	SelectMonitorDailyStats,
+	SelectStatusPage,
 	SelectTcpMonitor,
 	SelectTcpMonitorResult,
 } from "~/database/schema";
@@ -413,6 +414,28 @@ export function apiKey(row: Partial<SelectApiKey> = {}): SelectApiKey {
 		key_hash: "example-hash",
 		key_prefix: "up_exampl",
 		scopes: ["monitors:read", "maintenance:write"],
+		...row,
+	};
+}
+
+/** A public status page drawn with the built-in design. */
+export function statusPage(row: Partial<SelectStatusPage> = {}): SelectStatusPage {
+	return {
+		id: "page_acme",
+		created_at: minutesAgo(90 * DAY),
+		updated_at: minutesAgo(5 * DAY),
+		team_id: STORY_TEAM.id,
+		name: "Acme status",
+		slug: "acme",
+		title: "Acme service status",
+		description: "How the shop, its API and its nightly jobs are doing.",
+		logo_url: null,
+		custom_domain: null,
+		is_public: true,
+		show_overall_status: true,
+		theme_source: null,
+		theme_templates: null,
+		theme_enabled: false,
 		...row,
 	};
 }
