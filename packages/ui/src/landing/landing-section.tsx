@@ -219,7 +219,7 @@ export function LandingSection(handle: Handle<LandingSection.Props, LandingSecti
 												: [],
 										]),
 									]
-								: measuredColumn(Boolean(inset)),
+								: measuredColumn(Boolean(inset), align === "center"),
 							vstack({
 								align: isCenter ? "center" : "stretch",
 								gap: 0,
@@ -258,20 +258,22 @@ function readEnclosingBand(handle: Handle<LandingSection.Props, LandingSection.C
 }
 
 /** The measured column of a band that is not framed: inset panels pull in their gutter. */
-function measuredColumn(inset: boolean) {
-	return inset ? insetContainer() : landingContainer();
+function measuredColumn(inset: boolean, centered: boolean) {
+	return inset ? insetContainer(centered) : landingContainer();
 }
 
 /**
- * The measured column inside an inset panel. On a phone it keeps a whole gutter, clear of the
- * panel's rounded corners. Wider, each gutter step, its breakpoint and the measure lose the
- * panel's 0.5rem margin a side, so the band's text shares the edges of the bands around it.
+ * The measured column inside an inset panel: each gutter step, its breakpoint and the measure
+ * less the panel's 0.5rem margin a side, so the text shares the edges of the bands around it.
+ * Centered text shares no edge, so on a phone it keeps a whole gutter from the rounded corners.
  */
-function insetContainer() {
+function insetContainer(centered: boolean) {
 	return raw({
 		maxInlineSize: "calc(var(--ui-landing-measure, 72rem) - 1rem)",
 		marginInline: "auto",
-		paddingInline: "var(--ui-landing-gutter, 1rem)",
+		paddingInline: centered
+			? "var(--ui-landing-gutter, 1rem)"
+			: "calc(var(--ui-landing-gutter, 1rem) - 0.5rem)",
 		"@container (min-width: 35rem)": { paddingInline: "1rem" },
 		"@container (min-width: 47rem)": { paddingInline: "1.5rem" },
 	});
