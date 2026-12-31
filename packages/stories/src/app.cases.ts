@@ -27,13 +27,20 @@ export const APP_FILES: Readonly<Record<string, string>> = {
 	"views/counter.tsx": `
 		import { clientEntry, on } from "@remix-run/component";
 		import "./counter.css";
+		import LIMITS from "./limits.json";
+		import NOTES from "./notes.md?raw";
+		import WORKER_URL from "./worker.js?worker&url";
 		export let Counter = clientEntry(import.meta.url, function Counter(handle) {
 			let count = handle.props.start;
+			if (typeof document !== "undefined") document.documentElement.dataset.worker = [WORKER_URL, NOTES, LIMITS.most].join();
 			return () => (
 				<button mix={on("click", () => { count += 1; void handle.update(); })}>{count}</button>
 			);
 		});
 	`,
+	"views/limits.json": `{ "most": 4321 }`,
+	"views/notes.md": "Counted by hand",
+	"views/worker.js": `self.postMessage("working");`,
 	"views/counter.css": `output { color: teal }`,
 	"views/counter.stories.tsx": `
 		import { Counter } from "./counter";

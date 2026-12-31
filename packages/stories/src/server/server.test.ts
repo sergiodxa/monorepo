@@ -105,6 +105,16 @@ test("serves the stylesheet an island imports", async () => {
 	expect((await get(sheet ?? "/missing")).body).toContain("teal");
 });
 
+test("serves the JSON, the text and the worker's address an island imports", async () => {
+	let { body } = await get("/stories/views/counter/zero");
+	let island = /\/assets\/[^"\\]*counter[^"\\]*/.exec(body)?.[0];
+	let script = (await get(island ?? "/missing")).body;
+	expect(script).toContain("4321");
+	expect(script).toContain("Counted by hand");
+	let worker = /\/assets\/[^"]*worker\.js/.exec(script)?.[0];
+	expect((await get(worker ?? "/missing")).body).toContain("working");
+});
+
 test("names the route a frame would load", async () => {
 	expect((await get("/stories/views/frame/framed")).body).toContain("/activity");
 	expect((await get("/frame?src=/activity")).body).toContain("/activity");
