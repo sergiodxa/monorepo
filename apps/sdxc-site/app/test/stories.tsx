@@ -12,7 +12,7 @@ import type { StoryFrames } from "@sdxc/stories";
 import type { Handle, RemixNode } from "remix/component";
 
 import { isFailure } from "@sdxc/result";
-import { is } from "@sdxc/u/size";
+import { is, maxIs, mi, p } from "@sdxc/u/size";
 
 import type { SearchDocument, SearchKind } from "~/app/services/search-query";
 import type { Sponsor } from "~/app/services/sponsors";
@@ -165,6 +165,8 @@ namespace StoryBlock {
 	export interface Props {
 		/** The part, laid out by itself. */
 		children: RemixNode;
+		/** Whether the part sits in the docs shell's reading column, with the page's padding around it. */
+		column?: boolean;
 		/** What to press once the story loads, to show the part as pressing leaves it. */
 		press?: string;
 	}
@@ -173,7 +175,10 @@ namespace StoryBlock {
 /** A part of a page at the full width of the frame, in normal flow, as its section would hold it. */
 export function StoryBlock(handle: Handle<StoryBlock.Props>) {
 	return () => (
-		<div data-story-press={handle.props.press} mix={[is("100%")]}>
+		<div
+			data-story-press={handle.props.press}
+			mix={handle.props.column ? [is("100%"), maxIs("50rem"), mi("auto"), p(8, 4)] : [is("100%")]}
+		>
 			{handle.props.children}
 		</div>
 	);
