@@ -255,6 +255,7 @@ ReviewThread.Summary = function ReviewThreadSummary(handle: Handle<ReviewThread.
 					mix={[
 						shrink(0),
 						raw({ rotate: "-90deg" }),
+						when("&:dir(rtl)", raw({ rotate: "90deg" })),
 						motionSafe(raw({ transition: "rotate 150ms ease" })),
 						when(":is(details[open] > summary) > &", raw({ rotate: "0deg" })),
 					]}

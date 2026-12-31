@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test } from "v
 import { cdp, page, userEvent } from "vitest/browser";
 
 import { Timeline } from "../components/timeline.js";
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { ReviewThread } from "./review-thread.js";
 
@@ -342,5 +343,20 @@ describe("ReviewThread spacing", () => {
 		root.querySelector("details")!.open = true;
 		expect(gaps(root).length).toBeGreaterThan(0);
 		expect(new Set(gaps(root))).toEqual(new Set([12]));
+	});
+});
+
+describe("ReviewThread right to left", () => {
+	test("points a folded thread's chevron left and an open one's down", () => {
+		rightToLeft();
+		let root = mount({ resolved: true, resolvedSummary: "ana resolved this" });
+		let chevron = root.querySelector<SVGElement>("summary svg")!;
+		chevron.style.transition = "none";
+		let thread = chevron.closest("details")!;
+
+		thread.open = false;
+		expect(facing(chevron, "down")).toBe("left");
+		thread.open = true;
+		expect(facing(chevron, "down")).toBe("down");
 	});
 });
