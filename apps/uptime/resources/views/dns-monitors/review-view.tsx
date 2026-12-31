@@ -278,6 +278,8 @@ export default function DnsMonitorReviewView(handle: Handle<DnsMonitorReviewView
 
 							<div mix={[hstack({ gap: 2, align: "center", justify: "end" })]}>
 								<LinkButton
+									variant="outline"
+									color="neutral"
 									href={routes.app.team.dnsMonitors.show.href({
 										team: team.slug,
 										monitorId: monitor.id,

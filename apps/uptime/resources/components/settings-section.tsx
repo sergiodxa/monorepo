@@ -17,12 +17,11 @@ import { media } from "@sdxc/u/responsive";
 import { m, mi, p } from "@sdxc/u/size";
 import { fontSize, weight } from "@sdxc/u/typography";
 
-/**
- * Viewport from which a card may bleed past its column. Below this width the
- * app shell's content padding is only 20px, too narrow for a 6-unit bleed;
- * above it, the padding widens to 48px, which has room.
- */
-const CARD_BLEED_FROM = "(min-width: 768px)";
+/** Spacing units a card reaches past its column on each side, so its copy lines up with the heading. */
+export const CARD_BLEED = 6;
+
+/** Viewport from which a card reaches past its column; a phone has no room to spare beside it. */
+export const CARD_BLEED_FROM = "(min-width: 768px)";
 
 /**
  * Vertical rhythm between two consecutive fields inside a card body, applied
@@ -100,7 +99,7 @@ SettingsSection.Card = function SettingsCard(handle: Handle<SettingsSection.Card
 					rounded("xl"),
 					border({ color: tone, width: 1 }),
 					overflow(),
-					media(CARD_BLEED_FROM, mi(-6)),
+					media(CARD_BLEED_FROM, mi(-CARD_BLEED)),
 				]}
 			>
 				{children}
