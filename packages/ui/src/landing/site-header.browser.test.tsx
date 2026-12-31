@@ -187,6 +187,32 @@ describe("SiteHeader on a phone", () => {
 	});
 });
 
+describe("SiteHeader sheet chevrons", () => {
+	for (let dir of ["ltr", "rtl"] as const) {
+		for (let width of [320, 390, 1000]) {
+			test(`center under the close button's icon at ${width}px in ${dir}`, async () => {
+				await page.viewport(width, 800);
+				if (dir === "rtl") rightToLeft();
+				let host = mount(width);
+				let sheet = find(host, '[data-slot="site-header-sheet"]');
+				find(host, '[data-slot="site-header-menu-button"]').click();
+				await frame();
+
+				let centre = (icon: Element) => {
+					let box = icon.getBoundingClientRect();
+					return box.left + box.width / 2;
+				};
+				let close = find<SVGElement>(sheet, 'button[command="close"] > svg');
+				let row = find(sheet, "summary");
+				let list = find(sheet, "nav > ul").getBoundingClientRect();
+
+				expect(centre(find<SVGElement>(row, "svg"))).toBeCloseTo(centre(close), 1);
+				expect(row.getBoundingClientRect().width).toBeCloseTo(list.width, 1);
+			});
+		}
+	}
+});
+
 describe("SiteHeader on a desktop", () => {
 	test("shows the links, hides the menu button, and centers the navigation", async () => {
 		await page.viewport(1280, 800);

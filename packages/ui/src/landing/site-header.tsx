@@ -54,6 +54,12 @@ const BAR_HEIGHT = "4rem";
 /** Block size of the floating bar, which sits {@link FLOAT_GAP} below the viewport top. */
 const FLOAT_HEIGHT = "3.5rem";
 
+/** Side of the square menu and close buttons. */
+const MENU_BUTTON_SIZE = "2.5rem";
+
+/** Side of the icons in the menu and close buttons and of the sheet rows' chevrons. */
+const MENU_ICON_SIZE = "1.25rem";
+
 /** Space the floating bar keeps from the viewport's top and side edges. */
 const FLOAT_GAP = "0.5rem";
 
@@ -1483,8 +1489,8 @@ function menuButton() {
 			placeItems: "center",
 			flexShrink: "0",
 			position: "relative",
-			inlineSize: "2.5rem",
-			blockSize: "2.5rem",
+			inlineSize: MENU_BUTTON_SIZE,
+			blockSize: MENU_BUTTON_SIZE,
 			padding: "0",
 			border: "0",
 			borderRadius: "var(--ui-button-radius, 0.625rem)",
@@ -1494,7 +1500,7 @@ function menuButton() {
 			cursor: "pointer",
 		}),
 		hitArea(),
-		when("& > svg", raw({ inlineSize: "1.25rem", blockSize: "1.25rem" })),
+		when("& > svg", raw({ inlineSize: MENU_ICON_SIZE, blockSize: MENU_ICON_SIZE })),
 		hover(raw({ backgroundColor: "var(--ui-neutral-bg-tint-hover)" })),
 		when(
 			"&:focus-visible",
@@ -1802,7 +1808,10 @@ function sheetRow() {
 	]);
 }
 
-/** Strips the native marker and turns the chevron when its group is open. */
+/**
+ * Strips the native marker and insets the chevron by the space around the close button's
+ * icon, so both icons share one vertical axis while the row keeps its full width.
+ */
 function sheetSummary() {
 	return combine([
 		raw({ listStyle: "none" }),
@@ -1810,8 +1819,10 @@ function sheetSummary() {
 		when(
 			"& > svg",
 			raw({
-				inlineSize: "1.25rem",
-				blockSize: "1.25rem",
+				flexShrink: "0",
+				inlineSize: MENU_ICON_SIZE,
+				blockSize: MENU_ICON_SIZE,
+				marginInlineEnd: `calc((${MENU_BUTTON_SIZE} - ${MENU_ICON_SIZE}) / 2)`,
 				color: "var(--ui-neutral-fg-muted)",
 				transitionProperty: "rotate",
 				transitionDuration: "150ms",
