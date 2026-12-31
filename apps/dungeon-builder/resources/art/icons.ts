@@ -6,12 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art";
+
 import type { Color } from "./colors";
-import type { Drawing } from "./drawing";
 import type { IconId } from "./types";
 
-import { OUTLINE, hex } from "./colors";
-import { blank, dot, filled, stamp } from "./drawing";
+import { OUTLINE, hex, paletteOf } from "./colors";
 
 /** The side of a sign, with the line around it. */
 export const ICON_SIZE = 16;
@@ -67,6 +67,8 @@ const INKS: Record<string, Color> = {
 	l: hex("58241c"),
 	L: hex("c87a2c"),
 };
+
+const PALETTES = paletteOf(Object.values(INKS));
 
 /** A warrior stands for whoever comes, one or many. */
 const WARRIOR = [
@@ -510,27 +512,10 @@ const ROWS: Record<IconId, readonly string[]> = {
 export const ICONS = Object.keys(ROWS) as IconId[];
 
 /** A sign in the middle of its square, with a dark line around its pixels. */
-export function icon(id: IconId): Drawing {
+export function icon(id: IconId): Bitmap {
 	let rows = ROWS[id];
-	let shape = blank(ICON_SIZE, ICON_SIZE, 0, 0);
 	let top = Math.floor((ICON_SIZE - rows.length) / 2);
-	for (let [y, row] of rows.entries()) {
-		for (let x = 0; x < row.length; x += 1) {
-			let ink = INKS[row.charAt(x)];
-			if (ink !== undefined) dot(shape, x + 1, y + top, ink);
-		}
-	}
-	let sign = blank(ICON_SIZE, ICON_SIZE, 0, 0);
-	for (let y = 0; y < ICON_SIZE; y += 1) {
-		for (let x = 0; x < ICON_SIZE; x += 1) {
-			let isEdge =
-				filled(shape, x - 1, y) ||
-				filled(shape, x + 1, y) ||
-				filled(shape, x, y - 1) ||
-				filled(shape, x, y + 1);
-			if (isEdge) dot(sign, x, y, OUTLINE);
-		}
-	}
-	stamp(sign, shape, 0, 0);
-	return sign;
+	return new Bitmap({ width: ICON_SIZE, height: ICON_SIZE, palettes: PALETTES })
+		.stamp(Bitmap.parse(rows, { palettes: PALETTES, keys: INKS }), 1, top)
+		.outline(OUTLINE);
 }

@@ -6,11 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Color } from "./colors";
-import type { Drawing } from "./drawing";
+import { Bitmap } from "@sdxc/pixel-art";
 
-import { hex, ramp } from "./colors";
-import { blank, dot } from "./drawing";
+import type { Color } from "./colors";
+
+import { hex, paletteOf, ramp } from "./colors";
 import { hypot, sin } from "./numbers";
 import { noise } from "./render";
 import { TILE_HEIGHT, TILE_WIDTH } from "./types";
@@ -30,6 +30,9 @@ const BURIED = ramp("08070f 0b0a15 0f0e1b 141323 1a192d");
 const MOSS = [hex("2c3a34"), hex("48603c"), hex("74884c")] as const;
 const SEAM = hex("201d34");
 const SEAM_LIGHT = hex("5c6082");
+
+/** Every color of the ground and the rock. */
+export const STONES = paletteOf([...WALL, ...GROUND, ...TOP, ...BURIED, ...MOSS, SEAM, SEAM_LIGHT]);
 
 /** Where a point falls among the stones: from the middle of its stone, to the gap around it, and which it is. */
 interface Stone {
@@ -112,8 +115,13 @@ function diamond(each: (x: number, y: number, inX: number, inY: number) => void)
 }
 
 /** The dug ground at a place of the pattern. A fine seam marks each tile, so a player can count them. */
-export function floor(tileX: number, tileY: number): Drawing {
-	let drawing = blank(TILE_WIDTH, TILE_HEIGHT, HALF, TILE_HEIGHT / 2);
+export function floor(tileX: number, tileY: number): Bitmap {
+	let drawing = new Bitmap({
+		width: TILE_WIDTH,
+		height: TILE_HEIGHT,
+		anchor: { x: HALF, y: TILE_HEIGHT / 2 },
+		palettes: STONES,
+	});
 	let seed = 11 + tileX * 5 + tileY * 23;
 	diamond((x, y, inX, inY) => {
 		let [atX, atY] = [tileX + inX, tileY + inY];
@@ -127,7 +135,7 @@ export function floor(tileX: number, tileY: number): Drawing {
 			wave(atY + atX, 2, PATTERN, 0) * 0.9 +
 			wave(atX - atY, 1, PATTERN, 2.4);
 		let grown = patch > 1.05 && stone.gap < 0.24;
-		dot(drawing, x, y, (grown ? moss(x, y, 0.75, seed) : null) ?? color);
+		drawing.set(x, y, (grown ? moss(x, y, 0.75, seed) : null) ?? color);
 	});
 	return drawing;
 }
@@ -154,9 +162,14 @@ function wallColor(along: number, up: number, base: number, height: number, seed
 }
 
 /** A block of rock at a place of the pattern, with its two visible sides if it rises over the floor. */
-export function rock(tileX: number, tileY: number, kind: keyof typeof ROCK_HEIGHTS): Drawing {
+export function rock(tileX: number, tileY: number, kind: keyof typeof ROCK_HEIGHTS): Bitmap {
 	let height = ROCK_HEIGHTS[kind];
-	let drawing = blank(TILE_WIDTH, TILE_HEIGHT + height, HALF, TILE_HEIGHT / 2 + height);
+	let drawing = new Bitmap({
+		width: TILE_WIDTH,
+		height: TILE_HEIGHT + height,
+		anchor: { x: HALF, y: TILE_HEIGHT / 2 + height },
+		palettes: STONES,
+	});
 	for (let x = 0; x < TILE_WIDTH && height > 0; x += 1) {
 		let right = x + 0.5 - HALF;
 		let edge = TILE_HEIGHT - Math.abs(right) / 2;
@@ -166,7 +179,7 @@ export function rock(tileX: number, tileY: number, kind: keyof typeof ROCK_HEIGH
 		for (let y = TILE_HEIGHT / 2; y < TILE_HEIGHT + height; y += 1) {
 			let up = edge + height - (y + 0.5);
 			if (up < 0 || up > height) continue;
-			dot(drawing, x, y, wallColor(along, up, facesY ? 2 : 1, height, seed));
+			drawing.set(x, y, wallColor(along, up, facesY ? 2 : 1, height, seed));
 		}
 	}
 	let tones = kind === "buried" ? BURIED : TOP;
@@ -174,7 +187,7 @@ export function rock(tileX: number, tileY: number, kind: keyof typeof ROCK_HEIGH
 	diamond((x, y, inX, inY) => {
 		let [u, v] = [(tileX + inX) * cells, (tileY + inY) * cells];
 		let stone = stoneAt(u, v, 29, PATTERN * cells, PATTERN * cells);
-		dot(drawing, x, y, tones[toneOf(stone, 2, 0.5, 0.5, 0.08)] ?? SEAM);
+		drawing.set(x, y, tones[toneOf(stone, 2, 0.5, 0.5, 0.08)] ?? SEAM);
 	});
 	return drawing;
 }

@@ -6,12 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art";
+
 import type { ClassId, Direction, FigureId, PieceId, Pose } from "~/app/services/game/types";
 
-import type { Drawing } from "./drawing";
 import type { IconId } from "./types";
-
-import { blank, stamp } from "./drawing";
 
 /** A sheet of pictures, which is also the name of its file. */
 export type SheetId = FigureId | "dungeon";
@@ -51,14 +50,14 @@ const WIDTHS = [256, 320, 384, 448, 512, 640, 768] as const;
 
 /** Places drawings in rows of a sheet, tallest first, and answers the height it takes. */
 function arrange(
-	drawings: Drawing[],
+	drawings: Bitmap[],
 	width: number,
-): { places: Map<Drawing, Frame>; height: number } {
-	let places = new Map<Drawing, Frame>();
+): { places: Map<Bitmap, Frame>; height: number } {
+	let places = new Map<Bitmap, Frame>();
 	let [x, y, row] = [0, 0, 0];
 	for (let drawing of drawings.toSorted((a, b) => b.height - a.height || b.width - a.width)) {
 		if (x + drawing.width > width) [x, y, row] = [0, y + row + SPACE, 0];
-		places.set(drawing, [x, y, drawing.width, drawing.height, drawing.anchorX, drawing.anchorY]);
+		places.set(drawing, [x, y, drawing.width, drawing.height, drawing.anchor.x, drawing.anchor.y]);
 		x += drawing.width + SPACE;
 		row = Math.max(row, drawing.height);
 	}
@@ -66,15 +65,15 @@ function arrange(
 }
 
 /** What makes two drawings the same picture. */
-function signature(drawing: Drawing): string {
-	let { width, height, anchorX, anchorY, data } = drawing;
-	return [width, height, anchorX, anchorY, data.join(",")].join(" ");
+function signature(drawing: Bitmap): string {
+	let { anchor, height, width } = drawing;
+	return [width, height, anchor.x, anchor.y, drawing.toImage().data.join(",")].join(" ");
 }
 
 /** Packs drawings in the smallest sheet found, and answers the place of each one. */
-export function pack(drawings: Drawing[]): { sheet: Drawing; places: Map<Drawing, Frame> } {
-	let unique = new Map<string, Drawing>();
-	let same = new Map<Drawing, Drawing>();
+export function pack(drawings: Bitmap[]): { sheet: Bitmap.Pixels; places: Map<Bitmap, Frame> } {
+	let unique = new Map<string, Bitmap>();
+	let same = new Map<Bitmap, Bitmap>();
 	for (let drawing of drawings) {
 		let key = signature(drawing);
 		let first = unique.get(key) ?? drawing;
@@ -87,13 +86,15 @@ export function pack(drawings: Drawing[]): { sheet: Drawing; places: Map<Drawing
 		...arrange([...unique.values()], width),
 	}));
 	let best = options.reduce((a, b) => (b.width * b.height < a.width * a.height ? b : a));
-	let sheet = blank(best.width, best.height, 0, 0);
-	let places = new Map<Drawing, Frame>();
+	let places = new Map<Bitmap, Frame>();
 	for (let [drawing, first] of same) {
 		let place = best.places.get(first);
-		if (place === undefined) continue;
-		places.set(drawing, place);
-		stamp(sheet, first, place[0] + first.anchorX, place[1] + first.anchorY);
+		if (place !== undefined) places.set(drawing, place);
 	}
-	return { sheet, places };
+	let pieces = Array.from(best.places, ([bitmap, [x, y]]) => ({
+		bitmap,
+		x: x + bitmap.anchor.x,
+		y: y + bitmap.anchor.y,
+	}));
+	return { sheet: Bitmap.compose(best, pieces), places };
 }

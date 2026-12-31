@@ -9,6 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { Bitmap } from "@sdxc/pixel-art";
 import { decode } from "@sdxc/png/decode";
 import { unwrap } from "@sdxc/result";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -16,15 +17,13 @@ import { beforeAll, describe, expect, test } from "vitest";
 import type { ClassId, Direction, FigureId, PieceId, Pose } from "~/app/services/game/types";
 
 import type { SheetId } from "./atlas";
-import type { Drawing } from "./drawing";
 import type { Art, Picture } from "./types";
 
 import { createArt } from "./art";
 import { FRAMES } from "./atlas/frames";
 import { drawPose } from "./catalog";
-import { blank, filled, stamp } from "./drawing";
 import { ICONS, ICON_SIZE } from "./icons";
-import { PATTERN, floor, rock } from "./stone";
+import { PATTERN, STONES, floor, rock } from "./stone";
 import { TILE_HEIGHT, TILE_WIDTH } from "./types";
 
 const CLASSES: Record<ClassId, true> = { warrior: true, mage: true, thief: true, cleric: true };
@@ -44,14 +43,14 @@ let art: Art;
 beforeAll(async () => {
 	for (let id of ["dungeon", ...keys(FIGURES)]) {
 		let file = await readFile(join(import.meta.dirname, "atlas", `${id}.png`));
-		sheets[id] = unwrap(await decode(new Uint8Array(file)).image(), () => blank(0, 0, 0, 0));
+		sheets[id] = unwrap(await decode(new Uint8Array(file)).image());
 	}
 	art = createArt(sheets as unknown as Record<SheetId, CanvasImageSource>);
 });
 
 /** The alpha values inside a picture; it fails when the picture leaves its sheet. */
 function alphas(picture: Picture): Set<number> {
-	let sheet = picture.image as unknown as Drawing;
+	let sheet = picture.image as unknown as Bitmap.Pixels;
 	expect(picture.x + picture.width).toBeLessThanOrEqual(sheet.width);
 	expect(picture.y + picture.height).toBeLessThanOrEqual(sheet.height);
 	let found = new Set<number>();
@@ -137,7 +136,7 @@ describe("the ground", () => {
 					let tile = draw(x, y);
 					for (let row = 0; row < tile.height; row += 1) {
 						for (let column = 0; column < tile.width; column += 1) {
-							if (!filled(tile, column, row)) continue;
+							if (tile.get(column, row) === null) continue;
 							let place = [(x - y) * 32 + column, (x + y) * 16 + row].join();
 							times.set(place, (times.get(place) ?? 0) + 1);
 						}
@@ -150,12 +149,12 @@ describe("the ground", () => {
 	});
 
 	test("leaves no gap between a block of rock and the floor in front of it", () => {
-		let ground = blank(160, 160, 0, 0);
-		stamp(ground, rock(0, 0, "tall"), 80, 80);
-		stamp(ground, floor(0, 1), 48, 96);
-		stamp(ground, floor(1, 0), 112, 96);
+		let ground = new Bitmap({ width: 160, height: 160, palettes: STONES });
+		ground.stamp(rock(0, 0, "tall"), 80, 80);
+		ground.stamp(floor(0, 1), 48, 96);
+		ground.stamp(floor(1, 0), 112, 96);
 		for (let x = 49; x < 111; x += 1) {
-			let column = Array.from({ length: 160 }, (_, y) => filled(ground, x, y));
+			let column = Array.from({ length: 160 }, (_, y) => ground.get(x, y) !== null);
 			let inside = column.slice(column.indexOf(true), column.lastIndexOf(true));
 			expect(inside).not.toContain(false);
 		}
@@ -163,5 +162,6 @@ describe("the ground", () => {
 });
 
 test("the same pose is always drawn the same", () => {
-	expect(drawPose("goblin", "walk", "y+")).toEqual(drawPose("goblin", "walk", "y+"));
+	let draw = () => drawPose("goblin", "walk", "y+").map((drawing) => drawing.toJSON());
+	expect(draw()).toEqual(draw());
 });

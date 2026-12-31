@@ -6,12 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art";
+
 import type { Color } from "./colors";
-import type { Drawing } from "./drawing";
 import type { Finish, Volume } from "./volume";
 
-import { MATERIALS, OUTLINE } from "./colors";
-import { blank, cropped, dot, stamp } from "./drawing";
+import { MATERIALS, OUTLINE, PALETTES } from "./colors";
 import { render } from "./render";
 import { ball, box, limb } from "./volume";
 
@@ -80,15 +80,15 @@ function wallAt(f: number, deep: number): Color {
 }
 
 /** The stairs that go down. The steps descend away from the entrance, so whoever arrives walks onto the first. */
-function down(): Drawing {
-	let whole = blank(96, 96, 48, 48);
+function down(): Bitmap {
+	let whole = new Bitmap({ width: 96, height: 96, anchor: { x: 48, y: 48 }, palettes: PALETTES });
 	for (let y = 0; y < whole.height; y += 1) {
 		for (let x = 0; x < whole.width; x += 1) {
-			let across = (x + 0.5 - whole.anchorX) * Math.SQRT2;
-			let along = (y + 0.5 - whole.anchorY) * 2 * Math.SQRT2;
+			let across = (x + 0.5 - whole.anchor.x) * Math.SQRT2;
+			let along = (y + 0.5 - whole.anchor.y) * 2 * Math.SQRT2;
 			let [f, q] = [(along + across) / 2, (along - across) / 2];
 			if (Math.abs(f) > OPENING || Math.abs(q) > OPENING) continue;
-			dot(whole, x, y, seenAt(f, q));
+			whole.set(x, y, seenAt(f, q));
 		}
 	}
 	let rim: Volume[] = [-1, 1].flatMap((side) => [
@@ -96,12 +96,11 @@ function down(): Drawing {
 		box([0, side * 20.4, 0.2], [22, 1.6, 0.8], "slate", 0.6),
 	]);
 	let edge = render({ volumes: rim, marks: [] });
-	stamp(whole, edge, 48, 48);
-	return cropped(whole);
+	return whole.stamp(edge, 48, 48).trim();
 }
 
 /** The stairs people come down by, on the edge of the floor: a square gate of rough stone, dark inside. */
-function up(): Drawing {
+function up(): Bitmap {
 	let volumes: Volume[] = [box([-21.6, 0, 26], [0.8, 13, 24], "pit")];
 	for (let [index, finish] of UP.entries()) {
 		let high = 2.2 + index * 4.2;
@@ -125,6 +124,6 @@ function up(): Drawing {
 }
 
 /** The stairs, by where they lead. */
-export function stairs(to: "down" | "up"): Drawing {
+export function stairs(to: "down" | "up"): Bitmap {
 	return to === "down" ? down() : up();
 }

@@ -6,9 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art";
+
 import type { PieceId } from "~/app/services/game/types";
 
-import type { Drawing } from "./drawing";
 import type { Vec, Volume } from "./volume";
 
 import { cos, sin } from "./numbers";
@@ -23,7 +24,7 @@ const ORIGIN: Vec = [0, 0, 0];
 /** Turns a drum on its side, so its flat faces look to +q and back. */
 const ON_ITS_SIDE = rotation(0, 0, Math.PI / 2);
 
-function draw(volumes: Volume[], yaw = 0): Drawing {
+function draw(volumes: Volume[], yaw = 0): Bitmap {
 	return render({ volumes, marks: [] }, { yaw });
 }
 
@@ -49,7 +50,7 @@ function treasure(size: Vec, top: number, count: number): Volume[] {
 }
 
 /** The large chest. Full, its gold overflows; empty, the light finds nothing inside. */
-function chest(full: boolean): Drawing {
+function chest(full: boolean): Bitmap {
 	let bands = [-11.4, 0, 11.4];
 	let volumes: Volume[] = [
 		box([0, 0, 7.4], [9.6, 15, 7.4], "leather", 1),
@@ -82,7 +83,7 @@ function chest(full: boolean): Drawing {
 }
 
 /** The nest of a lair: a ring of branches around old fur, with the bones of what was eaten in it. */
-function nest(occupied: boolean): Drawing {
+function nest(occupied: boolean): Bitmap {
 	let volumes: Volume[] = [ball([0, 0, 1.6], [14, 14, 3], "crust")];
 	for (let index = 0; index < 34; index += 1) {
 		let angle = index * 0.55;
@@ -129,7 +130,7 @@ function pit(): Volume[] {
 }
 
 /** Spikes, up and with blood on them, or down in their holes while they rearm. */
-function spikes(up: boolean): Drawing {
+function spikes(up: boolean): Bitmap {
 	let places = [-11, 0, 11];
 	let volumes = pit();
 	for (let f of places) {
@@ -144,7 +145,7 @@ function spikes(up: boolean): Drawing {
 }
 
 /** The puddle that holds whoever steps on it: wet and bubbling, or a dry crust. */
-function sticky(wet: boolean): Drawing {
+function sticky(wet: boolean): Bitmap {
 	let lobes: [number, number, number][] = [
 		[0, 0, 12],
 		[8, 7, 8],
@@ -177,7 +178,7 @@ function sticky(wet: boolean): Drawing {
 }
 
 /** A piece, by its state. */
-export function piece(id: PieceId, state: "ready" | "spent"): Drawing {
+export function piece(id: PieceId, state: "ready" | "spent"): Bitmap {
 	let ready = state === "ready";
 	if (id === "chest") return chest(ready);
 	if (id === "nest") return nest(ready);
@@ -189,7 +190,7 @@ export function piece(id: PieceId, state: "ready" | "spent"): Drawing {
  * The gate at the edge of the floor, on the side people come from: an old arch with the last steps down from
  * the city behind it, still in daylight.
  */
-export function entrance(): Drawing {
+export function entrance(): Bitmap {
 	let volumes: Volume[] = [];
 	for (let side of [-1, 1]) {
 		for (let level = 0; level < 5; level += 1) {
@@ -225,7 +226,7 @@ export function entrance(): Drawing {
 }
 
 /** What a dead adventurer left: an open sack of coins, or a sword and a helmet over a shield. */
-export function belongings(kind: "gold" | "gear"): Drawing {
+export function belongings(kind: "gold" | "gear"): Bitmap {
 	if (kind === "gold") {
 		return draw([
 			ball([-4, 2, 5.4], [6.4, 6.6, 5.8], "leather"),

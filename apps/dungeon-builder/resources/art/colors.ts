@@ -6,16 +6,20 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** Red, green and blue, from 0 to 255. */
-export type Color = readonly [red: number, green: number, blue: number];
+/** A color as the drawings name it, which is the color itself. */
+export type Color = `#${string}`;
 
 /** Five tones of one material, darkest first. */
 export type Ramp = readonly [Color, Color, Color, Color, Color];
 
-/** Reads a color written as six hexadecimal digits. */
+/** Names a color written as hexadecimal digits, two more when it lets others through. */
 export function hex(text: string): Color {
-	let value = Number.parseInt(text, 16);
-	return [value >> 16, (value >> 8) & 255, value & 255];
+	return `#${text}`;
+}
+
+/** The palette of a drawing that uses only these colors. */
+export function paletteOf(colors: Iterable<Color>): { default: Record<string, string> } {
+	return { default: Object.fromEntries(Array.from(colors, (color) => [color, color])) };
 }
 
 /** Reads five colors separated by spaces. */
@@ -64,3 +68,17 @@ export const MATERIALS = {
 
 /** The name of a material. */
 export type Material = keyof typeof MATERIALS;
+
+/** The two rings of light around the core, the only colors that let others through. */
+export const GLOW = { near: hex("28c4c458"), far: hex("28c4c428") } as const;
+
+/** What eyes, mouths and the marks of the souls are written with. */
+const MARKS = "0c0814 fffcec ffe850 e84020 581828 8cf4dc 701430 20207c 6c3414 6c5c98";
+
+/** Every color a rendered build can show. */
+export const PALETTES = paletteOf([
+	OUTLINE,
+	...Object.values(MATERIALS).flat(),
+	...MARKS.split(" ").map(hex),
+	...Object.values(GLOW),
+]);

@@ -6,13 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art";
+
 import type { ClassId } from "~/app/services/game/types";
 
-import type { Drawing } from "./drawing";
 import type { Finish, Mark, Vec, Volume } from "./volume";
 
-import { MATERIALS } from "./colors";
-import { blank, cropped, dot, stamp } from "./drawing";
+import { GLOW, PALETTES } from "./colors";
 import { cos, hypot, sin } from "./numbers";
 import { render } from "./render";
 import { ball, drum, limb, move, rotation, shifted } from "./volume";
@@ -47,7 +47,7 @@ function basin(): Volume[] {
 }
 
 /** The core at one of its levels, from 0, dry, to the last one, about to overflow. */
-export function core(level: number, frame: number): Drawing {
+export function core(level: number, frame: number): Bitmap {
 	let full = level / (CORE_LEVELS - 1);
 	let phase = (frame / CORE_FRAMES) * TURN;
 	let volumes = basin();
@@ -112,25 +112,23 @@ function swirl(middle: number, size: number, phase: number): Volume[] {
 }
 
 /** Adds the glow around the core: two flat rings behind it, the only pixels here that let others through. */
-function halo(drawing: Drawing, height: number, size: number, phase: number): Drawing {
+function halo(drawing: Bitmap, height: number, size: number, phase: number): Bitmap {
 	let reach = Math.ceil(size + 14);
-	let around = blank(
-		drawing.width + reach * 2,
-		drawing.height + reach * 2,
-		drawing.anchorX + reach,
-		drawing.anchorY + reach,
-	);
-	let glow = MATERIALS.ether[2];
+	let around = new Bitmap({
+		width: drawing.width + reach * 2,
+		height: drawing.height + reach * 2,
+		anchor: { x: drawing.anchor.x + reach, y: drawing.anchor.y + reach },
+		palettes: PALETTES,
+	});
 	for (let y = 0; y < around.height; y += 1) {
 		for (let x = 0; x < around.width; x += 1) {
-			let far = hypot(x + 0.5 - around.anchorX, y + 0.5 - (around.anchorY - height));
+			let far = hypot(x + 0.5 - around.anchor.x, y + 0.5 - (around.anchor.y - height));
 			let breath = sin(phase);
-			if (far < size + 5 + breath * 0.8) dot(around, x, y, glow, 88);
-			else if (far < size + 11 + breath * 1.4) dot(around, x, y, glow, 40);
+			if (far < size + 5 + breath * 0.8) around.set(x, y, GLOW.near);
+			else if (far < size + 11 + breath * 1.4) around.set(x, y, GLOW.far);
 		}
 	}
-	stamp(around, drawing, around.anchorX, around.anchorY);
-	return cropped(around);
+	return around.stamp(drawing, around.anchor.x, around.anchor.y).trim();
 }
 
 /** The light of each class, and the shape by which it is still known. */
@@ -177,7 +175,7 @@ const SOULS: Record<ClassId, { finish: Finish; ink: string; sign: Volume[] }> = 
 };
 
 /** The ánima of a class, floating over its shadowless place with a tail that waves. */
-export function anima(id: ClassId, frame: number): Drawing {
+export function anima(id: ClassId, frame: number): Bitmap {
 	let { finish, ink, sign } = SOULS[id];
 	let phase = (frame / ANIMA_FRAMES) * TURN;
 	let sway = sin(phase);

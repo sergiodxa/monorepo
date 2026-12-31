@@ -7,12 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art";
+
 import type { Color, Material } from "./colors";
-import type { Drawing } from "./drawing";
 import type { Build, Turn, Vec, Volume } from "./volume";
 
-import { MATERIALS, OUTLINE, hex } from "./colors";
-import { blank, cropped, dot as paint, filled } from "./drawing";
+import { MATERIALS, OUTLINE, PALETTES, hex } from "./colors";
 import { cos, hypot } from "./numbers";
 import { dot, move, rotation, turned } from "./volume";
 
@@ -262,7 +262,7 @@ function clean(tones: Int16Array, size: number): Int16Array {
  * the same face is seen mirrored.
  */
 function drawMarks(
-	drawing: Drawing,
+	drawing: Bitmap,
 	depth: Float64Array,
 	build: Build,
 	yaw: number,
@@ -282,34 +282,39 @@ function drawMarks(
 				let color = mark.colors[letter];
 				let x = mirrored ? size - 1 - left - i : left + i;
 				let y = top + j;
-				if (color === undefined || !filled(drawing, x, y)) continue;
+				if (color === undefined || drawing.get(x, y) === null) continue;
 				if ((depth[y * size + x] ?? 0) > near + COVER_DEPTH) continue;
-				paint(drawing, x, y, hex(color));
+				drawing.set(x, y, hex(color));
 			}
 		}
 	}
 }
 
 /** Draws a build standing on the ground, cropped to its pixels, with its anchor under its origin. */
-export function render(build: Build, options: RenderOptions = {}): Drawing {
+export function render(build: Build, options: RenderOptions = {}): Bitmap {
 	let { yaw = 0, seed = 1, size = 160, ground = 118 } = options;
 	let world = move(build.volumes, rotation(0, yaw), [0, 0, 0]);
 	let solids = move(world, CAMERA, [0, 0, 0]).map(prepare);
 	let { tones, depth } = see(solids, size, ground, seed);
 	tones = clean(clean(tones, size), size);
-	let drawing = blank(size, size, size / 2, ground);
+	let drawing = new Bitmap({
+		width: size,
+		height: size,
+		anchor: { x: size / 2, y: ground },
+		palettes: PALETTES,
+	});
 	for (let index = 0; index < tones.length; index += 1) {
 		let x = index % size;
 		let y = Math.floor(index / size);
 		let own = tones[index] ?? -1;
 		let nearest = Math.max(...AROUND.map(([i, j]) => depth[index + i + j * size] ?? -200));
 		if (own < 0) {
-			if (nearest > -200) paint(drawing, x, y, OUTLINE);
+			if (nearest > -200) drawing.set(x, y, OUTLINE);
 			continue;
 		}
 		let color: Color = MATERIALS[NAMES[own >> 3] ?? "dark"][own & 7] ?? OUTLINE;
-		paint(drawing, x, y, nearest - (depth[index] ?? 0) > LINE_DEPTH ? OUTLINE : color);
+		drawing.set(x, y, nearest - (depth[index] ?? 0) > LINE_DEPTH ? OUTLINE : color);
 	}
 	drawMarks(drawing, depth, build, yaw, ground);
-	return cropped(drawing);
+	return drawing.trim();
 }

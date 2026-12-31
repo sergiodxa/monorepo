@@ -6,10 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art";
+
 import type { ClassId, Direction, FigureId, PieceId, Pose } from "~/app/services/game/types";
 
 import type { Frame, Index, SheetId } from "./atlas";
-import type { Drawing } from "./drawing";
 import type { Poses } from "./figures/poses";
 
 import { pack } from "./atlas";
@@ -58,7 +59,7 @@ function times<Value>(count: number, make: (index: number) => Value): Value[] {
 }
 
 /** Draws one pose of a figure looking one way. A figure that stands holds each breath for two frames. */
-export function drawPose(id: FigureId, name: Pose, direction: Direction): Drawing[] {
+export function drawPose(id: FigureId, name: Pose, direction: Direction): Bitmap[] {
 	let figure = FIGURES[id];
 	let { yaw, look } = FACING[direction];
 	let drawings = figure[name].map((stance) =>
@@ -68,12 +69,12 @@ export function drawPose(id: FigureId, name: Pose, direction: Direction): Drawin
 }
 
 /** Draws one tile of the pattern after another, row by row. */
-function tiles(draw: (x: number, y: number) => Drawing): Drawing[] {
+function tiles(draw: (x: number, y: number) => Bitmap): Bitmap[] {
 	return times(PATTERN * PATTERN, (index) => draw(index % PATTERN, Math.floor(index / PATTERN)));
 }
 
 /** Draws everything. */
-export function drawAll(): Index<Drawing> {
+export function drawAll(): Index<Bitmap> {
 	let directions = Object.keys(FACING) as Direction[];
 	return {
 		pattern: PATTERN,
@@ -93,25 +94,25 @@ export function drawAll(): Index<Drawing> {
 }
 
 /** Every drawing inside a part of the index. */
-function drawingsIn(part: unknown): Drawing[] {
+function drawingsIn(part: unknown): Bitmap[] {
 	if (typeof part !== "object" || part === null) return [];
-	if ("data" in part) return [part as Drawing];
+	if (part instanceof Bitmap) return [part];
 	return Object.values(part).flatMap(drawingsIn);
 }
 
 /** The same part of the index with each drawing replaced by its place. */
-function placed(part: unknown, places: Map<Drawing, Frame>): unknown {
+function placed(part: unknown, places: Map<Bitmap, Frame>): unknown {
 	if (typeof part !== "object" || part === null) return part;
-	if ("data" in part) return places.get(part as Drawing);
+	if (part instanceof Bitmap) return places.get(part);
 	if (Array.isArray(part)) return part.map((item) => placed(item, places));
 	return Object.fromEntries(Object.entries(part).map(([key, item]) => [key, placed(item, places)]));
 }
 
 /** Packs everything into sheets, with the index of where each picture went. */
-export function packAll(all: Index<Drawing>): { sheets: Map<SheetId, Drawing>; index: Index } {
+export function packAll(all: Index<Bitmap>): { sheets: Map<SheetId, Bitmap.Pixels>; index: Index } {
 	let { figures, ...dungeon } = all;
-	let sheets = new Map<SheetId, Drawing>();
-	let everywhere = new Map<Drawing, Frame>();
+	let sheets = new Map<SheetId, Bitmap.Pixels>();
+	let everywhere = new Map<Bitmap, Frame>();
 	for (let [id, part] of Object.entries({ dungeon, ...figures })) {
 		let { sheet, places } = pack(drawingsIn(part));
 		sheets.set(id as SheetId, sheet);

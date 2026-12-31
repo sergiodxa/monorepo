@@ -16,6 +16,7 @@
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/lazy-route": "workspace:*",
 		"@sdxc/logger": "workspace:*",
+		"@sdxc/pixel-art": "workspace:*",
 		"@sdxc/png": "workspace:*",
 		"@sdxc/random": "workspace:*",
 		"@sdxc/result": "workspace:*",
