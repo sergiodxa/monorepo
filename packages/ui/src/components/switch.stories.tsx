@@ -82,7 +82,7 @@ export const Notifications = clientEntry(import.meta.url, function Notifications
 export default {
 	notifications: () => <Notifications />,
 	labelFirst: () => (
-		<Label mix={hstack({ gap: 3, align: "center" })}>
+		<Label>
 			Email me when a deploy fails
 			<Switch name="deployAlerts" defaultChecked />
 		</Label>

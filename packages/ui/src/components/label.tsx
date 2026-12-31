@@ -12,7 +12,12 @@ import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { fg } from "@sdxc/u/color";
 import { mergeMix } from "@sdxc/u/general";
+import { gap, inlineFlex, items } from "@sdxc/u/layout";
+import { when } from "@sdxc/u/state";
 import { fontSize, leading, weight } from "@sdxc/u/typography";
+
+/** A checkbox, radio or switch written directly in the label, read beside its text. */
+const HOLDS_A_TOGGLE = '&:has(> input:is([type="checkbox"], [type="radio"]))';
 
 /**
  * Prop types for {@link Label}.
@@ -29,7 +34,8 @@ export namespace Label {
 /**
  * Renders its children inside a native `<label>` element, sized and colored
  * as a form field caption. Pair it with a field by setting `htmlFor` to the
- * field's `id`, or wrap the field directly so the platform associates them.
+ * field's `id`, or wrap the field directly so the platform associates them; a wrapped
+ * checkbox, radio or switch sits a small gap from the text, on either side of it.
  *
  * @param handle Runtime handle carrying the host `<label>`'s props.
  * @returns The render function producing the label's markup.
@@ -49,7 +55,13 @@ export function Label(handle: Handle<Label.Props>) {
 			<label
 				{...rest}
 				mix={mergeMix(
-					[weight("medium"), fg("neutral.emphasis"), fontSize("sm"), leading("none")],
+					[
+						weight("medium"),
+						fg("neutral.emphasis"),
+						fontSize("sm"),
+						leading("none"),
+						when(HOLDS_A_TOGGLE, [inlineFlex(), items("center"), gap(2)]),
+					],
 					mix,
 				)}
 			/>
