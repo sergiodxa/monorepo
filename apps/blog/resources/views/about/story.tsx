@@ -47,7 +47,7 @@ function Timeline(handle: Handle<{ milestones: ReadonlyArray<AboutPage.Milestone
 							insIs(-7.5),
 							insTop(1.5),
 							bg("brand.solid"),
-							border({ width: 2, color: "neutral.bg" }),
+							border({ width: 2, color: "neutral.bg-tint" }),
 						]}
 					/>
 					<div mix={[hstack({ gap: 2, align: "baseline" }), flexWrap("wrap")]}>

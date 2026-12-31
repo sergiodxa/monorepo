@@ -42,3 +42,17 @@ test("keeps a fact's label on one line when its value wraps", async () => {
 	expect(labels).toHaveLength(2);
 	expect(new Set(labels.map((label) => label.getBoundingClientRect().height)).size).toBe(1);
 });
+
+test("rings each milestone's dot, and fills each invitation, with the page's own ground", async () => {
+	let page = await openPage(stories.english(), 1280);
+	onTestFinished(page.close);
+	let style = (selector: string) =>
+		page.document.defaultView!.getComputedStyle(page.document.querySelector(selector)!);
+	let probe = page.document.body.appendChild(page.document.createElement("i"));
+	probe.style.backgroundColor = "var(--ui-neutral-bg-tint)";
+	let ground = style("body > i").backgroundColor;
+
+	expect(ground).not.toBe("rgba(0, 0, 0, 0)");
+	expect(style('section[aria-labelledby="connect"] li').backgroundColor).toBe(ground);
+	expect(style("ol li > span[aria-hidden]").borderTopColor).toBe(ground);
+});

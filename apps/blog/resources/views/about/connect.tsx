@@ -62,7 +62,7 @@ export function Connect(
 								gap(2),
 								p(4),
 								rounded("lg"),
-								bg("neutral.bg"),
+								bg("neutral.bg-tint"),
 								border({ width: 1, color: "neutral" }),
 								gridTemplate({ rows: "auto 1fr auto" }),
 							]}
