@@ -1,32 +1,32 @@
 # Drawing dungeon-game with `@sdxc/pixel-art`
 
-Every drawing of `apps/dungeon-game` moves from rows of palette keys (`Grid` + `Palette`) to the `Bitmap` and `Sprite`
+Every drawing of `apps/dungeon-game` moved from rows of palette keys (`Grid` + `Palette`) to the `Bitmap` and `Sprite`
 classes of `@sdxc/pixel-art`. The art looks the same to the last pixel, it is still drawn in the browser, and nothing is
 painted on the server.
 
-**Recommendation: yes, all of it.** The pilot (every creature, and every picture painted from rows) gives the same
-pixels, costs the same or less time, and adds about 40 KB of compressed JavaScript.
+**Done on 2026-12-31, all of it.** The pixels are the same, painting a floor and starting to paint take about a third less
+time, and the compressed JavaScript grows by about 52 KB (2.5%).
 
-## What the pilot measured
+## What was measured
 
 Times are from JavaScriptCore, the engine of Safari, run through Bun on a Mac. They compare engines and code, and say
 nothing yet about a real iPhone or iPad.
 
 | What                                        | Before          | After           |
 | ------------------------------------------- | --------------- | --------------- |
+| Loading what paints floors, once            | 355 ms          | 235 ms          |
+| Painting the caves, the ruins               | 70, 120 ms      | 40, 80 ms       |
+| Painting the forge, the frozen floors       | 90, 115 ms      | 49, 80 ms       |
 | A wolf in one coat                          | 11.15 ms        | 11.29 ms        |
 | Each other coat of the same wolf            | 11.15 ms        | 0.12 ms         |
 | All 232 creatures in two coats              | 22,282 ms       | 11,292 ms       |
-| The sheet of a floor (971 tiles)            | 2.9 ms          | 2.7 ms          |
-| The paths of 100 icons                      | 0.175 ms        | 0.064 ms        |
-| Client JavaScript, compressed (all bundles) | 2,087,874 bytes | 2,128,181 bytes |
+| A number on the status                      | 16.7 µs         | 2.0 µs          |
+| Client JavaScript, compressed (all bundles) | 2,087,874 bytes | 2,139,580 bytes |
 
-- The time of a frame does not change by design: the game still copies pictures painted ahead of time. It has not been
-  measured in a browser.
+- The first coat of a creature takes between the same and 9% more time. A creature is painted in at least two, so the whole takes about half.
+- The time of a frame has not been measured in a browser. The game still copies pictures painted ahead of time.
 - A bitmap takes two bytes for each pixel in memory. The sprite of a wolf is about 232 KB and the largest creatures
   about 1 MB; the worker that paints them keeps eight at most.
-- The added JavaScript is about 14 KB in the page and in each of the two workers that paint, since each brings the
-  color reader of the package.
 
 ## What had to change in the package
 
@@ -49,6 +49,11 @@ nothing yet about a real iPhone or iPad.
 Lights and glows, the dither of the halls, text, whatever fades or dissolves, shadows, cracks, the room put together
 from its tiles, the canvases that come back when Safari drops them, the packed copies of each picture, the painted paper
 of Tiamat, and SVG icons that take the color of the text.
+
+## What stays as rows
+
+Eyes, mouths and brows inside a figure, the pieces statues and hair are put together from, letters, and the legs of whoever rides: they are strokes that
+take the colors of what they join, and end in its bitmap.
 
 ## Order of the work
 
