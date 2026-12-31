@@ -268,6 +268,20 @@ describe("FreeBusy", () => {
 		expect(grid.querySelector('[data-slot="free-busy-axis"]')).not.toBeNull();
 	});
 
+	test("centers a busy block's title and trims a long one with an ellipsis", () => {
+		let block = mount().querySelector<HTMLElement>('[data-slot="free-busy-block"][title]')!;
+		let text = document.createRange();
+		text.selectNodeContents(block);
+		let outer = block.getBoundingClientRect();
+		let inner = text.getBoundingClientRect();
+		let style = getComputedStyle(block);
+		let above = inner.top - outer.top;
+		let below = outer.bottom - inner.bottom;
+		expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+		expect(style.display).toBe("block");
+		expect(style.textOverflow).toBe("ellipsis");
+	});
+
 	test("counts the step lines from the day's start in both directions", () => {
 		let lines = mount().querySelector<HTMLElement>('[data-slot="free-busy-lines"]')!;
 		lines.style.setProperty("--ui-neutral-border", "gray");
