@@ -50,6 +50,7 @@
 		"@sdxc/natural-dates": "workspace:*",
 		"@sdxc/novel": "workspace:*",
 		"@sdxc/pagination": "workspace:*",
+		"@sdxc/pixel-art": "workspace:*",
 		"@sdxc/png": "workspace:*",
 		"@sdxc/qr": "workspace:*",
 		"@sdxc/random": "workspace:*",

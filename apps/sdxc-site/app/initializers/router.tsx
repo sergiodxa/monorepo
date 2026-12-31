@@ -299,6 +299,10 @@ export function createWebRouter() {
 		lazy(() => import("~/app/http/controllers/schemas/health")),
 	);
 	router.map(
+		routes.schemas.pixelArt,
+		lazy(() => import("~/app/http/controllers/schemas/pixel-art")),
+	);
+	router.map(
 		routes.robots,
 		lazy(() => import("~/app/http/controllers/robots")),
 	);

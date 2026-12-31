@@ -193,4 +193,6 @@ enlarges it with sharp edges.
 ## Where to go next
 
 - [Draw pixel art in code](/docs/content-and-feeds/pixel-art) — shapes, palettes and icons as text.
+- [The pixel art JSON format](/docs/content-and-feeds/pixel-art-format) — every field, with a JSON
+  Schema, to read or write it in another language.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — tints, outlines and images made of many bitmaps.
