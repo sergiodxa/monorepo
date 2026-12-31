@@ -21,8 +21,8 @@ import { PROFILE } from "~/config/profile";
 import routes from "~/routes/web";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 import "@sdxc/highlight/styles.css";
 import "~/resources/css/highlight.css";
 import "~/resources/css/encore.css";

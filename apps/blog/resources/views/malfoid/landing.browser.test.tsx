@@ -17,8 +17,8 @@ import { MalfoidLandingContent } from "~/resources/views/malfoid/landing";
 import { AppStoreCall } from "~/resources/views/malfoid/parts";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 import "~/resources/css/malfoid.css";
 
 /** What the current test mounted, unmounted after it. */

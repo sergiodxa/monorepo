@@ -15,8 +15,8 @@ import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 import "@sdxc/highlight/styles.css";
 import "~/resources/css/highlight.css";
 import "~/resources/css/encore.css";

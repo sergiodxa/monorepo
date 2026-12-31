@@ -19,8 +19,8 @@ import { WakabaLandingContent } from "~/resources/views/wakaba/landing";
 import { AppStoreCall, WakabaLanguage } from "~/resources/views/wakaba/parts";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 import "~/resources/css/wakaba.css";
 
 /** What the current test mounted, unmounted after it. */

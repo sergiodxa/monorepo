@@ -102,7 +102,7 @@ export namespace BlogLayout {
 		searchQuery?: string;
 		/**
 		 * Drops the reading measure so landing bands paint edge to edge; each band still
-		 * centres its own column. Reading pages stay on the tighter `85ch` column.
+		 * centres its own column. Reading pages stay on the tighter reading column.
 		 */
 		wide?: boolean;
 		children: RemixNode;
@@ -118,6 +118,9 @@ export namespace BlogLayout {
 		label: string;
 	}
 }
+
+/** Width of a reading page's column: `85ch`, or the room its navigation takes on one line. */
+const READING_COLUMN = "max(85ch, 52rem)";
 
 /** Home, then every kind's topic page in registry order, so a new kind joins the bar. */
 const NAVIGATION_ITEMS: Array<BlogLayout.NavigationItem> = [
@@ -190,7 +193,9 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 					}),
 				]}
 			>
-				<div mix={[wide ? is("100%") : [maxIs("85ch"), mi("auto"), pi(4)], pbs(8), pbe(12)]}>
+				<div
+					mix={[wide ? is("100%") : [maxIs(READING_COLUMN), mi("auto"), pi(4)], pbs(8), pbe(12)]}
+				>
 					<ChromeColumn wide={wide}>
 						<header
 							mix={[

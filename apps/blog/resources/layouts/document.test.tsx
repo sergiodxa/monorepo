@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { readFileSync } from "node:fs";
+
 import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
@@ -49,4 +51,13 @@ describe("the document's asset tags", () => {
 		expect(html.indexOf('type="importmap"')).toBeGreaterThan(-1);
 		expect(html.indexOf('type="importmap"')).toBeLessThan(html.indexOf('rel="modulepreload"'));
 	});
+});
+
+test("loads the app's own typefaces after the ones the theme starts from", () => {
+	let source = readFileSync(new URL("document.tsx", import.meta.url), "utf8");
+	let theme = source.indexOf('import "@sdxc/ui/theme.css"');
+	let own = source.indexOf('import "~/resources/css/colors.css"');
+
+	expect(theme).toBeGreaterThan(-1);
+	expect(own).toBeGreaterThan(theme);
 });
