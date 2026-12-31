@@ -93,6 +93,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"flags",
 	"flags-engine",
 	"get-client-ip",
+	"gif",
 	"health",
 	"highlight",
 	"honeypot",
