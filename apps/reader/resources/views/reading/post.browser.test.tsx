@@ -85,7 +85,7 @@ describe("PostPage", () => {
 
 	test("keeps saving the post level with opening it", () => {
 		let page = mountPost("The night ferry returns");
-		let save = [...page.querySelectorAll("form button span > span")].find(
+		let save = [...page.querySelectorAll("form button [data-toggle-content]")].find(
 			(span) => span.textContent === "Save" && span.getBoundingClientRect().height > 0,
 		);
 		let open = page.querySelector('header a[target="_blank"]');
