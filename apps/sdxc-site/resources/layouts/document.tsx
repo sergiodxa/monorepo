@@ -42,6 +42,8 @@ const CF_BEACON_TOKEN = "b4283f4956eb4c7cb755a263acdf26fe";
 
 namespace DocumentLayout {
 	export interface Props {
+		/** Whether opening the page counts as a visit; a sample of the layout turns it off. */
+		analytics?: boolean;
 		/** The request's `ctx.assets`: the stylesheets, import map and client entry the head links. */
 		assets: DocumentAssets;
 		/** The page's content, rendered inside `<body>`. */
@@ -85,6 +87,7 @@ namespace DocumentLayout {
 export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 	return () => {
 		let {
+			analytics,
 			assets,
 			canonical,
 			children,
@@ -171,11 +174,13 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						{siteFooter === false ? null : <SiteFooter />}
 					</RememberedTabsScope>
 					<script type="module" async src={script.href}></script>
-					<script
-						type="module"
-						src="https://static.cloudflareinsights.com/beacon.min.js"
-						data-cf-beacon={`{"token": "${CF_BEACON_TOKEN}"}`}
-					></script>
+					{analytics === false ? null : (
+						<script
+							type="module"
+							src="https://static.cloudflareinsights.com/beacon.min.js"
+							data-cf-beacon={`{"token": "${CF_BEACON_TOKEN}"}`}
+						></script>
+					)}
 				</body>
 			</html>
 		);
