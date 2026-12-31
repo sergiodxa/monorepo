@@ -8,7 +8,7 @@ Pixel art as code: palette bitmaps, recolors, animated sprites and a JSON format
 npm add @sdxc/pixel-art
 ```
 
-Add a codec such as [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) to write image files, and [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) to handle what reading JSON returns.
+Add a codec such as [`@sdxc/png`](https://www.npmjs.com/package/@sdxc/png) to write image files, and [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result) to handle what reading JSON or an image returns.
 
 ## Usage
 
@@ -87,7 +87,7 @@ A picture of up to 255 named colors, one byte for each pixel. Drawing methods ch
 
 #### `new Bitmap({ width, height, palettes, anchor? })`
 
-A transparent bitmap. It throws a `RangeError` for a size, a color or a palette it cannot use.
+A transparent bitmap. It throws a `RangeError` for a size, an anchor, a color or a palette it cannot use.
 
 - `palettes.default`: a CSS color for every name.
 - Any other palette: the colors it changes. The rest come from `default`.
@@ -131,7 +131,7 @@ Puts many bitmaps in one image, each with its own colors and by its anchor. A pi
 
 #### Drawing
 
-Every method takes a color name, or `null` to clear, and leaves out what falls outside.
+Methods that take a color take its name, or `null` to clear, except `outline`, which needs a name. What falls outside is left out.
 
 - `set(x, y, color)` and `get(x, y)`: one pixel. `get` returns `null` where it is transparent.
 - `rect(x, y, width, height, color)`: a filled rectangle.
@@ -143,7 +143,7 @@ Every method takes a color name, or `null` to clear, and leaves out what falls o
 - `stamp(bitmap, x, y)`: draws another bitmap by its anchor, with its colors matched by name.
 - `outline(color, { corners? })`: a line of one pixel around what is drawn. Call `pad(1)` first when the drawing reaches a side.
 
-`set`, `get` and `fill` take whole pixels and throw a `RangeError` for any other. Shapes go to the nearest whole pixel.
+`set`, `get` and `fill` take whole pixels and throw a `RangeError` for any other. Shapes and `stamp` go to the nearest whole pixel, and throw one for `NaN`.
 
 Drawing on a bitmap frozen with `Object.freeze` throws a `TypeError`. Its `clone()` can be drawn on.
 

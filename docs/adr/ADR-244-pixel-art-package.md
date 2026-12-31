@@ -37,7 +37,6 @@
     optional field updates the current one. The other schemas on sdxc.dev follow the same rule.
 11. The file lists its color names in `colors`, and pixels point into that list. JSON objects have no
     order in many languages, so the keys of a palette cannot number the colors.
-
 12. Nothing is ignored in silence. A coordinate that is not a number, a part of a pixel in `set`,
     `get` or `fill`, and an anchor that is not finite throw. `Bitmap.from` returns a `Result`, since
     an image comes from outside.
