@@ -14,8 +14,8 @@
 
 ## Decision
 
-1. `@sdxc/pixel-art` has two classes, `Bitmap` and `Sprite`, each with an entry point. It is one
-   package, since a sprite is only frames and times.
+1. `@sdxc/pixel-art` has three classes, `Bitmap`, `Sprite` and `Sheet`, each with an entry point. It
+   is one package, since a sprite is only frames and times, and a sheet is only places.
 2. A `Bitmap` keeps two bytes for each pixel: the number of a color name. Colors are named, never
    letters; `Bitmap.parse` takes letters through a `keys` map for art written as text.
 3. `palettes.default` names every color. Other palettes hold only what they change, and
@@ -44,10 +44,15 @@
     frozen bitmap refuses drawing, as any frozen object refuses writing.
 14. Methods that draw change the bitmap, `outline` and `paint` among them. Only those that move
     pixels or change colors return a new one.
+15. `Sheet` puts bitmaps and the frames of sprites in one image, and `region` says where each one is.
+    It chooses the places itself and stores equal drawings once. Both games had written this. A
+    frame is found by its bitmap, since `frameAt` always answers the same object for it.
+16. A tilemap stays in each game. It holds the world more than a drawing, and every game here keeps
+    it differently: in blocks, in layers with events, or worked out from the shape of a room.
 
 ## Consequences
 
-- `dungeon-builder` draws with the package, and its sheets came out identical.
+- `dungeon-builder` draws with the package, and its pictures came out identical.
 - `dungeon-game` draws with the package too ([ADR-006](./dungeon-game/ADR-006-drawings-are-bitmaps.md)).
 - Colors are read once per object, so changing a `palettes` object after using it throws.
 - A bitmap has at most 65,535 colors. Keeping two bytes for every bitmap, and not only for those

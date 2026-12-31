@@ -77,9 +77,24 @@ let sprite = new Sprite({
 let frame = sprite.frameAt("idle", 450); // the `low` bitmap
 ```
 
+Put many drawings in one image with a `Sheet`, and find each one in it:
+
+```typescript
+import { Sheet } from "@sdxc/pixel-art";
+
+let sheet = new Sheet({
+	heart: Bitmap.parse(["r.r", "rrr", ".r."], { palettes: { default: { r: "#d83048" } } }),
+	sprite,
+});
+
+let image = sheet.toImage();
+let { x, y, width, height } = sheet.region("heart");
+let shown = sheet.region(sprite.frameAt("idle", 450));
+```
+
 ## API
 
-`@sdxc/pixel-art` exports everything. `@sdxc/pixel-art/bitmap` and `@sdxc/pixel-art/sprite` hold each class alone.
+`@sdxc/pixel-art` exports everything. `@sdxc/pixel-art/bitmap`, `@sdxc/pixel-art/sprite` and `@sdxc/pixel-art/sheet` hold each class alone.
 
 ### `Bitmap`
 
@@ -196,6 +211,25 @@ Reads many sprites from one file.
 - `map((frame, name) => bitmap)`: every frame through a change. Each comes as a copy to draw on.
 - `toJSON()`: the palettes once, and the pixels of each frame.
 
+### `Sheet`
+
+Many drawings in one image, such as the tiles of a map or everything a screen shows.
+
+#### `new Sheet(drawings, { gap? })`
+
+- `drawings`: a `Bitmap` or a `Sprite` for each name, of any size and colors. It takes them as they look now, and those that look the same share one place.
+- `gap`: empty pixels between drawings. Defaults to `0`.
+
+It throws a `RangeError` without a drawing.
+
+#### `region(drawing): Sheet.Region`
+
+Where a drawing is: `{ x, y, width, height, anchor }`. It takes the name of a bitmap, or the bitmap itself, which is how to find the frame of a sprite. It throws a `RangeError` for one the sheet does not have.
+
+#### `toImage()`, `width`, `height`
+
+The whole image, as `Bitmap` answers its own.
+
 ### `PixelArtError`
 
 What reading JSON or an image fails with. Its message says what is wrong.
@@ -214,7 +248,7 @@ CSS colors by name.
 
 The type of another palette over the same names, where each is optional.
 
-#### `Bitmap.Pixels`, `Bitmap.Piece`, `Bitmap.Area`, `Bitmap.JSON`, `Sprite.Animation`, `Sprite.JSON`
+#### `Bitmap.Pixels`, `Bitmap.Piece`, `Bitmap.Area`, `Bitmap.JSON`, `Sprite.Animation`, `Sprite.JSON`, `Sheet.Region`
 
 What the methods above take and return.
 
