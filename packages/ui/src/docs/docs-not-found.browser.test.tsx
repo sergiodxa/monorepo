@@ -10,6 +10,8 @@
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { DocsNotFound, searchQueryFromPath } from "./docs-not-found.js";
 
 import "../reset.css";
@@ -140,5 +142,14 @@ describe("DocsNotFound", () => {
 		}
 		let code = host.querySelector('[data-slot="docs-not-found-path"]')!;
 		expect(code.getBoundingClientRect().height).toBeGreaterThan(30);
+	});
+});
+
+describe("DocsNotFound right to left", () => {
+	test("points a suggested page's arrow left", () => {
+		rightToLeft();
+		let arrow = mount(720).querySelector('[data-slot="docs-not-found-link"] svg')!;
+
+		expect(facing(arrow, "right")).toBe("left");
 	});
 });

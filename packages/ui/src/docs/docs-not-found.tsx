@@ -21,6 +21,7 @@ import { balance, font, pretty, text, textTransform, tracking, weight } from "@s
 import type { HeadingLevel } from "../components/heading-scope.js";
 
 import { resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 /**
  * Prop types for {@link DocsNotFound} and its parts.
@@ -380,7 +381,7 @@ DocsNotFound.Link = function DocsNotFoundLink(handle: Handle<DocsNotFound.LinkPr
 						{children}
 					</span>
 					<span mix={[hstack(), fg("neutral.muted")]}>
-						<ArrowRightIcon size={14} aria-hidden="true" />
+						<ArrowRightIcon size={14} aria-hidden="true" mix={[mirrorInRtl()]} />
 					</span>
 				</a>
 			</li>
