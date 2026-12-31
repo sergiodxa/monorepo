@@ -12,6 +12,7 @@ import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { mountStory } from "~/app/test/mount-story";
+import { LONG_NAME } from "~/app/test/story-records";
 import alertHistory from "~/resources/views/alerts/history.stories";
 import alerts from "~/resources/views/alerts/list.stories";
 import apiKeys from "~/resources/views/api-keys/list.stories";
@@ -70,6 +71,32 @@ describe("on a phone", () => {
 				expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(edge);
 			}
 		}
+	});
+
+	test.each(LISTS)("the list of %s gives a long name most of the row", async (_name, story) => {
+		await page.viewport(390, 800);
+		let host = mountStory(story(), PHONE_CONTENT_WIDTH);
+		let name = host.querySelector(`tbody td:first-child [title="${LONG_NAME}"]`)!;
+		let line = Number.parseFloat(getComputedStyle(name).lineHeight);
+		let { width, height } = name.getBoundingClientRect();
+
+		expect(name.closest("td")!.getBoundingClientRect().width).toBeGreaterThan(
+			PHONE_CONTENT_WIDTH / 2,
+		);
+		expect(width).toBeGreaterThan(PHONE_CONTENT_WIDTH * 0.4);
+		expect(height).toBeGreaterThan(line * 1.5);
+		expect(height).toBeLessThan(line * 2.5);
+	});
+
+	test("why an alert's destination is broken reads as wide as its name", async () => {
+		await page.viewport(390, 800);
+		let host = mountStory(alerts.everyChannel(), PHONE_CONTENT_WIDTH);
+		let reason = host.querySelector("tbody td:first-child p")!;
+
+		expect(reason.closest("td")!.getBoundingClientRect().width).toBeGreaterThan(
+			PHONE_CONTENT_WIDTH / 2,
+		);
+		expect(reason.getBoundingClientRect().width).toBeGreaterThan(PHONE_CONTENT_WIDTH * 0.4);
 	});
 
 	test("the log of alerts shows when each one was sent and what happened", async () => {

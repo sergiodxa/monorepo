@@ -64,7 +64,7 @@ export default {
 				dnsMonitor(),
 				dnsMonitor({
 					id: "dns_long",
-					name: "Exports",
+					name: LONG_NAME,
 					domain: "exports-primary.internal.eu-central-1.acme.example.com",
 					last_status: "changed",
 				}),

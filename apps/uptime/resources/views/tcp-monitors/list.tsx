@@ -22,9 +22,10 @@ import type { SelectTcpMonitor } from "~/database/schema";
 
 import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
-import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A monitor's status as the list filters it: its last outcome, or `pending` before any check. */
@@ -155,7 +156,9 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 									<Table.Column mix={[wideOnly()]}>
 										{intl.t("page.tcpMonitors.table.columns.endpoint")}
 									</Table.Column>
-									<Table.Column>{intl.t("page.tcpMonitors.table.columns.status")}</Table.Column>
+									<Table.Column mix={[hugWhenNarrow()]}>
+										{intl.t("page.tcpMonitors.table.columns.status")}
+									</Table.Column>
 									<Table.Column numeric mix={[wideOnly()]}>
 										{intl.t("page.tcpMonitors.table.columns.responseTime")}
 									</Table.Column>
@@ -175,7 +178,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 													monitorId: monitor.id,
 												})}
 											>
-												<ClippedText text={monitor.name} />
+												<RecordName text={monitor.name} />
 											</Table.RowLink>{" "}
 											{!monitor.is_enabled && (
 												<Badge {...badgeVariant("neutral")}>
@@ -188,7 +191,10 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 												<ClippedText text={`${monitor.host}:${monitor.port}`} />
 											</code>
 										</Table.Cell>
-										<Table.StatusCell color={STATUS_COLOR[listStatus(monitor)]}>
+										<Table.StatusCell
+											mix={[hugWhenNarrow()]}
+											color={STATUS_COLOR[listStatus(monitor)]}
+										>
 											{statusLabel(listStatus(monitor))}
 										</Table.StatusCell>
 										<Table.NumberCell

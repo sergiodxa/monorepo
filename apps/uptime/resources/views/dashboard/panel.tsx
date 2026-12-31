@@ -26,8 +26,9 @@ import type {
 } from "~/database/schema";
 
 import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
 import PanelToolbar from "~/resources/views/dashboard/panel-toolbar";
-import { wideOnly } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wideOnly } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** The monitor types the table shows, in the order of its tabs. */
@@ -466,7 +467,7 @@ function HttpTable(handle: Handle<HttpTable.Props>) {
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
-							<Table.Column>{copy.columns.status}</Table.Column>
+							<Table.Column mix={[hugWhenNarrow()]}>{copy.columns.status}</Table.Column>
 							<Table.Column numeric mix={[wideOnly()]}>
 								{copy.columns.responseTime}
 							</Table.Column>
@@ -484,10 +485,10 @@ function HttpTable(handle: Handle<HttpTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										<ClippedText text={monitor.name} />
+										<RecordName text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
-								<Table.StatusCell color={HEALTH_COLOR[health]}>
+								<Table.StatusCell mix={[hugWhenNarrow()]} color={HEALTH_COLOR[health]}>
 									{copy.statusLabels[health]}
 								</Table.StatusCell>
 								<Table.NumberCell
@@ -562,7 +563,7 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
 							<Table.Column mix={[wideOnly()]}>{copy.columns.domain}</Table.Column>
-							<Table.Column>{copy.columns.status}</Table.Column>
+							<Table.Column mix={[hugWhenNarrow()]}>{copy.columns.status}</Table.Column>
 							<Table.Column mix={[wideOnly()]}>{copy.columns.lastChecked}</Table.Column>
 						</Table.Row>
 					</Table.Header>
@@ -576,7 +577,7 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										<ClippedText text={monitor.name} />
+										<RecordName text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.Cell mix={[wideOnly()]}>
@@ -584,7 +585,10 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 										<ClippedText text={monitor.domain} />
 									</code>
 								</Table.Cell>
-								<Table.StatusCell color={DNS_STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}>
+								<Table.StatusCell
+									mix={[hugWhenNarrow()]}
+									color={DNS_STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}
+								>
 									{monitor.last_status === null
 										? copy.notChecked
 										: (copy.statusLabels[monitor.last_status] ?? monitor.last_status)}
@@ -648,7 +652,7 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
 							<Table.Column mix={[wideOnly()]}>{copy.columns.endpoint}</Table.Column>
-							<Table.Column>{copy.columns.status}</Table.Column>
+							<Table.Column mix={[hugWhenNarrow()]}>{copy.columns.status}</Table.Column>
 							<Table.Column numeric mix={[wideOnly()]}>
 								{copy.columns.responseTime}
 							</Table.Column>
@@ -665,7 +669,7 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										<ClippedText text={monitor.name} />
+										<RecordName text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.Cell mix={[wideOnly()]}>
@@ -673,7 +677,10 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 										<ClippedText text={`${monitor.host}:${monitor.port}`} />
 									</code>
 								</Table.Cell>
-								<Table.StatusCell color={TCP_STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}>
+								<Table.StatusCell
+									mix={[hugWhenNarrow()]}
+									color={TCP_STATUS_COLOR[monitor.last_status ?? ""] ?? "neutral"}
+								>
 									{copy.statusLabels[monitor.last_status ?? "pending"] ?? monitor.last_status}
 								</Table.StatusCell>
 								<Table.NumberCell
@@ -745,7 +752,7 @@ function CronJobsTable(handle: Handle<CronJobsTable.Props>) {
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
 							<Table.Column mix={[wideOnly()]}>{copy.columns.schedule}</Table.Column>
-							<Table.Column>{copy.columns.status}</Table.Column>
+							<Table.Column mix={[hugWhenNarrow()]}>{copy.columns.status}</Table.Column>
 							<Table.Column mix={[wideOnly()]}>{copy.columns.lastPing}</Table.Column>
 						</Table.Row>
 					</Table.Header>
@@ -759,11 +766,14 @@ function CronJobsTable(handle: Handle<CronJobsTable.Props>) {
 											monitorId: monitor.id,
 										})}
 									>
-										<ClippedText text={monitor.name} />
+										<RecordName text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
 								<Table.Cell mix={[wideOnly()]}>{schedule}</Table.Cell>
-								<Table.StatusCell color={CRON_JOB_STATUS_COLOR[monitor.status] ?? "neutral"}>
+								<Table.StatusCell
+									mix={[hugWhenNarrow()]}
+									color={CRON_JOB_STATUS_COLOR[monitor.status] ?? "neutral"}
+								>
 									{copy.statusLabels[monitor.status] ?? monitor.status}
 								</Table.StatusCell>
 								<Table.DateCell

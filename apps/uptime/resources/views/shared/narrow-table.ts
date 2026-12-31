@@ -12,17 +12,19 @@ import { raw } from "@sdxc/u/general";
 export const NARROW_TABLE = "@container ui-table (max-width: 40rem)";
 
 /**
- * What the row's main column and its actions button leave the first column of a narrow table, and
- * never less than a recognizable start of a name.
- */
-export const NARROW_TEXT_WIDTH = "max(12ch, 100cqi - 15rem)";
-
-/**
  * Leaves a column out of a narrow table. It goes on the header and on every cell of a column whose
  * value the row's own page shows, so nothing is out of a phone's reach.
  */
 export function wideOnly() {
 	return raw({ [NARROW_TABLE]: { display: "none" } });
+}
+
+/**
+ * Holds a column to the width of its content in a narrow table, which leaves the rest of the row to
+ * the name before it. It goes on the header and on every cell of the column the list is opened for.
+ */
+export function hugWhenNarrow() {
+	return raw({ [NARROW_TABLE]: { "&:not(#\\#)": { inlineSize: "1%", paddingInlineStart: 0 } } });
 }
 
 /** Lets what follows a name, such as a "Disabled" badge, drop under it in a narrow table. */

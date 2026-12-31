@@ -6010,7 +6010,7 @@ export default {
 					actions: "Actions",
 				},
 				status: {
-					pending: "Not checked yet",
+					pending: "Not checked",
 					up: "Passing",
 					down: "Failing",
 					error: "Cannot run",

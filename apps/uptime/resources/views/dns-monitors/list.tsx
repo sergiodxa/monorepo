@@ -22,10 +22,11 @@ import type { SelectDnsMonitor } from "~/database/schema";
 
 import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
 import RegistrationBadge from "~/resources/components/registration-badge";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
-import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A monitor's status as the list filters it: its last sweep's outcome, or `pending` before any. */
@@ -167,7 +168,9 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 									<Table.Column mix={[wideOnly()]}>
 										{intl.t("page.dnsMonitors.table.columns.domain")}
 									</Table.Column>
-									<Table.Column>{intl.t("page.dnsMonitors.table.columns.status")}</Table.Column>
+									<Table.Column mix={[hugWhenNarrow()]}>
+										{intl.t("page.dnsMonitors.table.columns.status")}
+									</Table.Column>
 									<Table.Column mix={[wideOnly()]}>
 										{intl.t("page.dnsMonitors.table.columns.records")}
 									</Table.Column>
@@ -193,7 +196,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 														monitorId: monitor.id,
 													})}
 												>
-													<ClippedText text={monitor.name} />
+													<RecordName text={monitor.name} />
 												</Table.RowLink>{" "}
 												{!monitor.is_enabled && (
 													<Badge {...badgeVariant("neutral")}>
@@ -206,7 +209,10 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 													<ClippedText text={monitor.domain} />
 												</code>
 											</Table.Cell>
-											<Table.StatusCell color={STATUS_COLOR[listStatus(monitor)]}>
+											<Table.StatusCell
+												mix={[hugWhenNarrow()]}
+												color={STATUS_COLOR[listStatus(monitor)]}
+											>
 												{statusLabel(listStatus(monitor))}
 											</Table.StatusCell>
 											<Table.Cell mix={[wideOnly()]}>

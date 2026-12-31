@@ -20,7 +20,8 @@ import { Empty, Table } from "@sdxc/ui/app";
 import type { SelectStatusPage } from "~/database/schema";
 
 import ClippedText from "~/resources/components/clipped-text";
-import { wideOnly } from "~/resources/views/shared/narrow-table";
+import RecordName from "~/resources/components/record-name";
+import { hugWhenNarrow, wideOnly } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 export namespace StatusPageListView {
@@ -67,7 +68,9 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 							<Table.Column numeric mix={[wideOnly()]}>
 								{intl.t("page.statusPages.table.columns.services")}
 							</Table.Column>
-							<Table.Column>{intl.t("page.statusPages.table.columns.visibility")}</Table.Column>
+							<Table.Column mix={[hugWhenNarrow()]}>
+								{intl.t("page.statusPages.table.columns.visibility")}
+							</Table.Column>
 							<Table.ActionsColumn label={intl.t("page.statusPages.table.columns.actions")} />
 						</Table.Row>
 					</Table.Header>
@@ -83,7 +86,7 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 								<Table.Row key={page.id}>
 									<Table.Cell>
 										<Table.RowLink href={editHref}>
-											<ClippedText text={page.name} />
+											<RecordName text={page.name} />
 										</Table.RowLink>
 									</Table.Cell>
 									<Table.Cell mix={[wideOnly()]}>
@@ -106,7 +109,10 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 										value={countsByPageId.get(page.id) ?? 0}
 										locale={locale}
 									/>
-									<Table.StatusCell color={page.is_public ? "success" : "neutral"}>
+									<Table.StatusCell
+										mix={[hugWhenNarrow()]}
+										color={page.is_public ? "success" : "neutral"}
+									>
 										{page.is_public
 											? intl.t("page.statusPages.table.visibility.public")
 											: intl.t("page.statusPages.table.visibility.private")}

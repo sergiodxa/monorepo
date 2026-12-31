@@ -23,7 +23,8 @@ import { isActiveAt } from "~/app/models/maintenance-windows";
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
-import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import RecordName from "~/resources/components/record-name";
+import { hugWhenNarrow, wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 export namespace MaintenanceWindowListView {
@@ -96,8 +97,8 @@ export default function MaintenanceWindowListView(handle: Handle<MaintenanceWind
 					if (section.windows.length === 0) return null;
 
 					/** A phone has room for one of the two: when it begins while it is ahead, else when it ends. */
-					let startsMix = section.key === "upcoming" ? undefined : [wideOnly()];
-					let endsMix = section.key === "upcoming" ? [wideOnly()] : undefined;
+					let startsMix = [section.key === "upcoming" ? hugWhenNarrow() : wideOnly()];
+					let endsMix = [section.key === "upcoming" ? wideOnly() : hugWhenNarrow()];
 					let headingId = `maintenance-${section.key}-heading`;
 
 					return (
@@ -136,7 +137,7 @@ export default function MaintenanceWindowListView(handle: Handle<MaintenanceWind
 													<Table.Cell>
 														<div mix={[hstack({ gap: 2, align: "center" }), wrapWhenNarrow()]}>
 															<Table.RowLink href={editHref}>
-																<ClippedText text={window.name} />
+																<RecordName text={window.name} />
 															</Table.RowLink>
 															{window.is_recurring && (
 																<Badge {...badgeVariant("neutral")}>

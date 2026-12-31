@@ -30,7 +30,8 @@ import { fieldIssue, submittedText } from "~/app/http/validators/form-submission
 import { wantsEmail } from "~/app/models/user-preferences";
 import { optionalEmails, supportedLanguages } from "~/database/schema";
 import Avatar from "~/resources/components/avatar";
-import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
+import { hugWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** The phrase that unlocks account deletion, which the request-deletion action checks again. */
@@ -273,7 +274,9 @@ export default function AccountView(handle: Handle<AccountView.Props>) {
 										<Table.Header>
 											<Table.Row>
 												<Table.Column>{t("page.account.teams.table.columns.team")}</Table.Column>
-												<Table.Column>{t("page.account.teams.table.columns.role")}</Table.Column>
+												<Table.Column mix={[hugWhenNarrow()]}>
+													{t("page.account.teams.table.columns.role")}
+												</Table.Column>
 												<Table.ActionsColumn
 													label={t("page.account.teams.table.columns.actions")}
 												/>
@@ -290,10 +293,10 @@ export default function AccountView(handle: Handle<AccountView.Props>) {
 															<Table.RowLink
 																href={routes.app.team.dashboard.index.href({ team: team.slug })}
 															>
-																<ClippedText text={team.name} />
+																<RecordName text={team.name} />
 															</Table.RowLink>
 														</Table.Cell>
-														<Table.Cell>
+														<Table.Cell mix={[hugWhenNarrow()]}>
 															{t(`page.account.teams.table.role.${isOwner ? "owner" : role}`)}
 														</Table.Cell>
 														<Table.Actions>

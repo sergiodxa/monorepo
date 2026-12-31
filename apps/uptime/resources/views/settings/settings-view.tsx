@@ -39,7 +39,7 @@ import { fieldIssue, submittedText } from "~/app/http/validators/form-submission
 import { teamLogoUrl } from "~/app/services/team-logo";
 import Avatar from "~/resources/components/avatar";
 import WrappingCode from "~/resources/components/wrapping-code";
-import { wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 const INVITE_EXPIRATION_DAYS = 7;
@@ -249,7 +249,9 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 									<Table.Header>
 										<Table.Row>
 											<Table.Column>{t("page.settings.members.table.columns.name")}</Table.Column>
-											<Table.Column>{t("page.settings.members.table.columns.role")}</Table.Column>
+											<Table.Column mix={[hugWhenNarrow()]}>
+												{t("page.settings.members.table.columns.role")}
+											</Table.Column>
 											<Table.ActionsColumn
 												label={t("page.settings.members.table.columns.actions")}
 											/>
@@ -286,7 +288,7 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 															</div>
 														</div>
 													</Table.Cell>
-													<Table.Cell>
+													<Table.Cell mix={[hugWhenNarrow()]}>
 														{t(
 															`page.settings.members.table.role.${memberIsOwner ? "owner" : member.role}`,
 														)}

@@ -13,7 +13,7 @@ import { BellIcon, PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
-import { is, m } from "@sdxc/u/size";
+import { m } from "@sdxc/u/size";
 import { fontSize, overflowWrap, whiteSpace } from "@sdxc/u/typography";
 import { Badge, LinkButton } from "@sdxc/ui";
 import { Empty, Table } from "@sdxc/ui/app";
@@ -24,7 +24,8 @@ import type { SelectAlert } from "~/database/schema";
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
-import { NARROW_TABLE, NARROW_TEXT_WIDTH, wideOnly } from "~/resources/views/shared/narrow-table";
+import RecordName from "~/resources/components/record-name";
+import { NARROW_TABLE, hugWhenNarrow, wideOnly } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 export namespace AlertListView {
@@ -88,7 +89,9 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 							<Table.Column mix={[wideOnly()]}>
 								{intl.t("page.alerts.table.columns.scope")}
 							</Table.Column>
-							<Table.Column>{intl.t("page.alerts.table.columns.strategy")}</Table.Column>
+							<Table.Column mix={[hugWhenNarrow()]}>
+								{intl.t("page.alerts.table.columns.strategy")}
+							</Table.Column>
 							<Table.Column mix={[wideOnly()]}>
 								{intl.t("page.alerts.table.columns.notifyOnRecovery")}
 							</Table.Column>
@@ -110,7 +113,7 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 									<Table.Cell>
 										<div mix={[vstack({ gap: 1, align: "start" })]}>
 											<Table.RowLink href={editHref}>
-												<ClippedText text={alert.name} />
+												<RecordName text={alert.name} />
 											</Table.RowLink>
 											{/**
 											 * A destination that answered it no longer exists stops receiving
@@ -124,13 +127,12 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 													<p
 														mix={[
 															m(0),
-															is("max-content"),
 															raw({
+																inlineSize: "max-content",
 																maxInlineSize: "32ch",
-																[NARROW_TABLE]: {
-																	maxInlineSize: `min(32ch, ${NARROW_TEXT_WIDTH})`,
-																},
+																[NARROW_TABLE]: { inlineSize: "auto", maxInlineSize: "none" },
 															}),
+
 															fontSize("0.8125rem"),
 															fg("neutral.muted"),
 															whiteSpace("normal"),
@@ -148,7 +150,7 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 									<Table.Cell mix={[wideOnly()]}>
 										<ClippedText text={scopeLabel(alert)} />
 									</Table.Cell>
-									<Table.Cell>
+									<Table.Cell mix={[hugWhenNarrow()]}>
 										{intl.t(`page.alerts.table.types.${alert.config.strategy}`)}
 									</Table.Cell>
 									<Table.StatusCell

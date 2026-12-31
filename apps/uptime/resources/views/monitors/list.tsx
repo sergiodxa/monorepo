@@ -21,9 +21,10 @@ import type { SelectMonitor } from "~/database/schema";
 
 import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
-import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** The states a row can show, in the order the status facet lists them. */
@@ -172,7 +173,9 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 									<Table.Column mix={[wideOnly()]}>
 										{t("page.httpMonitors.table.columns.url")}
 									</Table.Column>
-									<Table.Column>{t("page.httpMonitors.table.columns.status")}</Table.Column>
+									<Table.Column mix={[hugWhenNarrow()]}>
+										{t("page.httpMonitors.table.columns.status")}
+									</Table.Column>
 									<Table.Column numeric mix={[wideOnly()]}>
 										{t("page.httpMonitors.table.columns.responseTime")}
 									</Table.Column>
@@ -199,7 +202,7 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 															monitorId: monitor.id,
 														})}
 													>
-														<ClippedText text={monitor.name} />
+														<RecordName text={monitor.name} />
 													</Table.RowLink>
 													{monitor.enabled_at === null && (
 														<Badge {...badgeVariant("neutral")}>
@@ -213,7 +216,7 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 													<ClippedText text={monitor.url} />
 												</code>
 											</Table.Cell>
-											<Table.StatusCell color={STATUS_COLOR[status]}>
+											<Table.StatusCell mix={[hugWhenNarrow()]} color={STATUS_COLOR[status]}>
 												{t(`page.httpMonitors.table.status.${status}`)}
 											</Table.StatusCell>
 											<Table.NumberCell

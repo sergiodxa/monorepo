@@ -20,10 +20,10 @@ import type { SelectCronJobMonitor } from "~/database/schema";
 import { describeSchedule } from "~/app/services/cron-text";
 import { withPrefix } from "~/app/services/prefixed-translate";
 import { badgeVariant } from "~/resources/components/badge";
-import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
-import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** Every status a cron job reports, in the order the status facet offers them. */
@@ -123,7 +123,7 @@ export default function CronJobListView(handle: Handle<CronJobListView.Props>) {
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{t("table.columns.name")}</Table.Column>
-									<Table.Column>{t("table.columns.status")}</Table.Column>
+									<Table.Column mix={[hugWhenNarrow()]}>{t("table.columns.status")}</Table.Column>
 									<Table.Column mix={[wideOnly()]}>{t("table.columns.schedule")}</Table.Column>
 									<Table.Column mix={[wideOnly()]}>{t("table.columns.lastPing")}</Table.Column>
 									<Table.Column mix={[wideOnly()]}>{t("table.columns.nextExpected")}</Table.Column>
@@ -140,13 +140,16 @@ export default function CronJobListView(handle: Handle<CronJobListView.Props>) {
 													monitorId: monitor.id,
 												})}
 											>
-												<ClippedText text={monitor.name} />
+												<RecordName text={monitor.name} />
 											</Table.RowLink>{" "}
 											{monitor.enabled_at === null && (
 												<Badge {...badgeVariant("neutral")}>{t("table.disabled")}</Badge>
 											)}
 										</Table.Cell>
-										<Table.StatusCell color={STATUS_COLOR[monitor.status] ?? "neutral"}>
+										<Table.StatusCell
+											mix={[hugWhenNarrow()]}
+											color={STATUS_COLOR[monitor.status] ?? "neutral"}
+										>
 											{t(`table.status.${monitor.status}`)}
 										</Table.StatusCell>
 										<Table.Cell mix={[wideOnly()]}>

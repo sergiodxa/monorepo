@@ -19,12 +19,12 @@ import type { SelectFlowMonitor } from "~/database/schema";
 
 import { withPrefix } from "~/app/services/prefixed-translate";
 import { badgeVariant } from "~/resources/components/badge";
-import ClippedText from "~/resources/components/clipped-text";
+import RecordName from "~/resources/components/record-name";
 import RowMenu from "~/resources/components/row-menu";
 import { flowIntervalLabel } from "~/resources/views/flow-monitors/interval-label";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
-import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
+import { hugWhenNarrow, wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A last run's status, `pending` standing for a monitor that has not run yet. */
@@ -133,7 +133,7 @@ export default function FlowMonitorListView(handle: Handle<FlowMonitorListView.P
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{t("table.columns.name")}</Table.Column>
-									<Table.Column>{t("table.columns.status")}</Table.Column>
+									<Table.Column mix={[hugWhenNarrow()]}>{t("table.columns.status")}</Table.Column>
 									<Table.Column mix={[wideOnly()]}>{t("table.columns.interval")}</Table.Column>
 									<Table.Column mix={[wideOnly()]}>{t("table.columns.lastChecked")}</Table.Column>
 									<Table.ActionsColumn label={t("table.columns.actions")} />
@@ -155,13 +155,13 @@ export default function FlowMonitorListView(handle: Handle<FlowMonitorListView.P
 										<Table.Row key={monitor.id}>
 											<Table.Cell mix={[wrapWhenNarrow()]}>
 												<Table.RowLink href={showHref}>
-													<ClippedText text={monitor.name} />
+													<RecordName text={monitor.name} />
 												</Table.RowLink>{" "}
 												{!monitor.is_enabled && (
 													<Badge {...badgeVariant("neutral")}>{t("table.status.disabled")}</Badge>
 												)}
 											</Table.Cell>
-											<Table.StatusCell color={STATUS_COLOR[status]}>
+											<Table.StatusCell mix={[hugWhenNarrow()]} color={STATUS_COLOR[status]}>
 												{t(`table.status.${status}`)}
 											</Table.StatusCell>
 											<Table.Cell mix={[wideOnly()]}>

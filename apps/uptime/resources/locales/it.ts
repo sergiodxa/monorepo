@@ -6067,7 +6067,7 @@ export default {
 					actions: "Azioni",
 				},
 				status: {
-					pending: "Non ancora controllato",
+					pending: "Non controllato",
 					up: "Superato",
 					down: "Non superato",
 					error: "Impossibile eseguire",

@@ -13,15 +13,16 @@ import { IntlProvider } from "@sdxc/i18n/ui";
 import { PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { flexWrap, hstack } from "@sdxc/u/layout";
-import { is, maxIs, mbe } from "@sdxc/u/size";
+import { is, maxIs, mbe, minIs } from "@sdxc/u/size";
 import { font, wordBreak } from "@sdxc/u/typography";
 import { Alert, Badge, Button, Confirm, LinkButton } from "@sdxc/ui";
 import { Empty, Table } from "@sdxc/ui/app";
 
 import type { SelectApiKey } from "~/database/schema";
 
-import ClippedText from "~/resources/components/clipped-text";
 import CopyButton from "~/resources/components/copy-button";
+import RecordName from "~/resources/components/record-name";
+import { hugWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A key as it is shown the one time it can be read whole. */
@@ -85,7 +86,9 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{t("page.apiKeys.table.columns.name")}</Table.Column>
-									<Table.Column>{t("page.apiKeys.table.columns.expires")}</Table.Column>
+									<Table.Column mix={[hugWhenNarrow()]}>
+										{t("page.apiKeys.table.columns.expires")}
+									</Table.Column>
 									<Table.Column>{t("page.apiKeys.table.columns.prefix")}</Table.Column>
 									<Table.Column>{t("page.apiKeys.table.columns.scopes")}</Table.Column>
 									<Table.Column>{t("page.apiKeys.list.created")}</Table.Column>
@@ -100,8 +103,8 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 
 									return (
 										<Table.Row key={apiKey.id}>
-											<Table.Cell mix={[fg("neutral.emphasis")]}>
-												<ClippedText text={apiKey.name} />
+											<Table.Cell mix={[fg("neutral.emphasis"), minIs("9rem")]}>
+												<RecordName text={apiKey.name} />
 											</Table.Cell>
 											{apiKey.expires_at ? (
 												<Table.DateCell
@@ -109,10 +112,10 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 													now={now}
 													locale={locale}
 													local
-													mix={isExpired ? [fg("danger")] : undefined}
+													mix={[isExpired ? fg("danger") : undefined, hugWhenNarrow()]}
 												/>
 											) : (
-												<Table.Cell mix={[fg("neutral.muted")]}>
+												<Table.Cell mix={[fg("neutral.muted"), hugWhenNarrow()]}>
 													{t("page.apiKeys.table.expires.never")}
 												</Table.Cell>
 											)}

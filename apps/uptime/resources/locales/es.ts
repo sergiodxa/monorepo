@@ -6062,7 +6062,7 @@ export default {
 					actions: "Acciones",
 				},
 				status: {
-					pending: "Aún sin verificar",
+					pending: "Sin verificar",
 					up: "Superado",
 					down: "Fallido",
 					error: "No se puede ejecutar",

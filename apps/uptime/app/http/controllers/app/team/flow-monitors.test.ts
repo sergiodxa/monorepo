@@ -143,7 +143,7 @@ describe("flowMonitors", () => {
 		let body = await response.text();
 		expect(body).toContain("Checkout");
 		expect(body).toContain("15 minutes");
-		expect(body).toContain("Not checked yet");
+		expect(body).toContain("Not checked");
 	});
 
 	test("a failing monitor reads as failing and a disabled one says so", async () => {

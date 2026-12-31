@@ -6097,7 +6097,7 @@ export default {
 					actions: "Aktionen",
 				},
 				status: {
-					pending: "Noch nicht geprüft",
+					pending: "Nicht geprüft",
 					up: "Erfolgreich",
 					down: "Fehlgeschlagen",
 					error: "Nicht ausführbar",

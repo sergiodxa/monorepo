@@ -6093,7 +6093,7 @@ export default {
 					actions: "Actions",
 				},
 				status: {
-					pending: "Pas encore vérifié",
+					pending: "Non vérifié",
 					up: "Réussi",
 					down: "En échec",
 					error: "Non exécutable",
