@@ -13,7 +13,7 @@ import type { Anchor } from "~/app/services/article";
 import { withBundleCache } from "~/app/http/caching";
 import { siteCache } from "~/app/initializers/cache";
 import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
-import { readChangelog } from "~/app/services/changelog";
+import { readChangelog, parseNotes } from "~/app/services/changelog";
 import { buildGuidesNav } from "~/app/services/navigation";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import DocsLayout from "~/resources/layouts/docs";
@@ -70,7 +70,10 @@ export default createAction(routes.docs.changelog, async (ctx) => {
 						anchors={anchors}
 						feedback={{ sent: isFeedbackSent(ctx.url) }}
 					>
-						<ChangelogView description={DESCRIPTION} releases={releases} />
+						<ChangelogView
+							description={DESCRIPTION}
+							releases={releases.map((release) => ({ release, notes: parseNotes(release.notes) }))}
+						/>
 					</DocsLayout>
 				</DocumentLayout>,
 			);

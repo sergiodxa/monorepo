@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Markdown } from "@sdxc/markdown";
 import type { Handle } from "remix/component";
 
 import { formatDate } from "@sdxc/dates";
@@ -20,7 +21,6 @@ import { DocsPageHeader } from "@sdxc/ui/docs";
 
 import type { Release } from "~/app/services/changelog";
 
-import { parseNotes } from "~/app/services/changelog";
 import { DOCS_COMPONENTS } from "~/resources/components/markdown-components";
 import routes from "~/routes/web";
 
@@ -32,10 +32,16 @@ const TIME_ZONE = "UTC";
 /** Where the releases are read, which is where a reader goes when this page has none. */
 const RELEASES_HREF = "https://github.com/sergiodxa/monorepo/releases";
 
+/** A release with its notes parsed, `null` when it went out with none that can be read. */
+export interface ReleaseEntry {
+	release: Release;
+	notes: Markdown.Document | null;
+}
+
 namespace ChangelogView {
 	export interface Props {
 		description: string;
-		releases: Release[];
+		releases: ReleaseEntry[];
 	}
 }
 
@@ -77,8 +83,7 @@ export default function ChangelogView(handle: Handle<ChangelogView.Props>) {
 					</div>
 				) : (
 					<div mix={[vstack({ gap: 10 }), m("2.5rem", 0, 0, 0)]}>
-						{releases.map((release, index) => {
-							let notes = parseNotes(release.notes);
+						{releases.map(({ notes, release }, index) => {
 							let publishedAt = new Date(release.publishedAt);
 
 							return (
