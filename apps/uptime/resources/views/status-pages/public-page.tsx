@@ -230,6 +230,7 @@ export default function PublicStatusPage(handle: Handle<PublicStatusPage.Props>)
 										days={service.days}
 										labels={uptimeBarLabels}
 										formatUptime={formatUptime}
+										now={now}
 									/>
 								</div>
 							))}

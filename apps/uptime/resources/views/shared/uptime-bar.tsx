@@ -22,11 +22,13 @@ import type { SelectMonitorDailyStats } from "~/database/schema";
 import { UPTIME_WINDOW_DAYS } from "~/app/models/monitor-daily-stats";
 
 /**
- * The last {@link UPTIME_WINDOW_DAYS} UTC days (today inclusive) as day keys, oldest first,
+ * The last {@link UPTIME_WINDOW_DAYS} UTC days up to `now` as day keys, oldest first,
  * counted in UTC because `monitor_daily_stats.date` is keyed by the UTC day.
  */
-function buildLastNDays(): string[] {
-	return lastNDays(UPTIME_WINDOW_DAYS, { timeZone: "UTC" }).map((day) => day.key);
+function buildLastNDays(now: number): string[] {
+	return lastNDays(UPTIME_WINDOW_DAYS, { timeZone: "UTC", from: new Date(now) }).map(
+		(day) => day.key,
+	);
 }
 
 /**
@@ -73,19 +75,25 @@ namespace UptimeBar {
 		};
 		/** Formats a {@link calculateUptimePercentage} result into the translated "X% uptime" caption. */
 		formatUptime: (percentage: string) => string;
+		/**
+		 * The moment the bar ends at, in epoch milliseconds, so a page draws every date from one
+		 * clock.
+		 * @default Date.now()
+		 */
+		now?: number;
 	}
 }
 
 /**
  * Renders the last-{@link UPTIME_WINDOW_DAYS}-days bar row for `days`, with a
- * range/uptime caption above it and a status-color legend below it. At the 2px
- * floor each bar carries, the row needs ~358px; give it a scroll box on narrower columns.
+ * range/uptime caption above it and a status-color legend below it. Bars and the gaps between
+ * them narrow with the column, so every day fits a phone.
  */
 export default function UptimeBar(handle: Handle<UptimeBar.Props>) {
 	return () => {
-		let { labels, formatUptime } = handle.props;
+		let { labels, formatUptime, now = Date.now() } = handle.props;
 		let byDate = new Map(handle.props.days.map((day) => [day.date, day]));
-		let dates = buildLastNDays();
+		let dates = buildLastNDays(now);
 		let uptime = calculateUptimePercentage(handle.props.days, dates);
 
 		return (
@@ -102,7 +110,7 @@ export default function UptimeBar(handle: Handle<UptimeBar.Props>) {
 					<span mix={[fontSize("0.75rem"), fg("neutral.muted"), nowrap()]}>{labels.today}</span>
 				</div>
 
-				<div mix={[hstack({ align: "stretch", gap: "2px" }), bs("32px")]}>
+				<div mix={[hstack({ align: "stretch", gap: "min(2px, 0.3%)" }), bs("32px")]}>
 					{dates.map((date) => {
 						let day = byDate.get(date);
 						let fill = bg("neutral.border");
@@ -117,13 +125,19 @@ export default function UptimeBar(handle: Handle<UptimeBar.Props>) {
 										? `${date}: ${day.status} (${day.successful_checks}/${day.total_checks})`
 										: date
 								}
-								mix={[raw({ flex: "1" }), minIs("2px"), rounded("1px"), fill]}
+								mix={[raw({ flex: "1" }), minIs(0), rounded("1px"), fill]}
 							/>
 						);
 					})}
 				</div>
 
-				<div mix={[hstack({ align: "center", justify: "end", gap: "12px" }), mbs("6px")]}>
+				<div
+					mix={[
+						hstack({ align: "center", justify: "end", gap: "4px 12px" }),
+						raw({ flexWrap: "wrap" }),
+						mbs("6px"),
+					]}
+				>
 					<div mix={[hstack({ align: "center", gap: "4px" })]}>
 						<div mix={[is("10px"), bs("10px"), rounded("2px"), bg("success.solid")]} />
 						<span mix={[fontSize("0.75rem"), fg("neutral.muted"), nowrap()]}>
