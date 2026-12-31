@@ -5563,7 +5563,7 @@ export default {
 								en: "English",
 								es: "Español",
 								de: "Deutsch",
-								ja: "Japanisch",
+								ja: "日本語",
 								fr: "Français",
 								it: "Italiano",
 							},

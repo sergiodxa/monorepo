@@ -5535,7 +5535,7 @@ export default {
 								en: "English",
 								es: "Español",
 								de: "Deutsch",
-								ja: "Giapponese",
+								ja: "日本語",
 								fr: "Français",
 								it: "Italiano",
 							},

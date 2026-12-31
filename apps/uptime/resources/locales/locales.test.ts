@@ -78,3 +78,20 @@ describe.each(Object.keys(LOCALES))("%s locale", (language) => {
 		expect(mismatches).toEqual([]);
 	});
 });
+
+/** A reader who cannot read the page's language still finds their own by its own name. */
+test.each(Object.entries(LOCALES))(
+	"%s names every language in that language",
+	(_code, messages) => {
+		let names = [...flatten(messages)].filter(([key]) => /\.(en|es|de|ja|fr|it)$/.test(key));
+
+		expect(Object.fromEntries(names.map(([key, name]) => [key.split(".").at(-1), name]))).toEqual({
+			en: "English",
+			es: "Español",
+			de: "Deutsch",
+			ja: "日本語",
+			fr: "Français",
+			it: "Italiano",
+		});
+	},
+);
