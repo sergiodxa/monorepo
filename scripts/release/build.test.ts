@@ -24,6 +24,7 @@ import {
 	checkDistSpecifiers,
 	checkExportTargets,
 	createStagingRoot,
+	isShippedSource,
 } from "./build.js";
 import { publishManifest } from "./manifest.js";
 import { readPackages } from "./workspace.js";
@@ -75,6 +76,17 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	if (stagingRoot !== "") await rm(stagingRoot, { recursive: true, force: true });
+});
+
+describe("isShippedSource", () => {
+	test.each(["button.stories.tsx", "button.test.tsx", "button.cases.ts", "button.probe.ts"])(
+		"leaves %s out of the program",
+		(file) => expect(isShippedSource(`src/${file}`)).toBe(false),
+	);
+
+	test("keeps a module that only mentions stories in its name", () => {
+		expect(isShippedSource("src/stories.ts")).toBe(true);
+	});
 });
 
 describe("buildPackage", () => {

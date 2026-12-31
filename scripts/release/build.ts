@@ -34,10 +34,16 @@ import { nonTypeScriptTargets } from "./manifest.js";
 import { collectExportTargets, SHIPPED_FOLDERS } from "./workspace.js";
 
 /**
- * Test files under `src/`, and the `*.cases.ts` and `*.probe.ts` modules that share one suite
- * across runtimes, left out of the program so nothing test-only reaches `dist/`.
+ * Test files under `src/`, the `*.cases.ts` and `*.probe.ts` modules that share one suite
+ * across runtimes, and `*.stories.tsx` files, left out of the program so only what a consumer
+ * runs reaches `dist/`.
  */
-const TEST_FILE = /\.(?:test|cases|probe)\.tsx?$/;
+const TEST_FILE = /\.(?:test|cases|probe|stories)\.tsx?$/;
+
+/** Whether a module under `src/` is part of what a consumer installs. */
+export function isShippedSource(file: string): boolean {
+	return !TEST_FILE.test(file);
+}
 
 /** The emitted files whose specifiers a consumer's loader resolves. */
 const EMITTED_FILE = /\.(?:js|d\.ts)$/;
@@ -179,7 +185,7 @@ function emitDist(packageDir: string, outDir: string): Result<void, Error> {
 	}
 	if (parsed === undefined) return failure(new Error(`${configPath} could not be read`));
 	let program = ts.createProgram({
-		rootNames: parsed.fileNames.filter((file) => !TEST_FILE.test(file)),
+		rootNames: parsed.fileNames.filter(isShippedSource),
 		options: parsed.options,
 		projectReferences: parsed.projectReferences,
 		configFileParsingDiagnostics: parsed.errors,
