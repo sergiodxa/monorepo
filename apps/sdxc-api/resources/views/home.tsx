@@ -276,11 +276,11 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 						z(-1),
 						raw({
 							backgroundImage: `
-								linear-gradient(160deg, var(--apis-paper) 0%, var(--apis-paper-deep) 55%, oklch(0.9 0.03 195) 100%),
 								linear-gradient(var(--apis-grid) 1px, transparent 1px),
-								linear-gradient(90deg, var(--apis-grid) 1px, transparent 1px)
+								linear-gradient(90deg, var(--apis-grid) 1px, transparent 1px),
+								linear-gradient(160deg, var(--apis-paper) 0%, var(--apis-paper-deep) 55%, oklch(0.9 0.03 195) 100%)
 							`,
-							backgroundSize: "auto, 48px 48px, 48px 48px",
+							backgroundSize: "48px 48px, 48px 48px, auto",
 							animation: "apis-grid-drift 48s linear infinite",
 						}),
 					]}

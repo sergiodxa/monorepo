@@ -137,6 +137,13 @@ describe("GET /", () => {
 		expect(html).toContain(`<script type="application/ld+json" nonce="${nonce}">`);
 	});
 
+	test("draws the grid over the wash behind the page, where it can be seen", async () => {
+		let { html } = await landing(router);
+		let layers = /background-image:([^;]*);/u.exec(html)?.[1] ?? "";
+		expect(layers).toContain("--apis-paper-deep");
+		expect(layers.lastIndexOf("--apis-grid")).toBeLessThan(layers.indexOf("--apis-paper-deep"));
+	});
+
 	test("describes the publisher, the site, the page and the API in JSON-LD", async () => {
 		let { html } = await landing(router);
 		let nodes = jsonLd(html);

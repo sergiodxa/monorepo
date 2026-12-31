@@ -91,12 +91,19 @@
 	}
 }
 
+/* The two line layers move by one cell, so the loop has no seam; the wash under them stays put. */
 @keyframes apis-grid-drift {
 	from {
-		background-position: 0 0;
+		background-position:
+			0 0,
+			0 0,
+			0 0;
 	}
 	to {
-		background-position: 48px 48px;
+		background-position:
+			48px 48px,
+			48px 48px,
+			0 0;
 	}
 }
 
