@@ -266,7 +266,12 @@ CarOffer.Art = function CarOfferArt(handle: Handle<CarOffer.ArtProps>) {
 				data-car-offer-part="art"
 				mix={mergeMix(
 					[
-						raw({ aspectRatio: "16 / 10", maxBlockSize: "11rem", alignSelf: "center" }),
+						raw({
+							inlineSize: "100%",
+							aspectRatio: "16 / 10",
+							maxBlockSize: "11rem",
+							alignSelf: "center",
+						}),
 						flex(),
 						items("center"),
 						raw({ justifyContent: "center" }),

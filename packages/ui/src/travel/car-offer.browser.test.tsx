@@ -199,4 +199,21 @@ describe("CarOffer", () => {
 		expect(getComputedStyle(own).display).toBe("none");
 		expect(spec.textContent).toBe("Hybrid");
 	});
+
+	test("tints the whole width of a narrow card behind the picture", () => {
+		let host = document.createElement("div");
+		host.style.inlineSize = "390px";
+		document.body.appendChild(host);
+		mounted = render(
+			<CarOffer>
+				<CarOffer.Art>
+					<svg viewBox="0 0 10 5" />
+				</CarOffer.Art>
+			</CarOffer>,
+			{ container: host },
+		);
+		let card = host.querySelector("article")!;
+		let art = host.querySelector("[data-slot=car-offer-art]")!;
+		expect(art.getBoundingClientRect().width).toBeCloseTo(card.clientWidth, 0);
+	});
 });
