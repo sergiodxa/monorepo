@@ -208,10 +208,7 @@ function TrendList() {
 							}),
 						]}
 					>
-						<span mix={[raw({ fontSize: "0.8125rem", color: "var(--ui-neutral-fg-muted)" })]}>
-							{index + 1} ·
-						</span>
-						<TrendLines trend={trend} />
+						<TrendLines trend={trend} rank={index + 1} />
 					</a>
 				</li>
 			))}

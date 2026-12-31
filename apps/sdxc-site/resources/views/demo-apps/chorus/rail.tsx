@@ -178,9 +178,11 @@ export function trendRow() {
 }
 
 /** One trend's three lines: its context, its topic, its post count. */
-export function TrendLines(handle: Handle<{ trend: (typeof TRENDS)[number]; ghost?: boolean }>) {
+export function TrendLines(
+	handle: Handle<{ trend: (typeof TRENDS)[number]; rank?: number; ghost?: boolean }>,
+) {
 	return () => {
-		let { ghost, trend } = handle.props;
+		let { ghost, rank, trend } = handle.props;
 		return (
 			<>
 				<span
@@ -188,7 +190,9 @@ export function TrendLines(handle: Handle<{ trend: (typeof TRENDS)[number]; ghos
 						raw({ fontSize: "0.8125rem", lineHeight: "1rem", color: "var(--ui-neutral-fg-muted)" }),
 					]}
 				>
-					<Text ghost={ghost}>{trend.context}</Text>
+					<Text ghost={ghost}>
+						{rank === undefined ? trend.context : `${rank} · ${trend.context}`}
+					</Text>
 				</span>
 				<span mix={[raw({ fontWeight: "700", lineHeight: "1.25rem" })]}>
 					<Text ghost={ghost}>{trend.topic}</Text>
