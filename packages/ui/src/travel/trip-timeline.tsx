@@ -386,7 +386,8 @@ TripTimeline.Items = function TripTimelineItems(handle: Handle<TripTimeline.Item
 /**
  * Renders one booked item: a round marker with the kind's icon on the rail, which runs on to
  * the next item's marker, then the {@link TripTimeline.Time} and {@link TripTimeline.Body} it is
- * given. The marker takes the kind's tone; a {@link TripTimeline.ItemIcon} replaces its icon.
+ * given; without a time, its marker and body keep their columns. The marker takes the kind's
+ * tone, and a {@link TripTimeline.ItemIcon} replaces its icon.
  *
  * @param handle Runtime handle carrying the item's props and providing its kind to the parts.
  * @returns The render function producing the item's list item.
@@ -417,7 +418,9 @@ TripTimeline.Item = function TripTimelineItem(
 							columnGap: "0.75rem",
 							alignItems: "start",
 							[`&:last-child > ${MARKER_PART}::after`]: { display: "none" },
-							[`&:not(:has(> ${TIME}))`]: { gridTemplateAreas: '"marker body"' },
+							[`@container ${CONTAINER_NAME} (width < ${TIME_COLUMN_WIDTH})`]: {
+								[`&:not(:has(> ${TIME}))`]: { gridTemplateAreas: '"marker body"' },
+							},
 						}),
 						at(
 							TIME_COLUMN_WIDTH,

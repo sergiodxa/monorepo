@@ -217,4 +217,14 @@ describe("TripTimeline", () => {
 		expect(custom.left).toBe(ownRect.left);
 		expect(custom.top).toBe(ownRect.top);
 	});
+
+	test.each([360, 640])("keeps an item without a time on the rail at %ipx", (width) => {
+		let list = mount(width);
+		let left = (kind: string, slot: string) =>
+			list
+				.querySelector(`[data-kind=${kind}] [data-slot=trip-timeline-${slot}]`)!
+				.getBoundingClientRect().left;
+		expect(left("note", "icon")).toBe(left("activity", "icon"));
+		expect(left("note", "title")).toBe(left("activity", "title"));
+	});
 });
