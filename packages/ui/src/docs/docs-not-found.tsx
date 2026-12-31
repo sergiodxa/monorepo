@@ -250,7 +250,7 @@ DocsNotFound.Path = function DocsNotFoundPath(handle: Handle<DocsNotFound.PathPr
 								paddingBlock: "0.25rem",
 							}),
 							rounded("md"),
-							bg("neutral.bg-tint"),
+							bg("neutral.bg-tint-hover"),
 							font("mono"),
 							text("sm"),
 							fg("neutral.emphasis"),

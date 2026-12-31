@@ -151,6 +151,26 @@ describe("DocsNotFound", () => {
 	});
 });
 
+describe("DocsNotFound path", () => {
+	test.each(["light", "dark"])("stands off a page drawn in the tint, in %s", (scheme) => {
+		let root = document.documentElement;
+		root.className = scheme;
+		for (let step of [50, 100, 900, 950]) {
+			root.style.setProperty(`--ui-color-neutral-${step}`, `rgb(${step % 256} 0 0)`);
+		}
+		let ground = document.createElement("div");
+		ground.style.backgroundColor = "var(--ui-neutral-bg-tint)";
+		document.body.appendChild(ground);
+		let chip = mount(800).querySelector('[data-slot="docs-not-found-path"]')!;
+		let grounds = [ground, chip].map((element) => getComputedStyle(element).backgroundColor);
+		root.className = "";
+		root.removeAttribute("style");
+
+		expect(grounds[1]).not.toBe("rgba(0, 0, 0, 0)");
+		expect(grounds[1]).not.toBe(grounds[0]);
+	});
+});
+
 describe("DocsNotFound right to left", () => {
 	test("points a suggested page's arrow left", () => {
 		rightToLeft();
