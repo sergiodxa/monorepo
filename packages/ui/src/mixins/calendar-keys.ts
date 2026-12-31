@@ -12,6 +12,7 @@ import { createElement, createMixin, on } from "@remix-run/component";
 import type { CalendarModel } from "../behaviors/calendar-model.js";
 
 import { DISABLED_SELECTOR } from "../utils/disabled-selector.js";
+import { logicalArrowKey } from "../utils/writing-direction.js";
 
 import { whileLive } from "./while-live.js";
 
@@ -114,7 +115,7 @@ export const calendarKeys = createMixin<HTMLElement, [model: CalendarModel]>((ha
 					model.focusDate(date);
 				}),
 				on<HTMLElement, "keydown">("keydown", (event) => {
-					switch (event.key) {
+					switch (logicalArrowKey(event.key, event.currentTarget)) {
 						case "ArrowUp":
 							event.preventDefault();
 							model.focusPreviousWeek();

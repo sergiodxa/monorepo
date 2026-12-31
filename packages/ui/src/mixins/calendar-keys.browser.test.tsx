@@ -13,6 +13,7 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { CalendarModel } from "../behaviors/calendar-model.js";
+import { rightToLeft } from "../test/direction.js";
 
 import { calendarKeys } from "./calendar-keys.js";
 
@@ -157,5 +158,20 @@ describe(calendarKeys.name, () => {
 		view.container.firstElementChild?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
 		expect(focusedKey(model)).toBe("2026-09-14");
+	});
+});
+
+describe("calendarKeys right to left", () => {
+	test("moves to the next day with ← and the previous one with →", () => {
+		rightToLeft();
+		let model = new CalendarModel({ focusedDate: new Date(2026, 8, 14) });
+		let view = mountWeek(model);
+		click(cell(view, "2026-09-16"));
+
+		press("ArrowLeft");
+		expect(focusedKey(model)).toBe("2026-09-17");
+		press("ArrowRight");
+		press("ArrowRight");
+		expect(focusedKey(model)).toBe("2026-09-15");
 	});
 });
