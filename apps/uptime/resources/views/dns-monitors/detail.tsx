@@ -22,7 +22,7 @@ import { css, Frame } from "remix/component";
 import type { SelectDnsMonitor, SelectDnsMonitorRecord } from "~/database/schema";
 import type { BadgeTone } from "~/resources/components/badge";
 
-import { hiddenByRegistry } from "~/app/services/domain-registration";
+import { hiddenByRegistry } from "~/app/services/registration-redaction";
 import { badgeVariant } from "~/resources/components/badge";
 import RegistrationBadge from "~/resources/components/registration-badge";
 import routes from "~/routes/web";

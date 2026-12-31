@@ -17,7 +17,6 @@ import { describe, expect, test } from "vitest";
 import type { RegistrationState } from "./domain-registration";
 
 import {
-	hiddenByRegistry,
 	registrationIsDown,
 	registrationOutcome,
 	shouldAlertOnRegistration,
@@ -249,16 +248,5 @@ describe("registrationIsDown", () => {
 		expect(registrationIsDown("expired", [])).toBe(true);
 		expect(registrationIsDown("valid", ["clientHold"])).toBe(true);
 		expect(registrationIsDown("expiring", ["clientTransferProhibited"])).toBe(false);
-	});
-});
-
-describe("hiddenByRegistry", () => {
-	test("answers for a redacted field, or one of a contact redacted whole", () => {
-		expect(
-			hiddenByRegistry(["registrant.name"], ["registrant.name", "registrant.organization"]),
-		).toBe(true);
-		expect(hiddenByRegistry(["registrant.contact"], ["registrant.organization"])).toBe(true);
-		expect(hiddenByRegistry(["technical.name"], ["registrant.name"])).toBe(false);
-		expect(hiddenByRegistry(null, ["registrant.name"])).toBe(false);
 	});
 });
