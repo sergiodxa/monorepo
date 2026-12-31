@@ -22,6 +22,16 @@ export const FEATURE_SLUGS = [
 /** One of the {@link FEATURE_SLUGS}. */
 export type FeatureSlug = (typeof FEATURE_SLUGS)[number];
 
+/** The features the home's card grid shows; freshness and filters have bands of their own there. */
+export const HOME_FEATURE_SLUGS = [
+	"articles",
+	"search",
+	"notifications",
+	"organize",
+	"your-data",
+	"agents",
+] as const satisfies readonly FeatureSlug[];
+
 /** Ways of reading, each argued on a page of its own. */
 export const USE_CASE_SLUGS = ["news", "developers", "research", "podcasts"] as const;
 
