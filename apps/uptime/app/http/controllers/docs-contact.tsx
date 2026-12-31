@@ -10,19 +10,13 @@
 import type { Translate } from "@sdxc/i18n";
 import type { ValidationError } from "@sdxc/validate";
 
-import { HoneypotFields } from "@sdxc/honeypot/ui";
 import { redirect } from "@sdxc/http/response";
 import { isFailure, unwrap } from "@sdxc/result";
-import { fg } from "@sdxc/u/color";
-import { raw } from "@sdxc/u/general";
-import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { text, weight } from "@sdxc/u/typography";
-import { Button, FieldError, Label, TextArea, TextField } from "@sdxc/ui";
-import { DocsPageHeader } from "@sdxc/ui/docs";
 import { validate } from "@sdxc/validate";
 import { getContext } from "remix/middleware/async-context";
 import { createController } from "remix/router";
+
+import type { ContactFieldName, ContactState } from "~/resources/views/docs/contact";
 
 import emails from "~/app/emails";
 import { getViewer } from "~/app/http/middleware/auth";
@@ -33,27 +27,14 @@ import { listDocs } from "~/app/services/docs";
 import DocsLayout, { buildDocsLabels } from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import { buildMarketingChrome } from "~/resources/layouts/marketing";
+import DocsContactView from "~/resources/views/docs/contact";
 import routes from "~/routes/web";
 
 /** The inbox every docs question lands in. */
 const SUPPORT_INBOX = "hello+uptime@sergiodxa.com";
 
-/** The fields a reader may get wrong, each with the message it shows. */
-type FieldName = "email" | "message";
-
-/** What the form shows: the reader's own words back, and which fields need another look. */
-interface ContactView {
-	values: { name: string; email: string; message: string; page: string };
-	errors: Partial<Record<FieldName, string>>;
-	sent: boolean;
-	/** Set when the honeypot token expired, which asks the reader to send the form again. */
-	expired?: boolean;
-	/** Set when the email could not be sent, which asks the reader to try again or later. */
-	failed?: boolean;
-}
-
 /** The message each field shows when it fails validation. */
-function fieldMessages(t: Translate): Record<FieldName, string> {
+function fieldMessages(t: Translate): Record<ContactFieldName, string> {
 	return {
 		email: t("docs.contact.errors.email"),
 		message: t("docs.contact.errors.message"),
@@ -61,9 +42,9 @@ function fieldMessages(t: Translate): Record<FieldName, string> {
 }
 
 /** The fields a validation failure names, each mapped to its message. */
-function errorsOf(error: ValidationError, t: Translate): ContactView["errors"] {
+function errorsOf(error: ValidationError, t: Translate): ContactState["errors"] {
 	let messages = fieldMessages(t);
-	let errors: ContactView["errors"] = {};
+	let errors: ContactState["errors"] = {};
 	for (let issue of error.issues) {
 		let key = issue.path?.[0];
 		let name = typeof key === "object" && key !== null ? key.key : key;
@@ -79,12 +60,11 @@ function field(form: FormData, name: string): string {
 }
 
 /** Renders the page: the form, or the confirmation after a question was sent. */
-async function renderContactPage(view: ContactView, init?: ResponseInit) {
+async function renderContactPage(view: ContactState, init?: ResponseInit) {
 	let ctx = getContext();
 	let t = ctx.intl.t;
 	let sections = await listDocs();
 	let honeypot = unwrap(await ctx.honeypot.issue());
-	let { values, errors } = view;
 
 	return ctx.render(
 		<DocumentLayout
@@ -103,79 +83,7 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 				activePath={routes.docs.contact.index.href()}
 				labels={buildDocsLabels(t)}
 			>
-				<DocsPageHeader>
-					<DocsPageHeader.Crumbs aria-label={t("app.layout.breadcrumbs.label")}>
-						<DocsPageHeader.Crumb href={routes.docs.index.href()}>
-							{t("docs.shell.root")}
-						</DocsPageHeader.Crumb>
-						<DocsPageHeader.Crumb current>{t("docs.contact.title")}</DocsPageHeader.Crumb>
-					</DocsPageHeader.Crumbs>
-					<DocsPageHeader.Title>
-						{view.sent ? t("docs.contact.sent.title") : t("docs.contact.title")}
-					</DocsPageHeader.Title>
-					<DocsPageHeader.Description>
-						{view.sent ? t("docs.contact.sent.body") : t("docs.contact.lead")}
-					</DocsPageHeader.Description>
-				</DocsPageHeader>
-
-				{view.sent ? (
-					<p mix={[m(0), text("base")]}>
-						<a href={values.page || routes.docs.index.href()} mix={[fg("brand"), weight("medium")]}>
-							{values.page ? t("docs.contact.sent.back") : t("docs.contact.sent.hub")}
-						</a>
-					</p>
-				) : (
-					<form
-						method="post"
-						action={routes.docs.contact.action.href()}
-						noValidate
-						mix={[vstack({ gap: 5, align: "stretch" }), raw({ maxInlineSize: "36rem" })]}
-					>
-						<HoneypotFields {...honeypot} />
-						<input type="hidden" name="page" value={values.page} />
-						{view.expired || view.failed ? (
-							<p role="alert" mix={[m(0), text("sm"), fg("warning")]}>
-								{view.expired ? t("docs.contact.errors.expired") : t("docs.contact.errors.send")}
-							</p>
-						) : null}
-						<TextField name="name" defaultValue={values.name} autoComplete="name">
-							<TextField.Label>{t("docs.contact.name")}</TextField.Label>
-						</TextField>
-						<TextField
-							type="email"
-							name="email"
-							defaultValue={values.email}
-							autoComplete="email"
-							required
-							color={errors.email ? "danger" : undefined}
-						>
-							<TextField.Label>{t("docs.contact.email")}</TextField.Label>
-							<TextField.Description>{t("docs.contact.emailHint")}</TextField.Description>
-							<TextField.Error>{errors.email}</TextField.Error>
-						</TextField>
-						<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
-							<Label htmlFor="docs-contact-message">{t("docs.contact.message")}</Label>
-							<TextArea
-								id="docs-contact-message"
-								name="message"
-								rows={6}
-								required
-								defaultValue={values.message}
-								color={errors.message ? "danger" : undefined}
-								aria-invalid={errors.message ? "true" : undefined}
-								aria-describedby={errors.message ? "docs-contact-message-error" : undefined}
-							/>
-							{errors.message ? (
-								<FieldError id="docs-contact-message-error">{errors.message}</FieldError>
-							) : null}
-						</div>
-						<div>
-							<Button type="submit" variant="solid" color="brand">
-								{t("docs.contact.submit")}
-							</Button>
-						</div>
-					</form>
-				)}
+				<DocsContactView view={view} honeypot={honeypot} t={t} />
 			</DocsLayout>
 		</DocumentLayout>,
 		init,
