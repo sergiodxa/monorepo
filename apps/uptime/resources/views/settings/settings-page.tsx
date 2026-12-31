@@ -654,7 +654,11 @@ export default function TeamSettingsPage(handle: Handle<TeamSettingsPage.Props>)
 												{t("page.settings.domains.instructions.title")}
 											</SettingsSection.Label>
 											<SettingsSection.Help>
-												{t("page.settings.domains.instructions.description")}
+												<Trans
+													intl={ctx.intl}
+													i18nKey="page.settings.domains.instructions.description"
+													components={{ code: <code /> }}
+												/>
 											</SettingsSection.Help>
 											<SettingsSection.Control>
 												<div mix={[vstack({ gap: 3, align: "stretch" }), fontSize("sm")]}>

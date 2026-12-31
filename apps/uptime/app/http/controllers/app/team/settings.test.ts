@@ -283,6 +283,7 @@ describe("settings page", () => {
 		expect(body).toContain(en.page.settings.domains.table.columns.hostname);
 		expect(body).toContain(domain.hostname);
 		expect(body).not.toContain(en.page.settings.domains.table.empty.description);
+		expect(body).toMatch(/<code[^>]*>TXT<\/code>/);
 	});
 	test("asks for the team's exact name before deleting it", async () => {
 		let { db, team, ownerMembership } = await createFixture();

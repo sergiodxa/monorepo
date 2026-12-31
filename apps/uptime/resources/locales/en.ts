@@ -3243,7 +3243,8 @@ export default {
 			instructions: {
 				title: "How to verify your domain",
 
-				description: "To verify your domain, add the following `TXT` record to your DNS settings:",
+				description:
+					"To verify your domain, add the following {#code}TXT{/code} record to your DNS settings:",
 
 				record: {
 					name: {

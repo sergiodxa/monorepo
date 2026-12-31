@@ -3275,7 +3275,7 @@ export default {
 				title: "Cómo verificar su dominio",
 
 				description:
-					"Para verificar su dominio, agregue el siguiente registro `TXT` a su configuración DNS:",
+					"Para verificar su dominio, agregue el siguiente registro {#code}TXT{/code} a su configuración DNS:",
 
 				record: {
 					name: {
