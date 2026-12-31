@@ -10,8 +10,10 @@ import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { expect, test } from "vitest";
 
 import { TRAVELERS } from "~/app/services/game/requests/tales";
+import { flatten } from "~/app/test/pixel-art";
 
-import { BONE_HOUND, SHEEPDOG } from "./hounds";
+import { BONE_HOUND } from "./hounds/bone-hound";
+import { SHEEPDOG } from "./hounds/sheepdog";
 import {
 	escortedFrames,
 	fighterFrames,
@@ -116,8 +118,10 @@ test.each(TRAVELERS)(
 );
 
 test("the dogs of the companions are whole in every pose", () => {
-	for (let { frames, palette } of [SHEEPDOG, BONE_HOUND]) {
-		for (let grid of Object.values(frames).flatMap((poses) => Object.values(poses))) {
+	for (let hound of [SHEEPDOG, BONE_HOUND]) {
+		expect([hound.side, hound.down, hound.up].map((side) => side.frames.length)).toEqual([4, 4, 4]);
+		for (let [, frame] of Object.values(hound).flatMap((side) => [...side])) {
+			let { grid, palette } = flatten(frame);
 			expect(new Set(grid.map((row) => row.length)).size).toBe(1);
 			let missing = [...new Set(grid.join(""))].filter((key) => key !== "." && !(key in palette));
 			expect(missing).toEqual([]);

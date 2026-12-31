@@ -34,7 +34,6 @@ import type { FightPose, Outfit, Pose, View } from "./hero";
 import type { Furniture, Interior } from "./interior/layout";
 import type { RoomId, WallsId } from "./interior/rooms";
 import type { Trade } from "./interior/tiles";
-import type { Drawing } from "./item";
 import type { Place } from "./layout";
 import type { LostPose } from "./lost";
 import type { MountLayer } from "./mounts/index";
@@ -53,16 +52,15 @@ import type { FocusKind, Heft, HeldWeapon, Metal, Pull } from "./weapons";
 import { ALLY_LOOKS } from "./allies/index";
 import { detailedOf, rowsOf } from "./bitmap";
 import { breathe } from "./breathe";
-import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
+import { ARROW_TRAIL } from "./combat-effects/arrow-trail";
+import { FINISHER_FLASH } from "./combat-effects/finisher-flash";
+import { SLAM_RING } from "./combat-effects/slam-ring";
+import { STUN_STARS } from "./combat-effects/stun-stars";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
-import {
-	BAT_FRAMES,
-	BAT_PALETTES,
-	FLASH,
-	FOE_PALETTES,
-	GUARD_FRAMES,
-	SKELETON_FRAMES,
-} from "./foe";
+import { BAT_FRAMES } from "./foe/bat";
+import { BONES } from "./foe/colors";
+import { GUARD_FRAMES } from "./foe/guard";
+import { SKELETON_FRAMES } from "./foe/skeleton";
 import { SHIELDS } from "./gear";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroPalette, heroPoses } from "./hero";
@@ -393,14 +391,23 @@ export interface Artwork {
 
 /** Renders a species in every color. */
 async function renderFoe(
-	frames: ReadonlyArray<Drawing["grid"]>,
-	palettes: Readonly<Record<FoeCoat, Palette>>,
+	frames: ReadonlyArray<Bitmap<any, keyof typeof BONES>>,
 ): Promise<FoePictures> {
-	let coats = Object.entries({ ...palettes, flash: FLASH }).map(async ([coat, palette]) => [
-		coat,
-		await Promise.all(frames.map((grid) => render({ grid, palette }))),
-	]);
+	let coats = (["common", "strong", "rare", "rare-strong", "flash"] as const).map(async (coat) => {
+		let worn = frames.map((frame) => frame.recolor(coat === "common" ? "default" : coat));
+		return [coat, await renderFrames(worn)];
+	});
 	return Object.fromEntries(await Promise.all(coats)) as FoePictures;
+}
+
+/** Renders the frames of a walk, or the ones of a sprite, in order. */
+function renderFrames(frames: Iterable<Bitmap<any, any>>, detail?: 2): Promise<Picture[]> {
+	return Promise.all(Array.from(frames, (bitmap) => render({ bitmap, detail })));
+}
+
+/** The frames of a sprite, in order. */
+function framesOf(sprite: Sprite<any, any, any, any>): Bitmap<any, any>[] {
+	return Array.from(sprite, ([, frame]) => frame);
 }
 
 /** Renders each drawing of a set, by name. */
@@ -422,16 +429,16 @@ function renderBitmaps<Name extends string>(
 }
 
 /** Renders each frame of a sprite, by name. */
-function renderFrames<Name extends string>(
+function renderSprite<Name extends string>(
 	sprite: Sprite<Name, any, any, any>,
 ): Promise<Readonly<Record<Name, Picture>>> {
 	return renderBitmaps(Object.fromEntries(sprite) as Record<Name, Bitmap<any, any>>);
 }
 
 /** Renders the walk of an ally and what it carries; neither for one drawn as a creature. */
-async function renderAlly({ held = {}, walk }: AllyLook): Promise<AllyPictures<string>> {
-	let frames = walk?.frames.map((grid) => ({ grid, palette: walk.palette })) ?? [];
-	return { walk: await renderEach(frames), held: await renderAll(held) };
+async function renderAlly({ held = {}, walk = [] }: AllyLook): Promise<AllyPictures<string>> {
+	let carried = Object.entries(held).map(([name, bitmap]) => [name, { bitmap }] as const);
+	return { walk: await renderFrames(walk), held: await renderAll(Object.fromEntries(carried)) };
 }
 
 /** Renders everything the character can hold. */
@@ -440,7 +447,7 @@ async function renderArms(): Promise<Arms> {
 		kind,
 		await renderBitmaps(metals),
 	]);
-	let bows = Object.entries(BOWS).map(async ([metal, pulls]) => [metal, await renderFrames(pulls)]);
+	let bows = Object.entries(BOWS).map(async ([metal, pulls]) => [metal, await renderSprite(pulls)]);
 	return {
 		weapons: Object.fromEntries(await Promise.all(weapons)) as Arms["weapons"],
 		bows: Object.fromEntries(await Promise.all(bows)) as Arms["bows"],
@@ -461,9 +468,9 @@ async function renderArms(): Promise<Arms> {
 		},
 		pieces: await renderBitmaps({ ...HELD_TROPHIES, ...HELD_PIECES }),
 		rims: await renderBitmaps(RIMS),
-		longbow: await renderFrames(BOW_PIECES.robin),
+		longbow: await renderSprite(BOW_PIECES.robin),
 		fangs: await renderBitmaps(HELD_FANGS),
-		fangBow: await renderFrames(FANG_BOW),
+		fangBow: await renderSprite(FANG_BOW),
 	};
 }
 
@@ -477,10 +484,10 @@ async function renderFinds(): Promise<
 	Pick<Artwork, "strikes" | "chests" | "glints" | "fallen" | "lost">
 > {
 	let [trail, stars, ring, flash, glints, chests, fallen, lost] = await Promise.all([
-		renderEach(ARROW_TRAIL),
-		renderEach(STUN_STARS),
-		renderEach(SLAM_RING),
-		renderEach(FINISHER_FLASH),
+		renderFrames(framesOf(ARROW_TRAIL), DETAIL),
+		renderFrames(framesOf(STUN_STARS), DETAIL),
+		renderFrames(framesOf(SLAM_RING), DETAIL),
+		renderFrames(framesOf(FINISHER_FLASH), DETAIL),
 		renderEach(GLINTS),
 		renderAll(CHESTS),
 		Promise.all(FALLEN.map((victim) => renderAll(victim))),
@@ -651,10 +658,10 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		createSheet(HOME_TILES),
 		Promise.all(DUNGEON_PALETTES.map((palette) => createSheet(DUNGEON_TILES, palette))),
 		renderLights(),
-		renderFoe(SKELETON_FRAMES, FOE_PALETTES),
-		renderFoe(GUARD_FRAMES.left, FOE_PALETTES),
-		renderFoe(GUARD_FRAMES.right, FOE_PALETTES),
-		renderFoe(BAT_FRAMES, BAT_PALETTES),
+		renderFoe(SKELETON_FRAMES),
+		renderFoe(GUARD_FRAMES.left),
+		renderFoe(GUARD_FRAMES.right),
+		renderFoe(BAT_FRAMES),
 		Promise.all(CRYSTALS.map(render)),
 		createTownSheet(),
 		renderPeople(),

@@ -10,7 +10,7 @@ import type { Companion } from "~/app/services/game/allies/state";
 import type { HelperAt } from "~/app/services/game/companions/mate";
 import type { CreaturePose } from "~/resources/art/creatures/creature";
 import type { View } from "~/resources/art/hero";
-import type { HoundPose } from "~/resources/art/hounds";
+import type { HoundPose } from "~/resources/art/hounds/hound";
 
 import { POSES } from "~/resources/art/creatures/creature";
 import { snap } from "~/resources/art/sprite";

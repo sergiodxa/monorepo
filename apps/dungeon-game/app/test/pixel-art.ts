@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Sprite } from "@sdxc/pixel-art";
+
 import { Bitmap } from "@sdxc/pixel-art";
 import { unwrap } from "@sdxc/result";
 import { expect } from "vitest";
@@ -67,6 +69,11 @@ export function flatten(bitmap: Bitmap<any, any>): Flat {
 		names.map((name, index) => [String.fromCodePoint(0xe000 + index), name]),
 	);
 	return { grid: rowsOf(bitmap, keys), palette: colorsOf(bitmap, keys) };
+}
+
+/** The frames of a sprite, in order. */
+export function framesOf(sprite: Sprite<any, any, any, any>): Flat[] {
+	return Array.from(sprite, ([, frame]) => flatten(frame));
 }
 
 /** Whether two pictures are the same to the last byte. */

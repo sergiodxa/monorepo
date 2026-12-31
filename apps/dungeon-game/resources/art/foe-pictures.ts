@@ -6,11 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art";
+
 import type { FoeSpecies } from "~/app/services/game/types";
 
-import type { Piece } from "./creatures/likeness";
 import type { Picture } from "./sprite";
 
+import { flatOf } from "./bitmap";
 import { likenessOf, WAITING } from "./creatures/likeness";
 import { imprint } from "./imprint";
 import { KEEPER } from "./keeper";
@@ -32,18 +34,24 @@ const PAINTED = new Map<FoeSpecies, FoePicture>();
 /** Who waits for a picture, in the order they asked. */
 const WAITERS: { species: FoeSpecies; tell: (picture: FoePicture) => void }[] = [];
 
+/** A piece of a foe as a bitmap, by its upper left corner. */
+interface Placed {
+	bitmap: Bitmap<any, any>;
+	x: number;
+	y: number;
+}
+
 /** The sides of what some pieces cover. */
-function boundsOf(pieces: ReadonlyArray<Piece>) {
+function boundsOf(pieces: ReadonlyArray<Placed>) {
 	let [left, top, right, bottom] = [Infinity, Infinity, 0, 0];
-	for (let { grid, x, y } of pieces) {
-		for (let [line, row] of grid.entries()) {
-			let from = row.search(/[^.]/);
-			if (from === -1) continue;
-			left = Math.min(left, x + from);
-			right = Math.max(right, x + row.replace(/\.+$/, "").length);
-			top = Math.min(top, y + line);
-			bottom = Math.max(bottom, y + line + 1);
-		}
+	for (let { bitmap, x, y } of pieces) {
+		let drawn = bitmap.trim();
+		let from = x + bitmap.anchor.x - drawn.anchor.x;
+		let above = y + bitmap.anchor.y - drawn.anchor.y;
+		left = Math.min(left, from);
+		right = Math.max(right, from + drawn.width);
+		top = Math.min(top, above);
+		bottom = Math.max(bottom, above + drawn.height);
 	}
 	return { left, top, width: right - left, height: bottom - top };
 }
@@ -52,11 +60,13 @@ function boundsOf(pieces: ReadonlyArray<Piece>) {
 export function foePicture(species: FoeSpecies): FoePicture {
 	let known = PAINTED.get(species);
 	if (known !== undefined) return known;
-	let poses = Array.from({ length: WAITING.frames }, (_, frame) => likenessOf(species, frame));
+	let poses = Array.from({ length: WAITING.frames }, (_, frame) =>
+		likenessOf(species, frame).map(({ x, y, ...art }): Placed => ({ bitmap: flatOf(art), x, y })),
+	);
 	let { height, left, top, width } = boundsOf(poses.flat());
 	let frames = poses.map((pieces) => {
-		let right = Math.max(...pieces.map(({ grid, x }) => x + grid[0]!.length));
-		let bottom = Math.max(...pieces.map(({ grid, y }) => y + grid.length));
+		let right = Math.max(...pieces.map(({ bitmap, x }) => x + bitmap.width));
+		let bottom = Math.max(...pieces.map(({ bitmap, y }) => y + bitmap.height));
 		let pixels = imprint({ width: right, height: bottom }, pieces);
 		let data = new ImageData(new Uint8ClampedArray(pixels.data), right, bottom);
 		return KEEPER.picture(width, height, (context) => context.putImageData(data, -left, -top));

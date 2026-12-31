@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import { ILLUSION } from "../spells/illusion/colors";
 
 import type { AllyLook } from "./look";
@@ -13,9 +15,9 @@ import type { AllyLook } from "./look";
 /** How the double looks. */
 export const DOUBLE_LOOK = {
 	light: "#ff9cd0",
-	face: {
-		palette: ILLUSION,
-		grid: [".oooooo.", "oppppcco", "opoopoco", "oppppcco", "opoooCco", ".oPPCCo.", "..oooo.."],
-	},
+	face: Bitmap.parse(
+		[".oooooo.", "oppppcco", "opoopoco", "oppppcco", "opoooCco", ".oPPCCo.", "..oooo.."],
+		{ palettes: { default: ILLUSION } },
+	),
 	isTwin: true,
 } as const satisfies AllyLook;

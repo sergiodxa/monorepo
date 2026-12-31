@@ -67,6 +67,20 @@ export function bitmapOf({ grid, palette }: Pick<Drawing, "grid" | "palette">): 
 	return Bitmap.parse(grid, readerOf(palette)) as unknown as Bitmap;
 }
 
+/** The rows of each bitmap that something still reads key by key, worked out once. */
+const WRITTEN = new WeakMap<Bitmap<any, any>, Drawing>();
+
+/** A bitmap whose colors are named by one letter each, as the rows and the palette they write. */
+export function writtenOf(bitmap: Bitmap<any, any>): Drawing {
+	let known = WRITTEN.get(bitmap);
+	if (known === undefined) {
+		let keys = Object.fromEntries(Object.keys(bitmap.colors).map((name) => [name, name]));
+		known = { grid: rowsOf(bitmap, keys), palette: colorsOf(bitmap, keys) };
+		WRITTEN.set(bitmap, known);
+	}
+	return known;
+}
+
 /** A bitmap to show. */
 export interface Plate {
 	bitmap: Bitmap<any, any>;

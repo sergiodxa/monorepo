@@ -129,7 +129,7 @@ describe.each(Object.entries(CREATURES))("%s", (id, creature: CreatureDrawing) =
 		}
 		keys.delete(".");
 		for (let coat of COATS) {
-			let { palette } = drawCreature(creature, momentOf("idle", 0, "down"), coat);
+			let { colors: palette } = drawCreature(creature, momentOf("idle", 0, "down"), coat);
 			expect([...keys].filter((key) => !/^#[0-9a-f]{6}$/.test(palette[key] ?? ""))).toEqual([]);
 		}
 		let [x, y] = feetOf(creature);

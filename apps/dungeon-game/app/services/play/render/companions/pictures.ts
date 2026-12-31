@@ -14,14 +14,15 @@ import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { Gear, HeldItem, Material, WeaponItem, WeaponKind } from "~/app/services/game/types";
 import type { Art } from "~/resources/art/bitmap";
 import type { View } from "~/resources/art/hero";
-import type { HoundDrawing, HoundPose } from "~/resources/art/hounds";
+import type { Hound, HoundPose } from "~/resources/art/hounds/hound";
 import type { EscortedFrames, FighterFrames } from "~/resources/art/people";
 import type { Picture } from "~/resources/art/sprite";
 
 import { COMPANIONS } from "~/app/services/game/companions/cast";
 import { detailedOf } from "~/resources/art/bitmap";
 import { breathe } from "~/resources/art/breathe";
-import { BONE_HOUND, SHEEPDOG } from "~/resources/art/hounds";
+import { BONE_HOUND } from "~/resources/art/hounds/bone-hound";
+import { SHEEPDOG } from "~/resources/art/hounds/sheepdog";
 import { AXE_IN_HAND, escortedFrames, fighterFrames, personPalette } from "~/resources/art/people";
 import { showPixels } from "~/resources/art/sprite";
 import { FIST } from "~/resources/art/weapons";
@@ -85,15 +86,12 @@ type Dog = Exclude<Helper, "raven">;
 const HOUND_DRAWINGS = {
 	hound: SHEEPDOG,
 	"bone-hound": BONE_HOUND,
-} as const satisfies Record<Dog, HoundDrawing>;
+} as const satisfies Record<Dog, Hound>;
 
 /** Paints every pose of a dog. */
-async function paintHound({ frames, palette }: HoundDrawing): Promise<HoundPictures> {
-	let views = Object.entries(frames).map(async ([view, poses]) => {
-		let painted = Object.entries(poses).map(async ([pose, grid]) => [
-			pose,
-			await paint({ grid, palette }),
-		]);
+async function paintHound(sides: Hound): Promise<HoundPictures> {
+	let views = Object.entries(sides).map(async ([view, poses]) => {
+		let painted = [...poses].map(async ([pose, bitmap]) => [pose, await paint({ bitmap })]);
 		return [view, Object.fromEntries(await Promise.all(painted))];
 	});
 	return Object.fromEntries(await Promise.all(views)) as HoundPictures;

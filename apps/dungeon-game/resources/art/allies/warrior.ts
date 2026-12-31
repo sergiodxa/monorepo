@@ -5,61 +5,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../sprite";
-
 import type { AllyLook } from "./look";
 
-import { ALLY_PALETTE, SKULL, walking } from "./bones";
-
-/** A skull with a plume over a tabard. */
-const BODY: Grid = [
-	"......ottTo.....",
-	".....ottttTo....",
-	...SKULL,
-	"......obbo......",
-	"...oottttTToo...",
-	"..obottttTToBo..",
-	"..obottwwTToBo..",
-	"..obottttTToBo..",
-	"...oottttTToo...",
-	"....ottttTTo....",
-];
+import { BLADE } from "./warrior/blade";
+import { FACE } from "./warrior/face";
+import { SHIELD } from "./warrior/shield";
+import { FRAMES } from "./warrior/walk";
 
 /** How the warrior looks. */
 export const WARRIOR_LOOK = {
 	light: "#c0ffe8",
-	face: {
-		palette: ALLY_PALETTE,
-		grid: ["..ottTo.", ".oooooo.", "obbbbbBo", "oeobbeoo", "obbbbbBo", ".obobBo.", "..oooo.."],
-	},
-	walk: { palette: ALLY_PALETTE, frames: walking(BODY) },
-	held: {
-		blade: {
-			palette: ALLY_PALETTE,
-			grid: [
-				"...oo...........",
-				"oooomoooooooooo.",
-				"ohhomwmmmmmmmmMo",
-				"oooomMMMMMMMMoo.",
-				"...oooooooooo...",
-			],
-		},
-		shield: {
-			palette: ALLY_PALETTE,
-			grid: [
-				"..oooooo..",
-				".obbbbbBo.",
-				"obttttttBo",
-				"obttwwtTBo",
-				"obtwoowTBo",
-				"obtwoowTBo",
-				"obttwwtTBo",
-				"obttttTTBo",
-				".obttTTBo.",
-				"..obTTBo..",
-				"...oBBo...",
-				"....oo....",
-			],
-		},
-	},
+	face: FACE,
+	walk: FRAMES,
+	held: { blade: BLADE, shield: SHIELD },
 } as const satisfies AllyLook;

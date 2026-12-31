@@ -15,8 +15,8 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Art } from "~/resources/art/bitmap";
 
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
-import { SEND_BADGE } from "~/resources/art/allies/look";
-import { flatOf } from "~/resources/art/bitmap";
+import { SEND_BADGE } from "~/resources/art/allies/send-badge";
+import { flatOf, writtenOf } from "~/resources/art/bitmap";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { enlarge, snap } from "~/resources/art/sprite";
 
@@ -100,7 +100,7 @@ function drawSender(
 	context.fillStyle = "#2a2540";
 	context.fillRect(x + 1, y + 1, size - 2, size - 2);
 	paintArt(context, SPELL_ICONS[spell], x + 2, y + 2);
-	paintArt(context, SEND_BADGE, x + size - 5, y + size - 4.5);
+	paintArt(context, { bitmap: SEND_BADGE }, x + size - 5, y + size - 4.5);
 }
 
 /** Draws a slot. Its wait is a shade that goes away from the top, and a chant or a held spell lights its edge. */
@@ -195,7 +195,7 @@ export function drawCompany(
 		context.fillRect(x, y + size - 1, size, bar + 1);
 		context.fillStyle = life < 0.35 ? low : full;
 		context.fillRect(x + 0.5, y + size - 0.5, Math.max(0.5, snap((size - 1) * life)), bar);
-		let { grid, palette } = ALLY_LOOKS[kind].face;
+		let { grid, palette } = writtenOf(ALLY_LOOKS[kind].face);
 		paint(context, enlarge(grid), palette, x, y);
 	}
 }

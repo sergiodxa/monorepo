@@ -20,7 +20,8 @@ import type { TouchState } from "~/resources/art/touch";
 import { drawingFor } from "~/app/services/play/items";
 import { SAFE } from "~/app/services/play/page";
 import { CONTROL_SIZES, SPELL_CONTROLS, EDGE, layTouch } from "~/app/services/play/touch";
-import { SEND_BADGE } from "~/resources/art/allies/look";
+import { SEND_BADGE } from "~/resources/art/allies/send-badge";
+import { writtenOf } from "~/resources/art/bitmap";
 import { fistIcon } from "~/resources/art/gear";
 import { EM } from "~/resources/art/pixel-font";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
@@ -56,7 +57,7 @@ function spellButton({ ready, ring, sends, spell }: SpellView, isHeld: boolean):
 		state,
 		charge: ring,
 		icon: SPELL_ICONS[spell],
-		...(sends ? { badge: SEND_BADGE } : {}),
+		...(sends ? { badge: writtenOf(SEND_BADGE) } : {}),
 	});
 }
 

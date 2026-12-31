@@ -13,12 +13,11 @@ import type { WeaponKind } from "~/app/services/game/types";
 
 import type { FoeCoat } from "../foe";
 import type { View } from "../hero";
-import type { Drawing } from "../item";
 import type { Palette } from "../sprite";
 
 import type { Coats, Figure, Point, Rest } from "./figure";
 
-import { dress, lay, marginOf } from "./figure";
+import { dress, lay, marginOf, only } from "./figure";
 
 /** What every creature can be drawn doing. */
 export type CommonPose = "idle" | "walk" | "signal" | "attack" | "stagger" | "tired" | "fall";
@@ -263,9 +262,9 @@ export function drawBitmap(
 	return dress(drawMoment(creature, moment, isGiant), palettes, feetOf(creature, isGiant));
 }
 
-/** One frame of a creature in one of its coats, ready to render. */
-export function drawCreature(creature: CreatureDrawing, moment: Moment, coat: FoeCoat): Drawing {
-	return { grid: drawMoment(creature, moment), palette: paletteOf(creature, moment, coat) };
+/** One frame of a creature in one of its coats, without the anchor of its feet, ready to lay on a picture. */
+export function drawCreature(creature: CreatureDrawing, moment: Moment, coat: FoeCoat): Bitmap {
+	return dress(drawMoment(creature, moment), only(paletteOf(creature, moment, coat)), [0, 0]);
 }
 
 /** The outline every creature shares. */

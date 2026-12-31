@@ -33,5 +33,5 @@ export function posturesOf(species: FoeSpecies): ReadonlyArray<Posture> {
 export function drawPortrait(species: FoeSpecies, posture: Posture): Pixels {
 	if (posture === "rest" || !isCreature(species)) return paintLayers(likenessOf(species));
 	let moment = momentOf("signal", 1, "side");
-	return paintLayers([{ ...drawCreature(CREATURES[species], moment, "common"), x: 0, y: 0 }]);
+	return paintLayers([{ bitmap: drawCreature(CREATURES[species], moment, "common"), x: 0, y: 0 }]);
 }

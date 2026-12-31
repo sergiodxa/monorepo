@@ -8,24 +8,30 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
+import type { Plate } from "./bitmap";
 import type { Drawing } from "./item";
 import type { Pixels } from "./sprite";
 
-import { bitmapOf } from "./bitmap";
+import { bitmapOf, flatOf } from "./bitmap";
 
 /** Clear pixels of a size. */
 export function clearPixels(width: number, height: number): Pixels {
 	return { data: new Uint8ClampedArray(width * height * 4), width, height };
 }
 
-/** Paints drawings at places of one picture, the later ones over the earlier; an empty pixel leaves what was there. */
+/** Paints drawings by their upper left corners on one picture, the later ones over the earlier; an empty pixel leaves what was there. */
 export function imprint(
 	size: { width: number; height: number },
-	pieces: ReadonlyArray<Pick<Drawing, "grid" | "palette"> & { x: number; y: number }>,
+	pieces: ReadonlyArray<
+		(Pick<Drawing, "grid" | "palette"> | Pick<Plate, "bitmap">) & { x: number; y: number }
+	>,
 ): Pixels {
 	return Bitmap.compose(
 		size,
-		pieces.map(({ x, y, ...drawing }) => ({ bitmap: bitmapOf(drawing), x, y })),
+		pieces.map(({ x, y, ...art }) => {
+			let bitmap = flatOf(art);
+			return { bitmap, x: x + bitmap.anchor.x, y: y + bitmap.anchor.y };
+		}),
 	);
 }
 

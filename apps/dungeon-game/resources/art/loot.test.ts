@@ -9,11 +9,16 @@
 import { expect, test } from "vitest";
 
 import { DYES } from "~/app/services/game/look";
+import { framesOf } from "~/app/test/pixel-art";
 
 import type { Art, Plate } from "./bitmap";
 
 import { flatOf } from "./bitmap";
-import { ARROW_HIT, ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
+import { ARROW_HIT } from "./combat-effects/arrow-hit";
+import { ARROW_TRAIL } from "./combat-effects/arrow-trail";
+import { FINISHER_FLASH } from "./combat-effects/finisher-flash";
+import { SLAM_RING } from "./combat-effects/slam-ring";
+import { STUN_STARS } from "./combat-effects/stun-stars";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import {
 	FRAME,
@@ -112,11 +117,11 @@ test("a fallen adventurer keeps their size once searched, and their blade is gon
 });
 
 test.each([
-	["arrow trail", ARROW_TRAIL],
-	["arrow hit", ARROW_HIT],
-	["stun", STUN_STARS],
-	["slam", SLAM_RING],
-	["finisher", FINISHER_FLASH],
+	["arrow trail", framesOf(ARROW_TRAIL)],
+	["arrow hit", framesOf(ARROW_HIT)],
+	["stun", framesOf(STUN_STARS)],
+	["slam", framesOf(SLAM_RING)],
+	["finisher", framesOf(FINISHER_FLASH)],
 	["glint", GLINTS],
 ])("every frame of the %s has something and one size", (_, frames) => {
 	let [first] = frames;

@@ -37,17 +37,13 @@ import type { VoiceFrame } from "./voices";
 import { ALLY_LOOKS } from "./allies/index";
 import { TALL } from "./attire/attire";
 import { BODIES, FEET, HANDS, HEADS } from "./attire/index";
-import { flatOf } from "./bitmap";
+import { flatOf, writtenOf } from "./bitmap";
 import { CANDLE, drawDeparted, FLOWERS, GRAVESTONE, shutEyes } from "./farewell/pieces";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
-import {
-	BAT_FRAMES,
-	BAT_PALETTES,
-	FLASH,
-	FOE_PALETTES,
-	GUARD_FRAMES,
-	SKELETON_FRAMES,
-} from "./foe";
+import { BAT_FRAMES } from "./foe/bat";
+import { BONES, FUR } from "./foe/colors";
+import { GUARD_FRAMES } from "./foe/guard";
+import { SKELETON_FRAMES } from "./foe/skeleton";
 import { GLOW, GLOW_ICON } from "./glow";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette, heroPoses } from "./hero";
@@ -232,16 +228,19 @@ describe("the character", () => {
 });
 
 test("the skeleton is whole in every frame and color", () => {
-	for (let palette of Object.values(FOE_PALETTES)) {
-		for (let frame of SKELETON_FRAMES) expectWhole(frame, palette, { width: 16, height: 24 });
+	for (let palette of Object.values(BONES)) {
+		for (let frame of SKELETON_FRAMES)
+			expectWhole(writtenOf(frame).grid, palette, { width: 16, height: 24 });
 	}
 });
 
 test("the bat is whole in every frame and color, the flash included", () => {
-	for (let palette of [...Object.values(BAT_PALETTES), FLASH]) {
-		for (let frame of BAT_FRAMES) expectWhole(frame, palette, { width: 24, height: 14 });
+	expect(Object.keys(FUR)).toContain("flash");
+	let frames = BAT_FRAMES.map((frame) => writtenOf(frame).grid);
+	for (let palette of Object.values(FUR)) {
+		for (let frame of frames) expectWhole(frame, palette, { width: 24, height: 14 });
 	}
-	expect(new Set(BAT_FRAMES.map((frame) => frame.join())).size).toBeGreaterThanOrEqual(2);
+	expect(new Set(frames.map((frame) => frame.join())).size).toBeGreaterThanOrEqual(2);
 });
 
 test("a guard's shield keeps its size as it cracks, from the front and from the side", () => {
@@ -257,11 +256,12 @@ test("a guard's shield keeps its size as it cracks, from the front and from the 
 });
 
 test("a guard off balance reaches past its body with its shield arm, on either side", () => {
-	let { left, right } = GUARD_FRAMES;
+	let left = GUARD_FRAMES.left.map((frame) => writtenOf(frame).grid);
+	let right = GUARD_FRAMES.right.map((frame) => writtenOf(frame).grid);
 
 	expect(left.map((frame) => flip(frame))).toEqual(right);
 	for (let frame of right) {
-		expectWhole(frame, FOE_PALETTES.common, { width: 24, height: 24 });
+		expectWhole(frame, BONES.default, { width: 24, height: 24 });
 		expect(frame.some((row) => /[bB]/.test(row.slice(18)))).toBe(true);
 	}
 });
@@ -428,8 +428,9 @@ test("a spirit is paler than the character it leaves, with a line of light aroun
 
 describe("allies", () => {
 	test.each(Object.entries<AllyLook>(ALLY_LOOKS))("the %s is whole", (kind, look) => {
-		expectWhole(look.face.grid, look.face.palette, { width: 8, height: 7 });
-		if (look.walk !== undefined) expect(look.walk.frames).toHaveLength(4);
+		let face = writtenOf(look.face);
+		expectWhole(face.grid, face.palette, { width: 8, height: 7 });
+		if (look.walk !== undefined) expect(look.walk).toHaveLength(4);
 		let isStill = FACINGS_DRAWN.every((facing) => look.held?.[facing] !== undefined);
 		let drawn = [
 			look.creature !== undefined,
@@ -438,10 +439,11 @@ describe("allies", () => {
 			isStill,
 		];
 		expect(drawn.filter(Boolean)).toHaveLength(kind === "raised" ? 0 : 1);
-		for (let frame of look.walk?.frames ?? []) {
-			expectWhole(frame, look.walk!.palette, { width: 16, height: 24 });
+		for (let { grid, palette } of (look.walk ?? []).map(writtenOf)) {
+			expectWhole(grid, palette, { width: 16, height: 24 });
 		}
-		for (let { grid, palette } of Object.values(look.held ?? {})) expectWhole(grid, palette);
+		for (let { grid, palette } of Object.values(look.held ?? {}).map(writtenOf))
+			expectWhole(grid, palette);
 	});
 });
 

@@ -14,7 +14,6 @@ import type { Plate } from "./bitmap";
 import type { Outfit } from "./hero";
 import type { PersonId } from "./people";
 
-import { flatOf } from "./bitmap";
 import { drawCreature, momentOf } from "./creatures/creature";
 import { CREATURES } from "./creatures/index";
 import { heroPoses } from "./hero";
@@ -59,7 +58,7 @@ export function headOf(drawing: Bitmap): Bitmap {
 function draw(who: PersonId): Plate {
 	if (who === "noa") {
 		let moment = momentOf("idle", 0, "down", { isBare: true });
-		let standing = flatOf(drawCreature(CREATURES.forerunner, moment, "common"));
+		let standing = drawCreature(CREATURES.forerunner, moment, "common");
 		return { bitmap: cut(standing, FORERUNNER.left, FORERUNNER.top) };
 	}
 	return { bitmap: headOf(personFrames(who).down[0]!) };
