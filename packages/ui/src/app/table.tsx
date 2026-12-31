@@ -1570,7 +1570,7 @@ Table.Empty = function TableEmpty(handle: Handle<Table.EmptyProps>) {
 
 /**
  * Renders a failure in place of {@link Table.Body}: the message and a Retry control centred
- * across every column, announced as an alert, so the header and the page around it stay put.
+ * in the visible part of the table however wide its columns, and announced as an alert.
  *
  * @param handle Runtime handle carrying the host `<tbody>`'s props.
  * @returns The render function producing the body.
@@ -1598,6 +1598,11 @@ Table.Error = function TableError(handle: Handle<Table.ErrorProps>) {
 								fg("neutral"),
 								raw({
 									flexWrap: "wrap",
+									position: "sticky",
+									insetInlineStart: 0,
+									inlineSize: "min(100%, 100cqi)",
+									boxSizing: "border-box",
+									whiteSpace: "normal",
 									paddingBlock: "2rem",
 									paddingInline: "1rem",
 									textAlign: "center",

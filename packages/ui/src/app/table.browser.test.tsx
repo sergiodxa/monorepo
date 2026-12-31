@@ -10,6 +10,7 @@
 
 import type {} from "@vitest/browser-playwright";
 
+import { raw } from "@sdxc/u/general";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
@@ -875,5 +876,23 @@ describe("Table dates and statuses", () => {
 		expect(detail.textContent).toBe(" · Dec 4");
 		expect(getComputedStyle(detail).color).not.toBe(getComputedStyle(label).color);
 		expect(lineBoxes(label)).toBe(1);
+	});
+
+	test("keeps a failure in view while its table is wider than the box", () => {
+		let host = mount(
+			<Table.Container>
+				<Table aria-label="Services" mix={[raw({ minInlineSize: "60rem" })]}>
+					<Table.Error colSpan={1}>
+						<Table.ErrorMessage>{"The metrics could not load. ".repeat(4)}</Table.ErrorMessage>
+						<button type="button">Retry</button>
+					</Table.Error>
+				</Table>
+			</Table.Container>,
+			360,
+		);
+		let box = host.getBoundingClientRect();
+		for (let part of host.querySelectorAll('[data-slot="error-message"], button')) {
+			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+		}
 	});
 });
