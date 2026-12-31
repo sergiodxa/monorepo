@@ -12,7 +12,7 @@ import type { Piece } from "./creatures/likeness";
 import type { Picture } from "./sprite";
 
 import { likenessOf, WAITING } from "./creatures/likeness";
-import { clearPixels, imprint } from "./imprint";
+import { imprint } from "./imprint";
 import { KEEPER } from "./keeper";
 
 /** A foe as it waits, cut to what is drawn. */
@@ -57,8 +57,7 @@ export function foePicture(species: FoeSpecies): FoePicture {
 	let frames = poses.map((pieces) => {
 		let right = Math.max(...pieces.map(({ grid, x }) => x + grid[0]!.length));
 		let bottom = Math.max(...pieces.map(({ grid, y }) => y + grid.length));
-		let pixels = clearPixels(right, bottom);
-		imprint(pixels, pieces);
+		let pixels = imprint({ width: right, height: bottom }, pieces);
 		let data = new ImageData(new Uint8ClampedArray(pixels.data), right, bottom);
 		return KEEPER.picture(width, height, (context) => context.putImageData(data, -left, -top));
 	});

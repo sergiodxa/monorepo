@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art";
+
 import type { SlimeSpecies } from "~/app/services/game/styles/slimes/species";
 import type { WeaponKind } from "~/app/services/game/types";
 
@@ -14,9 +16,9 @@ import type { View } from "../hero";
 import type { Drawing } from "../item";
 import type { Palette } from "../sprite";
 
-import type { Figure, Point, Rest } from "./figure";
+import type { Coats, Figure, Point, Rest } from "./figure";
 
-import { lay, marginOf } from "./figure";
+import { dress, lay, marginOf } from "./figure";
 
 /** What every creature can be drawn doing. */
 export type CommonPose = "idle" | "walk" | "signal" | "attack" | "stagger" | "tired" | "fall";
@@ -249,6 +251,16 @@ export function drawMoment(creature: CreatureDrawing, moment: Moment, isGiant = 
 	let isDown = moment.pose === "fall" && moment.frame === 1;
 	if (!isDown || creature.rest === null) return grid;
 	return lay(grid, creature.rest, feetOf(creature, isGiant));
+}
+
+/** Draws one frame of a creature as a bitmap that can wear any of its coats, with its feet as the anchor. */
+export function drawBitmap(
+	creature: CreatureDrawing,
+	moment: Moment,
+	palettes: Coats,
+	isGiant = false,
+): Bitmap {
+	return dress(drawMoment(creature, moment, isGiant), palettes, feetOf(creature, isGiant));
 }
 
 /** One frame of a creature in one of its coats, ready to render. */

@@ -17,7 +17,7 @@ import type { Grid } from "../../sprite";
 import type { PaintedSheet, PieceBox } from "../../studio/sheet";
 
 import { MARGIN } from "../../creatures/figure";
-import { clearPixels, imprint } from "../../imprint";
+import { imprint } from "../../imprint";
 
 import type { Stance } from "./parts";
 
@@ -145,8 +145,7 @@ export function paintQueen(part: QueenPart): PaintedQueen {
 		wide = Math.max(wide, x);
 		return { grid, palette: COLORS, x: box.x, y: box.y };
 	});
-	let pixels = clearPixels(wide, y + tall);
-	imprint(pixels, placed);
+	let pixels = imprint({ width: wide, height: y + tall }, placed);
 	return { pixels, frame: { width: wide, height: y + tall }, columns: 1, pieces };
 }
 

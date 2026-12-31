@@ -17,7 +17,7 @@ import { bitmapOf, expectTheSame, isSame } from "~/app/test/pixel-art";
 import { SHIELDS } from "./gear";
 import { GOD_STATUES } from "./gods";
 import { fightFrames, heroFrames, heroPalette } from "./hero";
-import { clearPixels, imprint } from "./imprint";
+import { imprint } from "./imprint";
 import { PIECE_ICONS } from "./pieces/icons";
 import { SET_ICONS } from "./pieces/sets";
 import { DUNGEON_PALETTES, DUNGEON_TILES } from "./tiles";
@@ -59,8 +59,7 @@ test("a sheet put together from bitmaps is the one the game paints", () => {
 		y: Math.floor(index / 16) * side,
 	}));
 	let size = { width: 16 * side, height: Math.ceil(grids.length / 16) * side };
-	let painted = clearPixels(size.width, size.height);
-	imprint(painted, pieces);
+	let painted = imprint(size, pieces);
 	let composed = Bitmap.compose(
 		size,
 		pieces.map(({ x, y, ...drawing }) => ({ bitmap: bitmapOf(drawing), x, y })),

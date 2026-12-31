@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { drawMoment, momentOf, POSES, VIEWS } from "../creatures/creature";
+import { drawMoment, momentOf, paletteOf, POSES, posesOf, VIEWS } from "../creatures/creature";
 import { CREATURES } from "../creatures/index";
 
 import type { CreatureId } from "./sheet";
@@ -49,6 +49,26 @@ test.each<[CreatureId]>([["wolf"], ["fallen"], ["fenrir"]])(
 			}
 		}
 		expect(seen.size).toBe(24);
+	},
+);
+
+test.each(["common", "strong", "rare", "rare-strong"] as const)(
+	"a creature drawn once wears its %s colors as if drawn for them",
+	(coat) => {
+		for (let isGiant of [false, true]) {
+			let creature = CREATURES.wolf;
+			let palette = paletteOf(creature, {}, coat);
+			let drawings = posesOf(creature).flatMap((pose) =>
+				VIEWS.flatMap((view) =>
+					Array.from({ length: POSES[pose].frames }, (_, frame) => ({
+						grid: drawMoment(creature, momentOf(pose, frame, view, {}), isGiant),
+						palette,
+					})),
+				),
+			);
+			let painted = paintOrder(orderOf({ id: "wolf", coat, condition: {}, isGiant }));
+			expect(painted).toEqual(paintSheet(drawings));
+		}
 	},
 );
 

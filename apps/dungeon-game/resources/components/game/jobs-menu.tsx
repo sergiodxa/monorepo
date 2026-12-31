@@ -112,7 +112,7 @@ function Deal(handle: Handle<Deal.Props>) {
 						))}
 						<p mix={css({ display: "flex", gap: px(4), margin: `${px(2)} 0 0`, color: INK.gold })}>
 							<span mix={css({ flex: "none", paddingBlockStart: px(2) })}>
-								<PixelIcon grid={TOKENS.coin.grid} palette={TOKENS.coin.palette} />
+								<PixelIcon bitmap={TOKENS.coin} />
 							</span>
 							{pay}
 						</p>

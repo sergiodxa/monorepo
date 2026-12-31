@@ -6,6 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+import { Sprite } from "@sdxc/pixel-art/sprite";
+
 import type { Condition, CreatureDrawing, CreaturePose } from "../creatures/creature";
 import type { CREATURES } from "../creatures/index";
 import type { FoeCoat } from "../foe";
@@ -14,8 +17,9 @@ import type { Drawing } from "../item";
 import type { Animation } from "../spells/effect";
 import type { Palette, Pixels } from "../sprite";
 
+import { bitmapOf } from "../bitmap";
 import {
-	drawMoment,
+	drawBitmap,
 	momentOf,
 	paletteOf,
 	poseFor,
@@ -23,7 +27,6 @@ import {
 	posesOf,
 	VIEWS,
 } from "../creatures/creature";
-import { clearPixels, imprint } from "../imprint";
 
 /** The name of a creature that has its drawings here. */
 export type CreatureId = keyof typeof CREATURES;
@@ -57,39 +60,48 @@ export interface PaintedSheet {
 	pieces?: Readonly<Record<string, PieceBox>>;
 }
 
-/** Puts drawings of one size in a sheet as close to a square as they allow. */
-export function paintSheet(drawings: ReadonlyArray<Drawing>): PaintedSheet {
-	let { grid } = drawings[0]!;
-	let frame = { width: grid[0]!.length, height: grid.length };
-	let columns = Math.ceil(Math.sqrt((drawings.length * frame.height) / frame.width));
-	let width = columns * frame.width;
-	let height = Math.ceil(drawings.length / columns) * frame.height;
-	let pixels = clearPixels(width, height);
-	let pieces = drawings.map(({ grid, palette }, index) => ({
-		grid,
-		palette,
-		x: (index % columns) * frame.width,
-		y: Math.floor(index / columns) * frame.height,
+/** Puts bitmaps of one size, with one anchor, in a sheet as close to a square as they allow. */
+function paintFrames(bitmaps: ReadonlyArray<Bitmap>): PaintedSheet {
+	let { anchor, height, width } = bitmaps[0]!;
+	let columns = Math.ceil(Math.sqrt((bitmaps.length * height) / width));
+	let size = { width: columns * width, height: Math.ceil(bitmaps.length / columns) * height };
+	let pieces = bitmaps.map((bitmap, index) => ({
+		bitmap,
+		x: (index % columns) * width + anchor.x,
+		y: Math.floor(index / columns) * height + anchor.y,
 	}));
-	imprint(pixels, pieces);
-	return { pixels, frame, columns };
+	return { pixels: Bitmap.compose(size, pieces), frame: { width, height }, columns };
 }
 
-/** Paints every frame of a creature, in the order {@link placeOf} finds them in. */
-export function paintCreature(
+/** Puts drawings of one size in a sheet as close to a square as they allow. */
+export function paintSheet(drawings: ReadonlyArray<Drawing>): PaintedSheet {
+	return paintFrames(drawings.map(bitmapOf));
+}
+
+/** Every frame of a creature by its pose, its side and its turn, in all of its coats. A coat changes no pixel. */
+export function spriteOf(
 	creature: CreatureDrawing,
-	{ coat, condition, isGiant }: Omit<CreatureLook, "id">,
-): PaintedSheet {
-	let palette: Palette = paletteOf(creature, condition, coat);
-	let drawings = posesOf(creature).flatMap((pose) =>
+	{ condition, isGiant }: Omit<CreatureLook, "id" | "coat">,
+): Sprite {
+	let coat = (name: FoeCoat): Palette => ({ ...paletteOf(creature, condition, name) });
+	let [strong, rare, rareStrong] = [coat("strong"), coat("rare"), coat("rare-strong")];
+	let every = { ...rareStrong, ...rare, ...strong, ...coat("common") };
+	let palettes = { default: every, strong, rare, "rare-strong": rareStrong };
+	let frames = posesOf(creature).flatMap((pose) =>
 		VIEWS.flatMap((view) =>
-			Array.from({ length: POSES[pose].frames }, (_, frame) => ({
-				grid: drawMoment(creature, momentOf(pose, frame, view, condition), isGiant),
-				palette,
-			})),
+			Array.from({ length: POSES[pose].frames }, (_, frame) => {
+				let moment = momentOf(pose, frame, view, condition);
+				return [`${pose}/${view}/${frame}`, drawBitmap(creature, moment, palettes, isGiant)];
+			}),
 		),
 	);
-	return paintSheet(drawings);
+	return new Sprite({ frames: Object.fromEntries(frames) as Record<string, Bitmap> });
+}
+
+/** Paints every frame of a sprite in a coat, in the order {@link placeOf} finds them in. */
+export function paintSprite(sprite: Sprite, coat: FoeCoat): PaintedSheet {
+	let dressed = sprite.recolor(coat === "common" ? "default" : coat);
+	return paintFrames([...dressed].map(([, frame]) => frame));
 }
 
 /** Paints every frame of an effect. */

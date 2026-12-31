@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art";
+
 import type { Grid, Palette } from "./sprite";
 
 /** One path for each color of a drawing, with a rectangle for each run of the same color. */
@@ -14,6 +16,22 @@ export function pathsOf(grid: Grid): Map<string, string> {
 	for (let [y, row] of grid.entries()) {
 		for (let { 0: run, index: x } of row.matchAll(/([^.])\1*/g)) {
 			paths.set(run[0]!, `${paths.get(run[0]!) ?? ""}M${x} ${y}h${run.length}v1h-${run.length}z`);
+		}
+	}
+	return paths;
+}
+
+/** The same paths for a bitmap, by the name of each color. */
+export function bitmapPaths(bitmap: Bitmap<any, any>): Map<string, string> {
+	let paths = new Map<string, string>();
+	for (let y = 0; y < bitmap.height; y++) {
+		for (let x = 0, end = 0; x < bitmap.width; x = end) {
+			let color = bitmap.get(x, y);
+			end = x + 1;
+			while (end < bitmap.width && bitmap.get(end, y) === color) end++;
+			if (color === null) continue;
+			let run = `M${x} ${y}h${end - x}v1h-${end - x}z`;
+			paths.set(color, `${paths.get(color) ?? ""}${run}`);
 		}
 	}
 	return paths;

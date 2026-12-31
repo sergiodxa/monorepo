@@ -18,7 +18,7 @@ import type { Pixels } from "./sprite";
 import { SHIELDS } from "./gear";
 import { GOD_STATUES } from "./gods";
 import { fightFrames, heroFrames, heroPalette } from "./hero";
-import { clearPixels, imprint, paintGrid } from "./imprint";
+import { imprint, paintGrid } from "./imprint";
 import { paintSheet } from "./room";
 import { stamp, toPixels } from "./sprite";
 import { EFFECTS } from "./studio/effects";
@@ -82,9 +82,8 @@ test.each([
 });
 
 test("a key without a color leaves what another drawing left there", () => {
-	let pixels = clearPixels(3, 1);
 	let palette = { a: "#102030", b: "#ff800080" };
-	imprint(pixels, [
+	let pixels = imprint({ width: 3, height: 1 }, [
 		{ grid: ["aa"], palette, x: 0, y: 0 },
 		{ grid: [".b"], palette, x: 0, y: 0 },
 	]);

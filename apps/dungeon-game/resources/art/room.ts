@@ -17,7 +17,7 @@ import type { Place, Placement } from "./layout";
 import type { Palette, Picture, Pixels } from "./sprite";
 import type { TileSet } from "./tiles";
 
-import { clearPixels, imprint } from "./imprint";
+import { imprint } from "./imprint";
 import { KEEPER } from "./keeper";
 import { laySurroundings, layRoom } from "./layout";
 import { TILE as CELL } from "./sketch";
@@ -40,9 +40,8 @@ export interface PaintedSheet {
 /** Paints a whole sheet. */
 export function paintSheet(tiles: TileSet, palette: Palette): PaintedSheet {
 	let entries = Object.entries(tiles);
-	let pixels = clearPixels(SHEET_COLUMNS * CELL, Math.ceil(entries.length / SHEET_COLUMNS) * CELL);
-	imprint(
-		pixels,
+	let pixels = imprint(
+		{ width: SHEET_COLUMNS * CELL, height: Math.ceil(entries.length / SHEET_COLUMNS) * CELL },
 		entries.map(([, grid], index) => ({ grid, palette, ...placeOnSheet(index) })),
 	);
 	return { names: entries.map(([name]) => name), pixels };

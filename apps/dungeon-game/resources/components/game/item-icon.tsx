@@ -46,7 +46,6 @@ namespace Token {
 export function Token(handle: Handle<Token.Props>) {
 	return () => {
 		let { label, of } = handle.props;
-		let { grid, palette } = TOKENS[of];
-		return <PixelIcon grid={grid} palette={palette} label={label} />;
+		return <PixelIcon bitmap={TOKENS[of]} label={label} />;
 	};
 }

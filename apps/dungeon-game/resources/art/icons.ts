@@ -6,11 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Dye } from "~/app/services/game/look";
 import type { GearMaterials } from "~/app/services/game/types";
 
 import type { Drawing } from "./item";
-import type { Grid } from "./sprite";
 
 import { armorIcon, ICONS } from "./gear";
 
@@ -45,39 +46,57 @@ const HAMMER: Drawing = {
 	},
 };
 
-const COIN: Grid = [
-	"..oooo..",
-	".oywwyo.",
-	"oywyyybo",
-	"oywyaybo",
-	"oywyaybo",
-	"oyyyaybo",
-	".oybbbo.",
-	"..oooo..",
-];
-
-const CRYSTAL: Grid = [
-	"...oo...",
-	"..owlo..",
-	".owllmo.",
-	".owllmo.",
-	".ollmmo.",
-	".ollmdo.",
-	"..omdo..",
-	"...oo...",
-];
-
 /** What is counted, small enough to stand in a line of text. */
 export const TOKENS = {
-	coin: {
-		grid: COIN,
-		palette: { o: "#1d1626", w: "#fff4b8", y: "#ffd050", a: "#b87820", b: "#d89030" },
-	},
-	crystal: {
-		grid: CRYSTAL,
-		palette: { o: "#1d1626", w: "#ffffff", l: "#8fe8ff", m: "#3a9ae0", d: "#2458a8" },
-	},
-} as const satisfies Record<string, Drawing>;
+	coin: Bitmap.parse(
+		[
+			"..oooo..",
+			".oywwyo.",
+			"oywyyybo",
+			"oywyaybo",
+			"oywyaybo",
+			"oyyyaybo",
+			".oybbbo.",
+			"..oooo..",
+		],
+		{
+			palettes: {
+				default: {
+					edge: "#1d1626",
+					shine: "#fff4b8",
+					gold: "#ffd050",
+					mark: "#b87820",
+					shade: "#d89030",
+				},
+			},
+			keys: { o: "edge", w: "shine", y: "gold", a: "mark", b: "shade" },
+		},
+	),
+	crystal: Bitmap.parse(
+		[
+			"...oo...",
+			"..owlo..",
+			".owllmo.",
+			".owllmo.",
+			".ollmmo.",
+			".ollmdo.",
+			"..omdo..",
+			"...oo...",
+		],
+		{
+			palettes: {
+				default: {
+					edge: "#1d1626",
+					shine: "#ffffff",
+					light: "#8fe8ff",
+					middle: "#3a9ae0",
+					dark: "#2458a8",
+				},
+			},
+			keys: { o: "edge", w: "shine", l: "light", m: "middle", d: "dark" },
+		},
+	),
+} as const;
 
 /** Something with an icon. */
 export type Item = keyof typeof ICONS | "hammer";

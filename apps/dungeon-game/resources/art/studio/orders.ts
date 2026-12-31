@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Sprite } from "@sdxc/pixel-art";
+
 import type { Condition } from "../creatures/creature";
 import type { QueenPart } from "../tiamat/queen/pieces";
 
@@ -16,7 +18,7 @@ import { paintQueen } from "../tiamat/queen/pieces";
 import type { CreatureId, CreatureLook, PaintedSheet } from "./sheet";
 
 import { EFFECTS } from "./effects";
-import { paintAnimation, paintCreature } from "./sheet";
+import { paintAnimation, paintSprite, spriteOf } from "./sheet";
 
 /** Something to paint, with the name the page knows it by. */
 export type Order = { name: string } & (
@@ -79,9 +81,26 @@ export function queenOrder(part: QueenPart): Order {
 	return { name: `tiamat-queen/${part}`, kind: "queen", part };
 }
 
+/** How many sprites stay, which covers the coats of a species that are asked for one after another. */
+const KEPT = 8;
+
+/** The sprites drawn last, the oldest one first. */
+const DRAWN = new Map<string, Sprite>();
+
+/** The sprite of a creature in a condition, drawn the first time any of its coats needs it. */
+function drawnSprite({ condition, id, isGiant }: CreatureLook): Sprite {
+	let name = orderOf({ id, condition, isGiant, coat: "common" }).name;
+	let sprite = DRAWN.get(name) ?? spriteOf(CREATURES[id], { condition, isGiant });
+	DRAWN.delete(name);
+	DRAWN.set(name, sprite);
+	let [oldest] = DRAWN.keys();
+	if (DRAWN.size > KEPT && oldest !== undefined) DRAWN.delete(oldest);
+	return sprite;
+}
+
 /** Paints what was asked for, on any thread. */
 export function paintOrder(order: Order): PaintedSheet {
 	if (order.kind === "effect") return paintAnimation(EFFECTS.get(order.name)!);
 	if (order.kind === "queen") return paintQueen(order.part);
-	return paintCreature(CREATURES[order.look.id], order.look);
+	return paintSprite(drawnSprite(order.look), order.look.coat);
 }

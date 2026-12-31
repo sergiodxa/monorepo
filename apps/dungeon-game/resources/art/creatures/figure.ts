@@ -7,7 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../sprite";
+import type { PaletteOf } from "@sdxc/pixel-art";
+
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
+import type { Grid, Palette } from "../sprite";
 
 /** A place on a drawing, in pixels, where whole numbers are the edges between them. */
 export type Point = readonly [x: number, y: number];
@@ -315,6 +319,17 @@ export class Figure {
 		}
 		return keys.map((row) => row.join(""));
 	}
+}
+
+/** The colors of a bitmap by the names of its palettes, `default` with every key. */
+export type Coats = Readonly<{ default: Palette }> & Readonly<Record<string, PaletteOf<Palette>>>;
+
+/**
+ * A finished drawing as a bitmap whose colors are named by their keys and whose anchor is the place of its feet.
+ * Shapes are worked out over rows first, which takes a third of the time of setting each pixel of a bitmap.
+ */
+export function dress(grid: Grid, palettes: Coats, [x, y]: Point): Bitmap {
+	return Bitmap.parse(grid, { anchor: { x, y }, palettes });
 }
 
 /** The rows and columns a drawing takes up. */
