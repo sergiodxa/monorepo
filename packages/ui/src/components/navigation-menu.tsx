@@ -63,6 +63,9 @@ import { Popover } from "./popover.js";
  */
 const CONTAINER_NAME = "ui-navigation-menu-content";
 
+/** Width inside the panel from which two columns fit, which a `"wide"` panel reaches at full size. */
+const TWO_COLUMN_SIZE = "26rem";
+
 /**
  * `role="list"` applied to {@link NavigationMenu.List} through {@link attrs}
  * unless a consumer supplies its own `role`, restoring list semantics that a
@@ -602,7 +605,7 @@ NavigationMenu.ContentList = function NavigationMenuContentList(
 /**
  * Renders {@link NavigationMenu.ContentGridProps.children} as a
  * multi-column layout inside {@link NavigationMenu.Content}: a single column
- * while the panel's own container is narrower than `40rem`, else two columns.
+ * while the space inside the panel is narrower than `26rem`, as on a phone, else two.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the grid's markup.
@@ -631,7 +634,11 @@ NavigationMenu.ContentGrid = function NavigationMenuContentGrid(
 					[
 						grid(),
 						gap(4),
-						at("40rem", CONTAINER_NAME, gridTemplate({ columns: "repeat(2, minmax(0, 1fr))" })),
+						at(
+							TWO_COLUMN_SIZE,
+							CONTAINER_NAME,
+							gridTemplate({ columns: "repeat(2, minmax(0, 1fr))" }),
+						),
 					],
 					mix,
 				)}
