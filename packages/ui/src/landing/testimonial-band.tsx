@@ -16,6 +16,7 @@ import { when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 
 import { landingBandTone, landingEmphasis, landingSurface } from "../styles/landing.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import { LandingSection } from "./landing-section.js";
 import { balancedGrid } from "./styles/card-grid.js";
@@ -478,7 +479,9 @@ TestimonialBand.Link = function TestimonialBandLink(handle: Handle<TestimonialBa
 		return (
 			<a data-slot="testimonial-link" {...rest} mix={mergeMix([storyLink()], mix)}>
 				{children}
-				<span aria-hidden="true">→</span>
+				<span aria-hidden="true" mix={[mirrorInRtl()]}>
+					→
+				</span>
 			</a>
 		);
 	};
@@ -489,7 +492,8 @@ TestimonialBand.Link = function TestimonialBandLink(handle: Handle<TestimonialBa
  * card's edge, scrolling and snapping sideways inside the band with the inline end faded.
  */
 function carouselTrack() {
-	let mask = "linear-gradient(to right, #000 calc(100% - 3rem), transparent)";
+	let mask = (side: "right" | "left") =>
+		`linear-gradient(to ${side}, #000 calc(100% - 3rem), transparent)`;
 
 	return [
 		raw({
@@ -503,9 +507,10 @@ function carouselTrack() {
 			scrollbarWidth: "none",
 			paddingBlock: "2px",
 			paddingInlineEnd: "3rem",
-			maskImage: mask,
-			WebkitMaskImage: mask,
+			maskImage: mask("right"),
+			WebkitMaskImage: mask("right"),
 		}),
+		when("&:dir(rtl)", raw({ maskImage: mask("left"), WebkitMaskImage: mask("left") })),
 		when("& > *", raw({ scrollSnapAlign: "start" })),
 		when("&::-webkit-scrollbar", raw({ display: "none" })),
 		when(

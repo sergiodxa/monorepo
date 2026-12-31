@@ -10,6 +10,8 @@
 import { render } from "@remix-run/component/test";
 import { describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { LandingHeader } from "./landing-header.js";
 import { TestimonialBand } from "./testimonial-band.js";
 
@@ -126,5 +128,30 @@ describe("TestimonialBand caption", () => {
 		expect(
 			bare!.querySelector('[data-slot="testimonial-name"]')!.getBoundingClientRect().left,
 		).toBe(bare!.getBoundingClientRect().left);
+	});
+});
+
+describe("TestimonialBand right to left", () => {
+	test("points a story link's arrow left", () => {
+		rightToLeft();
+		let { container } = render(<TestimonialBand.Link href="/story">Read it</TestimonialBand.Link>);
+
+		expect(facing(container.querySelector("a > span")!, "right")).toBe("left");
+	});
+
+	test("fades the carousel's left edge, where the next card waits", () => {
+		rightToLeft();
+		let { container } = render(
+			<TestimonialBand layout="carousel">
+				<TestimonialBand.Quotes>
+					<TestimonialBand.Quote>
+						<TestimonialBand.Text>Short.</TestimonialBand.Text>
+					</TestimonialBand.Quote>
+				</TestimonialBand.Quotes>
+			</TestimonialBand>,
+		);
+		let track = container.querySelector('[data-slot="testimonial-quotes"]')!;
+
+		expect(getComputedStyle(track).maskImage).toContain("to left");
 	});
 });
