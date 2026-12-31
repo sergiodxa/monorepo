@@ -6,33 +6,14 @@
  */
 
 import type { Figure, Point } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, curve, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
 import { cloth, feetAt, FRAME, leg, legPair, mark, piece, SWING } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	"................",
-	".ooo...oo...ooo.",
-	"obbbo.owwo.obbbo",
-	"obaabowwwwobbbbo",
-	".obaaawwwwbbbbo.",
-	".oaaaawwwwbbbbo.",
-	"oaaaaawwwwbbbbbo",
-	"oaaexaawwbbxebbo",
-	"oaaxxabwwbbxxbbo",
-	"oabbbbbwwbbbbbco",
-	".obbbbbnnbbbbco.",
-	".obbbbnnnnbbbco.",
-	"..obbbbnnbbbco..",
-	"...obbbccbbco...",
-	"....oobccboo....",
-	"......oooo......",
-];
+import { COLORS } from "./skunk/colors";
+import { FACE } from "./skunk/face";
 
 /** Its tail, dark at the edges and white along the middle, as thick at each place as its radius there. */
 function plume(figure: Figure, places: ReadonlyArray<Point>, thick: ReadonlyArray<number>): void {
@@ -177,19 +158,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const SKUNK: MountLook = {
 	back: 10,
 	face: FACE,
-	palette: {
-		o: "#14101e",
-		a: "#787094",
-		b: "#4c4664",
-		c: "#322c48",
-		d: "#241f36",
-		w: "#ffffff",
-		W: "#ccc8dc",
-		x: "#0c0814",
-		n: "#f0a0a8",
-		k: "#241f36",
-		e: "#ffe890",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 23 - moment.rise;
 		if (view === "side") drawSide(moment, behind, y);

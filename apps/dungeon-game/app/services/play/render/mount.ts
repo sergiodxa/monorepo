@@ -11,7 +11,6 @@ import type { MountId } from "~/app/services/game/mounts/kinds";
 import type { Hero, Room, Vector } from "~/app/services/game/types";
 import type { MountPictures, Wardrobe } from "~/resources/art/artwork";
 import type { View } from "~/resources/art/hero";
-import type { Drawing } from "~/resources/art/item";
 import type { Picture } from "~/resources/art/sprite";
 
 import { dodgeTime } from "~/app/services/game/hero";
@@ -24,6 +23,9 @@ import { MARGIN } from "~/resources/art/creatures/figure";
 import { edged } from "~/resources/art/loot";
 import { MOUNT_LOOKS, wildDrawing } from "~/resources/art/mounts/index";
 import { FRAME, GAITS, MOMENTS } from "~/resources/art/mounts/mount";
+import { CHOSEN } from "~/resources/art/mounts/signs/chosen-heart";
+import { CRACK } from "~/resources/art/mounts/signs/lizard-crack";
+import { SMELL } from "~/resources/art/mounts/signs/skunk-smell";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Brush, Scene, Standing } from "./scene";
@@ -155,21 +157,6 @@ export function drawSaddle(brush: Brush, hero: Hero, ride: Ride): void {
 /** How often a scared animal shivers, in seconds, and for how much of it. */
 const SHIVER = { every: 1.6, lasts: 0.4 } as const;
 
-/** The heart over the animal that comes along. */
-const CHOSEN: Drawing = {
-	grid: [
-		".oo...oo.",
-		"oaao.obbo",
-		"oabbobbbo",
-		"obbbbbbco",
-		".obbbbco.",
-		"..obbco..",
-		"...oco...",
-		"....o....",
-	],
-	palette: { o: "#241420", a: "#ffb0a8", b: "#e84838", c: "#a82c38" },
-};
-
 /** Seconds of each moment of the run of an animal nobody rides. */
 const STRIDE = 0.07;
 
@@ -192,9 +179,10 @@ const HEIGHTS = new Map<MountId, number>();
 function heightAtRest(mount: MountId): number {
 	let height = HEIGHTS.get(mount);
 	if (height !== undefined) return height;
-	let { detail = 1, grid } = wildDrawing(mount);
-	let empty = grid.findIndex((row) => /[^. ]/.test(row));
-	height = (grid.length - empty) / detail;
+	let { bitmap, detail = 1 } = wildDrawing(mount);
+	let drawn = bitmap.trim();
+	let empty = bitmap.anchor.y - drawn.anchor.y;
+	height = (bitmap.height - empty) / detail;
 	HEIGHTS.set(mount, height);
 	return height;
 }
@@ -231,7 +219,7 @@ export function grazerStands(brush: Brush, { artwork, game }: Scene): Standing[]
 			castShadow(brush, x, y, SHADOW);
 			drawWild(context, picture, grazer, isFacingLeft);
 			if (mountOf(game.progress) !== mount) return;
-			let sign = artwork.plain("grazer-sign", () => CHOSEN);
+			let sign = artwork.plain("grazer-sign", () => ({ bitmap: CHOSEN }));
 			if (sign !== null)
 				place(
 					context,
@@ -244,20 +232,6 @@ export function grazerStands(brush: Brush, { artwork, game }: Scene): Standing[]
 	});
 }
 
-/** The crack a lizard lives in, on the floor. */
-const CRACK: Drawing = {
-	grid: [
-		".......dd.........dd....",
-		"....ddooooddddddoooodd..",
-		"..ddoooooooooooooooooodd",
-		"dooooooooooooooooooood..",
-		".ddooooooooooooooooodd..",
-		"...ddddoooooooooodd.....",
-		".......ddddooddd........",
-	],
-	palette: { o: "#0c0a14", d: "#3a3448" },
-};
-
 /** How far below the feet of the lizard its crack reaches, in pixels. */
 const CRACK_BELOW = 3;
 
@@ -267,27 +241,12 @@ function isHidden(kind: MountId, meeting: Room["animal"]): boolean {
 	return kind === "lizard" && meeting?.mood === "hidden";
 }
 
-/** A puff of the smell of a skunk. */
-const SMELL: Drawing = {
-	grid: [
-		"...aabb...",
-		"..aaabbb..",
-		".aaabbbbc.",
-		"aaabbbbbcc",
-		"aabbbbbccc",
-		".bbbbbccc.",
-		"..bbcccc..",
-		"....cc....",
-	],
-	palette: { a: "#dcf8a0", b: "#a8d850", c: "#6ca034" },
-};
-
 /** The cloud of a skunk: its puffs, how far they get, how they turn each second, and the seconds they take to fade. */
 const CLOUD = { puffs: 11, turns: 0.5, fades: 0.8, opacity: 0.62, rises: 8 } as const;
 
 /** Draws the smell around a skunk, which spreads at once and fades at its end. */
 function drawSmell({ context }: Brush, artwork: Scene["artwork"], at: Vector, time: number): void {
-	let puff = artwork.plain("skunk-smell", () => SMELL);
+	let puff = artwork.plain("skunk-smell", () => ({ bitmap: SMELL }));
 	if (puff === null) return;
 	let { height, width } = sizeOf(puff);
 	let spread = SKUNK.radius * (1 - Math.exp(-time * 5));
@@ -318,7 +277,7 @@ function drawHearts(
 	{ kind, x, y }: Vector & { kind: MountId },
 	count: number,
 ): void {
-	let sign = artwork.plain("grazer-sign", () => CHOSEN);
+	let sign = artwork.plain("grazer-sign", () => ({ bitmap: CHOSEN }));
 	if (sign === null) return;
 	let { width } = sizeOf(sign);
 	for (let index = 0; index < count; index++) {
@@ -348,7 +307,7 @@ export function animalStands(brush: Brush, { artwork, game, time }: Scene, room:
 	let stands: Standing[] = [];
 	if (kind === "lizard") {
 		let home = meeting?.home ?? animal;
-		let crack = artwork.plain("lizard-crack", () => CRACK);
+		let crack = artwork.plain("lizard-crack", () => ({ bitmap: CRACK }));
 		let draw = () => {
 			if (crack === null) return;
 			let { height, width } = sizeOf(crack);

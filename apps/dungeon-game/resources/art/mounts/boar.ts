@@ -6,33 +6,14 @@
  */
 
 import type { Figure } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, curve, flat, limb } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./boar/colors";
+import { FACE } from "./boar/face";
 import { cloth, feetAt, FRAME, leg, legPair, mark, piece, SWING } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	".oo....ee....oo.",
-	"oaao..oeeo..obbo",
-	"oaaaoooeeooobbbo",
-	".oaaaaaaaaaabbo.",
-	"..oaaaaaaaabbo..",
-	".oaaaaaaaaaabbo.",
-	".oaxxaaaaabxxbo.",
-	".oaxvaaaaabvxbo.",
-	".oaaaaaaaabbbbo.",
-	".oaaaonnnNobbbo.",
-	".owaonnnnNNobwo.",
-	".owaonxnnxNobwo.",
-	".owwonxnnxNowwo.",
-	"..oWaonnnNobWo..",
-	"...oobonnobboo..",
-	".....oooooo.....",
-];
 
 /** The animal from its right side, with its head to the right. */
 function drawSide(moment: Moment, figure: Figure, y: number): void {
@@ -172,20 +153,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const BOAR: MountLook = {
 	back: 10,
 	face: FACE,
-	palette: {
-		o: "#24161c",
-		a: "#d08a58",
-		b: "#a05a38",
-		c: "#683428",
-		e: "#7a3c2c",
-		w: "#fff4dc",
-		W: "#d8c090",
-		n: "#e8a088",
-		N: "#b06858",
-		x: "#241014",
-		k: "#382028",
-		v: "#fff8ec",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 23 - moment.rise;
 		if (view === "side") drawSide(moment, behind, y);

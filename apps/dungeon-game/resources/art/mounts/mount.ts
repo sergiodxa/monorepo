@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art";
+
 import type { Figure, Point, Tones } from "../creatures/figure";
 import type { View } from "../hero";
 import type { Grid, Palette } from "../sprite";
@@ -59,7 +61,7 @@ export interface MountLook {
 	/** Its colors, but for `p` and `P`, the cloth on its back, which wears those of the character. */
 	palette: Palette;
 	/** Its face from the front, for the status and the button. */
-	face: Grid;
+	face: Bitmap<any, any>;
 	/** Draws it from a side at a moment, in the layer behind its rider and in the one before them. */
 	draw: (view: View, moment: Moment, behind: Figure, front: Figure) => void;
 }

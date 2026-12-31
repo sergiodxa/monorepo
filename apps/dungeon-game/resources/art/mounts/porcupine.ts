@@ -6,33 +6,14 @@
  */
 
 import type { Figure, Point } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, flat, limb } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
 import { cloth, feetAt, FRAME, leg, legPair, mark, SWING } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	"..q..q.qq.q..q..",
-	"..rq.rqrrqr.qr..",
-	"q..rrrrrrrrrr..q",
-	".qrrrrrrrrrrrrq.",
-	"..rroaaaaabbrr..",
-	"qrroaaaaabbbborq",
-	".rroaaaaabbbborr",
-	"qroavxasssaxvbor",
-	".roaxxsssssxxbor",
-	"qrobsssssssssbor",
-	".rrosssnnsssSorr",
-	"qrrossnnnnssSorq",
-	"..rroosnnsSoorr.",
-	".q.rrosssSSorr.q",
-	"....q.ooooo.q...",
-	"................",
-];
+import { COLORS } from "./porcupine/colors";
+import { FACE } from "./porcupine/face";
 
 /** A quill from its root: its angle in degrees from the top, its length, and half its width at the root. */
 type Quill = readonly [across: number, down: number, angle: number, length: number];
@@ -156,21 +137,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const PORCUPINE: MountLook = {
 	back: 10,
 	face: FACE,
-	palette: {
-		o: "#201820",
-		a: "#c0a090",
-		b: "#8c6c68",
-		c: "#5c4650",
-		d: "#42323e",
-		q: "#fff0d0",
-		r: "#6c4844",
-		x: "#180e14",
-		v: "#ffffff",
-		n: "#38242c",
-		s: "#f0c8a8",
-		S: "#c89880",
-		k: "#4c3840",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 23.4 - moment.rise * 0.8;
 		if (view === "side") drawSide(moment, behind, y);

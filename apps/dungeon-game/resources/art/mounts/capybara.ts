@@ -6,33 +6,14 @@
  */
 
 import type { Figure, Point } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./capybara/colors";
+import { FACE } from "./capybara/face";
 import { cloth, feetAt, FRAME, leg, legPair, mark, piece } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	"..oo........oo..",
-	".oeo........oeo.",
-	".ocooooooooooco.",
-	"..oaaaaaabbbbo..",
-	"..oaaaabbbbbbo..",
-	"..oaaabbbbbbbo..",
-	".oxxabbbbbbbxxo.",
-	".oxwbbbbbbbbwxo.",
-	".oabbbbbbbbbbbo.",
-	".oabbbbbbbbbbbo.",
-	".obbbnnnnnnbbbo.",
-	".obbnonnnnonbbo.",
-	".obbbnnnnnnbbbo.",
-	".ocbbbbnnbbbbco.",
-	"..occcccccccco..",
-	"...oooooooooo...",
-];
 
 /** The animal from its right side, with its head to the right. */
 function drawSide(moment: Moment, figure: Figure, y: number): void {
@@ -154,18 +135,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const CAPYBARA: MountLook = {
 	back: 10,
 	face: FACE,
-	palette: {
-		o: "#2a1a18",
-		a: "#e0a868",
-		b: "#b87840",
-		c: "#7c4c2c",
-		d: "#5c3824",
-		e: "#94602f",
-		w: "#ffffff",
-		x: "#1c1214",
-		k: "#4c3028",
-		n: "#5c3c30",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 23 - moment.rise * 0.8;
 		if (view === "side") drawSide(moment, behind, y);

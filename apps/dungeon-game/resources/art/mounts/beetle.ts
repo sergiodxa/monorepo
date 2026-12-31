@@ -6,33 +6,14 @@
  */
 
 import type { Figure, Point, Shape } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, curve, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./beetle/colors";
+import { FACE } from "./beetle/face";
 import { cloth, FRAME, mark } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	".oo..........oo.",
-	"oggo........oggo",
-	"ogGho......ohGgo",
-	".ooohoooooohooo.",
-	"....ohabbbbho...",
-	"...oaaabbbbbbo..",
-	"..oaaabbbbbbbco.",
-	"..odddddddddddo.",
-	".ohhhhhhhhhhhHo.",
-	".ohvvhhhhhhvvHo.",
-	".ohvxhhhhhhxvHo.",
-	".ohvxhhhhhhxvHo.",
-	".ohhhhhhhhhhhHo.",
-	"..ohhghhhhghHo..",
-	"...ohhggggHHo...",
-	"....oooooooo....",
-];
 
 /** Which of its legs is ahead at a moment: they step by turns, three at a time. */
 function stepOf({ isMoving, turn }: Moment): number {
@@ -172,22 +153,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const BEETLE: MountLook = {
 	back: 11,
 	face: FACE,
-	palette: {
-		o: "#101428",
-		a: "#70b8e8",
-		b: "#3868b0",
-		c: "#28447c",
-		d: "#1c2c58",
-		g: "#f8ffb0",
-		G: "#c8f060",
-		l: "#78c850",
-		h: "#4c4478",
-		H: "#342c58",
-		x: "#100c1c",
-		v: "#ffffff",
-		k: "#5c5488",
-		K: "#3c345c",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 24 - moment.rise * 0.6;
 		if (view === "side") drawSide(moment, behind, y);

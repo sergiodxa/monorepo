@@ -6,33 +6,14 @@
  */
 
 import type { Figure, Point } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./llama/colors";
+import { FACE } from "./llama/face";
 import { cloth, feetAt, FRAME, leg, legPair, mark, piece, SWING } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	"..oo........oo..",
-	".oFFo......oFFo.",
-	".oFiFo....oFiFo.",
-	".oFiFooooooFiFo.",
-	"..oFoaaaaaaoFo..",
-	"...oaaaaaaaaao..",
-	"..oaaaaaaaaaabo.",
-	"..oaaaffffaabbo.",
-	"..obvxffffxvbbo.",
-	"..oafxffffxfabo.",
-	"..oaffffffffabo.",
-	"...offiiiiffbo..",
-	"...ofinnnniffo..",
-	"...offinniffo...",
-	"....offFFffo....",
-	".....oooooo.....",
-];
 
 /** The animal from its right side, with its head to the right. */
 function drawSide(moment: Moment, figure: Figure, y: number): void {
@@ -177,22 +158,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const LLAMA: MountLook = {
 	back: 11,
 	face: FACE,
-	palette: {
-		o: "#2a2028",
-		a: "#fffaf0",
-		b: "#e8dcc8",
-		c: "#b8a498",
-		f: "#c89878",
-		F: "#946850",
-		n: "#4a3034",
-		x: "#201418",
-		v: "#ffffff",
-		k: "#4c3c44",
-		l: "#d0c0b0",
-		L: "#a08c88",
-		i: "#f0c8a8",
-		t: "#e04848",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 21.6 - moment.rise;
 		if (view === "side") drawSide(moment, behind, y);

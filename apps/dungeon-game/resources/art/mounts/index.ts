@@ -8,12 +8,14 @@
 
 import type { MountId } from "~/app/services/game/mounts/kinds";
 
+import type { Plate } from "../bitmap";
 import type { View } from "../hero";
 import type { Drawing } from "../item";
 import type { Grid } from "../sprite";
 
-import { Figure, MARGIN } from "../creatures/figure";
-import { enlarge } from "../sprite";
+import { writtenOf } from "../bitmap";
+import { dress, Figure, MARGIN, only } from "../creatures/figure";
+import { DETAIL } from "../sprite";
 
 import type { Moment, MountLook } from "./mount";
 
@@ -74,17 +76,18 @@ export function mountGrid(kind: MountId, layer: MountLayer, view: View, moment: 
 const WILD = { from: 0, to: 52 } as const;
 
 /** An animal nobody rides yet, from its right side at a moment, with nothing on its back. */
-export function wildDrawing(kind: MountId, moment: Partial<Moment> = {}): Drawing {
+export function wildDrawing(kind: MountId, moment: Partial<Moment> = {}): Plate {
 	let { behind } = layersOf(kind, "side", { ...MOMENTS[0]!, ...moment, isWild: true });
-	let rows = behind.grid().slice(0, MARGIN + FRAME.y);
-	let grid = enlarge(rows.map((row) => row.slice(MARGIN + WILD.from, MARGIN + WILD.to)));
-	return { detail: 2, grid, palette: MOUNT_LOOKS[kind].palette };
+	let { from, to } = WILD;
+	let bitmap = dress(behind.grid(), only(MOUNT_LOOKS[kind].palette), [0, 0])
+		.crop({ x: MARGIN + from, y: 0, width: to - from, height: MARGIN + FRAME.y })
+		.scale(DETAIL);
+	return { bitmap, detail: DETAIL };
 }
 
-/** The face of an animal, for a button. */
+/** The face of an animal for a button, as the rows that buttons are put together from. */
 export function mountFace(kind: MountId): Drawing {
-	let { face, palette } = MOUNT_LOOKS[kind];
-	return { grid: face, palette };
+	return writtenOf(MOUNT_LOOKS[kind].face);
 }
 
 /** Whether a key is part of a long coat, which covers the legs and stays over the saddle. */

@@ -7,33 +7,14 @@
  */
 
 import type { Figure, Point, Shape } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { flat, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./armadillo/colors";
+import { FACE } from "./armadillo/face";
 import { cloth, feetAt, FRAME, leg, legPair, mark, piece, SWING } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	"..oo........oo..",
-	".onno......oNNo.",
-	".onnnoooooonNNo.",
-	".onnaaaaaabbNNo.",
-	"..oaaaaaabbbbo..",
-	"..oaddaaaddbbo..",
-	"..oaaaaabbbbbo..",
-	"..odddddddddco..",
-	"..ossssssssSSo..",
-	"..oxxssssssxxo..",
-	"..oxwssssssxwo..",
-	"...osssssssSo...",
-	"....ossssSSo....",
-	".....osssSo.....",
-	".....oxxxxo.....",
-	"......oooo......",
-];
 
 /** How the light falls on the shell, by how far to the right and down of its middle. */
 function shade(across: number, down: number, edge: number): string {
@@ -251,21 +232,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const ARMADILLO: MountLook = {
 	back: 11,
 	face: FACE,
-	palette: {
-		o: "#221c2c",
-		a: "#e8d8c0",
-		b: "#b8a090",
-		c: "#786878",
-		d: "#54485c",
-		g: "#8c7884",
-		n: "#f0b0a0",
-		N: "#c07c78",
-		x: "#1a1420",
-		w: "#ffffff",
-		k: "#f0e0c0",
-		s: "#d0a898",
-		S: "#94707c",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		if (moment.isHidden === true) {
 			drawBall(behind);

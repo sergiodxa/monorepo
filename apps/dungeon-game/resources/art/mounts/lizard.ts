@@ -7,33 +7,14 @@
  */
 
 import type { Figure, Point } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, curve, flat, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./lizard/colors";
+import { FACE } from "./lizard/face";
 import { cloth, FRAME, mark, piece, SWING } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	".......oo.......",
-	"......oeeo......",
-	".....oeeeeo.....",
-	"...oooeEEeooo...",
-	"..oaaaaaaabbbo..",
-	".oaaaaaaabbbbbo.",
-	".oyyaaaaabbbyyo.",
-	".oxyaaaabbbbyxo.",
-	".oyyaaaabbbbyyo.",
-	".obaaaabbbbbbco.",
-	"..obaabbbbbbco..",
-	"..obbdbbbbdbco..",
-	"...obbbbbbbco...",
-	"...oyyyyyyyyo...",
-	"....oyyyyyyo....",
-	".....oooooo.....",
-];
 
 /** Which way its legs go at a moment, from back at -1 to ahead at 1. A walk takes shorter steps. */
 function strideOf({ isMoving, reach }: Moment): number {
@@ -315,19 +296,7 @@ function drawHidden(figure: Figure): void {
 export const LIZARD: MountLook = {
 	back: 8,
 	face: FACE,
-	palette: {
-		o: "#10202c",
-		a: "#8cf0b0",
-		b: "#38b088",
-		c: "#1c6c6c",
-		d: "#144850",
-		y: "#ffe070",
-		Y: "#e0a030",
-		x: "#241408",
-		k: "#ffe8a0",
-		e: "#ff8c50",
-		E: "#c04c38",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		if (moment.isHidden === true) {
 			drawHidden(behind);

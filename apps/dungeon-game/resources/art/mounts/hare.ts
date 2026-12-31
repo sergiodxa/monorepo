@@ -6,33 +6,14 @@
  */
 
 import type { Figure, Point, Tones } from "../creatures/figure";
-import type { Grid } from "../sprite";
 
 import { ball, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
+import { COLORS } from "./hare/colors";
+import { FACE } from "./hare/face";
 import { cloth, FRAME, legPair, mark } from "./mount";
-
-/** The face from the front. */
-const FACE: Grid = [
-	".ooo........ooo.",
-	"oadao......oadbo",
-	"oaiao......oaibo",
-	"oaiao......oaibo",
-	".oaiao....oaibo.",
-	".oaiaoooooobibo.",
-	"..oaaaaaaabbbo..",
-	".oaaaaaaabbbbbo.",
-	".oaxxaaaabbxxbo.",
-	".oaxwaaaabbwxbo.",
-	".oaxxaaabbbxxbo.",
-	".oaaaawnnwbbbbo.",
-	"..obawwnnwwbco..",
-	"...obwwwwwwco...",
-	"....oowwwwoo....",
-	"......oooo......",
-];
 
 /** How high its leaps are, over those of the rest. */
 const HOP = 1.5;
@@ -159,19 +140,7 @@ function drawBack(moment: Moment, behind: Figure, y: number): void {
 export const HARE: MountLook = {
 	back: 10,
 	face: FACE,
-	palette: {
-		o: "#241c28",
-		a: "#f4e4cc",
-		b: "#c8a888",
-		c: "#8c6c60",
-		d: "#5c4448",
-		w: "#ffffff",
-		W: "#dcd0d0",
-		x: "#201018",
-		n: "#f0a0a0",
-		i: "#f0b8a8",
-		k: "#fff4e4",
-	},
+	palette: COLORS,
 	draw(view, moment, behind, front) {
 		let y = 23.4 - hopOf(moment);
 		if (view === "side") drawSide(moment, behind, y);
