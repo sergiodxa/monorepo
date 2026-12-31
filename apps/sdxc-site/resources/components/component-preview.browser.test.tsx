@@ -93,10 +93,10 @@ describe("ComponentPreview", () => {
 
 		let glyph = host.querySelector('summary [data-slot="icon"]');
 		if (!glyph) throw new Error("the toggle has no glyph");
-		let closed = getComputedStyle(glyph).rotate;
+		let closed = getComputedStyle(glyph).transform;
 		host.querySelector("details")!.open = true;
 
-		await expect.poll(() => getComputedStyle(glyph).rotate).toBe("180deg");
+		await expect.poll(() => getComputedStyle(glyph).transform).toMatch(/^matrix\(-1, 0?/);
 		expect(closed).toBe("none");
 	});
 });
