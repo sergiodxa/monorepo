@@ -114,6 +114,12 @@ export function OptimisticToggle(handle: Handle<OptimisticToggle.Props>) {
 					inlineFlex(),
 					items("center"),
 					gap(1.5),
+					/** A flex row around the content, so a glyph centres on the button and not on a text line. */
+					when("& :where([data-toggle-content])", [
+						inlineFlex(),
+						items("center"),
+						raw({ gap: "inherit" }),
+					]),
 					when('&[data-pressed] [data-toggle-content="off"]', hidden()),
 					when('&:not([data-pressed]) [data-toggle-content="on"]', hidden()),
 					/**

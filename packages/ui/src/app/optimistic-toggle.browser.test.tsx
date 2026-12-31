@@ -407,3 +407,30 @@ describe("OptimisticToggle in a crowded row", () => {
 		expect(submit.scrollWidth).toBeLessThanOrEqual(submit.clientWidth);
 	});
 });
+
+describe("OptimisticToggle content", () => {
+	test("centres a glyph on the button, however the caller boxes it", () => {
+		let mounted = render(
+			<OptimisticToggle
+				action="/posts/42/star"
+				name="starred"
+				pressed={false}
+				labels={{ label: "Star", failed: "Failed" }}
+			>
+				<OptimisticToggle.Off>
+					<span style="display: inline-flex">
+						<svg width="16" height="16" />
+					</span>
+				</OptimisticToggle.Off>
+			</OptimisticToggle>,
+		);
+		cleanups.push(mounted.cleanup);
+		let middle = (element: Element) => {
+			let box = element.getBoundingClientRect();
+			return box.top + box.height / 2;
+		};
+		let submit = mounted.container.querySelector('button[type="submit"]')!;
+
+		expect(middle(submit.querySelector("svg")!)).toBeCloseTo(middle(submit), 1);
+	});
+});
