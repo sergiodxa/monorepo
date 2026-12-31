@@ -29,6 +29,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Viewer } from "~/app/http/middleware/auth";
 import type { InsertDnsMonitorRecord, SelectMembership, SelectTeam } from "~/database/schema";
+import type { DnsZoneFileReport } from "~/resources/views/dns-monitors/review-view";
 
 import i18n from "~/app/http/middleware/i18n";
 import models from "~/app/http/middleware/models";
@@ -38,8 +39,6 @@ import { testAssets } from "~/app/test/document-assets";
 import { dnsMonitorRecords, dnsMonitors, memberships, teams } from "~/database/schema";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
-
-import type { DnsZoneFileReport } from "./dns-monitor-review";
 
 import { DNS_ZONE_FILE_REPORT } from "./dns-monitor-review";
 

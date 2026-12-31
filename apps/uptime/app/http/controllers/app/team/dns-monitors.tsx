@@ -7,80 +7,24 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { SemanticColor } from "@sdxc/ui/utils";
 import type { Database } from "remix/data-table";
 
-import { GlobeIcon, PlusIcon } from "@sdxc/icons";
-import { fg } from "@sdxc/u/color";
-import { flex, flexWrap, gap, items } from "@sdxc/u/layout";
-import { fontSize } from "@sdxc/u/typography";
-import { Badge, LinkButton, RelativeTime, StatusDot } from "@sdxc/ui";
-import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
+import { PlusIcon } from "@sdxc/icons";
+import { LinkButton } from "@sdxc/ui";
 import { getTableName } from "remix/data-table";
 import { createAction } from "remix/router";
 
-import type { SelectDnsMonitor } from "~/database/schema";
+import type { RecordCounts } from "~/resources/views/dns-monitors/list";
 
 import appShellData from "~/app/http/middleware/app-shell-data";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { dnsMonitorRecords } from "~/database/schema";
-import { badgeVariant } from "~/resources/components/badge";
-import RegistrationBadge from "~/resources/components/registration-badge";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
-import ListKeys from "~/resources/views/shared/list-keys";
+import DnsMonitorListView from "~/resources/views/dns-monitors/list";
 import routes from "~/routes/web";
-
-/** A monitor's status as the list filters it: its last sweep's outcome, or `pending` before any. */
-type DnsListStatus = "ok" | "changed" | "error" | "pending";
-
-/** The status facet's values, from settled to unknown. */
-const STATUS_ORDER: readonly DnsListStatus[] = ["ok", "changed", "error", "pending"];
-
-/** The dot color each status is drawn in, shared by the facet and the status column. */
-const STATUS_COLOR: Record<DnsListStatus, SemanticColor> = {
-	ok: "success",
-	changed: "warning",
-	error: "danger",
-	pending: "neutral",
-};
-
-/** Every query parameter this list filters by, which "Clear filters" removes together. */
-const FILTER_PARAMS = ["q", "status"];
-
-/** Reads a monitor's filterable status, folding a never-checked monitor into `pending`. */
-function listStatus(monitor: SelectDnsMonitor): DnsListStatus {
-	return STATUS_ORDER.find((status) => status === monitor.last_status) ?? "pending";
-}
-
-/**
- * Keeps the monitors matching the URL's filters: `q` matches the name or domain without
- * regard to case, and each `status` value widens the set, so an empty filter keeps them all.
- */
-function filterMonitors(
-	monitors: SelectDnsMonitor[],
-	query: string,
-	statuses: string[],
-): SelectDnsMonitor[] {
-	let needle = query.trim().toLowerCase();
-
-	return monitors.filter((monitor) => {
-		if (statuses.length > 0 && !statuses.includes(listStatus(monitor))) return false;
-		if (needle === "") return true;
-		return (
-			monitor.name.toLowerCase().includes(needle) || monitor.domain.toLowerCase().includes(needle)
-		);
-	});
-}
-
-/** How many records a monitor tracks, and how many of those a deviation would alert on. */
-interface RecordCounts {
-	total: number;
-	watched: number;
-}
 
 /**
  * Counts every listed monitor's records in one statement, keyed by monitor.
@@ -136,16 +80,7 @@ export default createAction(routes.app.team.dnsMonitors.index, {
 			monitors.map((monitor) => monitor.id),
 		);
 
-		let query = ctx.url.searchParams.get("q") ?? "";
-		let statuses = paramValues(ctx.url, "status");
-		let visible = filterMonitors(monitors, query, statuses);
-		let now = Date.now();
 		let newHref = routes.app.team.dnsMonitors.new.href({ team: ctx.team.slug });
-		let statusLabel = (status: DnsListStatus) =>
-			status === "pending"
-				? ctx.intl.t("page.dnsMonitors.table.notChecked")
-				: ctx.intl.t(`page.dnsMonitorDetail.records.state.${status}`);
-
 		return ctx.render(
 			<DocumentLayout
 				assets={ctx.assets}
@@ -172,170 +107,15 @@ export default createAction(routes.app.team.dnsMonitors.index, {
 						</LinkButton>
 					}
 				>
-					{monitors.length === 0 ? (
-						<Empty kind="first-run">
-							<Empty.Icon>
-								<GlobeIcon size={24} strokeWidth={1.5} />
-							</Empty.Icon>
-							<Empty.Title>{ctx.intl.t("page.dnsMonitors.empty.title")}</Empty.Title>
-							<Empty.Description>
-								{ctx.intl.t("page.dnsMonitors.empty.description")}
-							</Empty.Description>
-							<Empty.Action>
-								<LinkButton href={newHref}>
-									<PlusIcon size={20} strokeWidth={1.5} />
-									{ctx.intl.t("page.dnsMonitors.empty.cta")}
-								</LinkButton>
-							</Empty.Action>
-						</Empty>
-					) : (
-						<>
-							<ListFilterBar
-								id="dns-monitors-filters"
-								url={ctx.url}
-								locale={ctx.locale}
-								search={{
-									label: ctx.intl.t("page.dnsMonitors.filters.search"),
-									placeholder: ctx.intl.t("page.dnsMonitors.filters.searchPlaceholder"),
-								}}
-								facets={[
-									{
-										name: "status",
-										label: ctx.intl.t("page.dnsMonitors.filters.status"),
-										options: STATUS_ORDER.map((status) => ({
-											value: status,
-											label: statusLabel(status),
-											count: monitors.filter((monitor) => listStatus(monitor) === status).length,
-											icon: <StatusDot color={STATUS_COLOR[status]} />,
-										})),
-									},
-								]}
-								toolbar={ctx.intl.t("page.dnsMonitors.filters.toolbar")}
-								t={ctx.intl.t}
-							/>
-
-							{visible.length === 0 ? (
-								<Empty kind="no-results">
-									<Empty.Title>{ctx.intl.t("page.dnsMonitors.noResults.title")}</Empty.Title>
-									<Empty.Description>
-										{ctx.intl.t("page.dnsMonitors.noResults.description")}
-									</Empty.Description>
-									<Empty.Action>
-										<LinkButton variant="outline" href={clearFiltersHref(ctx.url, FILTER_PARAMS)}>
-											{ctx.intl.t("app.layout.filters.clear")}
-										</LinkButton>
-									</Empty.Action>
-								</Empty>
-							) : (
-								<Table.Container>
-									<ListKeys t={ctx.intl.t} filterBar="dns-monitors-filters" />
-									<Table aria-label={ctx.intl.t("page.dnsMonitors.table.label")}>
-										<Table.Header>
-											<Table.Row>
-												<Table.Column>
-													{ctx.intl.t("page.dnsMonitors.table.columns.name")}
-												</Table.Column>
-												<Table.Column>
-													{ctx.intl.t("page.dnsMonitors.table.columns.domain")}
-												</Table.Column>
-												<Table.Column>
-													{ctx.intl.t("page.dnsMonitors.table.columns.status")}
-												</Table.Column>
-												<Table.Column>
-													{ctx.intl.t("page.dnsMonitors.table.columns.records")}
-												</Table.Column>
-												<Table.Column>
-													{ctx.intl.t("page.dnsMonitors.table.columns.registration")}
-												</Table.Column>
-												<Table.Column>
-													{ctx.intl.t("page.dnsMonitors.table.columns.lastChecked")}
-												</Table.Column>
-												<Table.ActionsColumn
-													label={ctx.intl.t("page.dnsMonitors.table.columns.actions")}
-												/>
-											</Table.Row>
-										</Table.Header>
-										<Table.Body>
-											{visible.map((monitor) => {
-												let count = counts.get(monitor.id);
-
-												return (
-													<Table.Row key={monitor.id}>
-														<Table.Cell>
-															<Table.RowLink
-																href={routes.app.team.dnsMonitors.show.href({
-																	team: ctx.team.slug,
-																	monitorId: monitor.id,
-																})}
-															>
-																{monitor.name}
-															</Table.RowLink>{" "}
-															{!monitor.is_enabled && (
-																<Badge {...badgeVariant("neutral")}>
-																	{ctx.intl.t("page.dnsMonitors.table.disabled")}
-																</Badge>
-															)}
-														</Table.Cell>
-														<Table.Cell>
-															<code mix={[fontSize("sm"), fg("neutral.muted")]}>
-																{monitor.domain}
-															</code>
-														</Table.Cell>
-														<Table.StatusCell color={STATUS_COLOR[listStatus(monitor)]}>
-															{statusLabel(listStatus(monitor))}
-														</Table.StatusCell>
-														<Table.Cell>
-															{count === undefined
-																? ctx.intl.t("page.dnsMonitors.table.noRecords")
-																: ctx.intl.t("page.dnsMonitors.table.records", {
-																		enabled: count.watched,
-																		total: count.total,
-																	})}
-														</Table.Cell>
-														<Table.Cell>
-															<div mix={[flex(), flexWrap(), items("center"), gap("8px")]}>
-																<RegistrationBadge
-																	status={monitor.registration_status}
-																	intl={ctx.intl}
-																/>
-																{monitor.registration_expires_at !== null && (
-																	<RelativeTime
-																		date={monitor.registration_expires_at}
-																		now={now}
-																		locale={ctx.locale}
-																		local
-																		mix={[fontSize("sm"), fg("neutral.muted")]}
-																	/>
-																)}
-															</div>
-														</Table.Cell>
-														<Table.DateCell
-															date={monitor.last_checked_at}
-															now={now}
-															locale={ctx.locale}
-															local
-														/>
-														<Table.Actions>
-															<LinkButton
-																variant="ghost"
-																size="sm"
-																href={routes.app.team.dnsMonitors.edit.href({
-																	team: ctx.team.slug,
-																	monitorId: monitor.id,
-																})}
-															>
-																{ctx.intl.t("page.dnsMonitors.table.actions.edit")}
-															</LinkButton>
-														</Table.Actions>
-													</Table.Row>
-												);
-											})}
-										</Table.Body>
-									</Table>
-								</Table.Container>
-							)}
-						</>
-					)}
+					<DnsMonitorListView
+						monitors={monitors}
+						counts={counts}
+						team={ctx.team}
+						url={ctx.url}
+						intl={ctx.intl}
+						locale={ctx.locale}
+						now={Date.now()}
+					/>
 				</AppShell>
 			</DocumentLayout>,
 		);

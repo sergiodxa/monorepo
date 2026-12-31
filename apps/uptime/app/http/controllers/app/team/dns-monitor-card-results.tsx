@@ -8,12 +8,12 @@
  */
 
 import { notFound } from "@sdxc/http/response/html";
-import { StatCard } from "@sdxc/ui/app";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
+import DnsMonitorFigures from "~/resources/views/dns-monitors/figures";
 import routes from "~/routes/web";
 
 /**
@@ -30,25 +30,6 @@ export default createAction(routes.app.team.dnsMonitors.cards.results, {
 
 		let results = await ctx.models.dnsMonitorResults.recent(monitor.id);
 
-		let totalChecks = results.length;
-		let okChecks = results.filter((result) => result.status === "ok").length;
-		let successRate = totalChecks > 0 ? Math.round((okChecks / totalChecks) * 100) : null;
-
-		return ctx.render(
-			<StatCard.Group columns={2}>
-				<StatCard>
-					<StatCard.Label>
-						{ctx.intl.t("page.dnsMonitorDetail.stats.successRate.label")}
-					</StatCard.Label>
-					<StatCard.Value>{successRate === null ? "—" : `${successRate}%`}</StatCard.Value>
-				</StatCard>
-				<StatCard>
-					<StatCard.Label>
-						{ctx.intl.t("page.dnsMonitorDetail.stats.totalChecks.label")}
-					</StatCard.Label>
-					<StatCard.Value>{totalChecks}</StatCard.Value>
-				</StatCard>
-			</StatCard.Group>,
-		);
+		return ctx.render(<DnsMonitorFigures results={results} intl={ctx.intl} />);
 	},
 });
