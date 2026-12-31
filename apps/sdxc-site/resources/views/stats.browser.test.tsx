@@ -41,7 +41,7 @@ function mount(directory: string): HTMLElement {
 }
 
 beforeEach(async () => {
-	await page.viewport(390, 800);
+	await page.viewport(344, 800);
 });
 
 afterEach(() => {
@@ -50,20 +50,23 @@ afterEach(() => {
 
 test("every range link stays on one line beside a long package name", () => {
 	let host = mount("web-push-notifications");
-	let heights = Array.from(
-		host.querySelectorAll('nav[aria-label="Range"] > *'),
-		(link) => link.getClientRects().length,
-	);
+	let lines = Array.from(host.querySelectorAll('nav[aria-label="Range"] > *'), (link) => {
+		let range = document.createRange();
+		range.selectNodeContents(link);
+		return new Set(Array.from(range.getClientRects(), (rect) => rect.top)).size;
+	});
 
-	expect(heights).toEqual([1, 1, 1]);
+	expect(lines).toEqual([1, 1, 1]);
 });
 
 test("the latest version fits in its half of the strip", () => {
 	let host = mount("result");
-	let figure = Array.from(host.querySelectorAll<HTMLElement>("*")).find(
-		(element) => element.childElementCount === 0 && element.textContent === "2026.12.19",
-	);
-	if (!figure) throw new Error("missing the latest version");
+	let cells = Array.from(host.querySelectorAll('[data-slot="stat-strip"] > div > *'));
+	let latest = cells.find((cell) => cell.textContent?.startsWith("2026.12.19"));
+	let published = latest?.nextElementSibling;
+	if (!latest || !published) throw new Error("missing the latest version");
 
-	expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth);
+	let text = document.createRange();
+	text.selectNodeContents(latest);
+	expect(text.getBoundingClientRect().right).toBeLessThan(published.getBoundingClientRect().left);
 });
