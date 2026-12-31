@@ -46,7 +46,7 @@ export default createController(routes.cms.redirects, {
 				deleteAction: routes.cms.redirects.destroy.href({ id: encodeURIComponent(item.from) }),
 			}));
 
-			return ctx.render(CMSRedirectsIndexView, { items });
+			return ctx.render(CMSRedirectsIndexView, { url: ctx.url, items });
 		},
 
 		/**

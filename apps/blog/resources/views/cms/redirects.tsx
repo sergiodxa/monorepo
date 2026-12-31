@@ -49,6 +49,8 @@ export namespace CMSRedirectsIndexView {
 	 * Data required to render the redirects index state.
 	 */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -93,7 +95,7 @@ function statusLabel(code: number): string {
  */
 export function CMSRedirectsIndexView() {
 	return ({ model, assets }: { model: CMSRedirectsIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) => matchesSearch(query.q, item.from, item.to));
 		let withCode = (code: string) =>
 			searched.filter((item) => code === "all" || String(item.status) === code);

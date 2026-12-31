@@ -18,7 +18,6 @@ import { HeadingScope } from "@sdxc/ui/heading-scope";
 
 import type { CmsPage } from "~/resources/components/cms-list-bars";
 
-import { currentRequest } from "~/app/http/current-request";
 import { parseTimestamp } from "~/app/models/post-values";
 
 /** Rows one page of a CMS list shows. */
@@ -41,12 +40,12 @@ export interface ListQuery {
 	page: number;
 }
 
-/** Where a list renders outside a request, as a test rendering one view does. */
-const FALLBACK_URL = "http://localhost/cms";
-
-/** Reads the list's query from the request being rendered. */
-export function readListQuery(): ListQuery {
-	let url = new URL(currentRequest()?.request.url ?? FALLBACK_URL);
+/**
+ * Reads the list's query from its address. An unreadable page counts as the first.
+ *
+ * @param url The page's address, as the request carried it.
+ */
+export function readListQuery(url: URL): ListQuery {
 	let page = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
 	return {
 		url,

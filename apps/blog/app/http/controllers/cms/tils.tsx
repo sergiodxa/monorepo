@@ -58,7 +58,7 @@ export default createController(routes.cms.tils, {
 		index: async (ctx) => {
 			let tils = await ctx.models.tils.findAll({ includePreview: true });
 			let items = ShortPostViewModel.index("til", tils.map(source));
-			return ctx.render(CMSShortPostsIndexView, { kind: "til", items });
+			return ctx.render(CMSShortPostsIndexView, { url: ctx.url, kind: "til", items });
 		},
 
 		/** An empty form for a new TIL. */

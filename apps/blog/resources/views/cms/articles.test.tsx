@@ -17,10 +17,10 @@ import routes from "~/routes/web";
 import { CMSArticlesIndexView } from "./articles";
 
 /** Renders the article list through the renderer production hands the controller. */
-async function renderList(model: CMSArticlesIndexView.Props) {
+async function renderList(items: CMSArticlesIndexView.Item[]) {
 	let router = createRouter({ middleware: pageRenderer() });
 
-	router.get("/cms/articles", (ctx) => ctx.render(CMSArticlesIndexView, model));
+	router.get("/cms/articles", (ctx) => ctx.render(CMSArticlesIndexView, { url: ctx.url, items }));
 
 	let response = await router.fetch(new Request("https://blog.test/cms/articles"));
 	return await response.text();
@@ -32,7 +32,7 @@ describe("the article list's delete", () => {
 			items: [{ id: "a1", title: "A Post", slug: "a-post", preview: false, publishedAt: null }],
 		});
 
-		let html = await renderList({ items });
+		let html = await renderList(items);
 
 		let action = routes.cms.articles.destroy.href({ id: "a1" });
 		let form = html.match(new RegExp(`<form[^>]*action="${action}"[^>]*>[\\s\\S]*?</form>`))?.[0];

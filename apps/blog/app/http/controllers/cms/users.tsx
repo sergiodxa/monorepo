@@ -28,7 +28,7 @@ export default createController(routes.cms.users, {
 				role: user.role === "admin" ? ("admin" as const) : ("guest" as const),
 				joinedAt: user.created_at,
 			}));
-			return ctx.render(CMSUsersIndexView, { items });
+			return ctx.render(CMSUsersIndexView, { url: ctx.url, items });
 		},
 	},
 });

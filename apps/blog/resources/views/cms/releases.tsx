@@ -57,6 +57,8 @@ export namespace CMSReleasesIndexView {
 
 	/** Data required to render the releases index. */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -105,7 +107,7 @@ const RELEASE_SORT = {
  */
 export function CMSReleasesIndexView() {
 	return ({ model, assets }: { model: CMSReleasesIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) => matchesSearch(query.q, item.title, item.slug));
 		let inStatus = (status: Status) =>
 			searched.filter((item) => status === "all" || (status === "scheduled") === item.preview);

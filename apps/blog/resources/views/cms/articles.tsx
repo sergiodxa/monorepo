@@ -69,6 +69,8 @@ export namespace CMSArticlesIndexView {
 	 * Data required to render the CMS articles list view.
 	 */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -127,7 +129,7 @@ type Status = "all" | "published" | "scheduled";
  */
 export function CMSArticlesIndexView() {
 	return ({ model, assets }: { model: CMSArticlesIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) => matchesSearch(query.q, item.title, item.slug));
 		let inStatus = (status: Status) =>
 			searched.filter((item) => status === "all" || (status === "scheduled") === item.preview);

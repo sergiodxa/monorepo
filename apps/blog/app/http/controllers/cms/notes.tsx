@@ -51,7 +51,7 @@ export default createController(routes.cms.notes, {
 					published_at: note.published_at,
 				})),
 			);
-			return ctx.render(CMSShortPostsIndexView, { kind: "note", items });
+			return ctx.render(CMSShortPostsIndexView, { url: ctx.url, kind: "note", items });
 		},
 
 		/** An empty form for a new note. */

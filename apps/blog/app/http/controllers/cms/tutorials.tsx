@@ -56,7 +56,7 @@ export default createController(routes.cms.tutorials, {
 			}));
 			let items = TutorialViewModel.index({ items: sources });
 
-			return ctx.render(CMSTutorialsIndexView, { items });
+			return ctx.render(CMSTutorialsIndexView, { url: ctx.url, items });
 		},
 
 		/**

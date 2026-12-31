@@ -117,7 +117,7 @@ export default createController(routes.cms.comments, {
 			let counts = Object.fromEntries(
 				COMMENT_QUEUES.map((queue, index) => [queue, totals[index] ?? 0]),
 			) as View.Counts;
-			return ctx.render(CMSCommentsView, { status, counts, items });
+			return ctx.render(CMSCommentsView, { url: ctx.url, status, counts, items });
 		},
 
 		/**

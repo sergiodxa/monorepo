@@ -95,7 +95,7 @@ export default createController(routes.cms.webmentions, {
 				action: routes.cms.webmentions.update.href({ id: row.id }),
 			}));
 
-			return ctx.render(CMSWebmentionsView, { status, counts, items });
+			return ctx.render(CMSWebmentionsView, { url: ctx.url, status, counts, items });
 		},
 
 		/**

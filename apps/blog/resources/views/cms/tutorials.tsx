@@ -71,6 +71,8 @@ export namespace CMSTutorialsIndexView {
 	 * Data required to render the CMS tutorials list view.
 	 */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -128,7 +130,7 @@ type Status = "all" | "published" | "scheduled";
  */
 export function CMSTutorialsIndexView() {
 	return ({ model, assets }: { model: CMSTutorialsIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) =>
 			matchesSearch(query.q, item.title, item.slug, item.tags),
 		);

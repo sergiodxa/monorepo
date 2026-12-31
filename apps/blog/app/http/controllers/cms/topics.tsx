@@ -59,7 +59,7 @@ export default createController(routes.cms.topics, {
 				href: routes.cms.topics.edit.href({ id: topic.id }),
 				deleteAction: routes.cms.topics.destroy.href({ id: topic.id }),
 			}));
-			return ctx.render(CMSTopicsIndexView, { items });
+			return ctx.render(CMSTopicsIndexView, { url: ctx.url, items });
 		},
 
 		/** A blank form, its query prefilled from `?q=`, which "Save as topic" on `/search` sends. */

@@ -45,6 +45,8 @@ export namespace CMSUsersIndexView {
 
 	/** Data required to render the list. */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Item[];
 	}
 }
@@ -70,7 +72,7 @@ function narrowOnly() {
 /** Lists every account, its filters kept in the address so a filtered list is a link. */
 export function CMSUsersIndexView() {
 	return ({ model, assets }: { model: CMSUsersIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) =>
 			matchesSearch(query.q, item.name, item.username, item.email),
 		);

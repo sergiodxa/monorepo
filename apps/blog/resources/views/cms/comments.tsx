@@ -68,6 +68,8 @@ export namespace CMSCommentsView {
 	export interface Model {
 		status: Status;
 		counts: Counts;
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -152,7 +154,7 @@ function QueueEmpty(handle: Handle<{ status: CMSCommentsView.Status }>) {
  */
 export function CMSCommentsView() {
 	return ({ model, assets }: { model: CMSCommentsView.Model; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) =>
 			matchesSearch(query.q, item.author, item.body, item.where, item.quote),
 		);

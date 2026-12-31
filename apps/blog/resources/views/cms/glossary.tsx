@@ -59,6 +59,8 @@ export namespace CMSGlossaryIndexView {
 	 * Data required to render the glossary index screen.
 	 */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -107,7 +109,7 @@ function secondary() {
  */
 export function CMSGlossaryIndexView() {
 	return ({ model, assets }: { model: CMSGlossaryIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) =>
 			matchesSearch(query.q, item.term, item.slug, item.definition),
 		);

@@ -58,6 +58,8 @@ export namespace CMSShortPostsIndexView {
 	/** Which kind the list shows, and its rows. */
 	export interface Props {
 		kind: ShortPostViewModel.Kind;
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<ShortPostViewModel.Row>;
 	}
 }
@@ -106,7 +108,7 @@ export function CMSShortPostsIndexView() {
 		let cms = routesOf(kind);
 		let filterId = `${kind}-filters`;
 		let tableId = `${kind}-table`;
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = items.filter((item) => matchesSearch(query.q, item.label, item.slug, item.tags));
 		let inStatus = (status: Status) =>
 			searched.filter((item) => status === "all" || (status === "scheduled") === item.preview);

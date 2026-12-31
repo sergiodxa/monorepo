@@ -6,7 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { asyncContext } from "remix/middleware/async-context";
 import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
@@ -27,11 +26,11 @@ async function renderForm(model: CMSBookmarksActionView.Props) {
 	return await response.text();
 }
 
-/** Renders the bookmarks list at `search`, inside a request so the list reads its query. */
+/** Renders the bookmarks list at `search`, the query the list reads its state from. */
 async function renderList(items: CMSBookmarksIndexView.Item[], search = "") {
-	let router = createRouter({ middleware: [asyncContext(), ...pageRenderer()] });
+	let router = createRouter({ middleware: pageRenderer() });
 
-	router.get("/cms/bookmarks", (ctx) => ctx.render(CMSBookmarksIndexView, { items }));
+	router.get("/cms/bookmarks", (ctx) => ctx.render(CMSBookmarksIndexView, { url: ctx.url, items }));
 
 	let response = await router.fetch(new Request(`https://blog.test/cms/bookmarks${search}`));
 	return await response.text();

@@ -68,6 +68,8 @@ export namespace CMSBookmarksIndexView {
 	 * Data required by the bookmarks index view.
 	 */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -218,7 +220,7 @@ function BookmarkStatusCell(handle: Handle<{ item: CMSBookmarksIndexView.Item }>
  */
 export function CMSBookmarksIndexView() {
 	return ({ model, assets }: { model: CMSBookmarksIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) => matchesSearch(query.q, item.title, item.url));
 		let inStatus = (status: string) =>
 			searched.filter((item) => status !== REVIEW || item.flag !== undefined);

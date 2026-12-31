@@ -50,7 +50,7 @@ export default createController(routes.cms.glossary, {
 				deleteAction: routes.cms.glossary.destroy.href({ id: item.id }),
 			}));
 
-			return ctx.render(CMSGlossaryIndexView, { items });
+			return ctx.render(CMSGlossaryIndexView, { url: ctx.url, items });
 		},
 
 		/**

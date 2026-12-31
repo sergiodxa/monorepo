@@ -56,7 +56,7 @@ export default createController(routes.cms.articles, {
 			}));
 			let items = ArticleViewModel.index({ items: sources });
 
-			return ctx.render(CMSArticlesIndexView, { items });
+			return ctx.render(CMSArticlesIndexView, { url: ctx.url, items });
 		},
 
 		/**

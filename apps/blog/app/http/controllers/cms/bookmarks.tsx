@@ -111,7 +111,7 @@ export default createController(routes.cms.bookmarks, {
 				};
 			});
 
-			return ctx.render(CMSBookmarksIndexView, { items });
+			return ctx.render(CMSBookmarksIndexView, { url: ctx.url, items });
 		},
 
 		/**

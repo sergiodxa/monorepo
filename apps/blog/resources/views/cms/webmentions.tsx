@@ -61,6 +61,8 @@ export namespace CMSWebmentionsView {
 	export interface Model {
 		status: Status;
 		counts: Counts;
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -189,7 +191,7 @@ function QueueEmpty(handle: Handle<QueueEmptyProps>) {
  */
 export function CMSWebmentionsView() {
 	return ({ model, assets }: { model: CMSWebmentionsView.Model; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) =>
 			matchesSearch(query.q, item.authorName, item.sourceHost, item.source, item.target, item.text),
 		);

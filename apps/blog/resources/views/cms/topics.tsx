@@ -54,6 +54,8 @@ export namespace CMSTopicsIndexView {
 
 	/** Data required to render the topic index screen. */
 	export interface Props {
+		/** The page's address, which carries the list's tab, search, sort and page. */
+		url: URL;
 		items: Array<Item>;
 	}
 }
@@ -102,7 +104,7 @@ function secondary() {
  */
 export function CMSTopicsIndexView() {
 	return ({ model, assets }: { model: CMSTopicsIndexView.Props; assets: DocumentAssets }) => {
-		let query = readListQuery();
+		let query = readListQuery(model.url);
 		let searched = model.items.filter((item) =>
 			matchesSearch(query.q, item.title, item.path, item.query),
 		);

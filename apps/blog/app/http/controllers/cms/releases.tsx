@@ -68,7 +68,7 @@ export default createController(routes.cms.releases, {
 				deleteAction: routes.cms.releases.destroy.href({ id: release.id }),
 			}));
 
-			return ctx.render(CMSReleasesIndexView, { items });
+			return ctx.render(CMSReleasesIndexView, { url: ctx.url, items });
 		},
 
 		/**
