@@ -10,6 +10,7 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
+import { isFailure, wrap } from "@sdxc/result";
 import { Seo } from "@sdxc/seo";
 import { bg, fg } from "@sdxc/u/color";
 import { m } from "@sdxc/u/size";
@@ -73,7 +74,7 @@ namespace DocumentLayout {
 		 */
 		assets: DocumentAssets;
 		title?: string;
-		/** The request's detected language (`ctx.locale`), set as `<html lang>`. Defaults to `"en"` for the few call sites that don't have it in scope yet. */
+		/** The language the page is written in, set as `<html lang>`. Defaults to the request's own. */
 		locale?: string;
 		/**
 		 * Page-specific assets to preload, emitted before the stylesheets so the
@@ -106,6 +107,15 @@ namespace DocumentLayout {
 }
 
 /**
+ * The language the request in progress is answered in, which `ctx.intl` writes every page with.
+ * Outside a request it is English, the language a layout rendered on its own is shown in.
+ */
+function requestLocale(): string {
+	let locale = wrap(() => getContext().locale);
+	return isFailure(locale) ? "en" : (locale.data ?? "en");
+}
+
+/**
  * Renders the outer `<html>`/`<head>`/`<body>` shell around `children`. The client entry
  * script loads `async`, so a non-blocking Frame's `<template>` is picked up the moment
  * that chunk of the streamed response arrives. During a support visit the body opens with the
@@ -116,7 +126,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 		let {
 			assets,
 			title,
-			locale = "en",
+			locale = requestLocale(),
 			preload = [],
 			seo,
 			profiles = true,

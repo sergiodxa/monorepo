@@ -7,10 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Middleware } from "remix/router";
+
+import { asyncContext } from "remix/middleware/async-context";
 import { render } from "remix/middleware/render";
 import { createRouter } from "remix/router";
 import { describe, expect, test } from "vitest";
 
+import { i18n } from "~/app/http/middleware/i18n";
 import { assetResolver } from "~/app/initializers/assets";
 import { testAssets } from "~/app/test/document-assets";
 
@@ -20,9 +24,14 @@ import DocumentLayout from "./document";
  * Fetches a full document by routing a real request through the assets middleware and
  * renderer, so the layout receives the same `ctx.assets` production hands it.
  */
-async function renderDocument() {
+async function renderDocument(headers: HeadersInit = {}) {
 	let router = createRouter({
-		middleware: [testAssets(), render({ assets: assetResolver })],
+		middleware: [
+			asyncContext(),
+			i18n as Middleware,
+			testAssets(),
+			render({ assets: assetResolver }),
+		],
 	});
 
 	router.get("/", (ctx) =>
@@ -33,7 +42,7 @@ async function renderDocument() {
 		),
 	);
 
-	return await router.fetch(new Request("https://uptime.test/"));
+	return await router.fetch(new Request("https://uptime.test/", { headers }));
 }
 
 describe("DocumentLayout", () => {
@@ -48,6 +57,14 @@ describe("DocumentLayout", () => {
 		let response = await renderDocument();
 
 		expect(response.headers.get("content-type")?.toLowerCase()).toBe("text/html; charset=utf-8");
+	});
+
+	test("declares the language the request is answered in", async () => {
+		let spanish = await renderDocument({ "Accept-Language": "es" });
+		expect(await spanish.text()).toContain('<html lang="es"');
+
+		let unsupported = await renderDocument({ "Accept-Language": "nl" });
+		expect(await unsupported.text()).toContain('<html lang="en"');
 	});
 
 	test("loads the Cloudflare Web Analytics beacon", async () => {
