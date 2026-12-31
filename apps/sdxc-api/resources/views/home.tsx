@@ -430,7 +430,7 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 												height: "1.35rem",
 												borderRadius: "999px",
 												background: "var(--apis-accent)",
-												color: "var(--apis-accent-ink)",
+												color: "var(--apis-ink)",
 												fontSize: "0.72rem",
 												lineHeight: "1",
 												translate: "0 0.12em",
