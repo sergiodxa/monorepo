@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-16
+**Accepted** - 2026-12-31 (proposed 2026-12-16)
 
 ## Background
 
@@ -160,7 +160,7 @@ import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
 
 export const config = {
-	viewports: { phone: 390, tablet: 768, laptop: 1280 },
+	viewports: { compact: 480, wide: 960 },
 	public: "./public",
 } satisfies StoriesConfig;
 
@@ -170,12 +170,16 @@ export default function StoriesLayout(handle: Handle<{ children: RemixNode }>) {
 }
 ```
 
-| Part           | Needed when                                                                   | Without it                   |
-| -------------- | ----------------------------------------------------------------------------- | ---------------------------- |
-| CSS imports    | The app has `.css` files. Styles written with `css()` come with the component | Only `css()` styles load     |
-| Default export | Stories need a theme, or a provider such as one for translations              | The story renders alone      |
-| `viewports`    | The app's breakpoints differ                                                  | Phone, tablet and full width |
-| `public`       | Static files live somewhere else                                              | `public/`                    |
+A layout may render its own `<html>`, as a full page may. `@sdxc/ui`'s theme computes its tokens on
+the root element, so a palette set on a `<div>` inside it reaches only some of them; r3-auth's layout
+is the app's own document.
+
+| Part           | Needed when                                                                   | Without it               |
+| -------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| CSS imports    | The app has `.css` files. Styles written with `css()` come with the component | Only `css()` styles load |
+| Default export | Stories need a theme, or a provider such as one for translations              | The story renders alone  |
+| `viewports`    | The app's breakpoints differ                                                  | `xs` 390 to `xl` 1280    |
+| `public`       | Static files live somewhere else                                              | `public/`                |
 
 Everything else has one home, and it is not this file:
 
@@ -207,19 +211,23 @@ Run it from the app's folder. In a monorepo each app has its own stories, styles
 
 Each part uses the tool that worked in the trials:
 
-- **Finding files:** `Bun.Glob`, since `import.meta.glob` is a Vite feature.
-- **Server rendering:** `render({ assets })` from Remix, in the tool's own router.
+- **Finding files:** a walk that skips `node_modules` and dot folders, since `import.meta.glob` is a
+  Vite feature.
+- **Server rendering:** `renderToStream` from the copy of Remix the app itself resolves, so the tool
+  and the app never load two. The tool has five paths, so it routes them without a router.
 - **Interactive components:** the Remix asset server (`createAssetServer`), which compiles each
   component from its source on request. The story page runs `run()` from Remix, so hydration is the
   same code the app uses.
 - **CSS:** `Bun.build`, because it follows `@import` between packages.
-- **Reload on save:** the server restarts when a file it loaded changes, and the open page reloads.
+- **Reload on save:** `bun --watch` restarts the server when a file it loaded changes, which closes a
+  WebSocket the open pages listen on, and they reload.
 
 The server listens on this machine only, since it serves the app's source code.
 
 **Links and forms stay inside.** A story's links and forms point at routes this server does not
-have. The story page stops any click or submit the component itself did not handle, and the UI shows
-where it would have gone and which fields it would have sent.
+have. The story page stops, through the Navigation API, any navigation the component itself did not
+handle. One line under the story says where it would have gone, and opens to show the fields it would
+have sent.
 
 **Full pages.** A story whose view renders its own `<html>` is served as it is, without the layout.
 The tool adds its style and script tags to that page's `<head>`. A page that takes request data, such
@@ -250,7 +258,10 @@ First version:
 
 - A sidebar with every story, grouped by folder and file, and a search field.
 - The story in an iframe, at each width in `viewports` and at full width.
-- A switch between light, dark and the system's setting, done with `color-scheme` on the iframe.
+- A switch between light, dark and the system's setting, done with `color-scheme` on the iframe. In
+  Safari that reaches the page's media queries but not `light-dark()`, so the story page pins its own
+  `color-scheme` to what its media queries report, when it supports both.
+- A blueprint grid around the story, in the story's scheme, so empty space never reads as part of it.
 - A link that opens the story alone in a new tab.
 - The error, in place of the story, when one fails to render or a file fails to import. Other
   stories keep working.
@@ -347,12 +358,20 @@ they can have stories.
 ### Neutral
 
 - `@sdxc/mail/previews` stays. Emails have a subject, a text part and a language, and no browser code.
-- `sdxc doctor` warns about modules nothing imports. Its `orphans` check has to accept
-  `*.stories.tsx` files.
+- `sdxc doctor` treats a `*.stories.tsx` file like a test: no layout rule applies to it, and what it
+  imports counts as used.
 
 ## Implementation Plan
 
-Creating the package waits for this ADR to be accepted.
+What Phase 1 set out to learn:
+
+| Question                                       | Answer                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| Does a component inside a package hydrate?     | Yes. `SaveBar` appears after a field changes                                |
+| Is there one copy of Remix?                    | Yes. The story page imports `run` from the copy the app resolves            |
+| Can tags be added to a page with its `<html>`? | Yes, with no change to the page                                             |
+| Does reload on save feel quick?                | Yes. The page recovers from an error on its own as soon as the fix is saved |
+| What does a `<Frame>` show?                    | A line naming the route it would load                                       |
 
 ### Phase 1: Prove the risky parts
 
@@ -459,7 +478,10 @@ two optional settings.
 
 ## Current Progress
 
-- [ ] Phase 1: Prove the risky parts
-- [ ] Phase 2: The browsing UI and the check
-- [ ] Phase 3: Use it, then publish
+- [x] Phase 1: Prove the risky parts, except the Uptime component. `packages/ui` stood in for it as
+      the third project
+- [x] Phase 2: The browsing UI and the check
+- [ ] Phase 3: Use it, then publish. Done: the first stories for r3-auth and `@sdxc/ui`, the check in
+      CI, and the documentation. Left: Uptime, moving UI checks out of r3-auth's controller tests, and the
+      first publish
 - [ ] Phase 4: Only if asked for
