@@ -561,7 +561,9 @@ function seatStyle() {
 			borderColor: "var(--ui-warning-border-strong)",
 			color: "var(--ui-warning-fg-emphasis)",
 		},
-		"&:has(input:enabled):hover": { backgroundColor: "var(--ui-brand-bg-tint-pressed)" },
+		"&:has(input:enabled:not(:checked)):hover": {
+			backgroundColor: "var(--ui-brand-bg-tint-pressed)",
+		},
 		"&:has(input:focus-visible)": {
 			outline: "2px solid var(--ui-brand-ring)",
 			outlineOffset: "2px",

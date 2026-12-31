@@ -8,9 +8,11 @@
  */
 
 import type { RenderResult } from "@remix-run/component/test";
+import type {} from "@vitest/browser-playwright";
 
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import type { SeatMap as SeatMapTypes } from "./seat-map.js";
 
@@ -207,5 +209,23 @@ describe("SeatMap", () => {
 		expect(swatch.dataset.kind).toBe("premium");
 		expect(swatch.dataset.status).toBe("available");
 		expect(host.querySelector("li")?.textContent).toBe("Premium");
+	});
+
+	test("keeps the selected seat's fill under the pointer and tints a free one", async () => {
+		let form = mount(400, "14A");
+		form.style.setProperty("--ui-brand-bg-solid", "rgb(37 99 235)");
+		form.style.setProperty("--ui-brand-bg-tint-pressed", "rgb(191 219 254)");
+		let fill = async (id: string) => {
+			let label = seat(form, id).closest("label")!;
+			label.style.transition = "none";
+			await userEvent.unhover(document.body);
+			let rest = getComputedStyle(label).backgroundColor;
+			await userEvent.hover(label);
+			return [rest, getComputedStyle(label).backgroundColor];
+		};
+		let [rest, hovered] = await fill("14A");
+		expect(hovered).toBe(rest);
+		[rest, hovered] = await fill("14B");
+		expect(hovered).not.toBe(rest);
 	});
 });
