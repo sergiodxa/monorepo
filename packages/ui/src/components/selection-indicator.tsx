@@ -72,6 +72,8 @@ export function SelectionIndicator(handle: Handle<SelectionIndicator.Props>) {
 						attrs({ "aria-hidden": DEFAULT_ARIA_HIDDEN }),
 						is("var(--ui-selection-indicator-size, 1rem)"),
 						bs("var(--ui-selection-indicator-size, 1rem)"),
+						/** The icon takes the indicator's size, so a row centering the two keeps them level. */
+						when("& > svg", [is("full"), bs("full")]),
 						fg("currentColor"),
 						visibility("hidden"),
 						when('&[aria-selected="true"]', visibility()),
