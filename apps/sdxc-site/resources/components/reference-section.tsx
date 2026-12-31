@@ -14,12 +14,14 @@ import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
 import { text, tracking, weight } from "@sdxc/u/typography";
 
+import ReferenceProse from "~/resources/components/reference-prose";
+
 namespace ReferenceSection {
 	export interface Props {
 		/** The fragment the in-page navigation links this band by. */
 		id: string;
 		title: string;
-		/** One line under the heading, where the band needs introducing. */
+		/** One line under the heading, where the band needs introducing; backticks set code. */
 		lead?: string;
 		children: RemixNode;
 	}
@@ -39,7 +41,11 @@ export default function ReferenceSection(handle: Handle<ReferenceSection.Props>)
 					{title}
 				</h2>
 
-				{lead ? <p mix={[m(0), text("base"), fg("neutral")]}>{lead}</p> : null}
+				{lead ? (
+					<p mix={[m(0), text("base"), fg("neutral")]}>
+						<ReferenceProse>{lead}</ReferenceProse>
+					</p>
+				) : null}
 
 				{children}
 			</section>
