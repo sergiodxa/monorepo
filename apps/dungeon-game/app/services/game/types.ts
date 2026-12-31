@@ -34,6 +34,8 @@ import type { Boon } from "./magic/boons";
 import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
+import type { MountId } from "./mounts/kinds";
+import type { Meeting as AnimalMeeting } from "./mounts/meeting";
 import type { Mount } from "./mounts/riding";
 import type { MountProgress } from "./mounts/state";
 import type { Feats } from "./named/feats";
@@ -550,6 +552,9 @@ export type PropKind =
 	| "scarecrow"
 	| "apple-tree"
 	| "clothesline"
+	/** A bale of hay and the water of the ranch. */
+	| "hay"
+	| "trough"
 	/** A pole of the lanterns of a feast, and one of its long tables. */
 	| "feast-pole"
 	| "feast-table";
@@ -645,6 +650,8 @@ export interface Room {
 	home?: HomeStage;
 	/** Whether the tables of the feast are out, in the town. */
 	isFeast?: boolean;
+	/** Whether the ranch is open, in the town. */
+	isRanch?: boolean;
 	id: number;
 	/** Its place on the floor's grid. */
 	at: Vector;
@@ -661,6 +668,8 @@ export interface Room {
 	horde?: Horde;
 	/** The lord coming out of the circle of a sanctuary. */
 	rising?: Rising;
+	/** The animal that waits in it, while the character is there. */
+	animal?: AnimalMeeting;
 	/** Tiamat, from the moment her circle is touched until it carries her away. */
 	tiamat?: Tiamat;
 	/** What a fallen foe left about to burst. */
@@ -1209,6 +1218,14 @@ export interface GameEvent extends Vector {
 		/** The character got on the animal or off it, a hit scared it, it ran away or came back, or its bar ran out. */
 		| "mounted"
 		| "mount-found"
+		/** An animal runs from the character, one opens for them, and one leaves for another floor. */
+		| "mount-startled"
+		| "mount-opened"
+		| "mount-away"
+		/** The ranch opens, and the character picks who comes along or the one who already does. */
+		| "ranch-opened"
+		| "mount-chosen"
+		| "mount-same"
 		| "dismounted"
 		| "mount-hurt"
 		| "mount-fled"
@@ -1453,6 +1470,8 @@ export interface GameEvent extends Vector {
 	trust?: TrustStep;
 	/** How a companion parts, for `companion-left`: the trip is done, the character fell, or they were hurt. */
 	parting?: "done" | "fell" | "hurt";
+	/** The animal to ride it is about. */
+	mount?: MountId;
 	/** Which ally it is about. */
 	ally?: AllyKind;
 	/** How far what bursts or lands reaches. */

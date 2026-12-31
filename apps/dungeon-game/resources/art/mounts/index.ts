@@ -17,11 +17,17 @@ import { enlarge } from "../sprite";
 
 import type { Moment, MountLook } from "./mount";
 
+import { ARMADILLO } from "./armadillo";
 import { CAPYBARA } from "./capybara";
+import { HARE } from "./hare";
 import { FRAME, MOMENTS } from "./mount";
 
 /** The drawing of each animal. */
-export const MOUNT_LOOKS: Readonly<Record<MountId, MountLook>> = { capybara: CAPYBARA };
+export const MOUNT_LOOKS: Readonly<Record<MountId, MountLook>> = {
+	capybara: CAPYBARA,
+	hare: HARE,
+	armadillo: ARMADILLO,
+};
 
 /** The leg of whoever rides, from the side and from the front, in the colors of what they wear. */
 export const RIDER_LEGS = {
@@ -51,9 +57,9 @@ export function mountGrid(kind: MountId, layer: MountLayer, view: View, moment: 
 /** The columns of the frame an animal stands in at rest, which its shadow is as wide as. */
 const WILD = { from: 6, to: 46 } as const;
 
-/** An animal nobody rides yet, from its right side at rest, with nothing on its back. */
-export function wildDrawing(kind: MountId): Drawing {
-	let { behind } = layersOf(kind, "side", { ...MOMENTS[0]!, isWild: true });
+/** An animal nobody rides yet, from its right side at a moment, with nothing on its back. */
+export function wildDrawing(kind: MountId, moment: Partial<Moment> = {}): Drawing {
+	let { behind } = layersOf(kind, "side", { ...MOMENTS[0]!, ...moment, isWild: true });
 	let rows = behind.grid().slice(0, MARGIN + FRAME.y);
 	let grid = enlarge(rows.map((row) => row.slice(MARGIN + WILD.from, MARGIN + WILD.to)));
 	return { detail: 2, grid, palette: MOUNT_LOOKS[kind].palette };

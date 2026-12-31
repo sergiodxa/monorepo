@@ -7,6 +7,17 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, a hare, an armadillo and a ranch
+
+**New**
+
+- Two more animals to ride. Once you have the capybara, some floors have one of them:
+  - The hare is the fastest, but it tires soon and only takes {{mounts.TRAITS.hare.hearts}} hits. It runs from you: follow it, and calm it when it stops to breathe.
+  - The armadillo is slower, but it lasts longer and takes {{mounts.TRAITS.armadillo.hearts}} hits. It is rolled up in a room with enemies: beat them, and stay beside it until it opens.
+- The town has a ranch, where the closed workshop was. It opens with your first animal: they live there loose and together, and you go up to one to pick it. See [[Riding]].
+
+If you already had the capybara, it is waiting at the ranch.
+
 ## 30 December 2026, bosses from the saddle
 
 **Changed**

@@ -21,7 +21,7 @@ import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
 import { SCREEN, spanOf, wayShift } from "~/app/services/game/floor";
 import { otherHand } from "~/app/services/game/gear";
-import { HEARTS, VIGOR } from "~/app/services/game/mounts/balance";
+import { TRAITS } from "~/app/services/game/mounts/balance";
 import { riddenBy } from "~/app/services/game/mounts/riding";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { isSanctuary } from "~/app/services/game/world/geometry";
@@ -849,13 +849,14 @@ function drawMountLine(context: CanvasRenderingContext2D, game: Game, layout: Hu
 	if (mount === null) return;
 	let { end, x, y } = mountLineOf(layout, wornView(game.progress.gear).length);
 	let { bar: longest, face: wide, gap, heart } = MOUNT_LINE;
-	let hearts = HEARTS * heart;
+	let { hearts: most, vigor } = TRAITS[mount.kind];
+	let hearts = most * heart;
 	let width = Math.min(longest, end - x - wide - hearts - gap);
 	let { grid, palette } = mountFace(mount.kind);
 	paint(context, grid, palette, x, y - 1.5);
 	let paints = mount.isSpent ? VIGOR_PAINTS.spent : VIGOR_PAINTS.usual;
-	drawBar(context, { x: x + wide, y, width }, mount.vigor / VIGOR.full, paints);
-	for (let at = 0; at < HEARTS; at++) {
+	drawBar(context, { x: x + wide, y, width }, mount.vigor / vigor, paints);
+	for (let at = 0; at < most; at++) {
 		let left = x + wide + width + gap + at * heart;
 		paint(context, SMALL_HEART, at < mount.hearts ? FULL : EMPTY, left, y + 0.5);
 	}

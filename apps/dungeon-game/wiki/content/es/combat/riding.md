@@ -5,15 +5,42 @@ aliases:
   - Montura
   - Carpincho
   - Siesta
+  - Liebre
+  - Armadillo
+  - Rancho
 ---
 
 Un animal puede llevarte por la mazmorra. Corrés más rápido y esquivás sin gastar tu aguante, pero perdés parte de tu manera de pelear.
 
 ## Cómo encontrarlo
 
-Desde el piso {{mounts.MET_FROM}}, un carpincho asustado espera en una sala tranquila de cada piso, menos donde hay un jefe, una zona segura o una ciudad. Una frase te avisa cuando llegás a un piso así: mirá [[Pisos]]. Acercate y calmalo con el botón de rodar. No cuesta nada. Se llama Siesta, y desde ese momento va siempre con vos.
+Desde el piso {{mounts.MET_FROM}}, un carpincho asustado espera en una sala tranquila de cada piso, menos donde hay un jefe, una zona segura o una ciudad. Una frase te avisa cuando llegás a un piso así: mirá [[Pisos]]. Acercate y calmalo con el botón de rodar. No cuesta nada. Se llama Siesta, y es el primero que podés tener.
 
 Si lo dejás para después, sigue en la misma sala cuando volvés.
+
+Cuando ya tenés el carpincho, algunos pisos tienen otro animal. A cada uno se lo encuentra de una manera distinta, y a ninguno se lo puede lastimar. Si uno se te escapa, buscalo en tus próximos viajes.
+
+| Animal    | Dónde              | Cómo se calma                                                                                                      |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Carpincho | Una sala tranquila | Acercate.                                                                                                          |
+| Liebre    | Una sala tranquila | Se escapa de vos. Seguila y calmala cuando para a respirar: cada vez para un poco más. Si salís de la sala, se va. |
+| Armadillo | Una sala con pelea | Está hecho una bola. Vencé a todos los enemigos y después quedate al lado, sin correr ni pegar, hasta que se abra. |
+
+## En qué es bueno cada uno
+
+| Animal    | Velocidad     | Barra                             | Corazones                          |
+| --------- | ------------- | --------------------------------- | ---------------------------------- |
+| Carpincho | Media         | {{mounts.TRAITS.capybara.vigor}}  | {{mounts.TRAITS.capybara.hearts}}  |
+| Liebre    | La más rápida | {{mounts.TRAITS.hare.vigor}}      | {{mounts.TRAITS.hare.hearts}}      |
+| Armadillo | El más lento  | {{mounts.TRAITS.armadillo.vigor}} | {{mounts.TRAITS.armadillo.hearts}} |
+
+Todos corren más rápido que vos a pie.
+
+La liebre se llama Pampa y el armadillo, Nuez.
+
+## El rancho
+
+Con tu primer animal, el taller cerrado del pueblo, entre [[El Gremio]] y [[El banco]], le deja lugar a un rancho: un campo con cerca y la tranquera siempre abierta. Ahí viven todos los que calmaste, sueltos y juntos. Cada uno pasea a su ritmo, y se queda quieto cuando te acercás. El que tiene un corazón encima va con vos: para cambiarlo, parate al lado de otro y apretá el botón de rodar. Un animal que acabás de calmar va con vos desde ese momento.
 
 ## Subir y bajar
 
@@ -25,7 +52,7 @@ Al lado de tu [[Aguante|aguante]] ves su cara, su barra y sus corazones.
 
 - Correr y esquivar gastan su barra y no tu aguante. Si se le acaba, camina hasta recuperar un poco.
 - Tus golpes siguen gastando tu aguante.
-- Tiene {{mounts.HEARTS}} corazones. Un golpe que te alcanza mientras vas montado le saca uno, y a vos te lastima igual que a pie.
+- Tiene de dos a cuatro corazones. Un golpe que te alcanza mientras vas montado le saca uno, y a vos te lastima igual que a pie.
 - Sin corazones se asusta y se va. Nunca muere: te espera en el próximo lugar sin peleas, como una zona segura.
 
 ## Pelear montado

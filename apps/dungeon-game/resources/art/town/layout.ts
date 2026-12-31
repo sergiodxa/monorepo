@@ -18,6 +18,7 @@ import type { TownMap } from "~/app/services/game/town";
 import type { Building, Prop, Vector } from "~/app/services/game/types";
 
 import { TILE } from "~/app/services/game/floor";
+import { isInField } from "~/app/services/game/ranch-map";
 import { BUILDINGS, PROP_COLUMNS, TOWN_GROUND, townMap } from "~/app/services/game/town";
 
 import type { Placement } from "../layout";
@@ -35,6 +36,7 @@ import { layLot, layYard } from "./homes";
 import { layInn } from "./inn";
 import { layKeepsakes } from "./keepsakes";
 import { layPlace } from "./places";
+import { layRanchGate } from "./ranch";
 import { ROCK_REPEAT } from "./rock";
 import { WALL_VARIANTS } from "./wall";
 
@@ -69,11 +71,11 @@ function groundAt(map: Ground, column: number, row: number): string {
 }
 
 /** Whether the mountain takes a place. It goes on past the sides of the map. */
-function isRock(column: number, row: number): boolean {
+function isRock(column: number, row: number, map: Ground = TOWN_GROUND): boolean {
 	let across = Math.min(LAST.column, Math.max(0, column));
 	let { column: left, columns, row: top, rows } = ENTRANCE;
 	let isEntrance = across >= left && across < left + columns && row >= top && row < top + rows;
-	return row < 0 || isEntrance || TOWN_GROUND[row]?.[across] === "^";
+	return row < 0 || isEntrance || map[row]?.[across] === "^";
 }
 
 /** Whether there is water at a place and all around it. */
@@ -307,49 +309,62 @@ function findLedges(random: SeededRandom): Ledge[] {
 	return ledges;
 }
 
-/** The mountain with its ledges, what grows on them, its crystals and the arch in the middle. */
-function layMountain(random: SeededRandom): Placement[] {
+/**
+ * The mountain with its ledges, what grows on them, its crystals and the arch in the middle. Its chance is drawn
+ * for the whole rock, so opening a clearing leaves the rest as it was.
+ */
+function layMountain(map: Ground, random: SeededRandom): Placement[] {
 	let tiles: Placement[] = [];
 	let put = (tile: string, column: number, row: number) =>
 		tiles.push({ tile, x: column * TILE, y: row * TILE });
-	let ledges = findLedges(random);
+	let everyLedge = findLedges(random);
+	let ledges = everyLedge.filter(({ from, row, to }) =>
+		Array.from({ length: to - from + 1 }, (_, index) => from + index).every((column) =>
+			isRock(column, row + 1, map),
+		),
+	);
 	let [across, down] = ROCK_REPEAT.cliff;
 	for (let row = 0; row <= LAST.row; row++) {
 		for (let column = 0; column <= LAST.column; column++) {
 			if (!isRock(column, row)) continue;
-			let level = isRock(column, row + 1) ? "face" : "foot";
+			let isWhole = isRock(column - 1, row) && isRock(column + 1, row);
+			let isOnLedge = everyLedge.some(
+				(one) => one.row === row && column >= one.from && column <= one.to,
+			);
+			let near = Math.max(0, 1 - Math.abs(column - ENTRANCE.door) / 22);
+			let mayShine = isWhole && !isOnLedge && !isByEntrance(column, row);
+			let vein = mayShine && random.bool(0.04 + near * 0.26) ? random.int(0, 2) : null;
+			if (!isRock(column, row, map)) continue;
+			let level = isRock(column, row + 1, map) ? "face" : "foot";
 			let shelf = ledges.find(({ from, to }) => column >= from && column <= to);
 			if (level === "face" && row <= (shelf?.row ?? 1)) level = "far";
 			let side = "m";
-			if (!isRock(column - 1, row)) side = "w";
-			if (!isRock(column + 1, row)) side = "e";
+			if (!isRock(column - 1, row, map)) side = "w";
+			if (!isRock(column + 1, row, map)) side = "e";
 			if (level === "foot" && groundAt(TOWN_GROUND, column, row + 1) === "_") {
 				put(`slab-${(column + ROCK_REPEAT.slab[0]) % ROCK_REPEAT.slab[0]}-${row % 2}`, column, row);
 			}
 			put(`cliff-${level}-${side}-${(column + across) % across}-${row % down}`, column, row);
-			let near = Math.max(0, 1 - Math.abs(column - ENTRANCE.door) / 22);
-			let isLedge = ledges.some((one) => one.row === row && column >= one.from && column <= one.to);
-			let isFree = side === "m" && !isLedge && !isByEntrance(column, row);
-			if (isFree && random.bool(0.04 + near * 0.26)) {
-				put(`vein-${random.int(0, 2)}`, column + 0.1, row - 0.1);
-			}
+			if (vein !== null && side === "m") put(`vein-${vein}`, column + 0.1, row - 0.1);
 		}
 	}
-	for (let { from, row, to } of ledges) {
+	for (let ledge of everyLedge) {
+		let { from, row, to } = ledge;
+		let grow = ledges.includes(ledge) ? put : () => 0;
 		for (let column = from; column <= to; column++) {
 			let tile = `ledge-${(column + 8) % ROCK_REPEAT.ledge}-0`;
 			if (column === from) tile = "ledge-w";
 			if (column === to) tile = "ledge-e";
-			put(tile, column, row);
+			grow(tile, column, row);
 		}
 		for (let column = from + 1; column < to; column++) {
 			if (random.bool(0.35)) {
 				for (let index = 0; index < 9; index++) {
 					let [x, y] = [index % 3, Math.floor(index / 3)];
-					put(`pine-${x}-${y}`, column - 1 + x, row - 2.55 + y);
+					grow(`pine-${x}-${y}`, column - 1 + x, row - 2.55 + y);
 				}
 				column++;
-			} else if (random.bool(0.4)) put("bush", column, row - 0.55);
+			} else if (random.bool(0.4)) grow("bush", column, row - 0.55);
 		}
 	}
 	let foot = ENTRANCE.row + ENTRANCE.rows - 1;
@@ -471,6 +486,8 @@ function layRampart(): Stand[] {
 /** How many tiles wide and high the drawing of each prop is; it stands on the middle of its base. */
 const PROP_SIZES: Readonly<Record<Prop["kind"], readonly [columns: number, rows: number]>> = {
 	"apple-tree": [3, 3],
+	hay: [1, 1],
+	trough: [2, 1],
 	clothesline: [3, 2],
 	well: [2, 3],
 	lamp: [1, 3],
@@ -527,6 +544,7 @@ const PLAIN_LOOK: Omit<TownLook, "home"> = {
 	feast: null,
 	whole: [],
 	places: [],
+	isRanch: false,
 };
 
 /**
@@ -536,11 +554,12 @@ const PLAIN_LOOK: Omit<TownLook, "home"> = {
 export function layTown(
 	seed: number,
 	stage: HomeStage = "room",
-	{ feast, inn, places, whole }: Omit<TownLook, "home"> = PLAIN_LOOK,
+	{ feast, inn, isRanch, places, whole }: Omit<TownLook, "home"> = PLAIN_LOOK,
 ): TownLayout {
-	let { buildings, ground: map, lot, props } = townMap(stage, feast !== null);
+	let { buildings, ground: map, lot, props } = townMap(stage, feast !== null, isRanch);
 	let random = createRandom(seed).derive("town");
 	let garden = random.derive(`plot-${stage}`);
+	let field = random.derive("ranch");
 	let braziers = props.filter(({ kind }) => kind === "brazier");
 	let layout: TownLayout = {
 		ground: [],
@@ -553,7 +572,10 @@ export function layTown(
 		for (let column = 0; column <= LAST.column; column++) {
 			let at = { x: column * TILE, y: row * TILE };
 			let tiles = groundTiles(TOWN_GROUND, column, row, random);
-			if (!isUntouched(map, column, row)) tiles = groundTiles(map, column, row, garden);
+			if (!isUntouched(map, column, row)) {
+				let isField = isRanch && isInField(at);
+				tiles = groundTiles(map, column, row, isField ? field : garden);
+			}
 			for (let tile of tiles) layout.ground.push({ tile, ...at });
 			if (isOpenWater(map, column, row)) layout.water.push(at);
 			if (map[row]![column] === "=") layout.stands.push(layFence(map, column, row));
@@ -562,7 +584,7 @@ export function layTown(
 			if (map[row]![column] === "T") layout.stands.push(tree);
 		}
 	}
-	layout.ground.push(...layMountain(random), ...layWallAround(random.derive("wall")));
+	layout.ground.push(...layMountain(map, random), ...layWallAround(random.derive("wall")));
 	for (let building of buildings) {
 		let built = layBuilding(building, stage, inn);
 		if (built === null) continue;
@@ -575,6 +597,7 @@ export function layTown(
 	}
 	if (feast !== null) layout.stands.push(...layFeast(feast));
 	for (let place of places) layout.stands.push(layPlace(place));
+	if (isRanch) layout.stands.push(layRanchGate());
 	layout.stands.push(...layKeepsakes(whole, props));
 	layout.stands.sort((a, b) => a.foot - b.foot);
 	return layout;

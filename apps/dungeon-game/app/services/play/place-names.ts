@@ -16,6 +16,7 @@ const PLACES = [
 	"smith",
 	"shop",
 	"bank",
+	"ranch",
 	"house-1",
 	"house-5",
 	"dungeon",

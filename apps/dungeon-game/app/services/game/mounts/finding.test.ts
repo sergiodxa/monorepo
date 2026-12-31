@@ -18,6 +18,8 @@ import { readSave, SAVE_VERSION } from "../save";
 
 import { MET_FROM } from "./balance";
 import { animalIn } from "./finding";
+import { mountOf } from "./riding";
+import { noMounts } from "./state";
 
 /** A trip that has just come to a floor. */
 function on(floor: number, seed = 3): Game {
@@ -93,15 +95,19 @@ describe("where it waits", () => {
 });
 
 describe("calming it", () => {
-	test("the button gets the character on it, and no other waits after", () => {
+	test("the button gets the character on it, and no other capybara waits after", () => {
 		let game = on(4);
 		approach(game);
 		expect(game.nearby()?.kind).toBe("animal");
 		expect(press(game, "dodge", 0.1)).toContain("mount-found");
 		expect(game.hero.mount).toMatchObject({ kind: "capybara", isRidden: true });
-		expect(game.progress.mounts).toEqual({ found: ["capybara"], waiting: [] });
+		expect(game.progress.mounts).toMatchObject({
+			found: ["capybara"],
+			chosen: "capybara",
+			waiting: [],
+		});
 		game.travelTo(6);
-		expect(shelters(game)).toEqual([]);
+		expect(game.progress.mounts.waiting.map(({ kind }) => kind)).not.toContain("capybara");
 	});
 
 	test("from then on the button calls it, with no cheat in use", () => {
@@ -128,10 +134,19 @@ describe("a playthrough that is saved", () => {
 		expect(opened.hero.mount).toMatchObject({ kind: "capybara", isRidden: false });
 	});
 
+	test("from when there was only the capybara still rides it", async () => {
+		let old = startGame(3, readyProgress());
+		let { progress } = await reopen(old, (kept) => {
+			kept["mounts"] = { found: ["capybara"], waiting: [] };
+		});
+		expect(progress.mounts).toEqual({ ...noMounts(), found: ["capybara"] });
+		expect(mountOf(progress)).toBe("capybara");
+	});
+
 	test("from before there were animals can meet one on its next trip", async () => {
 		let old = startGame(3, readyProgress());
 		let { progress, seed } = await reopen(old, (kept) => delete kept["mounts"]);
-		expect(progress.mounts).toEqual({ found: [], waiting: [] });
+		expect(progress.mounts).toEqual(noMounts());
 		let opened = new Game(seed, progress);
 		goDown(opened);
 		opened.travelTo(4);

@@ -40,6 +40,7 @@ import { leaveSanctuaries, stepCircle, touchCircle } from "./lords/circle";
 import { noteLord } from "./lords/sanctuaries";
 import { chanceIn } from "./luck";
 import { animalsIn, calmAnimal } from "./mounts/finding";
+import { chooseMount, grazersIn } from "./mounts/ranch";
 import { getOff } from "./mounts/riding";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
@@ -116,6 +117,7 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 	}
 	if (place !== "town") return [];
 	let services: WorldFixture[] = room.isFeast === true ? seatsOf(progress, TILE) : [];
+	services.push(...grazersIn(game));
 	if (progress.world.cities.length > 0) services.push({ kind: "carrier", ...TOWN_SPOTS.carrier });
 	if (isGuardianHome(progress.world) && !isHired(progress, "noa")) {
 		services.push({ kind: "guardian", ...TOWN_SPOTS.guardian });
@@ -322,6 +324,9 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			break;
 		case "animal":
 			calmAnimal(game);
+			break;
+		case "grazer":
+			chooseMount(game, fixture);
 			break;
 		case "feast":
 			eat(game);

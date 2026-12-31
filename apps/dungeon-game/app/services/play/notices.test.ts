@@ -48,6 +48,13 @@ test("reaching the floor of the mission reminds of it, and any other floor only 
 	expect(notices.current!.text()).not.toContain("campeón");
 });
 
+test("what an animal does is said with its own name", () => {
+	notices.react([event("mount-chosen", { mount: "hare" })]);
+	expect(notices.current!.text()).toContain("la liebre");
+	notices.react([event("mount-found", { mount: "armadillo" })]);
+	expect(notices.current!.text()).toContain("el armadillo");
+});
+
 test("what is felt on a floor follows its name, in the same notice", () => {
 	engine.floor = 2;
 	notices.react([event("arrived")]);

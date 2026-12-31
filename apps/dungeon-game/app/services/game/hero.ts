@@ -264,9 +264,10 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 
 /** The speed the character walks at while doing something, before agility. It is zero while the keys aim. */
 function speedDuring({ aim, hero }: Pick<Game, "aim" | "hero">, running: boolean): number {
-	if (riddenBy(hero) !== null) {
+	let mount = riddenBy(hero);
+	if (mount !== null) {
 		let isAiming = hero.action.kind === "charge" && aim.bow.isStill;
-		return isAiming ? 0 : ridingSpeed(hero, running);
+		return isAiming ? 0 : ridingSpeed(mount, hero, running);
 	}
 	switch (hero.action.kind) {
 		case "free":

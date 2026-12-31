@@ -102,9 +102,9 @@ test("the roll shows the animal while it would get the character on or off", () 
 	let game = arena({});
 	game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
 	hold(game, {}, 0.05);
-	expect(useOf(game)).toBe("mount");
+	expect(useOf(game)).toBe("mount-capybara");
 	press(game, "dodge", 0.1);
-	expect(useOf(game)).toBe("alight");
+	expect(useOf(game)).toBe("alight-capybara");
 	hold(game, { move: { x: 1, y: 0 } }, 0.1);
 	expect(useOf(game)).toBe("dodge");
 	hold(game, {}, 0.1);

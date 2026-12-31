@@ -379,6 +379,8 @@ export interface Artwork {
 	fallen: ReadonlyArray<Readonly<Record<"untouched" | "searched", Picture>>>;
 	/** An item on the floor by a name of its own, or null for the instant it takes to draw the first. */
 	dropped: (name: string, icon: () => Drawing) => Picture | null;
+	/** A drawing as it is by a name of its own, or null for the instant it takes to draw the first. */
+	plain: (name: string, drawing: () => Drawing) => Picture | null;
 	lights: Lights;
 	skeletons: FoePictures;
 	/** A guard off balance, by the side of the screen its shield arm is on. */
@@ -680,6 +682,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	};
 	let rooms = new WeakMap<Room, RoomPicture>();
 	let drops = new Map<string, Picture | null>();
+	let plains = new Map<string, Picture | null>();
 	let deep = new WeakMap<Room, { picture: WorldRoomPicture; pillars: Vector[]; state: string }>();
 	let stratumOf: Artwork["stratumOf"] = (world, floor) => GALLERY.find(lookOf(world, floor));
 	/** The rooms of the floor below that are already put together, by all that shows in them. */
@@ -738,10 +741,15 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			return picture;
 		},
 		town(look) {
-			let { feast, home, inn, places, whole } = look;
-			let key = [home, inn, feast?.join("+") ?? "no-feast", whole.join("+"), places.join("+")].join(
-				"/",
-			);
+			let { feast, home, inn, isRanch, places, whole } = look;
+			let key = [
+				home,
+				inn,
+				feast?.join("+") ?? "no-feast",
+				whole.join("+"),
+				places.join("+"),
+				isRanch,
+			].join("/");
 			if (town?.key !== key) town = { picture: assembleTown(streets, seed, look), key };
 			return town.picture;
 		},
@@ -767,6 +775,13 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			if (picture !== undefined) return picture;
 			drops.set(name, null);
 			void render(onFloor(icon())).then((drawn) => drops.set(name, drawn));
+			return null;
+		},
+		plain(name, drawing) {
+			let picture = plains.get(name);
+			if (picture !== undefined) return picture;
+			plains.set(name, null);
+			void render(drawing()).then((drawn) => plains.set(name, drawn));
 			return null;
 		},
 		lights,

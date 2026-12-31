@@ -60,7 +60,6 @@ export default {
 		awaited: "Talk to them",
 		trace: "Look at what they left",
 		hurt: "Go to them",
-		animal: "Calm it",
 		circle: "Touch the circle",
 		feast: "Eat with everybody",
 		"lair-door": "Touch the sealed door",
@@ -73,10 +72,6 @@ export default {
 		safe: "Floor {$floor}. It is quiet here, and there are people.",
 		city: "Floor {$floor}. A city, with its lamps lit.",
 		boss: "Something very large is breathing in this room.",
-		mountFound:
-			"Siesta, the capybara, trusts you. Standing still with no enemy awake, the dodge button gets you on and off.",
-		mountFled: "Your capybara took fright and ran off. It waits in the next place without fights.",
-		mountBack: "Your capybara is back.",
 		golden: "A golden slime! Hunt it down before it sinks.",
 		bossGone: "The stairs are free. It will be back in some days.",
 		trophy: "That was the blow it was waiting for. It left you its trophy: {$item}.",

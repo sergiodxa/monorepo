@@ -45,6 +45,7 @@ const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"hurt",
 	"keepsake",
 	"animal",
+	"grazer",
 	"feast",
 	"circle",
 	"lair-door",

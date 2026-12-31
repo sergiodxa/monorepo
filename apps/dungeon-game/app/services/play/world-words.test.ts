@@ -12,6 +12,8 @@ import type { Game } from "~/app/services/game/engine";
 import type { GameEvent } from "~/app/services/game/types";
 import type { RoomKind, WorldFixture } from "~/app/services/game/world/types";
 
+import { MOUNTS } from "~/app/services/game/mounts/kinds";
+
 import { LANGUAGES, translatorFor } from "./language";
 import { isOfWorld, legendOf, WORLD_USES, worldNotice, worldPrompt } from "./world-words";
 
@@ -32,6 +34,14 @@ describe.each(LANGUAGES)("in %s", (language) => {
 		for (let kind of Object.keys(WORLD_USES) as WorldFixture["kind"][]) {
 			let text = worldPrompt(t, { kind, x: 0, y: 0 });
 			expect(text).not.toMatch(/story|\{/);
+		}
+	});
+
+	test("news of an animal say which one it is", () => {
+		let engine = gameIn("entrance");
+		for (let kind of ["mount-found", "mount-fled", "mount-back", "mount-chosen"] as const) {
+			let texts = MOUNTS.map((mount) => worldNotice(engine, { kind, mount })?.(t));
+			expect(new Set(texts).size).toBe(MOUNTS.length);
 		}
 	});
 

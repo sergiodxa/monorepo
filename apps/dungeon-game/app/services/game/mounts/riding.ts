@@ -14,13 +14,13 @@ import { isPeaceful } from "../world/conditions";
 
 import type { MountId } from "./kinds";
 
-import { HEARTS, RIDING_SPEED, VIGOR } from "./balance";
+import { RIDING_SPEED, TRAITS, VIGOR } from "./balance";
 
 /** The animal of a trip. It is only in the room while it is ridden. */
 export interface Mount {
 	kind: MountId;
 	isRidden: boolean;
-	/** What is left of its bar, up to {@link VIGOR}. */
+	/** What is left of its bar, up to what {@link TRAITS} gives its kind. */
 	vigor: number;
 	/** Seconds left before its bar starts to return. */
 	breath: number;
@@ -36,7 +36,7 @@ export type SavedMount = Pick<Mount, "isRidden" | "vigor" | "hearts" | "hasFled"
 
 /** The animal that comes along with a playthrough, or null without one. */
 export function mountOf({ cheats, mounts }: Pick<Progress, "cheats" | "mounts">): MountId | null {
-	return mounts.found.at(-1) ?? (cheats.mount ? "capybara" : null);
+	return mounts.chosen ?? mounts.found.at(-1) ?? (cheats.mount ? "capybara" : null);
 }
 
 /** A rested animal, waiting to be called. */
@@ -44,10 +44,10 @@ export function restedMount(kind: MountId): Mount {
 	return {
 		kind,
 		isRidden: false,
-		vigor: VIGOR.full,
+		vigor: TRAITS[kind].vigor,
 		breath: 0,
 		isSpent: false,
-		hearts: HEARTS,
+		hearts: TRAITS[kind].hearts,
 		hasFled: false,
 	};
 }
@@ -109,10 +109,14 @@ export function gallop(game: Game, mount: Mount, seconds: number): void {
 }
 
 /** The speed of a mount while its rider does something. */
-export function ridingSpeed({ action }: Pick<Hero, "action">, isRunning: boolean): number {
+export function ridingSpeed(
+	{ kind }: Pick<Mount, "kind">,
+	{ action }: Pick<Hero, "action">,
+	isRunning: boolean,
+): number {
 	switch (action.kind) {
 		case "free":
-			return isRunning ? RIDING_SPEED.run : RIDING_SPEED.walk;
+			return isRunning ? TRAITS[kind].run : RIDING_SPEED.walk;
 		case "swing":
 		case "charge":
 		case "drink":
@@ -133,7 +137,7 @@ export function scareMount(game: Game): void {
 	}
 	mount.isRidden = false;
 	mount.hasFled = true;
-	game.emit("mount-fled", game.hero);
+	game.emit("mount-fled", game.hero, { mount: mount.kind });
 }
 
 /**
@@ -147,17 +151,19 @@ export function stepMount(game: Game, seconds: number): void {
 		hero.mount = null;
 		return;
 	}
-	let mount = (hero.mount ??= restedMount(kind));
+	if (hero.mount?.kind !== kind) hero.mount = restedMount(kind);
+	let { mount } = hero;
+	let { hearts, vigor } = TRAITS[kind];
 	if (hero.action.kind === "fallen") mount.isRidden = false;
 	mount.breath = Math.max(0, mount.breath - seconds);
 	if (mount.breath === 0) {
 		let pace = mount.isRidden ? VIGOR.ridden : VIGOR.resting;
-		mount.vigor = Math.min(VIGOR.full, mount.vigor + pace * seconds);
+		mount.vigor = Math.min(vigor, mount.vigor + pace * seconds);
 	}
 	if (mount.vigor >= VIGOR.rested) mount.isSpent = false;
 	if (room.world === undefined || !isPeaceful(room.world)) return;
-	if (mount.hasFled) game.emit("mount-back", hero);
-	mount.hearts = HEARTS;
+	if (mount.hasFled) game.emit("mount-back", hero, { mount: kind });
+	mount.hearts = hearts;
 	mount.hasFled = false;
 }
 
@@ -175,7 +181,7 @@ export function restoreMount({ hero, progress }: Game, saved: SavedMount): void 
 	hero.mount = {
 		...restedMount(kind),
 		...saved,
-		vigor: Math.min(VIGOR.full, saved.vigor),
-		hearts: Math.min(HEARTS, saved.hearts),
+		vigor: Math.min(TRAITS[kind].vigor, saved.vigor),
+		hearts: Math.min(TRAITS[kind].hearts, saved.hearts),
 	};
 }

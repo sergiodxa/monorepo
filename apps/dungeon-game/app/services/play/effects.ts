@@ -303,6 +303,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	"ally-hit": { bits: { count: 7, paints: BONE, speed: 100 } },
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 	mounted: PUFF,
+	"mount-startled": PUFF,
 	dismounted: PUFF,
 	"mount-fled": { ...PUFF, shake: 1 },
 	"mount-hurt": { bits: { count: 6, paints: ["#e84838", "#ff9a88"], speed: 60, weight: 60 } },

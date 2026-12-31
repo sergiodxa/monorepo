@@ -35,6 +35,7 @@ import type { LastBlow } from "./last-blow";
 import type { SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
+import type { Herd } from "./mounts/herd";
 import type { Thrown } from "./named/thrown";
 import type { Working } from "./named/workings";
 import type { Loot } from "./pack";
@@ -128,6 +129,8 @@ import { stepLuck } from "./luck";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
+import { createHerd, stepHerd } from "./mounts/herd";
+import { stepMeeting } from "./mounts/meeting";
 import { stepMount, switchMount } from "./mounts/riding";
 import { stepFeats } from "./named/feats";
 import { stepHeads } from "./named/heads";
@@ -267,6 +270,8 @@ export class Game {
 	swings = 0;
 	/** Everyone who is around: in the streets, the church, the Guild, or a place below without foes. */
 	people: Person[] = [];
+	/** The animals at the ranch. */
+	readonly herd: Herd;
 	/** What someone is saying to the character, or null when nobody is. */
 	speech: Speech | null = null;
 	/** The move between two rooms, while it lasts. */
@@ -334,6 +339,7 @@ export class Game {
 		settleRequests(seed, progress);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
+		this.herd = createHerd(seed);
 		this.#ways = new Ways(this, this.#strolls);
 		this.rooms = createHomeOf(progress.economy.home);
 		this.progress = progress;
@@ -611,6 +617,7 @@ export class Game {
 		}
 		watchYard(this);
 		stepMount(this, FIXED_STEP);
+		stepMeeting(this, FIXED_STEP);
 		if (helpUp(this, controls)) presses.dodge = false;
 		if (presses.dodge && (this.#talk() || this.#use())) return;
 		if (presses.dodge && switchMount(this, controls)) presses.dodge = false;
@@ -1062,6 +1069,7 @@ export class Game {
 		let presses = { right: false, left: false, dodge, item: false };
 		stepHero(this, { ...NO_CONTROLS, move, run }, presses, FIXED_STEP);
 		stepPeople(this, this.#strolls, FIXED_STEP);
+		if (this.place === "town") stepHerd(this, FIXED_STEP);
 		endFarTalk(this);
 	}
 

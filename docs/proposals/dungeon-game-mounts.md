@@ -43,11 +43,12 @@ chain, they are heard from further away, and too many hits send the animal away 
 - **The first one is found below, for free.** From floor 4 on, after the first camp, an animal waits scared in a quiet
   room. The use button calms it, and it can be ridden from that moment. It is a small story that no menu has to
   explain, and the first half hour of the game stays as it is.
-- **It lives in the town.** The workshop closes when artisans go away, so that house can become the stable. The
-  animals already found stand there, and the use button beside one chooses who comes along. Until the stable exists,
-  it is only seen when it is called.
+- **It lives in the town.** The workshop closes when artisans go away, so an open-air ranch takes its
+  place with the first animal: one field with a fence, wide enough for the eleven. They are loose and together, without
+  pens, each wandering at its own pace. The use button beside one chooses who comes along.
 - **One comes down at a time.** The capybara is first. The other ten make five pairs, one pair for each stratum, found on
-  different floors of it. There is always one more to look forward to, and two to compare.
+  different floors of it. Two of five common floors have one, and whoever is already past a stratum meets its pair further
+  down, so a playthrough that began before them misses none. There is always one more to look forward to, and two to compare.
 - **It costs no coins, food or upkeep.** The home has none either, and a daily expense would punish whoever plays little.
 
 The capybara has the plain numbers of this plan, and each of the others changes them in one way. What they gain costs them
@@ -82,7 +83,7 @@ calmed, because it is the first. **Proposed**: what each of the other ten asks, 
 
 | Stratum | Animal         | What it does in its room                                | How it is won                                              |
 | ------- | -------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-| 1       | Hare           | Runs around the room as soon as somebody comes close    | Corner it, and use the button beside it                    |
+| 1       | Hare           | Runs around the room as soon as somebody comes close    | Follow it, and use the button when it stops to breathe     |
 | 1       | Armadillo      | Stays rolled in a ball while a foe is near              | Clear the room, and wait beside it until it opens          |
 | 2       | Lizard         | Hides in a crack whenever somebody moves near it        | Stand still for a moment, and it comes out                 |
 | 2       | Otter          | Slides around the character, playing                    | Dodge along with it three times                            |
@@ -97,7 +98,7 @@ calmed, because it is the first. **Proposed**: what each of the other ten asks, 
 - A failed meeting loses nothing: the animal leaves, and waits again on another floor of its stratum.
 - Each is short, about ten seconds once it is understood, and what the animal does is the only explanation.
 - What matters is seen as well as heard, so every one can be won without sound.
-- The stable is built with the first pair, because from the second animal on there is one to choose.
+- The ranch is built with the first pair, because from the second animal on there is one to choose.
 - The hare and the armadillo come first, to try whether meetings like these are fun before the other eight.
 
 ### Animals that help in a fight
@@ -139,7 +140,7 @@ No new button, and no wait before a button answers.
 
 The animal is only seen while riding. Called, it is under the character at once, with some dust, so nobody waits for it to
 arrive. When they get off, it is gone in the same dust. Nothing follows, waits or gets in the way on foot. The only animals
-seen without a rider are the ones that wait to be found and the ones in the stable.
+seen without a rider are the ones that wait to be found and the ones at the ranch.
 
 ## Its bar
 
@@ -211,7 +212,7 @@ body has to do on the ground.
 | Room of a boss and lair of Tiamat  | It comes in, and its dodge helps there                                         |
 | Hordes, outbreaks, taken floors    | It comes in. A crowd is where passing by is the most fun                       |
 | Rivals, veterans, foes with a name | It comes in                                                                    |
-| The streets of the town            | It is in the stable. Riding in the streets can come last                       |
+| The streets of the town            | It is at the ranch. Riding in the streets can come last                        |
 | Houses, shops and the home         | It cannot be called                                                            |
 
 Against a boss, riding is for dodging and foot is for finishing. The rider dodges with a bar of its own and keeps the rest for
@@ -287,7 +288,8 @@ hearts, it runs away and comes back, and the line of the status, the button of a
 found scared in a quiet room of every common floor from the fourth on, until the character calms it, and it is always the
 one that comes along after. The floor says there is one when it is reached. A switch of the cheats, "Capybara to ride", gives it from the start. A rider
 strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further.
-Each weapon, spell, potion and way between rooms has been tried from the saddle. The measures come next.
+Each weapon, spell, potion and way between rooms has been tried from the saddle. The ranch, the hare and the armadillo
+are in too, each with its own meeting, for Sergio to try before the other eight.
 
 Each one can be played before the next.
 
@@ -298,7 +300,7 @@ Each one can be played before the next.
 5. **Places.** Doors, stairs, camps that bring it back, rest, noise, companions, the save. Depends on 1.
 6. **Measures.** Scripted players on foot and riding, and the numbers that come out, with every boss. Depends on 4 and 5.
 7. **Finding it.** The meeting below, the place in the town, the wiki and the news. Depends on 5.
-8. **More animals.** The stable with the hare and the armadillo first, each with its own meeting, and then the other pairs. Depends on 6 and 7.
+8. **More animals.** The ranch with the hare and the armadillo first, each with its own meeting, and then the other pairs. Depends on 6 and 7.
 9. **Perhaps later**: riding in the streets, and a hurt adventurer on the saddle.
 
 Parts 1 to 3 are enough for Sergio to try on a real device whether riding feels good, before the rest is paid for.
@@ -308,8 +310,8 @@ Parts 1 to 3 are enough for Sergio to try on a real device whether riding feels 
 - **Floors with loops and rooms made by hand**: loops add walking, which makes a mount more useful, so the measures wait for them.
   A room made by hand keeps ways of two tiles and says whether an animal may wait in it. Rooms marked `adorned` never have one.
 - **More color on the floors**: every animal is looked at again over the new grounds, the capybara first.
-- **The town**: the stable is one more place that opens after somebody is found, beside the inn and the ones people bring.
-- **No materials and no artisans**: a mount asks for no materials. The stable takes the house of the workshop once it closes.
+- **The town**: the ranch is one more place that opens after somebody is found, beside the inn and the ones people bring.
+- **No materials and no artisans**: a mount asks for no materials. The ranch takes the place of the workshop once it closes.
 - Shared files: `hero.ts`, `engine.ts`, `reach.ts`, `ways.ts`, `save.ts`, `hud-layout.ts`, `hud.ts`, `touch-view.ts` and
   `render/hero.ts`. New rules go in a folder `game/mounts/`, with its own `balance.ts`.
 

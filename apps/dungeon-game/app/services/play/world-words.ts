@@ -43,6 +43,7 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	hurt: "talk",
 	keepsake: "use",
 	animal: "use",
+	grazer: "use",
 	feast: "use",
 	circle: "use",
 	"lair-door": "use",
@@ -54,7 +55,11 @@ export function isOfWorld(fixture: Fixture | WorldFixture): fixture is WorldFixt
 }
 
 /** The prompt next to something of the dungeon. */
-export function worldPrompt(t: I18n["t"], { holds, kind }: WorldFixture): string {
+export function worldPrompt(t: I18n["t"], { holds, kind, mount }: WorldFixture): string {
+	if (kind === "animal") return t(`mounts.${mount ?? "capybara"}.calm`);
+	if (kind === "grazer") {
+		return t("mounts.grazer", { name: t(`mounts.${mount ?? "capybara"}.name`) });
+	}
 	if (kind === "keepsake" || (kind === "awaited" && holds === "thing"))
 		return t("story.prompts.pick");
 	return t(`story.prompts.${kind}`);
@@ -103,7 +108,7 @@ function arrivalText(engine: Game): ((t: I18n["t"]) => string) | null {
 /** The words for an event of the dungeon, or null for the ones told elsewhere or by themselves. */
 export function worldNotice(
 	engine: Game,
-	{ kind }: Pick<GameEvent, "kind">,
+	{ kind, mount = "capybara" }: Pick<GameEvent, "kind" | "mount">,
 ): ((t: I18n["t"]) => string) | null {
 	switch (kind) {
 		case "arrived":
@@ -133,11 +138,15 @@ export function worldNotice(
 			return (t) => t("story.lair.lair-shut", { left });
 		}
 		case "mount-found":
-			return (t) => t("story.notices.mountFound");
+			return (t) => t(`mounts.${mount}.found`);
 		case "mount-fled":
-			return (t) => t("story.notices.mountFled");
 		case "mount-back":
-			return (t) => t("story.notices.mountBack");
+		case "mount-chosen":
+		case "mount-same":
+			return (t) => t(`mounts.notices.${kind}`, { name: t(`mounts.${mount}.name`) });
+		case "mount-away":
+		case "ranch-opened":
+			return (t) => t(`mounts.notices.${kind}`);
 		case "golden":
 			return (t) => t("story.notices.golden");
 		case "spores":

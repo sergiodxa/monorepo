@@ -63,6 +63,8 @@ import { placeLife } from "./life/placing";
 import { scarceFor } from "./life/wild";
 import { settleLuck } from "./luck";
 import { placeAnimal } from "./mounts/finding";
+import { fillField } from "./mounts/herd";
+import { hasRanch, tellRanch } from "./mounts/ranch";
 import { restoreMount } from "./mounts/riding";
 import { isFeast } from "./neighborhood/feast";
 import { tellPlaces } from "./neighborhood/places";
@@ -513,10 +515,12 @@ export class Ways {
 		let game = this.#game;
 		let { home } = game.progress.economy;
 		let isToday = isFeast(game.progress.day);
+		let isRanch = hasRanch(game.progress);
 		if (this.#town !== null && stageOf(this.#town.room) === home) {
-			if (this.#town.room.isFeast === isToday) return this.#town;
+			let { room } = this.#town;
+			if (room.isFeast === isToday && room.isRanch === isRanch) return this.#town;
 		}
-		let room = createTown(home, isToday);
+		let room = createTown(home, isToday, isRanch);
 		raiseDummy(room);
 		this.#town = { room, people: createPeople(this.#strolls) };
 		return this.#town;
@@ -537,6 +541,8 @@ export class Ways {
 		game.people = [...strollers, ...waitingOutside(game)];
 		if (room.isFeast === true && from === "home") game.emit("feast", game.hero);
 		tellPlaces(game);
+		fillField(game);
+		tellRanch(game);
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}

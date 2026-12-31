@@ -8,6 +8,7 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { Look } from "~/app/services/game/look";
+import type { MountId } from "~/app/services/game/mounts/kinds";
 import type {
 	BeltItem,
 	Fixture,
@@ -37,7 +38,16 @@ import { isOfWorld, WORLD_USES } from "./world-words";
 /** What the roll button would do now. */
 export type Use = Extract<
 	keyof typeof TOUCH_ICONS,
-	"dodge" | "talk" | "open" | "use" | "sleep" | "pray" | "up" | "down" | "mount" | "alight"
+	| "dodge"
+	| "talk"
+	| "open"
+	| "use"
+	| "sleep"
+	| "pray"
+	| "up"
+	| "down"
+	| `mount-${MountId}`
+	| `alight-${MountId}`
 >;
 
 /** What using each thing looks like on the button. A fire gone out has nothing to give. */
@@ -106,8 +116,9 @@ export function useOf(game: Game): Use {
 	if (game.speech !== null || game.listener() !== null) return "talk";
 	let fixture = game.nearby();
 	if (fixture === null) {
-		if (!canSwitchMount(game)) return "dodge";
-		return riddenBy(game.hero) === null ? "mount" : "alight";
+		let { mount } = game.hero;
+		if (mount == null || !canSwitchMount(game)) return "dodge";
+		return riddenBy(game.hero) === null ? `mount-${mount.kind}` : `alight-${mount.kind}`;
 	}
 	return isOfWorld(fixture) ? WORLD_USES[fixture.kind] : USES[fixture.kind];
 }

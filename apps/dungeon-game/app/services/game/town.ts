@@ -13,6 +13,7 @@ import type { Building, Fixture, Prop, PropKind, Room, Townsperson, Vector } fro
 import { isSolid, TILE } from "./floor";
 import { stageOf } from "./homes";
 import { FEAST_POLES, FEAST_TABLES } from "./neighborhood/square";
+import { isInField, RANCH_PROPS, withRanch } from "./ranch-map";
 
 /**
  * The ground: `,` grass, `:` dirt path, `.` cobbles, `_` the forecourt's paving, `-` its steps, `f`
@@ -161,6 +162,8 @@ export const PROP_COLUMNS: Readonly<Record<PropKind, number>> = {
 	statue: 1,
 	"apple-tree": 1,
 	clothesline: 3,
+	hay: 1,
+	trough: 2,
 	scarecrow: 1,
 	"feast-pole": 1,
 	"feast-table": 3,
@@ -266,6 +269,8 @@ export interface TownMap {
 	stage: HomeStage;
 	/** Whether the tables and the lanterns of the feast are out. */
 	isFeast: boolean;
+	/** Whether the ranch is where the workshop was. */
+	isRanch: boolean;
 	lot: Lot;
 	ground: ReadonlyArray<string>;
 	buildings: ReadonlyArray<Building>;
@@ -293,11 +298,14 @@ function clearPlot({ building }: Lot): string[] {
 	});
 }
 
+/** A day without a feast, before the first animal is found. */
+const COMMON = { isFeast: false, isRanch: false } as const;
+
 /** Builds the map with one of the homes; what stood where the home or its yard is now is gone. */
 function drawMap(stage: HomeStage): TownMap {
 	let lot = HOME_LOTS[stage];
 	if (stage === "room") {
-		return { stage, isFeast: false, lot, ground: TOWN_GROUND, buildings: BUILDINGS, props: PROPS };
+		return { ...COMMON, stage, lot, ground: TOWN_GROUND, buildings: BUILDINGS, props: PROPS };
 	}
 	let { building, yard } = lot;
 	let corner = yardCorner(lot);
@@ -314,12 +322,23 @@ function drawMap(stage: HomeStage): TownMap {
 				row < box.row + box.rows,
 		);
 	return {
+		...COMMON,
 		stage,
-		isFeast: false,
 		lot,
 		ground: clearPlot(lot),
 		buildings: BUILDINGS.map((one) => (one.id === "home" ? building : one)),
 		props: PROPS.filter((prop) => !isTaken(prop)),
+	};
+}
+
+/** The map with the ranch in the place of the workshop. */
+function openRanch(map: TownMap): TownMap {
+	return {
+		...map,
+		isRanch: true,
+		ground: withRanch(map.ground),
+		buildings: map.buildings.filter(({ id }) => id !== "workshop"),
+		props: [...map.props, ...RANCH_PROPS],
 	};
 }
 
@@ -333,12 +352,13 @@ const FEAST_PROPS: ReadonlyArray<Prop> = [
 ];
 
 /** The town with one of the homes, on a common day or on the one of the feast, the same object every time. */
-export function townMap(stage: HomeStage, isFeast = false): TownMap {
-	let key = `${stage}/${isFeast}`;
+export function townMap(stage: HomeStage, isFeast = false, isRanch = false): TownMap {
+	let key = `${stage}/${isFeast}/${isRanch}`;
 	let map = MAPS.get(key);
 	if (map !== undefined) return map;
 	map = drawMap(stage);
 	if (isFeast) map = { ...map, isFeast, props: [...map.props, ...FEAST_PROPS] };
+	if (isRanch) map = openRanch(map);
 	MAPS.set(key, map);
 	return map;
 }
@@ -366,7 +386,7 @@ export const POSTS: Readonly<Record<Townsperson, { column: number; row: number }
 	"adventurer-11": { column: 46, row: 32 },
 	"adventurer-12": { column: 14, row: 14 },
 	"adventurer-13": { column: 24, row: 34 },
-	"adventurer-14": { column: 56, row: 11 },
+	"adventurer-14": { column: 49, row: 20 },
 	"adventurer-15": { column: 9, row: 27 },
 	"adventurer-16": { column: 35, row: 23 },
 	"adventurer-17": { column: 56, row: 29 },
@@ -437,24 +457,27 @@ function solidTiles({ buildings, ground: map, lot, props }: TownMap): string[] {
 	return tiles.map((row) => row.join(""));
 }
 
-/** Whether a point can hold a person in plain sight: on free ground, clear of roofs and of doors. */
+/** Whether a point can hold a person in plain sight: on free ground, clear of roofs, of doors and of the animals. */
 export function isInTheOpen(room: Room, { x, y }: Vector): boolean {
 	if ([-6, 6].some((side) => isSolid(room, x + side, y) || isSolid(room, x + side, y - 7))) {
 		return false;
 	}
-	let isBehind = townMap(stageOf(room)).buildings.some(({ column, columns, row }) => {
-		let within = x > (column - 0.5) * TILE && x < (column + columns + 0.5) * TILE;
-		return within && y > (row - ROOF_ROWS) * TILE && y < (row + 0.5) * TILE;
-	});
+	if (room.isRanch === true && isInField({ x, y })) return false;
+	let isBehind = townMap(stageOf(room), false, room.isRanch).buildings.some(
+		({ column, columns, row }) => {
+			let within = x > (column - 0.5) * TILE && x < (column + columns + 0.5) * TILE;
+			return within && y > (row - ROOF_ROWS) * TILE && y < (row + 0.5) * TILE;
+		},
+	);
 	return !isBehind && room.fixtures.every((one) => Math.hypot(one.x - x, one.y - y) > DOORSTEP);
 }
 
 /**
  * The whole town as one room, larger than the screen, with its doors and the way to the dungeon, as it
- * is with one of the homes, on a common day or on the one of the feast.
+ * is with one of the homes, on a common day or on the one of the feast, with the ranch once there is one.
  */
-export function createTown(stage: HomeStage = "room", isFeast = false): Room {
-	let map = townMap(stage, isFeast);
+export function createTown(stage: HomeStage = "room", isFeast = false, isRanch = false): Room {
+	let map = townMap(stage, isFeast, isRanch);
 	let doors = map.buildings.map(({ id, door, row, rows }): Fixture => {
 		let foot = { x: (door + 0.5) * TILE, y: (row + rows) * TILE };
 		return id === "dungeon"
@@ -465,6 +488,7 @@ export function createTown(stage: HomeStage = "room", isFeast = false): Room {
 		id: 0,
 		home: stage,
 		isFeast,
+		isRanch,
 		at: { x: 0, y: 0 },
 		tiles: solidTiles(map),
 		doors: {},

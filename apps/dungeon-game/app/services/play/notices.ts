@@ -232,12 +232,13 @@ export class Notices {
 		count = 0,
 		foreboding,
 		kind,
+		mount,
 		news,
 		potions,
 		rival,
 	}: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
-		let ofWorld = worldNotice(engine, { kind });
+		let ofWorld = worldNotice(engine, { kind, ...(mount === undefined ? {} : { mount }) });
 		if (kind === "arrived") {
 			let { floor, progress, room } = engine;
 			let hasFire = room.fixtures.some((fixture) => fixture.kind === "campfire");

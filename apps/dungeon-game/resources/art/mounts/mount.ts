@@ -11,7 +11,7 @@ import type { Figure, Point, Tones } from "../creatures/figure";
 import type { View } from "../hero";
 import type { Grid, Palette } from "../sprite";
 
-import { ball, flat, limb, shaped } from "../creatures/figure";
+import { ball, flat, limb, pixels, shaped } from "../creatures/figure";
 
 /** The size of the drawing without its margin, and the point between its feet. */
 export const FRAME = { width: 52, height: 36, x: 26, y: 31 } as const;
@@ -27,6 +27,8 @@ export interface Moment {
 	isMoving: boolean;
 	/** Whether nobody rides it yet, so its back has no cloth. */
 	isWild?: boolean;
+	/** Whether it is in a ball, for one that can. */
+	isRolled?: boolean;
 }
 
 /** Where the moments of each gait are in the drawings of a mount. */
@@ -55,6 +57,19 @@ export interface MountLook {
 	face: Grid;
 	/** Draws it from a side at a moment, in the layer behind its rider and in the one before them. */
 	draw: (view: View, moment: Moment, behind: Figure, front: Figure) => void;
+}
+
+/** A shape by its corners, moved to a place. */
+export function piece([x, y]: Point, corners: ReadonlyArray<Point>, key: string) {
+	return flat(
+		corners.map(([across, down]): Point => [x + across, y + down]),
+		key,
+	);
+}
+
+/** A small mark by its upper left corner, on whole pixels. */
+export function mark(grid: Grid, x: number, y: number) {
+	return pixels(grid, Math.round(x), Math.round(y));
 }
 
 /** A leg from its hip to its foot, with a hoof. */

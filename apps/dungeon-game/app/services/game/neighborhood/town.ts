@@ -33,6 +33,8 @@ export interface TownLook {
 	whole: ReadonlyArray<KeepsakeId>;
 	/** The places somebody opened. */
 	places: ReadonlyArray<PlaceId>;
+	/** Whether the ranch is where the workshop was. */
+	isRanch: boolean;
 }
 
 /** The look of the town the character is in. */
@@ -43,6 +45,7 @@ export function lookOf({ progress, room }: { progress: Progress; room: Room }): 
 		feast: room.isFeast === true ? hostsOf(progress) : null,
 		whole: progress.neighborhood.whole,
 		places: placesOpened(progress),
+		isRanch: room.isRanch === true,
 	};
 }
 

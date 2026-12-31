@@ -11,9 +11,10 @@ import type { Game } from "~/app/services/game/engine";
 import type { BuildingId, Fixture, Room, Side, Vector } from "~/app/services/game/types";
 import type { Grid } from "~/resources/art/sprite";
 
-import { STEPS } from "~/app/services/game/floor";
+import { STEPS, TILE } from "~/app/services/game/floor";
 import { openingOf, sideTowards } from "~/app/services/game/homes";
 import { placeIn, placesOpened } from "~/app/services/game/neighborhood/places";
+import { GATE } from "~/app/services/game/ranch-map";
 import { snap } from "~/resources/art/sprite";
 
 import { widthOf, write } from "../lettering";
@@ -65,6 +66,9 @@ const OVER: Readonly<Partial<Record<Fixture["kind"], number>>> = {
 	counter: 44,
 };
 
+/** How high over the gate of the ranch its board hangs, in units. */
+const OVER_GATE = 26;
+
 /** Draws the board of a place around the middle of its text. */
 function drawBoard(
 	context: CanvasRenderingContext2D,
@@ -105,6 +109,9 @@ export function drawBoards({ context }: Brush, { game, names }: Scene, origin: V
 		let height = Math.min(y - DOOR, Math.max(y - hangs, BOARD_TOP - origin.y));
 		drawBoard(context, name, { x, y: height }, id === "home");
 	}
+	if (game.room.isRanch !== true || names["ranch"] === undefined) return;
+	let at = { x: (GATE.column + GATE.columns / 2) * TILE, y: GATE.row * TILE - OVER_GATE };
+	drawBoard(context, names["ranch"], { x: at.x, y: Math.max(at.y, BOARD_TOP - origin.y) }, false);
 }
 
 /** Something the arrow points at: a thing to use, or an opening on the way to it. */

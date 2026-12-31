@@ -15,6 +15,7 @@ import type { GuildmateId } from "../guildmates/cast";
 import type { Trace } from "../guildmates/others/state";
 import type { CandidateId } from "../guildmates/stories";
 import type { LordSpecies } from "../lords/kinds";
+import type { MountId } from "../mounts/kinds";
 import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
@@ -139,6 +140,8 @@ export interface ArrowSlit extends Vector {
 
 /** Something of the world below that the character can use, or that only stands there. */
 export interface WorldFixture extends Vector {
+	/** The animal of the ranch, or the one that waits to be calmed. */
+	mount?: MountId;
 	kind:
 		| "merchant"
 		| "repairer"
@@ -178,6 +181,8 @@ export interface WorldFixture extends Vector {
 		| "keepsake"
 		/** A scared animal, which lets itself be ridden once the character calms it. */
 		| "animal"
+		/** An animal at the ranch, to pick the one that comes along. */
+		| "grazer"
 		/** A place at the tables of the feast; it is used once the character ate. */
 		| "feast"
 		/** The circle of a sanctuary, which calls its lord; it is used from the touch until the lord is back in it. */

@@ -60,6 +60,24 @@ describe.each(HOME_STAGES)("the town with the %s", (stage) => {
 	});
 });
 
+describe("the town with the ranch", () => {
+	let look = { feast: null, inn: "closed", isRanch: true, places: [], whole: [] } as const;
+	let town = layTown(7, "room", look);
+
+	test("names only tiles of the sheet, besides the empty corners of a piece", () => {
+		let names = [...town.ground, ...town.stands.flatMap(({ tiles }) => tiles)];
+		let missing = names.filter(({ tile }) => !(tile in TOWN_TILES));
+		for (let { tile } of missing) expect(tile).toMatch(/-\d+-\d+$/);
+		expect(names.map(({ tile }) => tile)).toContain("sign-ranch");
+	});
+
+	test("leaves the ground of the rest of the town as it was", () => {
+		let farOf = (layout: typeof town) =>
+			layout.ground.filter(({ x, y }) => x < 40 * TILE || y > 16 * TILE);
+		expect(farOf(town)).toEqual(farOf(TOWN));
+	});
+});
+
 describe("the town put together", () => {
 	test("covers every place of the map and the wall around it", () => {
 		let covered = new Set(TOWN.ground.map(({ x, y }) => `${x / TILE},${y / TILE}`));

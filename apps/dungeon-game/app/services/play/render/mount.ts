@@ -7,14 +7,16 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
+import type { MountId } from "~/app/services/game/mounts/kinds";
 import type { Hero, Room, Vector } from "~/app/services/game/types";
 import type { MountPictures, Wardrobe } from "~/resources/art/artwork";
 import type { View } from "~/resources/art/hero";
+import type { Drawing } from "~/resources/art/item";
 import type { Picture } from "~/resources/art/sprite";
 
 import { dodgeTime } from "~/app/services/game/hero";
 import { animalIn } from "~/app/services/game/mounts/finding";
-import { riddenBy } from "~/app/services/game/mounts/riding";
+import { mountOf, riddenBy } from "~/app/services/game/mounts/riding";
 import { isWall } from "~/app/services/game/world/geometry";
 import { MARGIN } from "~/resources/art/creatures/figure";
 import { MOUNT_LOOKS, wildDrawing } from "~/resources/art/mounts/index";
@@ -22,6 +24,8 @@ import { FRAME, GAITS, MOMENTS } from "~/resources/art/mounts/mount";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Brush, Scene, Standing } from "./scene";
+
+import { castShadow } from "./brush";
 
 /** How far the character sits into the back of an animal, and how much less when seen from the front. */
 const SADDLE = { side: 4, front: 3 } as const;
@@ -148,22 +152,111 @@ export function drawSaddle(brush: Brush, hero: Hero, ride: Ride): void {
 /** How often a scared animal shivers, in seconds, and for how much of it. */
 const SHIVER = { every: 1.6, lasts: 0.4 } as const;
 
-/** The scared animal of a room, to be drawn at its turn. It never takes its eyes off the character. */
+/** The heart over the animal that comes along. */
+const CHOSEN: Drawing = {
+	grid: [
+		".oo...oo.",
+		"oaao.obbo",
+		"oabbobbbo",
+		"obbbbbbco",
+		".obbbbco.",
+		"..obbco..",
+		"...oco...",
+		"....o....",
+	],
+	palette: { o: "#241420", a: "#ffb0a8", b: "#e84838", c: "#a82c38" },
+};
+
+/** Seconds of each moment of the run of an animal nobody rides. */
+const STRIDE = 0.07;
+
+/** How far over the ears of an animal its heart is, from its top, in pixels. */
+const HEART_OVER = 12;
+
+/** How many times wider than that of a person the shadow of an animal is. */
+const SHADOW = 2.4;
+
+/** How tall each animal is from its feet to its ears, measured once. */
+const HEIGHTS = new Map<MountId, number>();
+
+/** How tall an animal is from its feet to its ears, in pixels. */
+function heightAtRest(mount: MountId): number {
+	let height = HEIGHTS.get(mount);
+	if (height !== undefined) return height;
+	let { detail = 1, grid } = wildDrawing(mount);
+	let empty = grid.findIndex((row) => /[^. ]/.test(row));
+	height = (grid.length - empty) / detail;
+	HEIGHTS.set(mount, height);
+	return height;
+}
+
+/** Draws an animal nobody rides by its feet. */
+function drawWild(
+	context: CanvasRenderingContext2D,
+	picture: Picture,
+	at: Vector,
+	isLeft: boolean,
+) {
+	let { height, width } = sizeOf(picture);
+	context.save();
+	context.translate(snap(at.x), snap(at.y));
+	if (isLeft) context.scale(-1, 1);
+	place(context, picture, -width / 2, 1 - height);
+	context.restore();
+}
+
+/** The animals of the ranch, with a heart over the one that comes along. */
+export function grazerStands(brush: Brush, { artwork, game }: Scene): Standing[] {
+	if (game.place !== "town" || game.room.isRanch !== true) return [];
+	return game.herd.grazers.flatMap((grazer): Standing[] => {
+		let { isFacingLeft, isMoving, isRunning, mount, walked, x, y } = grazer;
+		let gait: "run" | "walk" = isRunning ? "run" : "walk";
+		let moments = GAITS[gait];
+		let moment = isMoving ? moments[Math.floor(walked / STEP[gait]) % moments.length]! : 0;
+		let pictureAt = (at: number) =>
+			artwork.plain(`grazer-${mount}-${at}`, () => wildDrawing(mount, MOMENTS[at]));
+		let picture = pictureAt(moment) ?? pictureAt(0);
+		if (picture === null) return [];
+		let draw = () => {
+			let { context } = brush;
+			castShadow(brush, x, y, SHADOW);
+			drawWild(context, picture, grazer, isFacingLeft);
+			if (mountOf(game.progress) !== mount) return;
+			let sign = artwork.plain("grazer-sign", () => CHOSEN);
+			if (sign !== null)
+				place(
+					context,
+					sign,
+					snap(x - sizeOf(sign).width / 2),
+					snap(y) - heightAtRest(mount) - HEART_OVER,
+				);
+		};
+		return [{ y, draw }];
+	});
+}
+
+/**
+ * The scared animal of a room, to be drawn at its turn. It never takes its eyes off the character, and stays as it
+ * was for the instant its next moment takes to be ready.
+ */
 export function animalStands(brush: Brush, { artwork, game, time }: Scene, room: Room): Standing[] {
 	let animal = animalIn(game, room);
 	if (animal === null) return [];
 	let { kind, x, y } = animal;
-	let picture = artwork.dropped(`wild-${kind}`, () => wildDrawing(kind));
+	let meeting = room.animal;
+	let isRolled = kind === "armadillo" && meeting?.mood !== "open";
+	let isRunning = meeting?.mood === "dashing";
+	let moment = isRunning ? GAITS.run[Math.floor(meeting!.time / STRIDE) % GAITS.run.length]! : 0;
+	let pictureAt = (at: number, isBall: boolean) =>
+		artwork.dropped(`wild-${kind}-${isBall ? "ball" : at}`, () =>
+			wildDrawing(kind, { ...MOMENTS[at]!, isRolled: isBall }),
+		);
+	let picture = pictureAt(moment, isRolled) ?? pictureAt(0, kind === "armadillo");
 	if (picture === null) return [];
-	let isShivering = time % SHIVER.every < SHIVER.lasts && Math.floor(time * 24) % 2 === 0;
-	let draw = () => {
-		let { context } = brush;
-		let { height, width } = sizeOf(picture);
-		context.save();
-		context.translate(snap(x) + (isShivering ? 1 : 0), snap(y));
-		if (game.hero.x < x) context.scale(-1, 1);
-		place(context, picture, -width / 2, 1 - height);
-		context.restore();
-	};
+	let isShivering =
+		!isRunning && time % SHIVER.every < SHIVER.lasts && Math.floor(time * 24) % 2 === 0;
+	let isFacingLeft = isRunning ? meeting!.isFacingLeft : game.hero.x < x;
+	let draw = () =>
+		drawWild(brush.context, picture, { x: snap(x) + (isShivering ? 1 : 0), y }, isFacingLeft);
 	return [{ y, draw }];
 }

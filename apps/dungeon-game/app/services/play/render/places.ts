@@ -44,7 +44,7 @@ import { castShadow, drawBody, stride } from "./brush";
 import { drawWaiting } from "./companions/forerunner";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
-import { animalStands } from "./mount";
+import { animalStands, grazerStands } from "./mount";
 import { othersStands } from "./others";
 import { awaitedStands, keepsakeStands } from "./requests";
 import { drawCircleOf } from "./sanctuaries";
@@ -551,7 +551,7 @@ export function peopleOf(brush: Brush, scene: Scene): Standing[] {
 		draw: () =>
 			person.id === "noa" ? drawWaiting(brush, scene, person) : drawPerson(brush, artwork, person),
 	}));
-	people.push(...visitorsOf(brush, scene));
+	people.push(...visitorsOf(brush, scene), ...grazerStands(brush, scene));
 	for (let keeper of keepersOf(game)) {
 		let still = { ...keeper, facing: "down", moving: false, walked: 0 } as const;
 		people.push({ y: keeper.y, draw: () => drawPerson(brush, artwork, still) });

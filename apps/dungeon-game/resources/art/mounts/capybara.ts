@@ -8,11 +8,11 @@
 import type { Figure, Point } from "../creatures/figure";
 import type { Grid } from "../sprite";
 
-import { ball, flat, pixels } from "../creatures/figure";
+import { ball } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
-import { cloth, feetAt, FRAME, leg, legPair } from "./mount";
+import { cloth, feetAt, FRAME, leg, legPair, mark, piece } from "./mount";
 
 /** The face from the front. */
 const FACE: Grid = [
@@ -33,19 +33,6 @@ const FACE: Grid = [
 	"..occcccccccco..",
 	"...oooooooooo...",
 ];
-
-/** A shape by its corners, moved to a place. */
-function piece([x, y]: Point, corners: ReadonlyArray<Point>, key: string) {
-	return flat(
-		corners.map(([across, down]): Point => [x + across, y + down]),
-		key,
-	);
-}
-
-/** A small mark by its upper left corner, on whole pixels. */
-function mark(grid: Grid, x: number, y: number) {
-	return pixels(grid, Math.round(x), Math.round(y));
-}
 
 /** The animal from its right side, with its head to the right. */
 function drawSide(moment: Moment, figure: Figure, y: number): void {

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { MountId } from "~/app/services/game/mounts/kinds";
 import type { BeltItem } from "~/app/services/game/types";
 
 import type { Drawing } from "./item";
@@ -407,6 +408,11 @@ const RUN: Grid = [
 	"................",
 ];
 
+/** The face of an animal with an arrow to the floor, for getting off it. */
+function alightFrom(kind: MountId): Drawing {
+	return compose(mountFace(kind), [{ drawing: { grid: ALIGHT, palette: INK }, x: 8, y: 7 }]);
+}
+
 /**
  * What each control does. The sword and the shield stand for attacking and blocking in general, for
  * a list or a hint; a button shows what the hand of the character holds, with `heldIcon`.
@@ -425,8 +431,12 @@ export const TOUCH_ICONS = {
 	up: { grid: UP, palette: INK },
 	down: { grid: DOWN, palette: INK },
 	swap: { grid: SWAP, palette: INK },
-	mount: mountFace("capybara"),
-	alight: compose(mountFace("capybara"), [{ drawing: { grid: ALIGHT, palette: INK }, x: 8, y: 7 }]),
+	"mount-capybara": mountFace("capybara"),
+	"mount-hare": mountFace("hare"),
+	"mount-armadillo": mountFace("armadillo"),
+	"alight-capybara": alightFrom("capybara"),
+	"alight-hare": alightFrom("hare"),
+	"alight-armadillo": alightFrom("armadillo"),
 	pause: { grid: PAUSE, palette: INK },
 } as const satisfies Record<string, Drawing>;
 

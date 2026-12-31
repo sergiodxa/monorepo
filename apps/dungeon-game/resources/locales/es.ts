@@ -17,6 +17,7 @@ import growth from "./growth/es";
 import guildmates from "./guildmates/es";
 import items from "./items/es";
 import magic from "./magic/es";
+import mounts from "./mounts/es";
 import neighborhood from "./neighborhood/es";
 import requests from "./requests/es";
 import rivals from "./rivals/es";
@@ -37,6 +38,7 @@ export default {
 	items,
 	magic,
 	gems,
+	mounts,
 	neighborhood,
 	requests,
 	rivals,
@@ -169,6 +171,7 @@ export default {
 		smith: "Herrería",
 		shop: "Tienda",
 		bank: "Banco",
+		ranch: "Rancho",
 		"house-1": "Cocina",
 		"house-5": "Barbería",
 		dungeon: "Dungeon",
