@@ -15,6 +15,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp, page } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { SiteHeader } from "./site-header.js";
 
 /** A product group with three columns, the shape a mega panel is built for. */
@@ -493,5 +495,20 @@ describe("SiteHeader parts", () => {
 		expect(icon.getBoundingClientRect().left).toBeLessThan(
 			description.getBoundingClientRect().left,
 		);
+	});
+});
+
+describe("SiteHeader right to left", () => {
+	test("points the panel footer's arrow left, in the sheet and in the desktop panel", () => {
+		rightToLeft();
+		for (let width of [390, 1280]) {
+			let host = mount(width);
+			let arrows = host.querySelectorAll(
+				'[data-slot="site-header-panel-footer"] span[aria-hidden="true"]',
+			);
+
+			expect(arrows.length).toBeGreaterThan(1);
+			for (let arrow of arrows) expect(facing(arrow, "right")).toBe("left");
+		}
 	});
 });

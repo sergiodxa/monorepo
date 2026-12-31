@@ -21,6 +21,7 @@ import type { LinkPrefetch } from "../utils/link-prefetch.js";
 import { LinkButton } from "../components/link-button.js";
 import { hitArea } from "../styles/hit-area.js";
 import { eyebrow, landingContainer } from "../styles/landing.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 import { prefetchAttribute } from "../utils/link-prefetch.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";
 
@@ -856,7 +857,10 @@ SiteHeader.PanelFooter = function SiteHeaderPanelFooter(
 					{...rest}
 					mix={mergeMix([sheetSubRow(), raw({ fontWeight: "600" })], mix)}
 				>
-					{children} <span aria-hidden="true">→</span>
+					{children}{" "}
+					<span aria-hidden="true" mix={[mirrorInRtl()]}>
+						→
+					</span>
 				</a>
 			);
 		}
@@ -870,7 +874,9 @@ SiteHeader.PanelFooter = function SiteHeaderPanelFooter(
 					mix={mergeMix([panelFooterLink()], mix)}
 				>
 					{children}
-					<span aria-hidden="true">→</span>
+					<span aria-hidden="true" mix={[mirrorInRtl()]}>
+						→
+					</span>
 				</a>
 			</div>
 		);
