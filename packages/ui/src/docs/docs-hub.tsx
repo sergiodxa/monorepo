@@ -14,7 +14,7 @@ import { bg, border, fg, outline } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { listStyle, mergeMix, raw } from "@sdxc/u/general";
 import { flexWrap, grid, hstack, vstack } from "@sdxc/u/layout";
-import { motionSafe } from "@sdxc/u/responsive";
+import { media, motionSafe } from "@sdxc/u/responsive";
 import { m, p } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import {
@@ -108,6 +108,9 @@ export namespace DocsHub {
 	/** Native `<span>` attributes, with a cropped picture of the UI a popular article covers. */
 	export interface CardImageProps extends TagProps<"span"> {}
 }
+
+/** Windows wide enough for two start cards side by side, which then share one generous height. */
+const START_ROW = "(min-width: 44rem)";
 
 /** Easing for hover and focus changes on the cards: quick to start, settling at the end. */
 const EASE_OUT = "cubic-bezier(0, 0, 0.2, 1)";
@@ -476,14 +479,17 @@ DocsHub.List = function DocsHubList(handle: Handle<DocsHub.ListProps>) {
 };
 
 /**
- * The padding and fill each kind of card draws: start cards large and tinted, section cards
+ * The padding and fill each kind of card draws: start cards large and tinted, and as tall as
+ * their words where they stack, section cards
  * padded, popular cards cropping their picture to the rounded corners.
  *
  * @param kind The block the card sits in.
  * @returns The card's extra mixins.
  */
 function cardLook(kind: DocsHub.Kind) {
-	if (kind === "start") return [p(6), bg("neutral.bg-tint"), raw({ minBlockSize: "11rem" })];
+	if (kind === "start") {
+		return [p(6), bg("neutral.bg-tint"), media(START_ROW, raw({ minBlockSize: "11rem" }))];
+	}
 	if (kind === "popular") return [raw({ overflow: "hidden" })];
 	return [p(4)];
 }

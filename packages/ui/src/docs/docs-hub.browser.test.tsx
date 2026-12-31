@@ -9,6 +9,7 @@
 
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { page } from "vitest/browser";
 
 import { HeadingScope } from "../components/heading-scope.js";
 import { facing, rightToLeft } from "../test/direction.js";
@@ -236,6 +237,17 @@ describe("DocsHub", () => {
 		for (let card of cards) {
 			expect(card.getBoundingClientRect().width).toBeCloseTo(hostBox.width, 0);
 		}
+	});
+
+	test("draws a start card as tall as its words on a phone", async () => {
+		let { innerWidth, innerHeight } = globalThis;
+		await page.viewport(375, 812);
+		let card = all(mount(343), '[data-slot="docs-hub-start-card"]')[1]!;
+		let last = card.lastElementChild!.getBoundingClientRect().bottom;
+		let { bottom } = card.getBoundingClientRect();
+		await page.viewport(innerWidth, innerHeight);
+
+		expect(bottom - last).toBeLessThanOrEqual(26);
 	});
 
 	test("draws a card alone as a section card with context defaults", () => {
