@@ -8,9 +8,8 @@ order: 4
 lastUpdated: 2026-12-31
 outcomes:
     - "How to fail CI when a story stops rendering"
-    - "How to take pictures of a story, or let a coding agent do it"
+    - "How to take pictures of a story from the command line"
     - "How to assert on a story in a browser test"
-    - "What still needs a controller test"
 ---
 
 A story already holds the props for a state worth checking. Reuse it in a test instead of writing
