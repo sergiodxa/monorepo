@@ -22,7 +22,7 @@ ones say how the game does it today, which playtesting may still change.
 - A new screen is a file in `resources/components/game/screens/` and a line in `SCREENS`.
 - A branch of magic is a folder in `app/services/game/magic/branches/` (`spells.ts` declares it,
   `balance.ts` has the numbers of its places, `craft.ts` what its spells do) and one file named after it
-  in each of `resources/art/spells/` (its animations), `resources/art/spells/looks/` (icons, circle, lights and
+  in each of `resources/art/spells/` (its animations), `resources/art/spells/looks/` (icons, each a bitmap in the folder of its name, circle, lights and
   the cover of its grimoires), `app/services/play/render/magic/`, `app/services/play/sounds/branches/` and
   `resources/locales/magic/{en,es}/`. A line in the list beside each one adds it to the game, always at the
   end, since the order is the one players see; the types fail until every list has it. A branch with an object
