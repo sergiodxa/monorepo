@@ -10,6 +10,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
+import { mis } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { textDecoration } from "@sdxc/u/typography";
 import { PageHeader } from "@sdxc/ui/app/page-header";
@@ -91,7 +92,6 @@ export default function PageHeading(handle: Handle<PageHeading.Props>) {
 				rel="noopener noreferrer"
 				title={headingLink.label}
 				mix={[
-					raw({ display: "inline-flex", alignItems: "center", gap: "0.5rem", minInlineSize: "0" }),
 					raw({ color: "inherit" }),
 					textDecoration("none"),
 					when("&:hover", textDecoration("underline")),
@@ -99,7 +99,7 @@ export default function PageHeading(handle: Handle<PageHeading.Props>) {
 			>
 				<span>{heading}</span>
 				<span mix={[visuallyHidden()]}>{headingLink.label}</span>
-				<OutboundMark />
+				<OutboundMark mix={mis(2)} />
 			</a>
 		) : (
 			heading

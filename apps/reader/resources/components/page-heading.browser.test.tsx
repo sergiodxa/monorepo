@@ -73,4 +73,18 @@ describe("PageHeading", () => {
 
 		expect(badge?.getBoundingClientRect().top).toBeLessThan(title.getBoundingClientRect().bottom);
 	});
+
+	test("keeps the outbound mark right after the last word of a name on two lines", () => {
+		let title = mountHeading("358px", {
+			heading: "The Atlas of Small Coastal Weather Stations and Tide Tables",
+			headingLink: SITE,
+		});
+		let words = title.querySelector("a > span")?.getClientRects() ?? [];
+		let lastLine = [...words].at(-1);
+		let mark = title.querySelector("svg")?.getBoundingClientRect();
+
+		expect(words.length).toBeGreaterThan(1);
+		expect(mark?.left).toBeLessThan((lastLine?.right ?? 0) + 16);
+		expect(mark?.bottom).toBeGreaterThan(lastLine?.top ?? Infinity);
+	});
 });
