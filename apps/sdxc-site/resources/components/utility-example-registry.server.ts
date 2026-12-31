@@ -34,9 +34,12 @@ export interface UtilityExampleModule {
 	align?: "center" | "stretch";
 }
 
-const modules = import.meta.glob<UtilityExampleModule>("./utility-examples/*/*.tsx", {
-	import: "default",
-});
+const modules = import.meta.glob<UtilityExampleModule>(
+	["./utility-examples/*/*.tsx", "!./utility-examples/*/*.stories.tsx"],
+	{
+		import: "default",
+	},
+);
 
 /**
  * One example's module, or `null` when the utility has no example by that slug.

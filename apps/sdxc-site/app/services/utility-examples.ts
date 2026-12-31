@@ -7,10 +7,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-const sources = import.meta.glob<string>("../../resources/components/utility-examples/*/*.tsx", {
-	query: "?raw",
-	import: "default",
-});
+const sources = import.meta.glob<string>(
+	[
+		"../../resources/components/utility-examples/*/*.tsx",
+		"!../../resources/components/utility-examples/*/*.stories.tsx",
+	],
+	{
+		query: "?raw",
+		import: "default",
+	},
+);
 
 /** One example as its utility's page lists it. */
 export interface UtilityExampleSource {

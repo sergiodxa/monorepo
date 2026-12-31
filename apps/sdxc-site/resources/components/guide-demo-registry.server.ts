@@ -18,10 +18,13 @@ export interface GuideDemo {
 	viewports?: boolean;
 }
 
-const modules = import.meta.glob<GuideDemo>("./guide-demos/*/*.tsx", {
-	eager: true,
-	import: "default",
-});
+const modules = import.meta.glob<GuideDemo>(
+	["./guide-demos/*/*.tsx", "!./guide-demos/*/*.stories.tsx"],
+	{
+		eager: true,
+		import: "default",
+	},
+);
 
 /** Every demo keyed by `<guide>/<demo>`, the two segments its frame's URL carries. */
 const DEMOS = new Map<string, GuideDemo>(

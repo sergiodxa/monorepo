@@ -38,7 +38,7 @@ export interface PreviewExample extends ComponentPreview {
 	title: string;
 }
 
-const modules = import.meta.glob<PreviewModule>("./previews/*.tsx", {
+const modules = import.meta.glob<PreviewModule>(["./previews/*.tsx", "!./previews/*.stories.tsx"], {
 	eager: true,
 	import: "default",
 });
@@ -48,10 +48,13 @@ function slugOf(path: string): string {
 	return path.replace(/^.*\/(.*)\.tsx$/, "$1");
 }
 
-const exampleModules = import.meta.glob<ExampleModule>("./previews/*/*.tsx", {
-	eager: true,
-	import: "default",
-});
+const exampleModules = import.meta.glob<ExampleModule>(
+	["./previews/*/*.tsx", "!./previews/*/*.stories.tsx"],
+	{
+		eager: true,
+		import: "default",
+	},
+);
 
 /** Every component's examples, keyed by the component's slug and sorted by file name. */
 const EXAMPLES = new Map<string, PreviewExample[]>();
