@@ -8,6 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { renderToString } from "@remix-run/component/server";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -212,6 +213,14 @@ describe("SponsorWall", () => {
 		expect(names[0]!.getBoundingClientRect().height).toBeLessThanOrEqual(
 			2 * Number.parseFloat(getComputedStyle(names[0]!).lineHeight) + 1,
 		);
+	});
+
+	test("states the name's two-line clamp in a form Safari keeps after hydration", async () => {
+		let html = await renderToString(
+			<SponsorWall.Person href="https://example.com/ana" name="Ana Souza" size="lg" showName />,
+		);
+
+		expect(html).toMatch(/-webkit-line-clamp: var\([^;]*, 2\);/);
 	});
 
 	test("sets the backer cloud and the actions on the start edge when aligned to start", () => {
