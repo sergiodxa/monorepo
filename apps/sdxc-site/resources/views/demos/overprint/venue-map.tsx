@@ -86,7 +86,7 @@ export default function VenueMap() {
 				stroke-width="4"
 				stroke-dasharray="10 5"
 			/>
-			<text x="262" y="150" fill={BLUE} font-size="12" font-weight="700">
+			<text x="262" y="134" fill={BLUE} font-size="12" font-weight="700">
 				METRO D · E
 			</text>
 			<path d="M 336 150 L 352 300" stroke={BLUE} stroke-width="6" />

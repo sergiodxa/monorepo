@@ -181,6 +181,7 @@ function TicketStub(handle: Handle<{ tier: Tier }>) {
 						mix={css({
 							margin: "0",
 							paddingInlineStart: "1.1rem",
+							listStyleType: "disc",
 							display: "grid",
 							gap: "0.25rem",
 						})}
