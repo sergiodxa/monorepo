@@ -22,25 +22,24 @@ import {
 	SettingsIcon,
 	UserIcon,
 } from "@sdxc/icons";
-import { visuallyHidden } from "@sdxc/u/a11y";
 import { raw } from "@sdxc/u/general";
 import { hidden, inline } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
-import { textDecoration, weight } from "@sdxc/u/typography";
+import { weight } from "@sdxc/u/typography";
 import { Avatar, Logo, Menu, SearchField } from "@sdxc/ui";
 import { AppShell } from "@sdxc/ui/app/app-shell";
 import { CommandPalette } from "@sdxc/ui/app/command-palette";
-import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Toasts } from "@sdxc/ui/app/toasts";
 import { Frame } from "remix/component";
 
+import type { PageHeading as PageHeadingView } from "~/resources/components/page-heading";
 import type { Shortcuts } from "~/resources/components/shortcuts";
 
+import PageHeading from "~/resources/components/page-heading";
 import ShortcutsIsland from "~/resources/components/shortcuts";
 import { SIDEBAR_FEEDS_FRAME } from "~/resources/components/sidebar-frame";
 import DocumentLayout from "~/resources/layouts/document";
-import OutboundMark from "~/resources/views/outbound-mark";
 import routes from "~/routes/web";
 
 export {
@@ -97,17 +96,6 @@ function initials(name: string): string {
 }
 
 export namespace AppLayout {
-	/** Where a heading points when the thing it names lives outside the app. */
-	export interface HeadingLink {
-		href: string;
-		/**
-		 * What following the heading does, since the heading's own words name the thing and
-		 * not the trip. It reaches a screen reader beside the heading text and a pointer
-		 * through the tooltip `title` gives.
-		 */
-		label: string;
-	}
-
 	/** The chrome's copy, translated by the controller that renders the page. */
 	export interface Nav {
 		/** Accessible name for the sidebar's navigation. */
@@ -163,32 +151,11 @@ export namespace AppLayout {
 		account: boolean;
 	}
 
-	export interface Props {
+	export interface Props extends PageHeadingView.Props {
 		/** What the document links, which a page passes on from `ctx.assets`. */
 		assets: DocumentAssets;
 		/** Text for the `<title>` element. */
 		documentTitle: string;
-		/** The page's own name, which the header carries. */
-		heading: string;
-		/** Where that name leads, for a page whose subject has a home of its own. */
-		headingLink?: HeadingLink;
-		/** One line under the heading, saying what the page holds. */
-		description?: RemixNode;
-		/** The page this one sits under, linked above the heading. */
-		parent?: { href: string; label: string };
-		/** A badge after the heading, such as a feed whose last checks failed. */
-		status?: RemixNode;
-		/** Views of the page, each one a URL, drawn as tabs under the heading. */
-		tabs?: Array<{ href: string; label: string; count?: number; current?: boolean }>;
-		/** Names the tabs for anyone listening. */
-		tabsLabel?: string;
-		/** The one action the page is for, drawn last in the header. */
-		primaryAction?: RemixNode;
-		/**
-		 * Controls acting on what the header names, laid out in a row at the end of its line.
-		 * Each one says in a mark what it says in words on a screen with the room for both.
-		 */
-		actions?: RemixNode;
 		/**
 		 * The path being read, which marks the one thing in the chrome the reader is standing
 		 * on. A path naming none of them lights none of them.
@@ -637,31 +604,6 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 			return currentPath === href;
 		}
 
-		let title = headingLink ? (
-			/**
-			 * The page's own name carries its subject off to the site behind it, so the obvious
-			 * words are the ones worth clicking. It keeps the heading's colour.
-			 */
-			<a
-				href={headingLink.href}
-				target="_blank"
-				rel="noopener noreferrer"
-				title={headingLink.label}
-				mix={[
-					raw({ display: "inline-flex", alignItems: "center", gap: "0.5rem", minInlineSize: "0" }),
-					raw({ color: "inherit" }),
-					textDecoration("none"),
-					when("&:hover", textDecoration("underline")),
-				]}
-			>
-				<span>{heading}</span>
-				<span mix={[visuallyHidden()]}>{headingLink.label}</span>
-				<OutboundMark />
-			</a>
-		) : (
-			heading
-		);
-
 		return (
 			<DocumentLayout assets={assets} title={documentTitle} locale={locale}>
 				<AppShell id={SHELL_ID} collapsed={collapsed}>
@@ -808,31 +750,17 @@ export default function AppLayout(handle: Handle<AppLayout.Props>) {
 						<AppShell.Main>
 							<div mix={[raw({ display: "flex", flexDirection: "column", gap: "1.5rem" })]}>
 								{header && (
-									<PageHeader>
-										{parent ? (
-											<PageHeader.Parent href={parent.href}>{parent.label}</PageHeader.Parent>
-										) : null}
-										<PageHeader.Title>{title}</PageHeader.Title>
-										{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
-										{actions || primaryAction ? (
-											<PageHeader.Actions>
-												{actions}
-												{primaryAction}
-											</PageHeader.Actions>
-										) : null}
-										{description ? (
-											<PageHeader.Description>{description}</PageHeader.Description>
-										) : null}
-										{tabs && tabs.length > 0 ? (
-											<PageHeader.Tabs aria-label={tabsLabel}>
-												{tabs.map((tab) => (
-													<PageHeader.Tab href={tab.href} count={tab.count} current={tab.current}>
-														{tab.label}
-													</PageHeader.Tab>
-												))}
-											</PageHeader.Tabs>
-										) : null}
-									</PageHeader>
+									<PageHeading
+										actions={actions}
+										description={description}
+										heading={heading}
+										headingLink={headingLink}
+										parent={parent}
+										primaryAction={primaryAction}
+										status={status}
+										tabs={tabs}
+										tabsLabel={tabsLabel}
+									/>
 								)}
 								{children}
 							</div>
