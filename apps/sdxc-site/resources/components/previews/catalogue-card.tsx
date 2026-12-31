@@ -30,21 +30,20 @@ const CODE = `import { CatalogueCard } from "@sdxc/ui/personal";
 export default {
 	code: CODE,
 	render: () => (
-		<HeadingScope
-			level={3}
-			mix={[raw({ inlineSize: "100%", maxInlineSize: "34rem", paddingBlock: "1.5rem" })]}
-		>
-			<CatalogueCard>
-				<CatalogueCard.Call>
-					<span>FEN 26·312</span>
-					<span>Winter shelf</span>
-				</CatalogueCard.Call>
-				<CatalogueCard.Heading>FENWICK, Ada.</CatalogueCard.Heading>
-				<CatalogueCard.Body>The Weather in the House. 2026. 312 pp.</CatalogueCard.Body>
-				<CatalogueCard.Note>
-					Read it a chapter a night, the way it asks to be read.
-				</CatalogueCard.Note>
-			</CatalogueCard>
-		</HeadingScope>
+		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "34rem", paddingBlock: "1.5rem" })]}>
+			<HeadingScope level={3}>
+				<CatalogueCard>
+					<CatalogueCard.Call>
+						<span>FEN 26·312</span>
+						<span>Winter shelf</span>
+					</CatalogueCard.Call>
+					<CatalogueCard.Heading>FENWICK, Ada.</CatalogueCard.Heading>
+					<CatalogueCard.Body>The Weather in the House. 2026. 312 pp.</CatalogueCard.Body>
+					<CatalogueCard.Note>
+						Read it a chapter a night, the way it asks to be read.
+					</CatalogueCard.Note>
+				</CatalogueCard>
+			</HeadingScope>
+		</div>
 	),
 };

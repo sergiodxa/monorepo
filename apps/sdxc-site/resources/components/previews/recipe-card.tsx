@@ -56,52 +56,51 @@ const INGREDIENTS = [
 export default {
 	code: CODE,
 	render: () => (
-		<HeadingScope
-			level={3}
-			mix={[raw({ inlineSize: "100%", maxInlineSize: "64rem", paddingBlock: "1.5rem" })]}
-		>
-			<RecipeCard>
-				<RecipeCard.Title>Leek and potato soup</RecipeCard.Title>
-				<RecipeCard.Meta>
-					<div>
-						<dt>Serves</dt>
-						<dd>4</dd>
-					</div>
-					<div>
-						<dt>Hands-on</dt>
-						<dd>20 min</dd>
-					</div>
-					<div>
-						<dt>All told</dt>
-						<dd>50 min</dd>
-					</div>
-				</RecipeCard.Meta>
-				<RecipeCard.Heading>Get out</RecipeCard.Heading>
-				<RecipeCard.Ingredients items={INGREDIENTS}>
-					{(ingredient) => (
-						<RecipeCard.Ingredient>
-							<RecipeCard.Amount>{ingredient.amount}</RecipeCard.Amount>
-							<span>{ingredient.item}</span>
-						</RecipeCard.Ingredient>
-					)}
-				</RecipeCard.Ingredients>
-				<RecipeCard.Heading>Then</RecipeCard.Heading>
-				<RecipeCard.Method>
-					<li>Sweat the leeks in the butter until soft.</li>
-					<li>Add the potatoes and stock; simmer 25 minutes.</li>
-					<li>Blend half, stir it back, season.</li>
-				</RecipeCard.Method>
-				<RecipeCard.Margin aria-label="On the back of the card">
-					<RecipeCard.Note>
-						<time datetime="2025-12-02">2 Dec 2025</time>
-						<p>More pepper than you think.</p>
-					</RecipeCard.Note>
-					<RecipeCard.Note>
-						<time datetime="2026-01-14">14 Jan 2026</time>
-						<p>A spoon of crème fraîche at the end.</p>
-					</RecipeCard.Note>
-				</RecipeCard.Margin>
-			</RecipeCard>
-		</HeadingScope>
+		<div mix={[raw({ inlineSize: "100%", maxInlineSize: "64rem", paddingBlock: "1.5rem" })]}>
+			<HeadingScope level={3}>
+				<RecipeCard>
+					<RecipeCard.Title>Leek and potato soup</RecipeCard.Title>
+					<RecipeCard.Meta>
+						<div>
+							<dt>Serves</dt>
+							<dd>4</dd>
+						</div>
+						<div>
+							<dt>Hands-on</dt>
+							<dd>20 min</dd>
+						</div>
+						<div>
+							<dt>All told</dt>
+							<dd>50 min</dd>
+						</div>
+					</RecipeCard.Meta>
+					<RecipeCard.Heading>Get out</RecipeCard.Heading>
+					<RecipeCard.Ingredients items={INGREDIENTS}>
+						{(ingredient) => (
+							<RecipeCard.Ingredient>
+								<RecipeCard.Amount>{ingredient.amount}</RecipeCard.Amount>
+								<span>{ingredient.item}</span>
+							</RecipeCard.Ingredient>
+						)}
+					</RecipeCard.Ingredients>
+					<RecipeCard.Heading>Then</RecipeCard.Heading>
+					<RecipeCard.Method>
+						<li>Sweat the leeks in the butter until soft.</li>
+						<li>Add the potatoes and stock; simmer 25 minutes.</li>
+						<li>Blend half, stir it back, season.</li>
+					</RecipeCard.Method>
+					<RecipeCard.Margin aria-label="On the back of the card">
+						<RecipeCard.Note>
+							<time datetime="2025-12-02">2 Dec 2025</time>
+							<p>More pepper than you think.</p>
+						</RecipeCard.Note>
+						<RecipeCard.Note>
+							<time datetime="2026-01-14">14 Jan 2026</time>
+							<p>A spoon of crème fraîche at the end.</p>
+						</RecipeCard.Note>
+					</RecipeCard.Margin>
+				</RecipeCard>
+			</HeadingScope>
+		</div>
 	),
 };

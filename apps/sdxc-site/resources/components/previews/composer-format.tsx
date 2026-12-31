@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { is } from "@sdxc/u/size";
+import { is, maxIs } from "@sdxc/u/size";
 import { Composer, ComposerSubmit } from "@sdxc/ui/chat";
 import { ComposerFormat } from "@sdxc/ui/chat/composer-format";
 import { clientEntry } from "remix/component";
@@ -34,7 +34,7 @@ const CODE = `<Composer method="post" action="/messages">
 /** A composer with the formatting row, hydrated so the page loads this example's chunk alone. */
 export const ComposerFormatPreview = clientEntry(import.meta.url, function ComposerFormatPreview() {
 	return () => (
-		<Composer method="post" action="/examples/composer-format" mix={[is("28rem")]}>
+		<Composer method="post" action="/examples/composer-format" mix={[is("100%"), maxIs("28rem")]}>
 			<Composer.Input
 				name="body"
 				aria-label="Message"

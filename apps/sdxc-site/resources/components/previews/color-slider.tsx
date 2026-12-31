@@ -18,7 +18,7 @@ import { formatHsl, hslToRgb } from "@sdxc/ui/utils";
 import { clientEntry, on } from "remix/component";
 
 /** Where the four channels start, the color a theme editor opens on. */
-const OPENING = { hue: 210, saturation: 84, lightness: 56, alpha: 100 };
+const OPENING = { hue: 210, saturation: 84, lightness: 56, alpha: 1 };
 
 /** The source the page shows, matching the markup below. */
 const CODE = `let channels = { ...OPENING };
@@ -45,7 +45,7 @@ const CODE = `let channels = { ...OPENING };
 					htmlFor={\`preview-channel-\${channel.name}\`}
 					mix={[font("mono"), text("xs"), fg("neutral")]}
 				>
-					{Math.round(channels[channel.name])}
+					{Math.round(channels[channel.name] * channel.scale)}
 					{channel.unit}
 				</output>
 			</div>
@@ -67,12 +67,12 @@ const CODE = `let channels = { ...OPENING };
 	</div>
 </div>`;
 
-/** The four channels a theme editor exposes, in the order it stacks them. */
+/** The four channels a theme editor exposes; opacity runs from 0 to 1 and reads as a percentage. */
 const CHANNELS = [
-	{ name: "hue" as const, label: "Hue", unit: "°" },
-	{ name: "saturation" as const, label: "Saturation", unit: "%" },
-	{ name: "lightness" as const, label: "Lightness", unit: "%" },
-	{ name: "alpha" as const, label: "Opacity", unit: "%" },
+	{ name: "hue" as const, label: "Hue", unit: "°", scale: 1 },
+	{ name: "saturation" as const, label: "Saturation", unit: "%", scale: 1 },
+	{ name: "lightness" as const, label: "Lightness", unit: "%", scale: 1 },
+	{ name: "alpha" as const, label: "Opacity", unit: "%", scale: 100 },
 ];
 
 /** An HSL channel stack whose tracks follow each other, hydrated so the group reports itself. */
@@ -83,7 +83,7 @@ export const ColorSliderPreview = clientEntry(
 
 		return () => {
 			let rgb = hslToRgb({ h: channels.hue, s: channels.saturation, l: channels.lightness });
-			let swatch = formatHsl({ ...rgb, a: channels.alpha / 100 });
+			let swatch = formatHsl({ ...rgb, a: channels.alpha });
 
 			return (
 				<div
@@ -108,7 +108,7 @@ export const ColorSliderPreview = clientEntry(
 									htmlFor={`preview-channel-${channel.name}`}
 									mix={[font("mono"), text("xs"), fg("neutral")]}
 								>
-									{Math.round(channels[channel.name])}
+									{Math.round(channels[channel.name] * channel.scale)}
 									{channel.unit}
 								</output>
 							</div>
