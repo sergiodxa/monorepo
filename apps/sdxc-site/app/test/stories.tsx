@@ -12,6 +12,7 @@ import type { StoryFrames } from "@sdxc/stories";
 import type { Handle, RemixNode } from "remix/component";
 
 import { isFailure } from "@sdxc/result";
+import { is } from "@sdxc/u/size";
 
 import type { SearchDocument, SearchKind } from "~/app/services/search-query";
 import type { Sponsor } from "~/app/services/sponsors";
@@ -38,6 +39,8 @@ namespace StoryPage {
 		children: RemixNode;
 		/** Whether the site footer closes the page, which every page outside the docs shell has. */
 		siteFooter?: boolean;
+		/** Selector of the control the stories browser presses once the page is up. */
+		press?: string;
 	}
 }
 
@@ -50,7 +53,13 @@ export function StoryPage(handle: Handle<StoryPage.Props>) {
 			analytics={false}
 			siteFooter={handle.props.siteFooter}
 		>
-			{handle.props.children}
+			{handle.props.press ? (
+				<div data-story-press={handle.props.press} mix={is("100%")}>
+					{handle.props.children}
+				</div>
+			) : (
+				handle.props.children
+			)}
 		</DocumentLayout>
 	);
 }
