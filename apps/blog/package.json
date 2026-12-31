@@ -7,6 +7,7 @@
 		"cli": "bun ./bootstrap/cli.ts",
 		"dev": "vp dev",
 		"start": "vp preview",
+		"stories": "bun --bun sdxc-stories",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -96,6 +97,7 @@
 		"@sdxc/http-signatures": "workspace:*",
 		"@sdxc/kit": "workspace:*",
 		"@sdxc/png": "workspace:*",
+		"@sdxc/stories": "workspace:*",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
 		"wrangler": "^4.152.0"
 	}
