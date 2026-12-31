@@ -8,7 +8,14 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { Honeypot } from "@sdxc/honeypot";
 import type { RemixNode } from "remix/component";
+
+import { unwrap } from "@sdxc/result";
+
+import type { MarkdownPage } from "~/app/services/markdown-page";
+
+import { parseMarkdownPage } from "~/app/services/markdown-page";
 
 /** The moment every story happens at, so its dates read the same each day. */
 export const STORY_NOW = new Date("2026-12-10T15:30:00Z");
@@ -22,22 +29,23 @@ const SERVED_FILES = "/assets/files";
  * `.config/stories.tsx` imports, rejects their `::highlight()` rules and `/fonts/` addresses.
  */
 const LINKED_STYLESHEETS = [
-	import.meta.resolve("@sdxc/highlight/styles.css"),
-	...[
-		"highlight",
-		"encore",
-		"wakaba",
-		"malfoid",
-		"malfoid-puzzle",
-		"stories",
-		"stories-downloads",
-		"story-comments",
-	].map((name) => new URL(`../../resources/css/${name}.css`, import.meta.url).href),
+	"node_modules/@sdxc/highlight/styles.css",
+	"resources/css/highlight.css",
+	"resources/css/encore.css",
+	"resources/css/wakaba.css",
+	"resources/css/malfoid.css",
+	"resources/css/malfoid-puzzle.css",
+	"resources/css/stories.css",
+	"resources/css/stories-downloads.css",
+	"resources/css/story-comments.css",
 ];
+
+/** The path of the app's folder, as this module's own address gives it. */
+const APP_PATH = import.meta.url.replace(/^\w+:\/\/[^/]*/, "").replace(/\/app\/test\/.*$/, "");
 
 /** What a page's document links, in place of what a build would have written. */
 export const STORY_ASSETS: DocumentAssets = {
-	stylesheets: LINKED_STYLESHEETS.map((url) => SERVED_FILES + new URL(url).pathname),
+	stylesheets: LINKED_STYLESHEETS.map((path) => `${SERVED_FILES}${APP_PATH}/${path}`),
 	script: { href: "data:text/javascript,", preloads: [], importMap: { imports: {} } },
 };
 
@@ -59,4 +67,54 @@ export function renderPage<Model>(
 	model: NoInfer<Model>,
 ): RemixNode {
 	return View()({ model, assets: STORY_ASSETS });
+}
+
+/** The trap fields of a form issued for a story, whose token no server verifies. */
+export const STORY_HONEYPOT: Honeypot.Fields = {
+	tokenField: "form_token",
+	token: "sample-token",
+	trapField: "website_sample",
+};
+
+/** The body every Markdown page of a story shows: each block a page's source may hold. */
+const STORY_MARKDOWN = `---
+title: Sample page
+description: A page written in Markdown.
+---
+
+The opening paragraph has a [link](https://example.com), some \`inline code\`, **strong words** and *softer ones*.
+
+## A section
+
+A paragraph long enough to wrap on every screen, so the measure and the space between lines can be judged beside the lists and the code around it.
+
+- An item of a list.
+- Another one, with \`code\` inside and enough words to take a second line on a narrow screen.
+
+1. The first step.
+2. The second step.
+
+> A quote that somebody else said.
+
+### A smaller section
+
+\`\`\`ts
+export function greet(name: string): string {
+	return \`Hello, \${name}! This line is long enough to scroll inside its block on a phone.\`;
+}
+\`\`\`
+
+| Field | Why it is kept | For how long |
+| ----- | -------------- | ------------ |
+| Email | To answer the message | Until it is answered |
+| Topic | To sort the message | Until it is answered |
+`;
+
+/**
+ * Parses a Markdown page's source the way its controller does.
+ *
+ * @param source The page's source, frontmatter included; a sample of every block by default.
+ */
+export function markdownPage(source: string = STORY_MARKDOWN): MarkdownPage {
+	return unwrap(parseMarkdownPage(source));
 }
