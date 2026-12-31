@@ -18,9 +18,9 @@ import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
 import { dark } from "@sdxc/u/responsive";
-import { m, maxIs, mbe, p } from "@sdxc/u/size";
+import { m, maxIs, mbe, mbs, minIs, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
-import { fontSize, textAlign, textDecoration, weight } from "@sdxc/u/typography";
+import { fontSize, overflowWrap, textAlign, textDecoration, weight } from "@sdxc/u/typography";
 import { Badge } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 
@@ -218,7 +218,7 @@ export default function PublicStatusPage(handle: Handle<PublicStatusPage.Props>)
 								>
 									<div mix={[hstack({ align: "center", gap: "12px" })]}>
 										<StatusIcon status={service.status} />
-										<strong>{service.name}</strong>
+										<strong mix={[minIs(0), overflowWrap("anywhere")]}>{service.name}</strong>
 										<StatusBadge status={service.status}>{statusLabel[service.status]}</StatusBadge>
 									</div>
 									{service.kind === "dns" && (
@@ -237,7 +237,11 @@ export default function PublicStatusPage(handle: Handle<PublicStatusPage.Props>)
 
 							{cronServices.length > 0 && (
 								<>
-									{barServices.length > 0 && <h2>{t("statusPage.cronJobs.title")}</h2>}
+									{barServices.length > 0 && (
+										<h2 mix={[m(0), mbs("12px"), mbe("8px"), fontSize("1.125rem"), weight(600)]}>
+											{t("statusPage.cronJobs.title")}
+										</h2>
+									)}
 									{cronServices.map((service) => (
 										<div
 											key={service.id}
@@ -253,7 +257,7 @@ export default function PublicStatusPage(handle: Handle<PublicStatusPage.Props>)
 										>
 											<div mix={[hstack({ align: "center", gap: "12px" })]}>
 												<StatusIcon status={service.status} />
-												<strong>{service.name}</strong>
+												<strong mix={[minIs(0), overflowWrap("anywhere")]}>{service.name}</strong>
 												<StatusBadge status={service.status}>
 													{statusLabel[service.status]}
 												</StatusBadge>
@@ -286,7 +290,7 @@ export default function PublicStatusPage(handle: Handle<PublicStatusPage.Props>)
 						</>
 					)}
 
-					<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>
+					<p mix={[mbs("12px"), fontSize("0.8125rem"), fg("neutral.muted")]}>
 						<span hidden>
 							<MicroTime property="dt-updated" value={renderedAt} />
 						</span>

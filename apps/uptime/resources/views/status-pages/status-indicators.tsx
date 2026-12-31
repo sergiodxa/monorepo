@@ -13,7 +13,7 @@ import { CircleCheckBigIcon, CircleMinusIcon, CircleXIcon, TriangleAlertIcon } f
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { combine } from "@sdxc/u/general";
-import { hstack } from "@sdxc/u/layout";
+import { hstack, shrink } from "@sdxc/u/layout";
 import { mbe, p } from "@sdxc/u/size";
 import { weight } from "@sdxc/u/typography";
 import { Badge } from "@sdxc/ui";
@@ -72,11 +72,11 @@ export namespace StatusIcon {
 	}
 }
 
-/** Colored status icon shown to the left of a service's name. */
+/** Colored status icon shown to the left of a service's name, at its full size beside a long one. */
 export function StatusIcon(handle: Handle<StatusIcon.Props>) {
 	return () => {
 		let Icon = STATUS_ICON[handle.props.status];
-		return <Icon size={16} mix={[ICON_COLOR_MIX[BADGE_TONE[handle.props.status]]]} />;
+		return <Icon size={16} mix={[shrink(0), ICON_COLOR_MIX[BADGE_TONE[handle.props.status]]]} />;
 	};
 }
 
@@ -90,7 +90,9 @@ export namespace StatusBadge {
 /** A service's status as a toned pill; its children are the translated status label. */
 export function StatusBadge(handle: Handle<StatusBadge.Props>) {
 	return () => (
-		<Badge {...badgeVariant(BADGE_TONE[handle.props.status])}>{handle.props.children}</Badge>
+		<Badge {...badgeVariant(BADGE_TONE[handle.props.status])} mix={[shrink(0)]}>
+			{handle.props.children}
+		</Badge>
 	);
 }
 
@@ -117,7 +119,7 @@ export function StatusBanner(handle: Handle<StatusBanner.Props>) {
 					BANNER_MIX[handle.props.status],
 				]}
 			>
-				<Icon size={22} />
+				<Icon size={22} mix={[shrink(0)]} />
 				<span>{handle.props.children}</span>
 			</div>
 		);
