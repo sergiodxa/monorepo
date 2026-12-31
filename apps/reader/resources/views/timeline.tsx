@@ -111,9 +111,10 @@ const MARK_ICON_SIZE = 16;
 
 /**
  * The box a mark's glyph sits in, sized and kept from shrinking. It is written as a style,
- * since what stands in the kit's toggle reaches the browser as props, where a mix cannot.
+ * since what stands in the kit's toggle reaches the browser as props, where a mix cannot. It
+ * is a block, so a line's descent adds nothing under the glyph and it stays level with the row.
  */
-const MARK_BOX = "display: inline-flex; flex-shrink: 0; inline-size: 1rem; block-size: 1rem;";
+const MARK_BOX = "display: flex; flex-shrink: 0; inline-size: 1rem; block-size: 1rem;";
 
 /**
  * Marks the row's own words and the link its title is, so the row can colour each of them

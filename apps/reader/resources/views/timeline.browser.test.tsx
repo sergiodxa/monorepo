@@ -126,4 +126,18 @@ describe("Timeline row", () => {
 		for (let glyph of glyphs)
 			expect(glyph.getBoundingClientRect().width).toBeGreaterThanOrEqual(16);
 	});
+
+	test("keeps both marks level with the title in a wide pane", async () => {
+		await page.viewport(1440, 900);
+		let words = mountRow("1100px").getBoundingClientRect();
+		let middle = words.top + words.height / 2;
+		let marks = [...(mounted?.container.querySelectorAll("form svg") ?? [])]
+			.map((mark) => mark.getBoundingClientRect())
+			.filter((box) => box.height > 0);
+
+		expect(marks).toHaveLength(2);
+		for (let box of marks) {
+			expect(Math.abs(box.top + box.height / 2 - middle)).toBeLessThanOrEqual(1);
+		}
+	});
 });
