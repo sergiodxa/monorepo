@@ -1,0 +1,29 @@
+{
+	"name": "@sdxc/gif",
+	"version": "0.0.1",
+	"description": "GIF encoder and decoder for still images and animations, with no WebAssembly",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./decode": "./src/decode.ts",
+		"./decode-animation": "./src/decode-animation.ts",
+		"./encode": "./src/encode.ts",
+		"./encode-animation": "./src/encode-animation.ts",
+		"./probe": "./src/probe.ts",
+		"./sniff": "./src/sniff.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/image": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/bench": "workspace:*",
+		"gifenc": "1.0.3",
+		"gifuct-js": "2.1.2",
+		"omggif": "1.0.10"
+	}
+}

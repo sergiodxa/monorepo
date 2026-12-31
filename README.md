@@ -288,6 +288,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/diff](packages/diff)                     | Line and word diffs with git's histogram alignment, and unified diffs parsed and written as plain data        |
 | [@sdxc/epub](packages/epub)                     | Build EPUB 3.3 publications from XHTML chapters, checked against what epubcheck rejects                       |
 | [@sdxc/font](packages/font)                     | Font reader: metrics, outlines, layout, shaping, variable fonts, color glyphs, subsetting                     |
+| [@sdxc/gif](packages/gif)                       | GIF encoder and decoder for still images and animations, with no WebAssembly                                  |
 | [@sdxc/icalendar](packages/icalendar)           | Read and write iCalendar documents, with recurrence rules and time zones                                      |
 | [@sdxc/image](packages/image)                   | The image type and codec contract PNG, JPEG and WebP implement, with content-sniffing decode                  |
 | [@sdxc/jpeg](packages/jpeg)                     | Baseline and progressive JPEG decoder and encoder in TypeScript, with no WebAssembly                          |
