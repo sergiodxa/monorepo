@@ -35,7 +35,7 @@ function HubSearch(handle: Handle<{ appleKeyboard: boolean }>) {
 			aria-keyshortcuts="Meta+K Control+K /"
 			mix={[
 				hstack({ gap: 3, align: "center" }),
-				raw({ minBlockSize: "3rem", paddingInline: "1rem", textDecoration: "none" }),
+				raw({ minBlockSize: "3rem", padding: "0.625rem 1rem", textDecoration: "none" }),
 				rounded("lg"),
 				border({ color: "neutral.border", width: 1, style: "solid" }),
 				bg("neutral.bg"),
