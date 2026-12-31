@@ -9,18 +9,17 @@
 
 import { redirect } from "@sdxc/http/response";
 import { iife } from "@sdxc/iife";
-import { flex, flexCol, gap, hidden, items } from "@sdxc/u/layout";
+import { flex, gap, hidden, items } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { pulse } from "@sdxc/ui/animations";
-import { Skeleton, StatCard, Table } from "@sdxc/ui/app";
+import { Skeleton } from "@sdxc/ui/app";
 import { Frame } from "remix/component";
 import { getContext } from "remix/middleware/async-context";
 import { createAction } from "remix/router";
 import { Session } from "remix/session";
 
-import type { DashboardTab } from "~/app/http/controllers/app/team/dashboard-panel";
+import type { DashboardTab } from "~/resources/views/dashboard/panel";
 
-import { panelSrc, refreshInterval } from "~/app/http/controllers/app/team/dashboard-panel";
 import appShellData from "~/app/http/middleware/app-shell-data";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireTeam from "~/app/http/middleware/require-team";
@@ -34,12 +33,11 @@ import {
 import SubscriptionStart from "~/resources/components/subscription-start";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
+import DashboardOverview from "~/resources/views/dashboard/overview";
+import { refreshInterval } from "~/resources/views/dashboard/panel";
 import routes from "~/routes/web";
 
 const DASHBOARD_TABS: readonly DashboardTab[] = ["http", "dns", "tcp", "cron-jobs"];
-
-/** The monitor types counted in the second row of cards, in the order they read. */
-const COUNT_RESOURCES = ["http", "dns", "tcp", "flow", "cron-jobs"] as const;
 
 function isDashboardTab(value: string | null): value is DashboardTab {
 	return value !== null && (DASHBOARD_TABS as readonly string[]).includes(value);
@@ -134,60 +132,8 @@ export default createAction(routes.app.team.dashboard.index, {
 							pageUrl={pageUrl}
 						/>
 					)}
-					<div mix={[flex(), flexCol(), gap("24px")]}>
-						<StatCard.Group columns={3} aria-label={ctx.intl.t("page.dashboard.groups.summary")}>
-							<Frame
-								name="dashboard-card-usage"
-								src={routes.app.team.dashboard.cards.usage.href({ team: ctx.team.slug })}
-								fallback={<StatCard.Skeleton delta={false} />}
-							/>
-							<Frame
-								name="dashboard-card-uptime"
-								src={routes.app.team.dashboard.cards.uptime.href({ team: ctx.team.slug })}
-								fallback={<StatCard.Skeleton delta={false} />}
-							/>
-							<Frame
-								name="dashboard-card-slowest-endpoint"
-								src={routes.app.team.dashboard.cards.slowestEndpoint.href({
-									team: ctx.team.slug,
-								})}
-								fallback={<StatCard.Skeleton delta={false} />}
-							/>
-						</StatCard.Group>
 
-						<StatCard.Group
-							columns={COUNT_RESOURCES.length}
-							aria-label={ctx.intl.t("page.dashboard.groups.counts")}
-						>
-							{COUNT_RESOURCES.map((resource) => (
-								<Frame
-									key={resource}
-									name={`dashboard-card-count-${resource}`}
-									src={routes.app.team.dashboard.cards.count.href({
-										team: ctx.team.slug,
-										resource,
-									})}
-									fallback={<StatCard.Skeleton delta={false} />}
-								/>
-							))}
-						</StatCard.Group>
-
-						<Frame
-							name="dashboard-panel"
-							src={panelSrc(ctx.team.slug, tab, refresh)}
-							fallback={
-								<Table.Container>
-									<Table>
-										<Skeleton.Table
-											rows={5}
-											columns={5}
-											label={ctx.intl.t("page.dashboard.loading")}
-										/>
-									</Table>
-								</Table.Container>
-							}
-						/>
-					</div>
+					<DashboardOverview tab={tab} refresh={refresh} team={ctx.team} intl={ctx.intl} />
 				</AppShell>
 			</DocumentLayout>,
 			{ headers },

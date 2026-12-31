@@ -7,14 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Trans } from "@sdxc/i18n/ui";
 import { isFailure } from "@sdxc/result";
-import { StatCard } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { getTeamHttpSummaries } from "~/app/services/analytics";
+import { SlowestEndpointCard } from "~/resources/views/dashboard/cards";
 import routes from "~/routes/web";
 
 /**
@@ -32,15 +31,7 @@ export default createAction(routes.app.team.dashboard.cards.slowestEndpoint, {
 
 		if (isFailure(summaries)) {
 			return ctx.render(
-				<StatCard>
-					<StatCard.Label>
-						{ctx.intl.t("page.dashboard.stats.slowestEndpoint.label.noData")}
-					</StatCard.Label>
-					<StatCard.Value>—</StatCard.Value>
-					<StatCard.Footer role="status">
-						{ctx.intl.t("page.dashboard.error.analytics.message")}
-					</StatCard.Footer>
-				</StatCard>,
+				<SlowestEndpointCard name={null} responseTimeMs={null} failed intl={ctx.intl} />,
 			);
 		}
 
@@ -59,28 +50,11 @@ export default createAction(routes.app.team.dashboard.cards.slowestEndpoint, {
 			null;
 
 		return ctx.render(
-			<StatCard>
-				<StatCard.Label>
-					{slowestMonitorName ? (
-						<Trans
-							intl={ctx.intl}
-							i18nKey="page.dashboard.stats.slowestEndpoint.label.default"
-							values={{ name: slowestMonitorName }}
-							components={{ em: <em /> }}
-						/>
-					) : (
-						ctx.intl.t("page.dashboard.stats.slowestEndpoint.label.noData")
-					)}
-				</StatCard.Label>
-				<StatCard.Value>
-					{slowestResponseMs === null
-						? ctx.intl.t("page.dashboard.stats.slowestEndpoint.value.noData")
-						: `${slowestResponseMs}ms`}
-				</StatCard.Value>
-				<StatCard.Footer>
-					{ctx.intl.t("page.dashboard.stats.slowestEndpoint.description")}
-				</StatCard.Footer>
-			</StatCard>,
+			<SlowestEndpointCard
+				name={slowestMonitorName}
+				responseTimeMs={slowestResponseMs}
+				intl={ctx.intl}
+			/>,
 		);
 	},
 });

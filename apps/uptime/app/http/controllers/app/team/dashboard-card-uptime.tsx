@@ -8,13 +8,13 @@
  */
 
 import { isFailure } from "@sdxc/result";
-import { StatCard } from "@sdxc/ui/app";
 import { getContext } from "remix/middleware/async-context";
 import { createAction } from "remix/router";
 
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { getTeamHttpSummaries } from "~/app/services/analytics";
+import { UptimeCard } from "~/resources/views/dashboard/cards";
 import routes from "~/routes/web";
 
 /**
@@ -30,15 +30,7 @@ export default createAction(routes.app.team.dashboard.cards.uptime, {
 		let summaries = await getTeamHttpSummaries(ctx.team.id);
 
 		if (isFailure(summaries)) {
-			return ctx.render(
-				<StatCard>
-					<StatCard.Label>{ctx.intl.t("page.dashboard.stats.uptime.label")}</StatCard.Label>
-					<StatCard.Value>—</StatCard.Value>
-					<StatCard.Footer role="status">
-						{ctx.intl.t("page.dashboard.error.analytics.message")}
-					</StatCard.Footer>
-				</StatCard>,
-			);
+			return ctx.render(<UptimeCard percent={null} failed intl={ctx.intl} />);
 		}
 
 		let summaryList = summaries.data;
@@ -46,12 +38,6 @@ export default createAction(routes.app.team.dashboard.cards.uptime, {
 		let successfulChecks = summaryList.reduce((sum, summary) => sum + summary.successfulChecks, 0);
 		let uptimePercent = totalChecks > 0 ? Math.round((successfulChecks / totalChecks) * 100) : null;
 
-		return ctx.render(
-			<StatCard>
-				<StatCard.Label>{ctx.intl.t("page.dashboard.stats.uptime.label")}</StatCard.Label>
-				<StatCard.Value>{uptimePercent === null ? "—" : `${uptimePercent}%`}</StatCard.Value>
-				<StatCard.Footer>{ctx.intl.t("page.dashboard.stats.uptime.description")}</StatCard.Footer>
-			</StatCard>,
-		);
+		return ctx.render(<UptimeCard percent={uptimePercent} intl={ctx.intl} />);
 	},
 });
