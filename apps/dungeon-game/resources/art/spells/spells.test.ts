@@ -196,9 +196,8 @@ describe("what hurts is as wide as it looks", () => {
 test("every spell has an icon of sixteen by sixteen with a shape of its own", () => {
 	let shapes = SPELLS.map((spell) => {
 		let icon = SPELL_ICONS[spell];
-		expect(icon.grid.map((row) => row.length)).toEqual(Array.from({ length: 16 }, () => 16));
-		expect(missingKeys(icon)).toEqual([]);
-		return icon.grid.join("\n").replaceAll(/[^.\n]/g, "#");
+		expect([icon.bitmap.width, icon.bitmap.height]).toEqual([16, 16]);
+		return icon.bitmap.silhouette("#ffffff").toImage().data.join();
 	});
 	expect(new Set(shapes).size).toBe(SPELLS.length);
 });

@@ -63,15 +63,14 @@ async function createTitlePictures(): Promise<TitlePictures> {
 	let outfit = { head: null, body: "leather", feet: null } as const;
 	let back = heroFrames(DEFAULT_LOOK, outfit).walk.up[0]!;
 	let fires = [CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3];
-	let [logo, newcomer, ...flames] = await Promise.all([
+	let [logo, newcomer] = await Promise.all([
 		toPicture(drawLogo()),
 		drawGrid(enlarge(back), heroPalette(DEFAULT_LOOK, outfit)),
-		...fires.map(({ grid, palette }) => drawGrid(grid, palette)),
 	]);
 	return {
 		logo: unwrap(logo),
 		newcomer: unwrap(newcomer),
-		fires: flames.map((flame) => unwrap(flame)),
+		fires: fires.map(({ bitmap }) => showPixels(bitmap.toImage())),
 	};
 }
 

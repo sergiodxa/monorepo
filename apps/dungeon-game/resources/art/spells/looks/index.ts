@@ -8,7 +8,7 @@
 import type { Branches } from "~/app/services/game/magic/branches/index";
 import type { SpellId } from "~/app/services/game/magic/spells";
 
-import type { Drawing } from "../../item";
+import type { Plate } from "../../bitmap";
 
 import type { BranchLook } from "./look";
 
@@ -60,7 +60,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */
-export const SPELL_ICONS: Readonly<Record<SpellId, Drawing>> = Object.assign(
+export const SPELL_ICONS: Readonly<Record<SpellId, Plate>> = Object.assign(
 	{},
 	...Object.values(BRANCH_LOOKS).map(({ icons }) => icons),
 );

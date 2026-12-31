@@ -8,275 +8,59 @@
 
 import type { Thing } from "~/app/services/game/requests/tales";
 
-import type { Drawing } from "./item";
-import type { Grid, Palette } from "./sprite";
+import type { Plate } from "./bitmap";
 
-/** The colors they share: outline, white, gray, gold, wood, red, green and blue, each light and dark. */
-const PAINT: Palette = {
-	o: "#1a1420",
-	w: "#fff8ec",
-	W: "#cfc4b8",
-	s: "#c4ccd8",
-	S: "#78849c",
-	y: "#ffe070",
-	Y: "#d09030",
-	b: "#c08850",
-	B: "#7c4c28",
-	r: "#e86058",
-	R: "#a03040",
-	g: "#70c060",
-	G: "#388048",
-	u: "#70a8e8",
-	U: "#3860a8",
-	p: "#f8b8c8",
-};
+import { BIRD } from "./asked/bird";
+import { BOOK } from "./asked/book";
+import { BOOTS } from "./asked/boots";
+import { BREAD } from "./asked/bread";
+import { BUTTON } from "./asked/button";
+import { CANE } from "./asked/cane";
+import { FLOWER } from "./asked/flower";
+import { GLOVES } from "./asked/gloves";
+import { HAMMER } from "./asked/hammer";
+import { KITE } from "./asked/kite";
+import { LAMB } from "./asked/lamb";
+import { LAMP } from "./asked/lamp";
+import { LETTER } from "./asked/letter";
+import { MAP } from "./asked/map";
+import { MASK } from "./asked/mask";
+import { PARCEL } from "./asked/parcel";
+import { POT } from "./asked/pot";
+import { SHOVEL } from "./asked/shovel";
+import { SIGN_ASKS } from "./asked/sign-asks";
+import { SIGN_DUE } from "./asked/sign-due";
+import { SIGN_WORD } from "./asked/sign-word";
+import { STONE } from "./asked/stone";
+import { TOY } from "./asked/toy";
 
-/** The drawing of each thing. */
-const GRIDS: Readonly<Record<Thing, Grid>> = {
-	cane: [
-		".......ooo..",
-		"......obbbo.",
-		".....oboobbo",
-		".....oo.obBo",
-		".......obBo.",
-		"......obBo..",
-		".....obBo...",
-		"....obBo....",
-		"...obBo.....",
-		"..obBo......",
-		".osBo.......",
-		".ooo........",
-	],
-	bread: [
-		"...oooooo...",
-		"..oyyyyybo..",
-		".oywybwybbo.",
-		"oyybbybbybbo",
-		"obbbbbbbbbBo",
-		"oBbbbbbbbBBo",
-		".oBBBBBBBBo.",
-		"..oooooooo..",
-	],
-	toy: [
-		"...ooooo...",
-		"..obbbbBo..",
-		"..oboboBo..",
-		"..obbbbBo..",
-		".oorrrRooo.",
-		"obborrRosso",
-		"obBorrRosSo",
-		".oobbbBosSo",
-		"..oboBo.oo.",
-		"..oboBo....",
-		"..ooooo....",
-	],
-	lamp: [
-		"....ooo....",
-		"...oYoYo...",
-		"...ooooo...",
-		"..oYYYYYo..",
-		"..osyyySo..",
-		"..osywySo..",
-		"..osyyySo..",
-		"..osyYySo..",
-		"..oYYYYYo..",
-		"..ooooooo..",
-	],
-	boots: [
-		"oooo...oooo.",
-		"obBo...obBo.",
-		"obBo...obBo.",
-		"obBo...obBo.",
-		"obBoo..obBoo",
-		"obbbBo.obbBo",
-		"oBBBBo.oBBBo",
-		"oooooo.ooooo",
-	],
-	flower: [
-		"...oooo....",
-		"..oppppo...",
-		".oppyyppo..",
-		".oppyYppo..",
-		"..oppppo...",
-		"...oggo.oo.",
-		".oo.ogoogo.",
-		"oggoogggo..",
-		".ogggGoo...",
-		"..oobBoo...",
-		"..obbBBo...",
-		"...oooo....",
-	],
-	map: [
-		".oooooooooo.",
-		"owwwwowwwwWo",
-		"owrwwowwuwWo",
-		"owwrwowuwwWo",
-		"owwwroowwwWo",
-		"owgwwrwrwwWo",
-		"owwgwowwrwWo",
-		"oWWWWoWWWWWo",
-		".oooooooooo.",
-	],
-	book: [
-		".ooooooooo.",
-		"ouuuuuuuuUo",
-		"ouwwwwwwuUo",
-		"ouwSSSSwuUo",
-		"ouwwwwwwuUo",
-		"ouuuuuuuuUo",
-		"ouuuuuuuuUo",
-		"oUWWWWWWWWo",
-		"oUUUUUUUUUo",
-		".ooooooooo.",
-	],
-	pot: [
-		".....oo.....",
-		"..oooSSooo..",
-		".ossssssSSo.",
-		".oooooooooo.",
-		"oosssssSSSoo",
-		"SosssssSSSoS",
-		"oosssssSSSoo",
-		".osssssSSSo.",
-		"..osssSSSo..",
-		"...oooooo...",
-	],
-	letter: [
-		"oooooooooooo",
-		"oowwwwwwwwoo",
-		"owoowwwwoowo",
-		"owwwoooowwwo",
-		"owwwwrrwwwwo",
-		"owwwwRRwwwWo",
-		"oWWWWWWWWWWo",
-		"oooooooooooo",
-	],
-	parcel: [
-		"....oo.oo...",
-		"...oryoryo..",
-		".ooooryrooo.",
-		"obbbbryBbbbo",
-		"obbbbryBbbBo",
-		"orrrrryrrrRo",
-		"obbbbryBbbBo",
-		"obbbbryBbBBo",
-		"oBBBBRRBBBBo",
-		".oooooooooo.",
-	],
-	gloves: [
-		"..ooo...ooo.",
-		".orrRo.orrRo",
-		"orrrRoorrrRo",
-		"orrrRoorrrRo",
-		"oorrRooorrRo",
-		".orRo..orRo.",
-		".owWo..owWo.",
-		".oooo..oooo.",
-	],
-	kite: [
-		".....oo.....",
-		"....orro....",
-		"...orryuo...",
-		"..orrryuuo..",
-		".oyyyyyyyyo.",
-		"..ouuuygGo..",
-		"...ouuygo...",
-		"....ouGo....",
-		".....oo.....",
-		"....oyo.....",
-		"...oro......",
-		"....oyo.....",
-		".....o......",
-	],
-	button: [
-		"..oooooo..",
-		".oyyyyyYo.",
-		"oyyooooyYo",
-		"oyoYooYoYo",
-		"oyoYYYYoYo",
-		"oyoYooYoYo",
-		"oyyooooYYo",
-		".oYYYYYYo.",
-		"..oooooo..",
-	],
-	shovel: [
-		".........ooo",
-		"........obBo",
-		"........oobo",
-		".......obBoo",
-		"......obBo..",
-		".....obBo...",
-		"..oo.oBo....",
-		".osso.o.....",
-		"osssSoo.....",
-		"osssSSo.....",
-		"osSSSo......",
-		".oooo.......",
-	],
-	hammer: [
-		"...oooo.....",
-		"..osssSo....",
-		".osssSSo....",
-		"osssSSobo...",
-		"osSSSobBBo..",
-		".oSSo.obBBo.",
-		"..oo...obBBo",
-		"........obBo",
-		".........oo.",
-	],
-	lamb: [
-		"......oooo..",
-		".ooooowwwwo.",
-		"owwwwwwooooo",
-		"owWwwwobboBo",
-		"owwwWwwbbbBo",
-		"owWwwwwobBo.",
-		".owwwwwwoo..",
-		".oWooooWo...",
-		".oBo..oBo...",
-		"..o....o....",
-	],
-	stone: [
-		"..oooooooo..",
-		".ossssssSSo.",
-		"osSSssSSsSSo",
-		"osssssssssSo",
-		"osSSssSSssSo",
-		"osssssssssSo",
-		"osSSssSSsSSo",
-		"oSSSSSSSSSSo",
-		".oooooooooo.",
-	],
-	mask: [
-		".oo......oo.",
-		"orrooooooRRo",
-		"orrrrrrrrRRo",
-		"oroorrrrooRo",
-		"orwooroowoRo",
-		"orrrrrrrrRRo",
-		".oroooooRRo.",
-		".orowwwoRRo.",
-		"..orooorRo..",
-		"...oRRRRo...",
-		"....oooo....",
-	],
-	bird: [
-		"....oooo....",
-		"...oyyyYo...",
-		"oooyoyyYo...",
-		"YYoyyyyYoooo",
-		"oooyyyyyyYYo",
-		"..oyyYYYyYo.",
-		"..oyyyYYYo..",
-		"...oYYYYo...",
-		"....oYoYo...",
-		"....oo.oo...",
-	],
-};
+/** The drawing of each one. */
+const THINGS = {
+	cane: { bitmap: CANE },
+	bread: { bitmap: BREAD },
+	toy: { bitmap: TOY },
+	lamp: { bitmap: LAMP },
+	boots: { bitmap: BOOTS },
+	flower: { bitmap: FLOWER },
+	map: { bitmap: MAP },
+	book: { bitmap: BOOK },
+	pot: { bitmap: POT },
+	letter: { bitmap: LETTER },
+	parcel: { bitmap: PARCEL },
+	gloves: { bitmap: GLOVES },
+	kite: { bitmap: KITE },
+	button: { bitmap: BUTTON },
+	shovel: { bitmap: SHOVEL },
+	hammer: { bitmap: HAMMER },
+	lamb: { bitmap: LAMB },
+	stone: { bitmap: STONE },
+	mask: { bitmap: MASK },
+	bird: { bitmap: BIRD },
+} as const satisfies Readonly<Record<Thing, Plate>>;
 
 /** The drawing of something a person asked for. */
-export function thingDrawing(thing: Thing): Drawing {
-	return { grid: GRIDS[thing], palette: PAINT };
+export function thingDrawing(thing: Thing): Plate {
+	return THINGS[thing];
 }
 
 /**
@@ -284,53 +68,8 @@ export function thingDrawing(thing: Thing): Drawing {
  * done and they want to hear about it.
  */
 export const SIGN_DRAWINGS = {
-	asks: {
-		grid: [
-			".ooooooooo.",
-			"oyyyyyyyyyo",
-			"oyyyooyyyYo",
-			"oyyyooyyyYo",
-			"oyyyooyyyYo",
-			"oyyyyyyyyYo",
-			"oyyyooyyyYo",
-			"oYYYYYYYYYo",
-			".oooyYoooo.",
-			"...oYo.....",
-			"....o......",
-		],
-		palette: { o: "#1a1624", y: "#ffe070", Y: "#e0a030" },
-	},
-	due: {
-		grid: [
-			".ooooooooo.",
-			"owwwwwwwwwo",
-			"owwwwwwggWo",
-			"owwwwwggwWo",
-			"oggwwggwwWo",
-			"owggggwwwWo",
-			"owwggwwwwWo",
-			"oWWWWWWWWWo",
-			".ooowWoooo.",
-			"...oWo.....",
-			"....o......",
-		],
-		palette: { o: "#1a1624", w: "#ffffff", W: "#c8ccdc", g: "#2c9048" },
-	},
-	/** Something to say, and nothing to ask: round, blue and with a heart, so it is told from the others by its shape too. */
-	word: {
-		grid: [
-			"...ooooo...",
-			".oobbbbboo.",
-			"obbhhbhhbbo",
-			"obhhhhhhhBo",
-			"obhhhhhhhBo",
-			"obbhhhhhbBo",
-			".oBbhhhbBo.",
-			"..oBbhbBo..",
-			"...ooooo...",
-			".oo........",
-			".oo........",
-		],
-		palette: { o: "#1a1624", b: "#8cc8ff", B: "#5890d8", h: "#fff4f0" },
-	},
-} as const satisfies Readonly<Record<string, Drawing>>;
+	asks: SIGN_ASKS,
+	due: SIGN_DUE,
+	/** Something to say, and nothing to ask. */
+	word: SIGN_WORD,
+} as const;

@@ -7,13 +7,13 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
 import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 import type { Device } from "~/app/services/play/input";
-import type { Palette } from "~/resources/art/sprite";
 
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { OFFER_INTENT } from "~/app/services/play/focus";
@@ -56,11 +56,13 @@ const SIDEWAYS_PLACES = '"case title" "case says" "case about" "case leave"';
 /** The styles of a page too narrow for the bookcase and the books side by side: an upright phone or a squarish page. */
 const SMALL = "@media (width < 500px), (height >= 480px) and (max-aspect-ratio: 3/2)";
 
-/** The cover of a book never got: only its shape. */
-const UNKNOWN: Palette = {
-	...Object.fromEntries(Array.from("cCDgwdxyz", (key) => [key, "#1c2150"])),
-	o: "#262c66",
-};
+/** The shapes of the books never got. */
+const SHAPES = Object.fromEntries(
+	SPELL_ELEMENTS.map((element) => [
+		element,
+		LOOT_ICONS[`grimoire-${element}`].bitmap.recolor("unknown"),
+	]),
+) as Readonly<Record<SpellElement, Bitmap<any, any>>>;
 
 /** The spells of a branch, from basic to ancestral. */
 export function spellsOf(element: SpellElement): SpellId[] {
@@ -103,7 +105,7 @@ export function Book(handle: Handle<Book.Props>) {
 			name,
 			spell,
 		} = handle.props;
-		let cover = LOOT_ICONS[`grimoire-${SPELLBOOK[spell].element}`];
+		let { element } = SPELLBOOK[spell];
 		return (
 			<button
 				type="button"
@@ -134,7 +136,9 @@ export function Book(handle: Handle<Book.Props>) {
 						style={{ opacity: look === "faded" ? "0.4" : "1" }}
 						mix={css({ gridArea: "1 / 1" })}
 					>
-						<PixelIcon grid={cover.grid} palette={look === "shape" ? UNKNOWN : cover.palette} />
+						<PixelIcon
+							bitmap={look === "shape" ? SHAPES[element] : LOOT_ICONS[`grimoire-${element}`].bitmap}
+						/>
 					</span>
 					{!isComing ? null : (
 						<span mix={css({ gridArea: "1 / 1", placeSelf: "end" })}>
@@ -178,7 +182,7 @@ function Bay(handle: Handle<Bay.Props>) {
 	return () => {
 		let { controls, element, intent, isOpen, shelf } = handle.props;
 		let { books, isComplete, label } = shelf;
-		let { cover, sign } = BRANCH_LOOKS[element];
+		let { sign } = BRANCH_LOOKS[element];
 		return (
 			<button
 				type="button"
@@ -232,7 +236,7 @@ function Bay(handle: Handle<Bay.Props>) {
 					})}
 				>
 					<span mix={css({ paddingInline: px(2), background: WOOD.back })}>
-						<PixelIcon grid={sign} palette={cover} />
+						<PixelIcon bitmap={sign} />
 					</span>
 					{isComplete ? <PixelIcon bitmap={COMPLETE} /> : null}
 				</span>

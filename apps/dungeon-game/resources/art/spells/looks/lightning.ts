@@ -6,101 +6,30 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
-
 import { LIGHTNING } from "../effect";
 import { COLD } from "../glows";
 
 import type { BranchLook } from "./look";
 
-const SPARK: Grid = [
-	"................",
-	".......oo.......",
-	"......oyyo......",
-	"......oyyo......",
-	"..oo..oyyo..oo..",
-	"..oyooywwyooyo..",
-	"...oyywwwwyyo...",
-	".oooywwwwwwyooo.",
-	"oyyyywwwwwwyyyyo",
-	".oooywwwwwwyooo.",
-	"...oyywwwwyyo...",
-	"..oyooywwyooyo..",
-	"..oo..oyyo..oo..",
-	"......oyyo......",
-	".......oo.......",
-	"................",
-];
-
-const CHAIN: Grid = [
-	".ooo............",
-	"owyyo...........",
-	"oyyYo...........",
-	"oyYYwo..........",
-	".ooowyo...ooo...",
-	"...owyyoowyyo...",
-	"....oowyyyyYo...",
-	"......oooyYYo...",
-	".........owyo...",
-	"..ooo...owyo....",
-	".owyyo.owyo.....",
-	".oyyYyyyyo......",
-	".oyYYoooowyo....",
-	"..ooo....oowooo.",
-	"..........owyyYo",
-	"...........oooo.",
-];
-
-const STORM: Grid = [
-	"................",
-	".....oooo.......",
-	"...oocccco.oo...",
-	"..occcccccocco..",
-	".oocccccccccCCo.",
-	"occcccccccccCCCo",
-	"occcccCCcccCCCCo",
-	"oCCCCCCCCCCCCCCo",
-	".oooooyyyyoooooo",
-	".....oyyyo..oyo.",
-	"..oo.oyyyyo.oyo.",
-	".oyo.oooyyo..o..",
-	".oyo...oyo......",
-	"..o....oyo......",
-	"......oyo.......",
-	"......oo........",
-];
-
-const THUNDER_ELEMENTAL: Grid = [
-	"..o....oo....o..",
-	".oyo..oyo...oyo.",
-	"..oyo.oyyo.oyo..",
-	"...oyooyyooyo...",
-	"....oyyyyyyo....",
-	"....oywwwwyo....",
-	"oo..oyowwoyo..oo",
-	"oyo.oyywwyYo.oyo",
-	".oyoooyyyYoooyo.",
-	"..oyyooyyoooyo..",
-	"...ooovyyvvoo...",
-	"......ovyyo.....",
-	"......oyyo......",
-	".....oyyo.......",
-	"......oyo.......",
-	".......oo.......",
-];
+import { CHAIN_LIGHTNING } from "./lightning/chain-lightning";
+import { LIGHTNING_COVER } from "./lightning/colors";
+import { LIGHTNING_SIGN } from "./lightning/sign";
+import { SPARK } from "./lightning/spark";
+import { STORM } from "./lightning/storm";
+import { THUNDER_ELEMENTAL } from "./lightning/thunder-elemental";
 
 /** The look of lightning. */
 export const LIGHTNING_LOOK: BranchLook<"lightning"> = {
 	icons: {
-		spark: { grid: SPARK, palette: LIGHTNING },
-		"chain-lightning": { grid: CHAIN, palette: LIGHTNING },
-		storm: { grid: STORM, palette: LIGHTNING },
-		"thunder-elemental": { grid: THUNDER_ELEMENTAL, palette: LIGHTNING },
+		spark: { bitmap: SPARK },
+		"chain-lightning": { bitmap: CHAIN_LIGHTNING },
+		storm: { bitmap: STORM },
+		"thunder-elemental": { bitmap: THUNDER_ELEMENTAL },
 	},
 	circle: { palette: LIGHTNING, floor: "D", line: "v", light: "y", corners: 8, skip: 2 },
 	glow: COLD,
 	chant: "#fff078",
 	aim: "#fff8b0",
-	sign: ["...xx.", "..xy..", ".xy...", "xyyyx.", "..yx..", ".yx...", ".x...."],
-	cover: { c: "#9870d0", C: "#4c3080", D: "#301c58", x: "#ffd848", y: "#fff8b0", z: "#ffffff" },
+	sign: LIGHTNING_SIGN,
+	cover: LIGHTNING_COVER.default,
 };

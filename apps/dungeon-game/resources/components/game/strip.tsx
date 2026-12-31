@@ -18,7 +18,7 @@ import { INK } from "./panel";
 import { px } from "./pixel-icon";
 
 /** The line around the words of the game itself, the same as around its notices. */
-const GAME_LINE = VOICE_FRAMES.game.palette["l"];
+const GAME_LINE = VOICE_FRAMES.game.bitmap.colors["l"];
 
 namespace Strip {
 	export interface Props {

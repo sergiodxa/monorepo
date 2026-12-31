@@ -12,9 +12,11 @@ import { Canvas, color } from "@sdxc/raster";
 
 import { SCREEN } from "~/app/services/game/floor";
 
-import type { Grid, Palette } from "./sprite";
+import type { Grid } from "./sprite";
 
+import { runsOf } from "./paths";
 import { grain } from "./sketch";
+import { VEIN } from "./title/vein";
 
 /** Where the things that move stand on the screen, in pixels from its top left corner. */
 export const TITLE_SPOTS = {
@@ -726,16 +728,9 @@ function drawEntrance(fill: Fill): void {
 		[-12, 101],
 	] as const;
 	for (let [x, y] of veins) {
-		VEIN.forEach((row, line) => {
-			Array.from(row).forEach((key, column) => {
-				let paint = VEIN_PALETTE[key];
-				if (paint !== undefined) fill(middle + x + column, y + line, 1, 1, paint);
-			});
-		});
+		for (let run of runsOf(VEIN)) {
+			let paint = VEIN.colors[run.color as keyof typeof VEIN.colors];
+			fill(middle + x + run.x, y + run.y, run.width, 1, paint);
+		}
 	}
 }
-
-/** A crystal growing out of the rock. */
-const VEIN: Grid = ["..o..", ".owo.", "owxyo", "oxxyo", "oxyyo", ".oyo.", "..o.."];
-
-const VEIN_PALETTE: Palette = { o: "#14183c", w: "#effeff", x: "#7de8ff", y: "#3c84e0" };

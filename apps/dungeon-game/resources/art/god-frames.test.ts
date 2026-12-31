@@ -8,14 +8,26 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { GodId } from "~/app/services/game/types";
+
 import { GODS } from "~/app/services/game/types";
 
 import type { Grid } from "./sprite";
 
+import { rowsOf } from "./bitmap";
 import { FRAME_TILE, GOD_FRAMES } from "./god-frames";
 
 /** The keys a frame may use: the three of its light, the dark, and nothing. */
 const KEYS = /^[bmdk.]+$/;
+
+/** The letter of each color, which is its name. */
+const LETTERS = { b: "b", m: "m", d: "d", k: "k" } as const;
+
+/** The seal and the border of a god as rows of letters. */
+function rowsFor(god: GodId): { seal: Grid; border: Grid } {
+	let { border, seal } = GOD_FRAMES[god];
+	return { seal: rowsOf(seal, LETTERS), border: rowsOf(border, LETTERS) };
+}
 
 /** The pixels a border takes, as text. */
 function shapeOf(grid: Grid): string {
@@ -35,7 +47,7 @@ function between(one: Grid, other: Grid): number {
 }
 
 describe.each(GODS)("the frame of %s", (god) => {
-	let { border, seal } = GOD_FRAMES[god];
+	let { border, seal } = rowsFor(god);
 
 	test("is whole and fits in its corner", () => {
 		expect(seal).toHaveLength(FRAME_TILE);
@@ -49,9 +61,9 @@ describe.each(GODS)("the frame of %s", (god) => {
 	test("has a border and a sign no other god has", () => {
 		for (let other of GODS) {
 			if (other === god) continue;
-			expect(between(border, GOD_FRAMES[other].border), other).toBeGreaterThan(20);
-			expect(GOD_FRAMES[other].seal.join("\n"), other).not.toBe(seal.join("\n"));
-			expect(shapeOf(GOD_FRAMES[other].border), other).not.toBe(shapeOf(border));
+			expect(between(border, rowsFor(other).border), other).toBeGreaterThan(20);
+			expect(rowsFor(other).seal.join("\n"), other).not.toBe(seal.join("\n"));
+			expect(shapeOf(rowsFor(other).border), other).not.toBe(shapeOf(border));
 		}
 	});
 });

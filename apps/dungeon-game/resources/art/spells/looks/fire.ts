@@ -6,95 +6,24 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
-
 import { FIRE } from "../effect";
 
 import type { BranchLook } from "./look";
 
-const FIREBALL: Grid = [
-	"................",
-	"..........ooo...",
-	".....ooooorrRo..",
-	"...oorrrrrrrRRo.",
-	"..orrrffffrrrRo.",
-	"oorrffffffffrrRo",
-	"RRrrfffwwwfffrRo",
-	"oorrffwwwwwffrRo",
-	"RRrrffwwwwwffrRo",
-	"oorrffwwwwwffrRo",
-	"..orrffwwwffrRo.",
-	".oRRrrffffrrRRo.",
-	"..ooRRrrrrrRRo..",
-	"....ooRRRRRoo...",
-	"......ooooo.....",
-	"................",
-];
-
-const WALL: Grid = [
-	"................",
-	".......o........",
-	"......oRo.......",
-	"..o...oRRo...o..",
-	".oRo.oRrRo..oRo.",
-	".oRRooRrrRo.oRRo",
-	"oRrRoRrrrRooRrRo",
-	"oRrrRRrffrRoRrRo",
-	"oRrrrrrffrRRrrRo",
-	"oRrffrrfffrrrrRo",
-	"oRrffrfffffrffRo",
-	"oRrfwffwwffrffRo",
-	"oRrwwffwwwffwfRo",
-	"oRrfwwfwwwfwwrRo",
-	".ooooooooooooooo",
-	"................",
-];
-
-const METEOR: Grid = [
-	"..........ooooo.",
-	"........ooRRrro.",
-	".......oRrrrfo..",
-	"......oRrrffro..",
-	".....oRrrfffo...",
-	"....oRrrfffro...",
-	"...ooorfffwo....",
-	"..okkkoffwro....",
-	".okkkkkowwo.....",
-	"okkfkkKkoro.....",
-	"okkrfkKKoo......",
-	"okkkrrfKo.......",
-	"okKkkrKKo.......",
-	".oKKkrKo........",
-	"..ooKKo.........",
-	"....oo..........",
-];
-
-const FIRE_ELEMENTAL: Grid = [
-	".......o........",
-	"......oRo.o.....",
-	"....o.oRRoRo....",
-	"...oRoRrrRRo....",
-	"...oRRrrrrRo....",
-	"...oRrffffrRo...",
-	"..oRrfoffofrRo..",
-	"..oRrffffffrRo..",
-	"...oRrfoofrRo...",
-	".oo.oRrrrrRo.oo.",
-	"orfoRRrffrRRofro",
-	"orfRRrfwwfrRRfro",
-	".oRRRrfwwfrRRRo.",
-	"..oo.oRrrRo.oo..",
-	".....oRRRRo.....",
-	"......oooo......",
-];
+import { FIRE_COVER } from "./fire/colors";
+import { FIRE_ELEMENTAL } from "./fire/fire-elemental";
+import { FIREBALL } from "./fire/fireball";
+import { METEOR } from "./fire/meteor";
+import { FIRE_SIGN } from "./fire/sign";
+import { WALL_OF_FLAMES } from "./fire/wall-of-flames";
 
 /** The look of fire. */
 export const FIRE_LOOK: BranchLook<"fire"> = {
 	icons: {
-		fireball: { grid: FIREBALL, palette: FIRE },
-		"wall-of-flames": { grid: WALL, palette: FIRE },
-		meteor: { grid: METEOR, palette: FIRE },
-		"fire-elemental": { grid: FIRE_ELEMENTAL, palette: FIRE },
+		fireball: { bitmap: FIREBALL },
+		"wall-of-flames": { bitmap: WALL_OF_FLAMES },
+		meteor: { bitmap: METEOR },
+		"fire-elemental": { bitmap: FIRE_ELEMENTAL },
 	},
 	circle: { palette: FIRE, floor: "D", line: "r", light: "f", corners: 3, skip: 1 },
 	glow: {
@@ -108,6 +37,6 @@ export const FIRE_LOOK: BranchLook<"fire"> = {
 	},
 	chant: "#f47c2c",
 	aim: "#ffd0a0",
-	sign: ["...x..", "..xx..", ".xx.x.", ".xyxx.", "xyyyxx", "xyzyyx", ".xzzx."],
-	cover: { c: "#d85038", C: "#8c2430", D: "#58182c", x: "#ff9838", y: "#ffd850", z: "#fff8c8" },
+	sign: FIRE_SIGN,
+	cover: FIRE_COVER.default,
 };

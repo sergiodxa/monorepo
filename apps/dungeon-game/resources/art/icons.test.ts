@@ -8,14 +8,22 @@
 
 import { expect, test } from "vitest";
 
+import type { Art } from "./bitmap";
+
+import { flatOf } from "./bitmap";
 import { drawingOf } from "./icons";
+
+/** The drawing without its colors. */
+function shapeOf(art: Art) {
+	return flatOf(art).silhouette("#ffffff").toImage();
+}
 
 test.each(["armor-leather", "armor-iron", "armor-steel"] as const)("%s is painted", (armor) => {
 	let plain = drawingOf(armor, null);
 	let painted = drawingOf(armor, "pink");
 
-	expect(painted.grid).toBe(plain.grid);
-	expect(painted.palette).not.toEqual(plain.palette);
+	expect(shapeOf(painted)).toEqual(shapeOf(plain));
+	expect(flatOf(painted).toImage()).not.toEqual(flatOf(plain).toImage());
 });
 
 test.each(["sword-iron", "shield-wood", "coin", "hammer"] as const)(

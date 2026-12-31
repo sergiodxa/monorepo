@@ -11,6 +11,7 @@ import type { Grid } from "../../sprite";
 import type { StyleEffects } from "../look";
 
 import { CHESTS } from "../../loot";
+import { asRows } from "../../rows";
 
 /** The tooth, whose root is under the edge of the lid. */
 const TOOTH: Grid = ["owwwo", "owwIo", ".owo.", "..o.."];
@@ -30,7 +31,7 @@ function isShaded(column: number, line: number): boolean {
 
 /** The chest with its tooth, over its shadow. */
 function drawHidden(): Drawing {
-	let { grid, palette } = CHESTS.closed;
+	let { grid, palette } = asRows(CHESTS.closed);
 	let [tall, wide] = [grid.length, grid[0]!.length];
 	let rows = Array.from({ length: tall + AROUND.under }, (_line, line) =>
 		Array.from({ length: wide + AROUND.sides * 2 }, (_column, place) => {

@@ -475,7 +475,7 @@ async function renderArms(): Promise<Arms> {
 }
 
 /** Renders the moments of something in order. */
-function renderEach(drawings: ReadonlyArray<Drawing>): Promise<Picture[]> {
+function renderEach(drawings: ReadonlyArray<Art>): Promise<Picture[]> {
 	return Promise.all(drawings.map(render));
 }
 

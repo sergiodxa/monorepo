@@ -13,7 +13,7 @@ import type { Plate } from "../bitmap";
 import type { Palette } from "../sprite";
 import type { HeldWeapon, Pull, WeaponKind } from "../weapons";
 
-import { bitmapOf } from "../bitmap";
+import { flatOf } from "../bitmap";
 import { weaponIcon } from "../loot-icons";
 import { BOWS, WEAPON_KINDS, WEAPONS } from "../weapons";
 
@@ -24,8 +24,8 @@ import { FANG_LONG_SWORD_ICON } from "./fangs/long-sword-icon";
 /** The icon of a kind of weapon in her colors. */
 function iconIn(kind: WeaponKind): Plate {
 	if (kind === "long-sword") return { bitmap: FANG_LONG_SWORD_ICON };
-	let { grid, palette } = weaponIcon(kind, "orichalcum");
-	return { bitmap: bitmapOf({ grid, palette: { ...palette, ...FANG_COLORS } }) };
+	let icon = flatOf(weaponIcon(kind, "orichalcum"));
+	return { bitmap: icon.recolor(over(icon.colors)) };
 }
 
 /** Its icon in each kind. */

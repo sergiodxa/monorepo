@@ -8,7 +8,7 @@
 
 import type { Bitmap } from "@sdxc/pixel-art";
 
-import type { Grid, Palette } from "./sprite";
+import type { Grid } from "./sprite";
 
 /** One path for each color of a drawing, with a rectangle for each run of the same color. */
 export function pathsOf(grid: Grid): Map<string, string> {
@@ -65,11 +65,11 @@ export function bitmapPaths(bitmap: Bitmap<any, any>): ReadonlyMap<string, strin
 	return paths;
 }
 
-/** A drawing as the address of a picture, for a style that asks for one. */
-export function addressOf(grid: Grid, palette: Palette): string {
-	let [width, height] = [grid[0]!.length, grid.length];
-	let shapes = [...pathsOf(grid)].map(
-		([key, path]) => `<path d="${path}" fill="${palette[key]}"/>`,
+/** A bitmap as the address of a picture, for a style that asks for one. */
+export function addressOf(bitmap: Bitmap<any, any>): string {
+	let { colors, height, width } = bitmap;
+	let shapes = [...bitmapPaths(bitmap)].map(
+		([name, path]) => `<path d="${path}" fill="${colors[name]}"/>`,
 	);
 	let picture = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${shapes.join("")}</svg>`;
 	return `data:image/svg+xml,${encodeURIComponent(picture)}`;

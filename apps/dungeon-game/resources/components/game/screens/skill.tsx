@@ -27,7 +27,7 @@ import { answerGod, prayerAt } from "~/app/services/play/worship";
 import { drawBackdrop, LIGHTS, pictureFrame, PLAIN_LIGHT } from "~/resources/art/ascension";
 import { GOD_STATUES } from "~/resources/art/gods";
 import { EM, LINE } from "~/resources/art/pixel-font";
-import { medalColors, medalOf, signOf } from "~/resources/art/skill-signs";
+import { medalOf, signOf } from "~/resources/art/skill-signs";
 import { drawGrid } from "~/resources/art/sprite";
 
 import { Menu } from "../menu";
@@ -160,7 +160,7 @@ function SkillCard(handle: Handle<SkillCard.Props>) {
 					</span>
 				)}
 				<span mix={css({ flex: "none", "& > svg": { scale: "2", margin: px(8) } })}>
-					<PixelIcon grid={medalOf(signOf(skill))} palette={medalColors(light)} />
+					<PixelIcon bitmap={medalOf(signOf(skill), light)} />
 				</span>
 				<span
 					mix={css({

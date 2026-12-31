@@ -6,104 +6,30 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
-
 import { BODY } from "../body";
 import { wide } from "../glows";
 
 import type { BranchLook } from "./look";
 
-const FIST: Grid = [
-	"................",
-	"........oooooo..",
-	"rrrr..oossssswo.",
-	".....obssssssSo.",
-	"..rrobbBsoooooo.",
-	"....obbBsssssswo",
-	"rrrrobBbssssssSo",
-	"....obBbSoooooo.",
-	"rrr.obbBsssssswo",
-	"....obbBsssssSo.",
-	"rrrrobBbSoossso.",
-	".....oBbossssSo.",
-	"..rrr.ooosssSo..",
-	"........ooooo...",
-	"rrrr............",
-	"................",
-];
-
-const SKIN: Grid = [
-	"......oooo..y...",
-	"....oorrrroywy..",
-	"...orwwrrrRoy...",
-	"...orwssssRo....",
-	"...orssssSRo....",
-	"...orssssSRo....",
-	"...oRsSSSSRo....",
-	".ooooRRRRRRoooo.",
-	"orrrroRRRRorrrro",
-	"rwwrrRooooorwwrR",
-	"rwssSRo..orwssSR",
-	"rsssSRo..orsssSR",
-	"rsssSRo..orsssSR",
-	"RSSSSRo..oRSSSSR",
-	"oRRRRo....oRRRRo",
-	".oooo......oooo.",
-];
-
-const FRENZY: Grid = [
-	"...y........y...",
-	"....r..yy..r....",
-	".ooo.r.yy.r.ooo.",
-	"osswo..rr..owsso",
-	"osssSo.rr.oSssso",
-	"osoooo.rr.ooooso",
-	"osssSo....oSssso",
-	".osoSo.oo.oSoso.",
-	".oSSo.orro.oSSo.",
-	".obBoorrrrooBbo.",
-	".oBboorwrRooboB.",
-	"..oo..orRo..oo..",
-	"r......oo......r",
-	".rr....rr....rr.",
-	"...rr..yy..rr...",
-	".....y....y.....",
-];
-
-const CASTOR: Grid = [
-	".......y........",
-	"......yyy.......",
-	"...oooowoooo....",
-	"..ohhlhyhhhho...",
-	".ohlhhhhhhhhHo..",
-	".owwwwwwwwwwwo..",
-	".ohHoHhoHhoHHo..",
-	".oHsssssssssHo..",
-	"..osossssosoo...",
-	"..ososssosso.oo.",
-	"..osssssssSoosso",
-	"oo.oSsoosSoossso",
-	"ssooosssSoosssSo",
-	"sssoobbbbooSSSo.",
-	"sSsobbbbbBoooo..",
-	"ooo.oooooooo....",
-];
+import { CASTOR } from "./body/castor";
+import { BODY_COVER } from "./body/colors";
+import { FAR_FIST } from "./body/far-fist";
+import { FRENZY } from "./body/frenzy";
+import { HARD_SKIN } from "./body/hard-skin";
+import { BODY_SIGN } from "./body/sign";
 
 /** The look of the body. */
 export const BODY_LOOK: BranchLook<"body"> = {
 	icons: {
-		"far-fist": { grid: FIST, palette: BODY },
-		"hard-skin": { grid: SKIN, palette: BODY },
-		frenzy: { grid: FRENZY, palette: BODY },
-		castor: {
-			grid: CASTOR,
-			palette: { ...BODY, h: "#f0b848", l: "#ffe494", H: "#b87830", b: "#5c90e0", B: "#345cac" },
-		},
+		"far-fist": { bitmap: FAR_FIST },
+		"hard-skin": { bitmap: HARD_SKIN },
+		frenzy: { bitmap: FRENZY },
+		castor: { bitmap: CASTOR },
 	},
 	circle: { palette: BODY, floor: "D", line: "r", light: "s", corners: 5, skip: 2 },
 	glow: wide("#ff5868", 0.7),
 	chant: "#ff8c94",
 	aim: "#ffd0cc",
-	sign: ["......", ".xxxx.", "xyxyxx", "xyxyxx", "xxxxxx", ".zzzz.", ".zzzz."],
-	cover: { c: "#b03850", C: "#6c1c38", D: "#441024", x: "#ffdcc4", y: "#f09c84", z: "#ffffff" },
+	sign: BODY_SIGN,
+	cover: BODY_COVER.default,
 };

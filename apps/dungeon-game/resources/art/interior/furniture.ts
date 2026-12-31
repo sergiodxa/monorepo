@@ -12,6 +12,7 @@ import type { TileSet } from "../tiles";
 
 import { CHEST, PLANT, RUG, SHELVES } from "../home";
 import { BED } from "../item";
+import { asRows } from "../rows";
 import { band, grain, Sketch, TILE } from "../sketch";
 import { joinKits } from "../strata/kit";
 import { TOWN_PALETTE } from "../town/palette";
@@ -232,7 +233,7 @@ export function createFurniture(): Kit {
 			tiles: { ...INTERIOR_TILES, ...SERVICE_TILES, ...HOUSEHOLD_TILES, ...PIECES },
 			palette: { ...TOWN_PALETTE, ...SUNBEAM_COLORS },
 		},
-		asKit("bed", BED),
+		asKit("bed", asRows(BED)),
 		asKit("chest", CHEST),
 		...SHELVES.map((shelf, fullness) => asKit(`shelf-${fullness}`, shelf)),
 		...SHOWCASES.map((showcase, fullness) => asKit(`showcase-${fullness}`, showcase)),

@@ -6,23 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { FoeSpecies, Foe, Room, Vector } from "~/app/services/game/types";
-import type { Grid } from "~/resources/art/sprite";
 
 import { LIFE } from "~/app/services/game/life/balance";
 import { busyOf, huntOf } from "~/app/services/game/life/living";
-import {
-	FIRES,
-	GREENS,
-	LETTERS,
-	PASTIME_COLORS,
-	REST_LIGHT,
-	ROAST,
-	TALK,
-} from "~/resources/art/pastimes";
+import { FIRES, GREENS, LETTERS, REST_LIGHT, ROAST, TALK } from "~/resources/art/pastimes";
 import { DETAIL, snap } from "~/resources/art/sprite";
 
-import { paint } from "../hud";
+import { paintArt } from "../hud";
 
 import type { Posture } from "./creatures";
 import type { Brush, Scene, Standing } from "./scene";
@@ -82,10 +75,10 @@ export function restingPosture(foe: Foe): Posture | null {
 	}
 }
 
-/** Draws a grid by the middle of its foot. */
-function stand({ context }: Brush, grid: Grid, { x, y }: Vector): void {
-	let left = snap(x - grid[0]!.length / DETAIL / 2);
-	paint(context, grid, PASTIME_COLORS, left, snap(y - grid.length / DETAIL));
+/** Draws a bitmap by the middle of its foot. */
+function stand({ context }: Brush, bitmap: Bitmap<any, any>, { x, y }: Vector): void {
+	let left = snap(x - bitmap.width / DETAIL / 2);
+	paintArt(context, { bitmap }, left, snap(y - bitmap.height / DETAIL));
 }
 
 /** The food and the little fires beside the foes of a room, each at its turn. */
@@ -117,11 +110,11 @@ export function drawPastimeSign(brush: Brush, { effects, time }: Scene, foe: Foe
 	if (busy === null) return;
 	let { context } = brush;
 	if (busy.doing === "asleep") {
-		for (let letter of [0, 1]) {
-			let share = effects.calm ? 0.5 * letter : (busy.time / LETTER.time + letter * 0.5) % 1;
+		for (let turn of [0, 1]) {
+			let share = effects.calm ? 0.5 * turn : (busy.time / LETTER.time + turn * 0.5) % 1;
 			context.globalAlpha = Math.min(1, share * 5, (1 - share) * 3);
-			let grid = LETTERS[share < 0.45 ? 0 : 1]!;
-			stand(brush, grid, { x: foe.x + 4 + share * 5, y: top + 11 - share * LETTER.climbs });
+			let letter = LETTERS[share < 0.45 ? 0 : 1]!;
+			stand(brush, letter, { x: foe.x + 4 + share * 5, y: top + 11 - share * LETTER.climbs });
 		}
 		context.globalAlpha = 1;
 	}
@@ -133,6 +126,6 @@ export function drawPastimeSign(brush: Brush, { effects, time }: Scene, foe: Foe
 	if (busy.doing !== "talking") return;
 	let since = busy.time % (LIFE.practice * 2);
 	if (since > LIFE.practice) return;
-	let grid = TALK[Math.min(TALK.length - 1, Math.floor((since / LIFE.practice) * 4))]!;
-	stand(brush, grid, { x: foe.x + 3, y: top + 10 });
+	let bubble = TALK[Math.min(TALK.length - 1, Math.floor((since / LIFE.practice) * 4))]!;
+	stand(brush, bubble, { x: foe.x + 3, y: top + 10 });
 }

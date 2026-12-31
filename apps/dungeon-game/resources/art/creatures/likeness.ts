@@ -14,6 +14,7 @@ import type { CreatureId } from "../studio/sheet";
 
 import { BAT_FRAMES, BAT_PALETTES, FOE_PALETTES, SKELETON_FRAMES } from "../foe";
 import { BONE_SHIELD, BOW, RUSTY_BLADE } from "../item";
+import { asRows } from "../rows";
 
 import { drawCreature, momentOf, POSES } from "./creature";
 
@@ -52,19 +53,22 @@ function bones(frame: number): Piece {
 const FIRST: Readonly<Record<FirstSpecies, (frame: number) => Piece[]>> = {
 	skeleton: (frame) => [
 		bones(frame),
-		{ ...RUSTY_BLADE, x: HANDS.right[0] - 2, y: HANDS.right[1] - 2 + frame },
+		{ ...asRows(RUSTY_BLADE), x: HANDS.right[0] - 2, y: HANDS.right[1] - 2 + frame },
 	],
-	archer: (frame) => [bones(frame), { ...BOW, x: HANDS.right[0], y: HANDS.right[1] - 5 + frame }],
+	archer: (frame) => [
+		bones(frame),
+		{ ...asRows(BOW), x: HANDS.right[0], y: HANDS.right[1] - 5 + frame },
+	],
 	bat: (frame) => [{ grid: BAT_FRAMES[frame]!, palette: BAT_PALETTES.common, x: 0, y: 0 }],
 	guard: (frame) => [
 		{
-			palette: RUSTY_BLADE.palette,
-			grid: pointUp(RUSTY_BLADE.grid),
+			palette: asRows(RUSTY_BLADE).palette,
+			grid: pointUp(asRows(RUSTY_BLADE).grid),
 			x: HANDS.left[0] - 2,
 			y: HANDS.left[1] - 10 + frame,
 		},
 		bones(frame),
-		{ ...BONE_SHIELD, x: 5, y: 10 + frame },
+		{ ...asRows(BONE_SHIELD), x: 5, y: 10 + frame },
 	],
 };
 

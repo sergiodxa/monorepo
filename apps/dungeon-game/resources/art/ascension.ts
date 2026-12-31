@@ -9,14 +9,17 @@
 import type { Result } from "@sdxc/result";
 
 import { iife } from "@sdxc/iife";
-import { isFailure, success } from "@sdxc/result";
+import { wrap } from "@sdxc/result";
 
 import type { GodId } from "~/app/services/game/types";
 
-import type { Grid, Picture } from "./sprite";
+import type { Picture } from "./sprite";
 
 import { FRAME_TILE, GOD_FRAMES } from "./god-frames";
-import { drawGrid, flip } from "./sprite";
+import { inLight, PLAIN_LIGHT } from "./plain-light";
+import { showPixels } from "./sprite";
+
+export { PLAIN_LIGHT } from "./plain-light";
 
 /** The room the statue and the character take, in pixels of the drawing. */
 export const ALTAR = { width: 120, height: 116 } as const;
@@ -58,17 +61,11 @@ export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> 
 	poseidon: ["#f0ffff", "#48c0d0", "#1c5078"],
 };
 
-/** The light of a character without a god. */
-export const PLAIN_LIGHT = ["#ffffff", "#cdb8ff", "#44387c"] as const;
-
 /** The night the scene comes out of. */
 const NIGHT = "#0b0a26";
 
 /** How many rays the light has, and how many sparks gather in the character. */
 const COUNTS = { rays: 14, sparks: 36 } as const;
-
-/** The dark around the shapes of a frame. */
-const FRAME_DARK = "#0a0818";
 
 /** A part of the canvas. */
 interface Box {
@@ -160,25 +157,18 @@ function drawSparks(
 	context.globalAlpha = 1;
 }
 
-/** Turns a border from along the top to along the left, with its first row still at the edge. */
-function onLeft(border: Grid): string[] {
-	return Array.from(border[0]!, (_, column) => border.map((row) => row[column]).join(""));
-}
-
 /** Draws the parts of the frame of a god in the colors of their light. */
 export async function pictureFrame(god: GodId): Promise<Result<FramePictures, Error>> {
-	let { border, seal } = GOD_FRAMES[god];
-	let [b, m, d] = LIGHTS[god];
-	let palette = { b, m, d, k: FRAME_DARK };
-	let left = onLeft(border);
-	let grids = [seal, border, flip(left), [...border].reverse(), left];
-	let pictures: Picture[] = [];
-	for (let picture of await Promise.all(grids.map((grid) => drawGrid(grid, palette)))) {
-		if (isFailure(picture)) return picture;
-		pictures.push(picture.data);
-	}
-	let [corner, top, right, bottom, start] = pictures;
-	return success({ seal: corner!, top: top!, right: right!, bottom: bottom!, left: start! });
+	let light = inLight(LIGHTS[god]);
+	return wrap(() => {
+		let seal = GOD_FRAMES[god].seal.recolor(light);
+		let top = GOD_FRAMES[god].border.recolor(light);
+		let right = top.rotate(90);
+		let [corner, above, beside, below, before] = [seal, top, right, top.flipY(), right.flipX()].map(
+			(bitmap) => showPixels(bitmap.toImage()),
+		);
+		return { seal: corner!, top: above!, right: beside!, bottom: below!, left: before! };
+	});
 }
 
 /**

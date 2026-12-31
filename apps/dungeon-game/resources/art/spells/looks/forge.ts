@@ -6,101 +6,30 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
-
 import { FORGE } from "../forge";
 import { wide } from "../glows";
 
 import type { BranchLook } from "./look";
 
-const EDGE: Grid = [
-	"............ooo.",
-	"...........offo.",
-	"..r.......offro.",
-	".........offro..",
-	".....f..offro...",
-	".......offro....",
-	"..o...offro..f..",
-	".oro.offro......",
-	".orrooffro......",
-	"..orrofro....r..",
-	"...orrro........",
-	"...oborroo......",
-	"..obbooorro.....",
-	".obBo..oro......",
-	".ofo....o...f...",
-	"..o.............",
-];
-
-const SHIELD: Grid = [
-	"................",
-	"...oooooooooo...",
-	"..offffffffffo..",
-	"..ofsssrrmmmfo..",
-	"..ofsssrrmmmfo..",
-	"o.ofsssrrmmmfo.o",
-	"r.ofrrrffrrrfo.r",
-	"r.ofrrrffrrrfo.r",
-	"ro.ofssrrmmfo.or",
-	"or.ofssrrmmfo.ro",
-	".ro.ofsrrmfo.or.",
-	".oro.ofrrfo.oro.",
-	"..orooffffooro..",
-	"...oroooooroo...",
-	"....orrrrrro....",
-	".....oooooo.....",
-];
-
-const RAIN: Grid = [
-	".ofo.......ofo..",
-	".obo.......obo..",
-	"orrro..o..orrro.",
-	".osmo.ofo..osmo.",
-	".osmo.obo..osmo.",
-	".osmoorrrooosmo.",
-	".osmo.osmo.osmo.",
-	".osmo.osmo.osmo.",
-	"..oo..osmo..oo..",
-	"..f...osmo...f..",
-	"......osmo......",
-	"......osmo......",
-	".r..r.osmo.r..r.",
-	"..rr...oo...rr..",
-	"....rrr..rrr....",
-	"................",
-];
-
-const ARMOR: Grid = [
-	".......fr.......",
-	"......rfr.......",
-	"....oorrroo.....",
-	"...osssffmmo....",
-	"...osssffmmo....",
-	"...oKKKKKKKo....",
-	"...oKffKffKo....",
-	"...ommmmmMMo....",
-	"..ooommmmMooo...",
-	".ossoooooooomo..",
-	".ossmosffmommMo.",
-	".ommoossffmoMMo.",
-	"..oo.osmmmMooo..",
-	".osmoorrrrroomo.",
-	".ommo.omoMMo.Mo.",
-	"..oo..ooooo.oo..",
-];
+import { FORGE_COVER } from "./forge/colors";
+import { ENCHANTED_EDGE } from "./forge/enchanted-edge";
+import { FLOATING_SHIELD } from "./forge/floating-shield";
+import { LIVING_ARMOR } from "./forge/living-armor";
+import { FORGE_SIGN } from "./forge/sign";
+import { SWORD_RAIN } from "./forge/sword-rain";
 
 /** The look of the forge. */
 export const FORGE_LOOK: BranchLook<"forge"> = {
 	icons: {
-		"enchanted-edge": { grid: EDGE, palette: FORGE },
-		"floating-shield": { grid: SHIELD, palette: FORGE },
-		"sword-rain": { grid: RAIN, palette: FORGE },
-		"living-armor": { grid: ARMOR, palette: { ...FORGE, K: "#241828" } },
+		"enchanted-edge": { bitmap: ENCHANTED_EDGE },
+		"floating-shield": { bitmap: FLOATING_SHIELD },
+		"sword-rain": { bitmap: SWORD_RAIN },
+		"living-armor": { bitmap: LIVING_ARMOR },
 	},
 	circle: { palette: FORGE, floor: "D", line: "r", light: "f", corners: 6, skip: 1 },
 	glow: wide("#ff9848", 0.65),
 	chant: "#ffc070",
 	aim: "#ffe0b0",
-	sign: ["..xx..", "..xx..", "..xx..", ".xxxx.", "yyyyyy", "..zz..", "..yy.."],
-	cover: { c: "#60688c", C: "#3c4060", D: "#242438", x: "#ffd890", y: "#f0903c", z: "#ffffff" },
+	sign: FORGE_SIGN,
+	cover: FORGE_COVER.default,
 };

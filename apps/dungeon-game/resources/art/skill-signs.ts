@@ -6,12 +6,29 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Deed, EarnedSkill, UniqueSkill } from "~/app/services/game/growth/types";
 
 import { SKILLS } from "~/app/services/game/growth/skills";
 import { isUnique } from "~/app/services/game/growth/uniques";
 
-import type { Grid, Palette } from "./sprite";
+import { IN_LIGHT, inLight, PLAIN_LIGHT } from "./plain-light";
+import { BOW } from "./skill-signs/bow";
+import { DEEP } from "./skill-signs/deep";
+import { DODGED } from "./skill-signs/dodged";
+import { ECHO } from "./skill-signs/echo";
+import { FOUGHT } from "./skill-signs/fought";
+import { GUARDED } from "./skill-signs/guarded";
+import { HURT } from "./skill-signs/hurt";
+import { LAST_FLAME } from "./skill-signs/last-flame";
+import { MAGIC } from "./skill-signs/magic";
+import { MELEE } from "./skill-signs/melee";
+import { OATH } from "./skill-signs/oath";
+import { STRONGER } from "./skill-signs/stronger";
+import { SURROUNDED } from "./skill-signs/surrounded";
+import { UNSEEN } from "./skill-signs/unseen";
+import { VOID_STEP } from "./skill-signs/void-step";
 
 /** What a sign stands for. */
 export type Sign = Deed | UniqueSkill;
@@ -20,188 +37,23 @@ export type Sign = Deed | UniqueSkill;
 const SIDES = { sign: 10, medal: 16 } as const;
 
 /** The signs, in the bright and the middle color of the medal, and its dark. */
-export const SKILL_SIGNS: Readonly<Record<Sign, Grid>> = {
-	magic: [
-		"....bb....",
-		"....bb....",
-		"...bbbb...",
-		"..bbmmbb..",
-		"bbbmmmmbbb",
-		"bbbmmmmbbb",
-		"..bbmmbb..",
-		"...bbbb...",
-		"....bb....",
-		"....bb....",
-	],
-	melee: [
-		"....bb....",
-		"....bm....",
-		"....bm....",
-		"....bm....",
-		"....bm....",
-		"....bm....",
-		".bbbbmmmm.",
-		"....kk....",
-		"....bm....",
-		"...bbmm...",
-	],
-	bow: [
-		"...bb.....",
-		"....mbb...",
-		"....m.bb..",
-		"b...m..bb.",
-		"bbbbbbbbbb",
-		"b...m..bb.",
-		"....m.bb..",
-		"....mbb...",
-		"...bb.....",
-		"..........",
-	],
-	hurt: [
-		"..........",
-		".bbb..bbb.",
-		"bbbbk.mbbb",
-		"bbbk.mmmmm",
-		"bbbbk.mmmm",
-		".bbbbk.mm.",
-		"..bbk.mm..",
-		"...bbkm...",
-		"....bm....",
-		"..........",
-	],
-	surrounded: [
-		"..........",
-		"...mmmm...",
-		"....mm....",
-		".m..kk..m.",
-		".mmkbbkmm.",
-		".mmkbbkmm.",
-		".m..kk..m.",
-		"....mm....",
-		"...mmmm...",
-		"..........",
-	],
-	dodged: [
-		"..mmmm....",
-		".mm..bb...",
-		"mm....bb..",
-		"m......b..",
-		"m...bbbbbb",
-		"m....bbbb.",
-		"mm....bb..",
-		".mm.......",
-		"..mmmmm...",
-		"..........",
-	],
-	guarded: [
-		".bbbbbbbb.",
-		".bbbbmmmm.",
-		".bbbbmmmm.",
-		".bbbbmmmm.",
-		".mmmmbbbb.",
-		".mmmmbbbb.",
-		".mmmmbbbb.",
-		"..mmmbbb..",
-		"...mmbb...",
-		"....mb....",
-	],
-	unseen: [
-		"..........",
-		"..........",
-		"...bbbb...",
-		".bbmmmmbb.",
-		"bbmmkkmmbb",
-		"bbmmkkmmbb",
-		".bbmmmmbb.",
-		"...bbbb...",
-		"..........",
-		"..........",
-	],
-	deep: [
-		"..........",
-		".bbb......",
-		".mmb......",
-		".mmbbb....",
-		".mmmmb....",
-		".mmmmbbb..",
-		".mmmmmmb..",
-		".mmmmmmbb.",
-		".mmmmmmmm.",
-		"..........",
-	],
-	stronger: [
-		"..........",
-		".b......b.",
-		".bb....bb.",
-		".mbbbbbbm.",
-		"..bbbbbb..",
-		"..kkbbkk..",
-		"..bkbbkb..",
-		"..bbbbbb..",
-		"...mkkm...",
-		"...bbbb...",
-	],
-	fought: [
-		"..........",
-		".bb....mm.",
-		".bbb..mmm.",
-		"..bbbmmm..",
-		"...bbmm...",
-		"...mmbb...",
-		".mmmm.bbb.",
-		"..mm...bb.",
-		".m.m..b.b.",
-		"..........",
-	],
-	"last-flame": [
-		"....b.....",
-		"....bb....",
-		"...bbb....",
-		"..bbmb.b..",
-		"..bmmbbb..",
-		".bbmmmmbb.",
-		".bmmkkmmb.",
-		".bmkkkkmb.",
-		"..bmkkmb..",
-		"...bbbb...",
-	],
-	oath: [
-		"..........",
-		"..bb......",
-		"..bbbbbb..",
-		"..bmbbbbb.",
-		"..bmmmmb..",
-		"..bmmmmmm.",
-		"..bm......",
-		"..bm......",
-		"..bm......",
-		".bbbb.....",
-	],
-	"void-step": [
-		"....mmm...",
-		"..mm...mm.",
-		".m......m.",
-		".....bb..m",
-		"bbbbbbbb.m",
-		"bbbbbbbb.m",
-		".....bb..m",
-		".m......m.",
-		"..mm...mm.",
-		"....mmm...",
-	],
-	echo: [
-		"..........",
-		"......m...",
-		"..b....m..",
-		"..b..m..m.",
-		"bbbbb.m.m.",
-		"bbbbb.m.m.",
-		"..b..m..m.",
-		"..b....m..",
-		"......m...",
-		"..........",
-	],
-};
+export const SKILL_SIGNS = {
+	magic: MAGIC,
+	melee: MELEE,
+	bow: BOW,
+	hurt: HURT,
+	surrounded: SURROUNDED,
+	dodged: DODGED,
+	guarded: GUARDED,
+	unseen: UNSEEN,
+	deep: DEEP,
+	stronger: STRONGER,
+	fought: FOUGHT,
+	"last-flame": LAST_FLAME,
+	oath: OATH,
+	"void-step": VOID_STEP,
+	echo: ECHO,
+} as const satisfies Readonly<Record<Sign, Bitmap<any, any>>>;
 
 /** The sign of a skill: its own for a unique one, or the one of what earns it. */
 export function signOf(skill: EarnedSkill["skill"]): Sign {
@@ -218,18 +70,30 @@ function medalAt(x: number, y: number): string {
 	return "d";
 }
 
-/** The medal of a sign, whole. */
-export function medalOf(sign: Sign): Grid {
-	let edge = (SIDES.medal - SIDES.sign) / 2;
-	return Array.from({ length: SIDES.medal }, (_, y) =>
-		Array.from({ length: SIDES.medal }, (_column, x) => {
-			let key = SKILL_SIGNS[sign][y - edge]?.[x - edge] ?? ".";
-			return key === "." ? medalAt(x, y) : key;
-		}).join(""),
-	);
-}
+/** The medal with no sign on it. */
+const MEDAL = Bitmap.parse(
+	Array.from({ length: SIDES.medal }, (_, y) =>
+		Array.from({ length: SIDES.medal }, (_column, x) => medalAt(x, y)).join(""),
+	),
+	{ palettes: IN_LIGHT },
+);
 
-/** The colors of a medal, from the three of a light: its heart, its middle and its edge. */
-export function medalColors([b, m, d]: readonly [string, string, string]): Palette {
-	return { b, m, d, k: "#0a0818" };
+/** The medals already made, by their sign and their light. */
+const MEDALS = new Map<string, Bitmap<any, any>>();
+
+/** The medal of a sign, whole and in a light, made once so a card shows the same one each time. */
+export function medalOf(
+	sign: Sign,
+	light: readonly [string, string, string] = PLAIN_LIGHT,
+): Bitmap<any, any> {
+	let name = [sign, ...light].join(" ");
+	let known = MEDALS.get(name);
+	if (known !== undefined) return known;
+	let edge = (SIDES.medal - SIDES.sign) / 2;
+	let mark = SKILL_SIGNS[sign];
+	let medal = MEDAL.clone()
+		.stamp(mark, edge + mark.anchor.x, edge + mark.anchor.y)
+		.recolor(inLight(light));
+	MEDALS.set(name, medal);
+	return medal;
 }

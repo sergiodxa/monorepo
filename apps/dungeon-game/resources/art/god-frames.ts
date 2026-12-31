@@ -6,672 +6,106 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { GodId } from "~/app/services/game/types";
 
-import type { Grid } from "./sprite";
+import { AMATERASU_BORDER } from "./god-frames/borders/amaterasu";
+import { ATHENA_BORDER } from "./god-frames/borders/athena";
+import { CERNUNNOS_BORDER } from "./god-frames/borders/cernunnos";
+import { HADES_BORDER } from "./god-frames/borders/hades";
+import { HECATE_BORDER } from "./god-frames/borders/hecate";
+import { HEPHAESTUS_BORDER } from "./god-frames/borders/hephaestus";
+import { HERMES_BORDER } from "./god-frames/borders/hermes";
+import { ILLAPA_BORDER } from "./god-frames/borders/illapa";
+import { KAGUTSUCHI_BORDER } from "./god-frames/borders/kagutsuchi";
+import { LOKI_BORDER } from "./god-frames/borders/loki";
+import { MORRIGAN_BORDER } from "./god-frames/borders/morrigan";
+import { NEITH_BORDER } from "./god-frames/borders/neith";
+import { ODIN_BORDER } from "./god-frames/borders/odin";
+import { OGUN_BORDER } from "./god-frames/borders/ogun";
+import { PACHAMAMA_BORDER } from "./god-frames/borders/pachamama";
+import { POLLUX_BORDER } from "./god-frames/borders/pollux";
+import { POSEIDON_BORDER } from "./god-frames/borders/poseidon";
+import { SHU_BORDER } from "./god-frames/borders/shu";
+import { SKADI_BORDER } from "./god-frames/borders/skadi";
+import { THOR_BORDER } from "./god-frames/borders/thor";
+import { TYR_BORDER } from "./god-frames/borders/tyr";
+import { AMATERASU_SEAL } from "./god-frames/seals/amaterasu";
+import { ATHENA_SEAL } from "./god-frames/seals/athena";
+import { CERNUNNOS_SEAL } from "./god-frames/seals/cernunnos";
+import { HADES_SEAL } from "./god-frames/seals/hades";
+import { HECATE_SEAL } from "./god-frames/seals/hecate";
+import { HEPHAESTUS_SEAL } from "./god-frames/seals/hephaestus";
+import { HERMES_SEAL } from "./god-frames/seals/hermes";
+import { ILLAPA_SEAL } from "./god-frames/seals/illapa";
+import { KAGUTSUCHI_SEAL } from "./god-frames/seals/kagutsuchi";
+import { LOKI_SEAL } from "./god-frames/seals/loki";
+import { MORRIGAN_SEAL } from "./god-frames/seals/morrigan";
+import { NEITH_SEAL } from "./god-frames/seals/neith";
+import { ODIN_SEAL } from "./god-frames/seals/odin";
+import { OGUN_SEAL } from "./god-frames/seals/ogun";
+import { PACHAMAMA_SEAL } from "./god-frames/seals/pachamama";
+import { POLLUX_SEAL } from "./god-frames/seals/pollux";
+import { POSEIDON_SEAL } from "./god-frames/seals/poseidon";
+import { SHU_SEAL } from "./god-frames/seals/shu";
+import { SKADI_SEAL } from "./god-frames/seals/skadi";
+import { THOR_SEAL } from "./god-frames/seals/thor";
+import { TYR_SEAL } from "./god-frames/seals/tyr";
 
-/** The side of a seal and the length of a border before it repeats, in pixels of the drawing. */
-export const FRAME_TILE = 16;
-
-/** Where the ten by ten of a sign begins in its seal. */
-const SIGN = 3;
-
-/** The outline of a seal, by how far a place is from its middle. */
-const MOUNTS = {
-	square: (across: number, down: number) => Math.max(across, down),
-	round: (across: number, down: number) => Math.hypot(across, down),
-	cut: (across: number, down: number) => Math.max(across, down, (across + down) * 0.72),
-} as const;
+export { FRAME_TILE } from "./god-frames/seal";
 
 /**
  * The frame of a god, in the bright, the middle and the deep of their light and a dark `k`. The border is
  * the one along the top, whose first row is the edge of the screen.
  */
 export interface GodFrame {
-	seal: Grid;
-	border: Grid;
-}
-
-/** Sets a sign of ten by ten in a seal: a dark edge, a rim lit from the upper left, and the field. */
-function seal(mount: keyof typeof MOUNTS, sign: Grid): Grid {
-	return Array.from({ length: FRAME_TILE }, (_, y) =>
-		Array.from({ length: FRAME_TILE }, (__, x) => {
-			let mark = sign[y - SIGN]?.[x - SIGN] ?? ".";
-			if (mark !== ".") return mark;
-			let [across, down] = [x - 7.5, y - 7.5];
-			let far = MOUNTS[mount](Math.abs(across), Math.abs(down));
-			if (far > 8) return ".";
-			if (far > 7) return "k";
-			if (far > 6) return across + down < 0 ? "b" : "m";
-			return "d";
-		}).join(""),
-	);
+	seal: Bitmap<"b" | "m" | "d" | "k", "default">;
+	border: Bitmap<"b" | "m" | "d" | "k", "default">;
 }
 
 /** The frame of each god. */
 export const GOD_FRAMES: Readonly<Record<GodId, GodFrame>> = {
 	/** A chain, for the wolf he bound and the word he kept, and his sword. */
-	tyr: {
-		seal: seal("square", [
-			"....bb....",
-			"....bm....",
-			"....bm....",
-			"....bm....",
-			"....bm....",
-			"....bm....",
-			".bbbbmmmm.",
-			"....kk....",
-			"....bm....",
-			"...bbmm...",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"kkkkkkkkkkkkkkkk",
-			"................",
-			"..kkkkkkkkkkkk..",
-			".kbbbbbbbbbbbbk.",
-			"kbbmmmmmmmmmmmdk",
-			"kbmkkkkkkkkkkmdk",
-			"bbbbbk....kbbbbb",
-			"mmmmmk....kmmmmm",
-			"kbmkkkkkkkkkkmdk",
-			"kbmmmmmmmmmmmddk",
-			".kddddddddddddk.",
-			"..kkkkkkkkkkkk..",
-		],
-	},
+	tyr: { seal: TYR_SEAL, border: TYR_BORDER },
 	/** Threads that cross, with the fringe of the cloth, and her two arrows. */
-	neith: {
-		seal: seal("round", [
-			"bbb....bbb",
-			"bb......bb",
-			"b.b....b.b",
-			"...b..b...",
-			"....bb....",
-			"....bb....",
-			"...b..b...",
-			"m.b....b.m",
-			"mm......mm",
-			".mm....mm.",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"dddddddddddddddd",
-			"b......mm......b",
-			".b....m..m....b.",
-			"..b..m....m..b..",
-			"...bm......mb...",
-			"...mb......bm...",
-			"..m..b....b..m..",
-			".m....b..b....m.",
-			"m......bb......m",
-			"bbbbbbbbbbbbbbbb",
-			"m...m...m...m...",
-			"m...m...m...m...",
-			"d...d...d...d...",
-		],
-	},
+	neith: { seal: NEITH_SEAL, border: NEITH_BORDER },
 	/** Tongues of fire that stand apart, and a single flame. */
-	kagutsuchi: {
-		seal: seal("cut", [
-			"....b.....",
-			"....bb....",
-			"...bbb....",
-			"..bbmb.b..",
-			"..bmmbbb..",
-			".bbmmmmbb.",
-			".bmmkkmmb.",
-			".bmkkkkmb.",
-			"..bmkkmb..",
-			"...bbbb...",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"dddddddddddddddd",
-			"...mmmbbbbmmm...",
-			"..mmbbbbbbbmmm..",
-			"..mbbbbbbbbbmm..",
-			"..mbbbmbbbbbmm..",
-			"..mmbbmmbbbbm...",
-			"...mbb.mmbbbm...",
-			"...mmb..mbbm....",
-			"....mm..mbbm....",
-			".....m..mbm.....",
-			"........mbm...m.",
-			"..m......mm.....",
-			".........m......",
-		],
-	},
+	kagutsuchi: { seal: KAGUTSUCHI_SEAL, border: KAGUTSUCHI_BORDER },
 	/** The key of the temples, and her owl. */
-	athena: {
-		seal: seal("square", [
-			"b........b",
-			"bbb....bbb",
-			"bbbbbbbbbb",
-			"bkkkbbkkkb",
-			"bkbkbbkbkb",
-			"bkkkmmkkkb",
-			".bbbmmbbb.",
-			".bmbmmbmb.",
-			"..bmbbmb..",
-			"...bbbb...",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"kkkkkkkkkkkkkkkk",
-			"bbbbbbbbbbbbbb..",
-			"bbmmmmmmmmmmbb..",
-			"bm..........bm..",
-			"bm..........bm..",
-			"bm..bbbbbb..bm..",
-			"bm..bbmmmm..bm..",
-			"bm..bm......bm..",
-			"bm..bm......bm..",
-			"bm..bbbbbbbbbbbb",
-			"bm..mmmmmmmmmmmm",
-			"kkkkkkkkkkkkkkkk",
-			"dddddddddddddddd",
-		],
-	},
+	athena: { seal: ATHENA_SEAL, border: ATHENA_BORDER },
 	/** The edge of the lightning, and the bolt itself. */
-	thor: {
-		seal: seal("square", [
-			"....bbbb..",
-			"...bbbb...",
-			"..bbbb....",
-			"..bbbbbbb.",
-			"....bbbb..",
-			"...bbbb...",
-			"...bbb....",
-			"..bbb.....",
-			"..bb......",
-			"..b.......",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"dddddddddddddddd",
-			"................",
-			"bb............bb",
-			"mbb..........bbm",
-			"kmbb........bbmk",
-			".kmbb......bbmk.",
-			"..kmbb....bbmk..",
-			"...kmbb..bbmk...",
-			"....kmbbbbmk....",
-			".....kmbbmk.....",
-			"......kmmk......",
-			".......kk.......",
-		],
-	},
+	thor: { seal: THOR_SEAL, border: THOR_BORDER },
 	/** A wing after another, and his staff with two snakes. */
-	hermes: {
-		seal: seal("round", [
-			"b...bb...b",
-			"bbb.bb.bbb",
-			".bbbbbbbb.",
-			"...mbbm...",
-			"..m.bb.m..",
-			"...mbbm...",
-			"...mbbm...",
-			"..m.bb.m..",
-			"...mbbm...",
-			"....bb....",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"kkkkkkkkkkkkkkkk",
-			"................",
-			"bb..............",
-			".bbbbb..........",
-			"..bbbbbbbb......",
-			"mm.mmbbbbbbb....",
-			".mbbb.mbbbbbb...",
-			"...mbbbb.mbbbb..",
-			".....mmbbbbbbm..",
-			"........mmmmm...",
-		],
-	},
+	hermes: { seal: HERMES_SEAL, border: HERMES_BORDER },
 	/** Large and small stars, for the brothers in the sky, and his fist. */
-	pollux: {
-		seal: seal("cut", [
-			"..........",
-			"...bbbbbb.",
-			"..bbbbkkkb",
-			"mkbbbbbbbb",
-			"mkbbbbkkkb",
-			"mkbbbbbbbb",
-			"mkbbbbkkkb",
-			"mkbbbbbbb.",
-			"..bbbbkk..",
-			"...bbbb...",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"kkkkkkkkkkkkkkkk",
-			".......b........",
-			".......b........",
-			"......bmb.......",
-			"......bbb.......",
-			"....bbbbbbb....m",
-			"m.bbbbbbbbbbb.mm",
-			"....bbbbbbb....m",
-			"......bbb.......",
-			"......bmb.......",
-			".......b........",
-			".......b........",
-		],
-	},
+	pollux: { seal: POLLUX_SEAL, border: POLLUX_BORDER },
 	/** Icicles of every length, and a flake of snow. */
-	skadi: {
-		seal: seal("cut", [
-			"....bb....",
-			".b.mbbm.b.",
-			"..b.bb.b..",
-			".m.bbbb.m.",
-			"bbbbkkbbbb",
-			"bbbbkkbbbb",
-			".m.bbbb.m.",
-			"..b.bb.b..",
-			".b.mbbm.b.",
-			"....bb....",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"bbbbbbbbbbbbbbbb",
-			"bbbbbbbbbbbbbbbb",
-			"bbbmbbbbbmbbmbbm",
-			"bbm.bbbbm.bbm.bm",
-			"bbm.bbbbm.bm..bm",
-			".bm..bbbm.bm..b.",
-			".bm..bbm...m..m.",
-			".b...bbm......m.",
-			".b...bbm........",
-			".m....bm........",
-			"......bm........",
-			"......b.........",
-			"......m.........",
-		],
-	},
+	skadi: { seal: SKADI_SEAL, border: SKADI_BORDER },
 	/** A cloud with its rain, and the drop his sling lets fall. */
-	illapa: {
-		seal: seal("round", [
-			"....bb....",
-			"....bb....",
-			"...bbbb...",
-			"...bmmb...",
-			"..bbmmmb..",
-			".bbmmmmmb.",
-			".bbmmmmmb.",
-			".bbbmmmmb.",
-			"..bbbbbb..",
-			"...bbbb...",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"dddddddddddddddd",
-			"dddddddddddddddd",
-			"bddddddddbdddddb",
-			"bbddddddbbbdddbb",
-			".bbddddbb.bbbbb.",
-			"..bbbbbb........",
-			"................",
-			"..m...m.....m...",
-			"..m...m.....m...",
-			".m...m.....m....",
-			"........m.......",
-			"........m.......",
-			".......m........",
-		],
-	},
+	illapa: { seal: ILLAPA_SEAL, border: ILLAPA_BORDER },
 	/** Keys that hang in a row, and the moon. */
-	hecate: {
-		seal: seal("round", [
-			"...bbbb...",
-			"..bbb.....",
-			".bbb......",
-			".bbm......",
-			"bbbm......",
-			"bbbm......",
-			".bbm......",
-			".bbbm....b",
-			"..bbbmmbb.",
-			"...bbbb...",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"dddddddddddddddd",
-			".....bbbbb......",
-			"m...bb...bb....m",
-			"m...bb...bb....m",
-			".....bbbbb......",
-			".......b........",
-			".......b........",
-			".......bbb......",
-			".......b........",
-			".......bbb......",
-			".......b........",
-		],
-	},
+	hecate: { seal: HECATE_SEAL, border: HECATE_BORDER },
 	/** The columns that hold the sky up, and his feather. */
-	shu: {
-		seal: seal("square", [
-			".....bbb..",
-			"....bbbbb.",
-			"...bbbmbb.",
-			"..bbbmbbb.",
-			"..bbmbbb..",
-			"..bmbbbb..",
-			"..mbbbb...",
-			"..mbbb....",
-			".m........",
-			"m.........",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"dddbdddddddddbdd",
-			"mmmmmmmmmmmmmmmm",
-			"..kbbbbbbbbbbk..",
-			"...kbmbmbmbmk...",
-			"....kbbbbbbk....",
-			".....kmmmmk.....",
-			".....kbbmmk.....",
-			".....kbbmmk.....",
-			".....kbbmmk.....",
-			".....kbbmmk.....",
-			"....kbbbbbmk....",
-			"...kmmmmmmmmk...",
-		],
-	},
+	shu: { seal: SHU_SEAL, border: SHU_BORDER },
 	/** The steps of the fields in the mountain, and a flower. */
-	pachamama: {
-		seal: seal("square", [
-			"...bbbb...",
-			"..bmmmmb..",
-			".bbmmmmbb.",
-			"bmmmmmmmmb",
-			"bmmmkkmmmb",
-			"bmmmkkmmmb",
-			"bmmmmmmmmb",
-			".bbmmmmbb.",
-			"..bmmmmb..",
-			"...bbbb...",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"mmmmmmmmmmmmmmmm",
-			"kkkkkkkkkkkkkkkk",
-			"mmddddddddddddmm",
-			"kkddddddddddddkk",
-			"..mmddddddddmm..",
-			"..kkdddbbdddkk..",
-			"....mmdbbdmm....",
-			"....kkddddkk....",
-			"......mmmm......",
-			"......kkkk......",
-		],
-	},
+	pachamama: { seal: PACHAMAMA_SEAL, border: PACHAMAMA_BORDER },
 	/** Suns that come up one beside another, and the gate of her temple. */
-	amaterasu: {
-		seal: seal("round", [
-			"b........b",
-			"bbbbbbbbbb",
-			".mmmmmmmm.",
-			"..bb..bb..",
-			".bbbbbbbb.",
-			"..bb..bb..",
-			"..bb..bb..",
-			"..bb..bb..",
-			"..bb..bb..",
-			"..mm..mm..",
-		]),
-		border: [
-			"ddbbbbbbbbbbbbdd",
-			"ddbbbbbbbbbbbbdd",
-			"..kbbbbbbbbbbk..",
-			"...bbbbbbbbbb...",
-			"....bbbbbbbb....",
-			".m....bbbb....m.",
-			".mm..........mm.",
-			"..m..m....m..m..",
-			"....mm....mm....",
-			"....m..mm..m....",
-			".......mm.......",
-			".......mm.......",
-		],
-	},
+	amaterasu: { seal: AMATERASU_SEAL, border: AMATERASU_BORDER },
 	/** Crows that fly around it, one after another, and one that waits. */
-	morrigan: {
-		seal: seal("cut", [
-			"....bbb...",
-			"...bbkbbb.",
-			"...bbbb.bb",
-			"..bbbbb...",
-			".bbbbbb...",
-			"bbbmbbb...",
-			"bbmbbb....",
-			"b..bbm....",
-			"...m.m....",
-			"..mm.mm...",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"................",
-			"..mbb...........",
-			"...mbbb.........",
-			"....mbbbb.......",
-			".....mbbbb......",
-			"m....mbbbbb.....",
-			"mmmbbbbbbbbbbk..",
-			"m....mbbbbb.....",
-			".....mbbbb......",
-			"....mbbbb.......",
-			"...mbbb.........",
-			"..mbb...........",
-		],
-	},
+	morrigan: { seal: MORRIGAN_SEAL, border: MORRIGAN_BORDER },
 	/** The fence of the world below, and the helmet that hides him. */
-	hades: {
-		seal: seal("square", [
-			"..mmmmmm..",
-			".mmmmmmmm.",
-			"..bbbbbb..",
-			".bbbbbbbb.",
-			".bkkbbkkb.",
-			".bbkbbkbb.",
-			".bbbkkbbb.",
-			".bbbkkbbb.",
-			".bbbkkbbb.",
-			"..bb..bb..",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"kkkkkkkkkkkkkkkk",
-			"..bm......bm....",
-			"..bm......bm....",
-			"bbbbbbbbbbbbbbbb",
-			"mmmmmmmmmmmmmmmm",
-			"kkbmkkkkkkbmkkkk",
-			"..bm......bm....",
-			".bbmm....bbmm...",
-			"bbbmmm..bbbmmm..",
-			".bbmm....bbmm...",
-			"..bm......bm....",
-			"..b.......b.....",
-		],
-	},
+	hades: { seal: HADES_SEAL, border: HADES_BORDER },
 	/** A leaf of the palm that hangs over his door, and his machete. */
-	ogun: {
-		seal: seal("cut", [
-			".......bb.",
-			"......bbbb",
-			".....bbbbm",
-			"....bbbbm.",
-			"...bbbbm..",
-			"..bbbbm...",
-			"...bbm....",
-			".m..m.....",
-			"mm........",
-			"m.........",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"b...b...b...b...",
-			"bb..bb..bb..bb..",
-			"mbb.mbb.mbb.mbb.",
-			".mbb.mbb.mbb.mbb",
-			"b..mb..mb..mb..m",
-			"mmmmmmmmmmmmmmmm",
-			"mmmmmmmmmmmmmmmm",
-			"b..mb..mb..mb..m",
-			".mbb.mbb.mbb.mbb",
-			"mbb.mbb.mbb.mbb.",
-			"bb..bb..bb..bb..",
-			"b...b...b...b...",
-		],
-	},
+	ogun: { seal: OGUN_SEAL, border: OGUN_BORDER },
 	/** Antlers with a leaf, and the head of a deer. */
-	cernunnos: {
-		seal: seal("round", [
-			"b.b....b.b",
-			"b.b....b.b",
-			"bbb....bbb",
-			"..bb..bb..",
-			"...bbbb...",
-			"m.bbbbbb.m",
-			".mbkbbkbm.",
-			"...bbbb...",
-			"...bbbb...",
-			"....kk....",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"................",
-			"...bbbbbbbbbb...",
-			"bbbbmmmmmmmmbbbb",
-			"mmm..bb....b.mmm",
-			".....bb....bb...",
-			".m....bb...bb...",
-			"mmm...bb....bb..",
-			"mdm....bb...b...",
-			".m.....bb.......",
-			"........b.......",
-			"........b.......",
-		],
-	},
+	cernunnos: { seal: CERNUNNOS_SEAL, border: CERNUNNOS_BORDER },
 	/** Runes cut in a row, and the eye he gave for them. */
-	odin: {
-		seal: seal("round", [
-			"..........",
-			"...bbbb...",
-			".bbmmmmbb.",
-			"bb.mkkm.bb",
-			"b.mkbkkm.b",
-			"b.mkkkkm.b",
-			"bb.mkkm.bb",
-			".bbmmmmbb.",
-			"...bbbb...",
-			"..........",
-		]),
-		border: [
-			"mmmmmmmmmmmmmmmm",
-			"dddddddddddddddd",
-			"................",
-			".bb........bb...",
-			".bbbb.....bbbb..",
-			".bb.bb...bb..bb.",
-			".bbbb....bb..bb.",
-			".bb.bb....bbbb..",
-			".bb........bb...",
-			".bb.......bbbb..",
-			".bb......bb..bb.",
-			"................",
-			"dddddddddddddddd",
-			"mmmmmmmmmmmmmmmm",
-		],
-	},
+	odin: { seal: ODIN_SEAL, border: ODIN_BORDER },
 	/** Two snakes that cross over and under, and a mask. */
-	loki: {
-		seal: seal("cut", [
-			"b........b",
-			"bb......bb",
-			".bb.bb.bb.",
-			"..bbbbbb..",
-			".bbbbbbbb.",
-			".bkkbbkkb.",
-			".bbkbbkbb.",
-			".bkbbbbkb.",
-			"..bkkkkb..",
-			"...bbbb...",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"k......kk......k",
-			"bkk..kkmmkk..kkb",
-			"bbbkkmmmmmmkkbbb",
-			"bbbkkmmmmmmkkbbb",
-			".kbbkmk..kmmkbk.",
-			"..bbbk....mmmk..",
-			"..kbbb....kmmm..",
-			".kmkbbk..kbkmmk.",
-			"mmmkkbbbbbbkkmmm",
-			"mmmkkbbbbbbkkmmm",
-			"mkk..kkbbkk..kkm",
-		],
-	},
+	loki: { seal: LOKI_SEAL, border: LOKI_BORDER },
 	/** A strip of gear with its rivets, and his anvil. */
-	hephaestus: {
-		seal: seal("square", [
-			"...bbbb...",
-			"...bbbb...",
-			"....mm....",
-			"..........",
-			"bbbbbbbbbb",
-			".bbbbbbbbb",
-			"...bbbbb..",
-			"....bb....",
-			"...bbbb...",
-			"..bbbbbb..",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"mmmmmmmmmmmmmmmm",
-			"mmbbmmmmmmmmbbmm",
-			"mmbkmmmmmmmmbkmm",
-			"mmmmmmmmmmmmmmmm",
-			"dddddddddddddddd",
-			"kkkkbbbbbbbmkkkk",
-			"...kbmmmmmmdk...",
-			"...kbmmmmmmdk...",
-			"...kmdddddddk...",
-			"...kkkkkkkkkk...",
-		],
-	},
+	hephaestus: { seal: HEPHAESTUS_SEAL, border: HEPHAESTUS_BORDER },
 	/** Waves that curl, and his trident. */
-	poseidon: {
-		seal: seal("round", [
-			"b...bb...b",
-			"b...bb...b",
-			"bb..bb..bb",
-			".b..bb..b.",
-			".bbbbbbbb.",
-			"....bb....",
-			"....bb....",
-			"...bbbb...",
-			"....bb....",
-			"....bb....",
-		]),
-		border: [
-			"dddddddddddddddd",
-			"ddddmmdddddddddd",
-			"mmddddddddddddmm",
-			"mmmmddddddddmmmm",
-			"bbbmmmddddmmmbbb",
-			"..bbmmmmmmmbb...",
-			"...bbmmmmmmmb...",
-			"....bbmmbbmmb...",
-			".....bbb..bmb...",
-			".......b..bb....",
-			".......bbbb.....",
-		],
-	},
+	poseidon: { seal: POSEIDON_SEAL, border: POSEIDON_BORDER },
 };

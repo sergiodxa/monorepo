@@ -22,17 +22,18 @@ import {
 	SKINS,
 } from "~/app/services/game/look";
 import { MOUNTS } from "~/app/services/game/mounts/kinds";
-import { writtenOf } from "~/app/test/pixel-art";
 
 import type { AllyLook } from "./allies/look";
 import type { BodyLook, FeetLook, HandsLook, HeadLook } from "./attire/index";
-import type { Art } from "./bitmap";
+import type { Art, Plate } from "./bitmap";
 import type { Material, Outfit } from "./hero";
 import type { Grid, Palette } from "./sprite";
+import type { VoiceFrame } from "./voices";
 
 import { ALLY_LOOKS } from "./allies/index";
 import { TALL } from "./attire/attire";
 import { BODIES, FEET, HANDS, HEADS } from "./attire/index";
+import { flatOf } from "./bitmap";
 import { CANDLES, drawDeparted, FLOWERS, GRAVESTONE, shutEyes } from "./farewell/pieces";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
@@ -70,10 +71,21 @@ function expectWhole(grid: Grid, palette: Palette, size?: { width: number; heigh
 	expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
 }
 
-/** Checks the size of something to show, whichever way it is written, and that it has a color for each pixel. */
-function expectWholeArt(art: Art, size?: { width: number; height: number }): void {
-	let { grid, palette } = writtenOf(art);
-	expectWhole(grid, palette, size);
+/** Checks that something to show has something in it and a size, whichever way it is written; its colors are checked as it is read. */
+function expectPainted(art: Art, size?: { width: number; height: number }): void {
+	let { height, width } = flatOf(art);
+	if (size !== undefined) expect([width, height]).toEqual([size.width, size.height]);
+	expect(outlineOf(art)).toContain("#");
+}
+
+/** Where something to show has a pixel, as text. */
+function outlineOf(art: Art): string {
+	let bitmap = flatOf(art);
+	return Array.from({ length: bitmap.height }, (_, y) =>
+		Array.from({ length: bitmap.width }, (_key, x) => (bitmap.get(x, y) === null ? "." : "#")).join(
+			"",
+		),
+	).join("\n");
 }
 
 /** Checks a character in every pose. */
@@ -209,11 +221,11 @@ test("a guard's shield keeps its size as it cracks, from the front and from the 
 	let { BONE_SHIELD, BONE_SHIELD_CRACKED, BONE_SHIELD_SPLIT } = items;
 	let { BONE_SHIELD_SIDE, BONE_SHIELD_SIDE_CRACKED, BONE_SHIELD_SIDE_SPLIT } = items;
 
-	for (let { grid, palette } of [BONE_SHIELD, BONE_SHIELD_CRACKED, BONE_SHIELD_SPLIT]) {
-		expectWhole(grid, palette, { width: 12, height: 12 });
+	for (let shield of [BONE_SHIELD, BONE_SHIELD_CRACKED, BONE_SHIELD_SPLIT]) {
+		expectPainted(shield, { width: 12, height: 12 });
 	}
 	for (let shield of [BONE_SHIELD_SIDE, BONE_SHIELD_SIDE_CRACKED, BONE_SHIELD_SIDE_SPLIT]) {
-		expectWhole(shield.grid, shield.palette, { width: 9, height: 14 });
+		expectPainted(shield, { width: 9, height: 14 });
 	}
 });
 
@@ -229,18 +241,25 @@ test("a guard off balance reaches past its body with its shield arm, on either s
 
 test("the fire burns and goes out on the same stones", () => {
 	let { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3, EMBERS } = items;
-	for (let { grid, palette } of [CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3]) {
-		expectWhole(grid, palette, { width: 44, height: 38 });
-		expect(grid.slice(-8)).toEqual(EMBERS.grid.slice(-8));
+	let stones = (fire: Plate) => {
+		let { height, width } = fire.bitmap;
+		let below = fire.bitmap.crop({ x: 0, y: height - 8, width, height: 8 });
+		return Array.from({ length: width * 8 }, (_, at) =>
+			below.get(at % width, Math.floor(at / width)),
+		);
+	};
+	for (let fire of [CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3]) {
+		expectPainted(fire, { width: 44, height: 38 });
+		expect(stones(fire)).toEqual(stones(EMBERS));
 	}
-	expectWhole(EMBERS.grid, EMBERS.palette, { width: 44, height: 20 });
+	expectPainted(EMBERS, { width: 44, height: 20 });
 });
 
 test("the pieces of a place are drawn at full detail, and what is carried is not", () => {
 	let { ARROW, BAG, BED, BOW, PASSAGE } = items;
 
-	expectWhole(PASSAGE.grid, PASSAGE.palette, { width: 54, height: 52 });
-	expectWhole(BED.grid, BED.palette, { width: 44, height: 50 });
+	expectPainted(PASSAGE, { width: 54, height: 52 });
+	expectPainted(BED, { width: 44, height: 50 });
 	expect([BED, PASSAGE].map((piece) => piece.detail)).toEqual([2, 2]);
 	expect([ARROW, BAG, BOW].filter((item) => item.detail === 2)).toEqual([]);
 });
@@ -286,8 +305,8 @@ test("every branch has a round emblem of its own, which no icon of a spell looks
 	expect(new Set(seals.map(({ grid }) => shape(grid))).size).toBe(1);
 	expect(new Set(seals.map(({ grid }) => grid.join("\n"))).size).toBe(seals.length);
 	expect(new Set(seals.map(({ palette }) => palette.f)).size).toBe(seals.length);
-	let icons = Object.values(SPELL_ICONS).map(({ grid }) => shape(grid));
-	expect(icons).not.toContain(shape(seals[0]!.grid));
+	let icons = Object.values(SPELL_ICONS).map((icon) => outlineOf(icon));
+	expect(icons).not.toContain(outlineOf(seals[0]!));
 });
 
 test("the levels of a start tell apart by how many steps are empty, before any color", () => {
@@ -312,20 +331,20 @@ test("every item is whole", () => {
 	let { CHEST, PLANT, RUG, SHELVES, WINDOW } = home;
 	let furniture = [CHEST, PLANT, RUG, WINDOW, ...SHELVES];
 	let drawings = [...CRYSTALS, ...Object.values(single), ...furniture];
-	for (let { grid, palette } of drawings) expectWhole(grid, palette);
+	for (let drawing of drawings) expectPainted(drawing);
 });
 
 test("every trophy is whole in the hand and in the menus", () => {
-	for (let bitmap of Object.values(HELD_TROPHIES)) expectWholeArt({ bitmap });
-	for (let icon of Object.values(TROPHY_ICONS)) expectWholeArt(icon, { width: 16, height: 16 });
+	for (let bitmap of Object.values(HELD_TROPHIES)) expectPainted({ bitmap });
+	for (let icon of Object.values(TROPHY_ICONS)) expectPainted(icon, { width: 16, height: 16 });
 });
 
 test("every legendary piece with a drawing of its own is whole in the hand and in the menus", () => {
-	for (let bitmap of Object.values(HELD_PIECES)) expectWholeArt({ bitmap });
-	for (let bitmap of Object.values(RIMS)) expectWholeArt({ bitmap });
-	for (let [, bitmap] of BOW_PIECES.robin) expectWholeArt({ bitmap });
+	for (let bitmap of Object.values(HELD_PIECES)) expectPainted({ bitmap });
+	for (let bitmap of Object.values(RIMS)) expectPainted({ bitmap });
+	for (let [, bitmap] of BOW_PIECES.robin) expectPainted({ bitmap });
 	for (let icon of Object.values({ ...PIECE_ICONS, ...SET_ICONS }))
-		expectWholeArt(icon, { width: 16, height: 16 });
+		expectPainted(icon, { width: 16, height: 16 });
 });
 
 test("the glow is whole at work, over something that does not fit and in the menus", () => {
@@ -398,28 +417,26 @@ describe("allies", () => {
 });
 
 describe.each(VOICES)("the frame of the voice %s", (voice) => {
-	let { crest, edge, grid, palette } = VOICE_FRAMES[voice];
+	let { bitmap, crest, edge } = VOICE_FRAMES[voice];
 
 	test("is a whole square with room for its edge on every side", () => {
-		expectWhole(grid, palette, { width: grid.length, height: grid.length });
-		expect(edge * 2).toBeLessThan(grid.length);
-		if (crest !== null) expectWhole(crest.grid, palette);
+		expect(bitmap.width).toBe(bitmap.height);
+		expect(edge * 2).toBeLessThan(bitmap.height);
+		if (crest !== null) expectPainted(crest);
 	});
 
 	test("has a shape no other voice has", () => {
-		let shapeOf = (rows: Grid) => rows.map((row) => row.replaceAll(/[^.]/g, "#")).join("/");
+		let shapeOf = (frame: VoiceFrame) =>
+			`${outlineOf(frame)} ${frame.crest === null ? "" : outlineOf(frame.crest)}`;
 		let others = VOICES.filter((other) => other !== voice).map((other) => VOICE_FRAMES[other]);
-		let shape = `${shapeOf(grid)} ${shapeOf(crest?.grid ?? [])}`;
-		for (let other of others) {
-			expect(`${shapeOf(other.grid)} ${shapeOf(other.crest?.grid ?? [])}`).not.toBe(shape);
-		}
+		for (let other of others) expect(shapeOf(other)).not.toBe(shapeOf(VOICE_FRAMES[voice]));
 	});
 });
 
 test("what foes have beside them is whole", () => {
-	let { FIRES, GREENS, LETTERS, PASTIME_COLORS, REST_LIGHT, ROAST, TALK } = pastimes;
-	for (let grid of [...FIRES, GREENS, ...LETTERS, REST_LIGHT, ROAST, ...TALK]) {
-		expectWhole(grid, PASTIME_COLORS);
+	let { FIRES, GREENS, LETTERS, REST_LIGHT, ROAST, TALK } = pastimes;
+	for (let bitmap of [...FIRES, GREENS, ...LETTERS, REST_LIGHT, ROAST, ...TALK]) {
+		expectPainted({ bitmap });
 	}
 });
 

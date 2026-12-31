@@ -78,10 +78,7 @@ const CLEAR = 1;
 
 /** The picture of each frame, ready for a style. */
 const PICTURES = Object.fromEntries(
-	VOICES.map((voice) => {
-		let { grid, palette } = VOICE_FRAMES[voice];
-		return [voice, `url("${addressOf(grid, palette)}")`];
-	}),
+	VOICES.map((voice) => [voice, `url("${addressOf(VOICE_FRAMES[voice].bitmap)}")`]),
 ) as Record<Voice, string>;
 
 /**
@@ -90,7 +87,7 @@ const PICTURES = Object.fromEntries(
  */
 function paddingOf({ crest, edge }: VoiceFrame, isSnug: boolean): string {
 	let { block, inline } = isSnug ? ROOM.snug : ROOM.menu;
-	let inside = crest === null ? 0 : crest.grid.length - crest.out + CLEAR;
+	let inside = crest === null ? 0 : crest.bitmap.height - crest.out + CLEAR;
 	let below =
 		crest === null ? block : Math.max(edge, isSnug && crest.edge === "bottom" ? inside : 0);
 	let above = Math.max(
@@ -147,7 +144,7 @@ function VoicePanel(handle: Handle<VoicePanel.Props>) {
 	return () => {
 		let { children, snug, voice } = handle.props;
 		let frame = VOICE_FRAMES[voice];
-		let { crest, edge, palette } = frame;
+		let { crest, edge } = frame;
 		return (
 			<div
 				data-voice={voice}
@@ -175,12 +172,12 @@ function VoicePanel(handle: Handle<VoicePanel.Props>) {
 							[crest.edge === "top" ? "insetBlockStart" : "insetBlockEnd"]: px(-edge - crest.out),
 							insetInlineStart:
 								crest.from === null
-									? `round(50% - ${px(crest.grid[0]!.length / 2)}, 1px)`
+									? `round(50% - ${px(crest.bitmap.width / 2)}, 1px)`
 									: px(crest.from - edge),
 						}}
 						mix={css({ position: "absolute", pointerEvents: "none" })}
 					>
-						<PixelIcon grid={crest.grid} palette={palette} />
+						<PixelIcon bitmap={crest.bitmap} />
 					</div>
 				)}
 				{children}

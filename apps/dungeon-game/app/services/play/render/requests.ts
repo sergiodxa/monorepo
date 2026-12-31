@@ -18,6 +18,7 @@ import { signOver } from "~/app/services/game/requests/talking";
 import { SIGN_DRAWINGS, thingDrawing } from "~/resources/art/asked";
 import { keepsakeDrawing } from "~/resources/art/keepsakes";
 import { LOOT_ICONS } from "~/resources/art/loot-icons";
+import { runsOf } from "~/resources/art/paths";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../bubbles";
@@ -79,26 +80,23 @@ function signsIn(scene: Pick<Scene, "game">): Signed[] {
 /** The room the signs over the people take in a place, which words leave in sight. */
 export function signAreas(scene: Pick<Scene, "game">): Area[] {
 	return signsIn(scene).map(({ sign, x, y }) => {
-		let { grid } = SIGN_DRAWINGS[sign];
-		let half = grid[0]!.length / 2;
+		let { height, width } = SIGN_DRAWINGS[sign];
+		let half = width / 2;
 		let bottom = y - SIGN.lift + SIGN.sway;
-		return { left: x - half, top: bottom - grid.length - SIGN.sway * 2, right: x + half, bottom };
+		return { left: x - half, top: bottom - height - SIGN.sway * 2, right: x + half, bottom };
 	});
 }
 
 /** Draws the signs over the people, over the light so they are read at night too. */
 export function drawRequestSigns({ context }: Brush, scene: Scene): void {
 	for (let { sign, x, y } of signsIn(scene)) {
-		let { grid, palette } = SIGN_DRAWINGS[sign];
+		let bitmap = SIGN_DRAWINGS[sign];
 		let sway = Math.sin((scene.time * SIGN.every + x * 0.01) * Math.PI * 2) * SIGN.sway;
-		let left = snap(x - grid[0]!.length / 2);
-		let top = snap(y - SIGN.lift - grid.length + sway);
-		for (let [row, keys] of grid.entries()) {
-			for (let [column, key] of Array.from(keys).entries()) {
-				if (key === ".") continue;
-				context.fillStyle = palette[key as keyof typeof palette];
-				context.fillRect(left + column, top + row, 1, 1);
-			}
+		let left = snap(x - bitmap.width / 2);
+		let top = snap(y - SIGN.lift - bitmap.height + sway);
+		for (let run of runsOf(bitmap)) {
+			context.fillStyle = bitmap.colors[run.color as keyof typeof bitmap.colors];
+			context.fillRect(left + run.x, top + run.y, run.width, 1);
 		}
 	}
 }
