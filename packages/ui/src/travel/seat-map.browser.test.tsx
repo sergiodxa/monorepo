@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import type { SeatMap as SeatMapTypes } from "./seat-map.js";
 
 import { SeatMap } from "./seat-map.js";
@@ -227,5 +229,15 @@ describe("SeatMap", () => {
 		expect(hovered).toBe(rest);
 		[rest, hovered] = await fill("14B");
 		expect(hovered).not.toBe(rest);
+	});
+
+	test("centres the windscreen on the nose in a right-to-left page", () => {
+		rightToLeft();
+		let form = mount(400);
+		let glass = form.querySelector('svg[viewBox="0 0 64 16"]')!;
+		let windscreen = glass.getBoundingClientRect();
+		let cabin = glass.parentElement!.getBoundingClientRect();
+
+		expect(windscreen.left + windscreen.width / 2).toBeCloseTo(cabin.left + cabin.width / 2, 0);
 	});
 });

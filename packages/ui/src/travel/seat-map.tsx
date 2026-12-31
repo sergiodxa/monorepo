@@ -288,7 +288,7 @@ export function SeatMap(handle: Handle<SeatMap.Props, SeatMap.Context>) {
 								raw({
 									position: "absolute",
 									insetBlockStart: "1.75rem",
-									insetInlineStart: "50%",
+									left: "50%",
 									translate: "-50% 0",
 									inlineSize: "4rem",
 									blockSize: "1rem",
