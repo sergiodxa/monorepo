@@ -175,7 +175,7 @@ export function StatusStrip(handle: Handle<StatusStrip.Props>) {
 								inlineSize: "max-content",
 								maxInlineSize: "100cqi",
 								insetBlockEnd: "calc(100% + var(--ui-status-strip-tooltip-gap, 0.375rem))",
-								insetInlineStart: "50%",
+								left: "50%",
 								translate: "-50% 0",
 								paddingInline: "calc(var(--ui-spacing, 0.25rem) * 2)",
 								paddingBlock: "var(--ui-spacing, 0.25rem)",

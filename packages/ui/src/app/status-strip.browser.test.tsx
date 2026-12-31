@@ -13,6 +13,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { StatusStrip } from "./status-strip.js";
 
 import "../reset.css";
@@ -248,5 +250,25 @@ describe("StatusStrip", () => {
 		let box = middle.getBoundingClientRect();
 		let centre = (tipRect(middle).left + tipRect(middle).right) / 2;
 		expect(Math.abs(centre - (box.left + box.right) / 2)).toBeLessThanOrEqual(1);
+	});
+
+	test("keeps a right-to-left strip's tooltips centred on their bars and inside its edges", async () => {
+		rightToLeft();
+		let host = mount(<StatusStrip label="Uptime" periods={DAYS} />, 640);
+		let all = bars(host);
+		let strip = host.querySelector('[data-slot="status-strip"]')!.getBoundingClientRect();
+
+		await userEvent.hover(all[45]!);
+		await expect.poll(() => tip(all[45]!).display).toBe("block");
+		let box = all[45]!.getBoundingClientRect();
+		let centre = (tipRect(all[45]!).left + tipRect(all[45]!).right) / 2;
+		expect(Math.abs(centre - (box.left + box.right) / 2)).toBeLessThanOrEqual(1);
+
+		await userEvent.hover(all[0]!);
+		await expect.poll(() => tip(all[0]!).display).toBe("block");
+		expect(tipRect(all[0]!).right).toBeLessThanOrEqual(strip.right + 0.5);
+		await userEvent.hover(all[89]!);
+		await expect.poll(() => tip(all[89]!).display).toBe("block");
+		expect(tipRect(all[89]!).left).toBeGreaterThanOrEqual(strip.left - 0.5);
 	});
 });
