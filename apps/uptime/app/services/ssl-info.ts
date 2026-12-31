@@ -19,12 +19,14 @@ export type SslStatus = NonNullable<SelectMonitor["ssl_status"]>;
  *
  * @param expiresAt Certificate expiry, as epoch milliseconds, or `null` when unknown.
  * @param warningDays Days before expiry the certificate is considered "expiring".
+ * @param now The moment to count the days left from; the clock when unset.
  */
 export function calculateSslStatus(
 	expiresAt: number | null,
 	warningDays: number,
+	now?: number,
 ): { status: SslStatus; daysUntilExpiry: number | null } {
-	return classifyExpiry(expiresAt, warningDays);
+	return classifyExpiry(expiresAt, warningDays, now);
 }
 
 /**
