@@ -4,7 +4,7 @@ description: Every field of the JSON that @sdxc/pixel-art writes, the rules a re
 section:
     title: Pixel art
     order: 1
-order: 4
+order: 5
 lastUpdated: 2026-12-30
 outcomes:
     - "What each field of a bitmap and a sprite means"

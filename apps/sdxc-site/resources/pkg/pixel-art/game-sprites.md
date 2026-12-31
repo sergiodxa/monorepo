@@ -268,6 +268,7 @@ export default createAction(routes.slimeGIF, () => {
 
 ## Where to go next
 
+- [Accept animated GIFs](/pkg/gif/guides/uploads) — read the GIFs of other people.
 - [Draw pixel art in code](/pkg/pixel-art/guides/drawing) — shapes, palettes and icons as text.
 - [The pixel art JSON format](/pkg/pixel-art/guides/json-format) — every field, with a JSON
   Schema, to read or write it in another language.

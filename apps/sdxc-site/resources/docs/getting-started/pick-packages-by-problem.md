@@ -104,6 +104,8 @@ describes, and every package missing here is listed on the [API reference](/pkg)
 | send game sprites from the server           | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites)                               |
 | draw tile maps and text with pixels         | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Draw maps and text with pixels](/pkg/pixel-art/guides/maps-and-text)                         |
 | save an animation as a GIF                  | [`@sdxc/gif`](/pkg/gif)                                                                     | [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites)                               |
+| turn a photo into pixel art                 | [`@sdxc/pixel-art`](/pkg/pixel-art), [`@sdxc/image`](/pkg/image)                            | [Turn an image into pixel art](/pkg/pixel-art/guides/from-images)                             |
+| accept and shrink GIF uploads               | [`@sdxc/gif`](/pkg/gif), [`@sdxc/image`](/pkg/image)                                        | [Accept animated GIFs](/pkg/gif/guides/uploads)                                               |
 
 ## Store data
 

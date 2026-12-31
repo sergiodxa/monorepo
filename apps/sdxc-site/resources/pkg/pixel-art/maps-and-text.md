@@ -67,6 +67,26 @@ outside the map. Here they are sand, so a lake closes at the border.
 Where a lake turns around a corner of sand, pass one more tile as `inner`, with the bit of shore that
 goes in each of its corners.
 
+## Cut a tileset from an image
+
+Tiles often come drawn together in one image. `tiles` cuts it, and answers each by its row and column:
+
+```typescript {% title="app/services/art/tileset.ts" %}
+import { Bitmap } from "@sdxc/pixel-art";
+import { decode } from "@sdxc/png/decode";
+import { unwrap } from "@sdxc/result";
+
+export async function loadTileset(file: Uint8Array) {
+	let image = unwrap(await decode(file).image());
+	let tiles = unwrap(Bitmap.from(image)).tiles({ width: 16, height: 16, gap: 1 });
+	return { grass: tiles[0]![0]!, path: tiles[0]![1]!, tree: tiles[1]![0]! };
+}
+```
+
+`gap` is the space between tiles, and `margin` the space around all of them. A cell with nothing drawn
+answers `true` in `isEmpty`, so you can skip it. A picture of every letter in equal cells is cut the same
+way, to make the font below.
+
 ## Make a font
 
 Each letter is a bitmap of any width. The `y` of its anchor is the line it stands on, so the tail of
@@ -93,8 +113,6 @@ export const FONT = new Font({
 	// one for each letter you use
 });
 ```
-
-If you have a picture with every letter in cells of one size, `bitmap.tiles({ width, height })` cuts it.
 
 ## Fill a speech bubble
 
@@ -147,4 +165,5 @@ a `missing` bitmap to draw in its place.
 
 - [Draw pixel art in code](/pkg/pixel-art/guides/drawing) — shapes, palettes and icons as text.
 - [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites) — animate characters over the map.
+- [Turn an image into pixel art](/pkg/pixel-art/guides/from-images) — start from a photo.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — every option of `Autotile` and `Font`.

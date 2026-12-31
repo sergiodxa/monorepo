@@ -138,6 +138,7 @@ describe("buildPackageSiteNav", () => {
 			"/pkg/pixel-art/guides/drawing",
 			"/pkg/pixel-art/guides/game-sprites",
 			"/pkg/pixel-art/guides/maps-and-text",
+			"/pkg/pixel-art/guides/from-images",
 			"/pkg/pixel-art/guides/json-format",
 		]);
 	});

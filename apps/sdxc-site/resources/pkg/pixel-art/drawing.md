@@ -148,6 +148,7 @@ test("the slime has two eyes and an empty corner", () => {
   browser with art that comes from the server.
 - [Draw maps and text with pixels](/pkg/pixel-art/guides/maps-and-text) — water with its shores,
   and dialogs with letters of your own.
+- [Turn an image into pixel art](/pkg/pixel-art/guides/from-images) — with its colors or yours.
 - [`@sdxc/gif`](/pkg/gif) — save the frames of a sprite as an animated GIF.
 - [Draw charts as PNG images](/docs/content-and-feeds/png-charts) — smooth lines and text.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — every drawing method and transformation.
