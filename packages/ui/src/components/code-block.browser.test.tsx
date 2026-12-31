@@ -67,6 +67,19 @@ async function copy(block: HTMLElement): Promise<string> {
 }
 
 describe("CodeBlock", () => {
+	test("indents a tab by its full width beside line numbers, marked or not", () => {
+		let code = "a();\n\tb();\n\tc();";
+		let plain = mount(<CodeBlock code={code} labels={LABELS} />);
+		let numbered = mount(<CodeBlock code={code} lineNumbers add={[3]} labels={LABELS} />);
+		let indents = [plain, numbered].map((block) => {
+			let [first, ...tabbed] = [...block.querySelectorAll("[data-line]")].map(inkLeft);
+			return tabbed.map((left) => left - first!);
+		});
+
+		expect(indents[0]![0]).toBeGreaterThan(20);
+		for (let indent of indents.flat()) expect(indent).toBeCloseTo(indents[0]![0]!, 0);
+	});
+
 	test("tints a marked line across the full scroll width without moving its text", () => {
 		let code = `import { defineConfig } from "vite";\nexport default defineConfig({ plugins: [remix(), anotherPluginWithAVeryLongNameThatOverflows()] });\nconsole.log("done");`;
 		let block = mount(
