@@ -1,6 +1,6 @@
 /**
- * The last bands before the footer: notes from the neighbourhood, the questions people ask at
- * the counter, and the closing call back to the pickup order.
+ * Notes from the people who live around the bakery, the band where Hollyhock's page lets others
+ * speak for it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,14 +8,9 @@
 
 import type { Handle } from "remix/component";
 
-import { ChevronDownIcon } from "@sdxc/icons";
 import { raw } from "@sdxc/u/general";
-import { when } from "@sdxc/u/state";
-import { Accordion, LinkButton } from "@sdxc/ui";
-import { ClosingCta, FaqBand, LandingHeader, TestimonialBand } from "@sdxc/ui/landing";
-import { landingCtaChrome } from "@sdxc/ui/styles";
+import { LandingHeader, TestimonialBand } from "@sdxc/ui/landing";
 
-import { PHONE } from "~/resources/views/demos/hollyhock/site-chrome";
 import { renderNearView } from "~/resources/views/demos/near-view";
 
 /** What neighbours say: the first leads large, the rest fill the row in order. */
@@ -77,38 +72,6 @@ const NOTES = [
 		hue: 70,
 		quote: <>Biscuit gets a water bowl and a scratch behind the ears. We get morning buns.</>,
 	},
-] as const;
-
-/** Questions asked at the counter, split into the two accordion columns. */
-const QUESTIONS = [
-	[
-		[
-			"Do you have anything gluten-free?",
-			"Yes: a buckwheat and millet loaf and a flourless chocolate cake, baked on their own day in their own tins. Our kitchen still uses wheat, so we can't promise it's free of traces.",
-		],
-		[
-			"Can I order a birthday cake?",
-			"Please do, three days ahead. Pick a flavour at the counter or on the phone, tell us the name to write, and collect it any day we're open.",
-		],
-		[
-			"What time do things sell out?",
-			"Croissants usually go by eleven and sourdough by two on Saturdays. Ordering for pickup is the only way to be sure.",
-		],
-	],
-	[
-		[
-			"Do you take cards?",
-			"Cards, phones and cash, all welcome. There's no minimum, so a single cookie on a card is fine.",
-		],
-		[
-			"Can I bring my dog?",
-			"Assistance dogs are welcome inside. Every other dog is welcome on the porch, where there's a water bowl and, on a good day, a broken biscuit.",
-		],
-		[
-			"Is there somewhere to sit?",
-			"Six tables inside and two on the porch, with free refills of filter coffee while you're sitting with us.",
-		],
-	],
 ] as const;
 
 /**
@@ -180,107 +143,5 @@ export function Neighbours() {
 				))}
 			</TestimonialBand.Quotes>
 		</TestimonialBand>
-	);
-}
-
-/**
- * The questions band: six answers in two accordion columns whose items share a name per
- * column, so opening one closes the one before it, with no script. One gap token spaces the
- * cards and the stacked columns alike, so a phone reads one even list.
- *
- * @returns The render function producing the band.
- */
-export function Questions() {
-	return () => (
-		<FaqBand
-			id="questions"
-			mix={[raw({ "--ui-landing-faq-gap": "0.75rem" }), renderNearView(341, 503)]}
-			tone="tinted"
-			columns={2}
-		>
-			<LandingHeader>
-				<LandingHeader.Eyebrow>Questions</LandingHeader.Eyebrow>
-				<LandingHeader.Title>Asked at the counter</LandingHeader.Title>
-			</LandingHeader>
-			<FaqBand.Questions>
-				{QUESTIONS.map((column, index) => (
-					<Accordion
-						key={index}
-						mix={[
-							raw({
-								"--ui-neutral-border": "transparent",
-								display: "flex",
-								flexDirection: "column",
-								gap: "var(--ui-landing-faq-gap)",
-							}),
-						]}
-					>
-						{column.map(([question, answer]) => (
-							<Accordion.Item
-								key={question}
-								name={`hollyhock-faq-${index}`}
-								mix={[
-									raw({
-										paddingInline: "1.25rem",
-										borderRadius: "var(--ui-landing-card-radius-inner)",
-										backgroundColor: "var(--ui-surface-raised, var(--ui-bg))",
-										boxShadow: "var(--ui-shadow-surface)",
-									}),
-								]}
-							>
-								<Accordion.Trigger>
-									{question}
-									<ChevronDownIcon data-slot="icon" aria-hidden="true" />
-								</Accordion.Trigger>
-								<Accordion.Content>
-									<p>{answer}</p>
-								</Accordion.Content>
-							</Accordion.Item>
-						))}
-					</Accordion>
-				))}
-			</FaqBand.Questions>
-		</FaqBand>
-	);
-}
-
-/**
- * The closing call on an inset terracotta panel: the same pickup order the hero leads with,
- * in cream in both themes so it reads as the one action (the band's own tokens hold its
- * subtree in dark, hence the forced fill), and the phone number for anyone who'd rather talk.
- *
- * @returns The render function producing the band.
- */
-export function Closing() {
-	return () => (
-		<ClosingCta id="come-by" tone="brand" inset>
-			<LandingHeader layout="center">
-				<LandingHeader.Title>Tomorrow's bread, kept back for you</LandingHeader.Title>
-				<LandingHeader.Description>
-					Order tonight, collect any time we're open tomorrow. Or just come by; the kettle's always
-					on.
-				</LandingHeader.Description>
-				<LandingHeader.Actions>
-					<LinkButton
-						href="#order"
-						variant="surface"
-						mix={[
-							landingCtaChrome(),
-							raw({
-								backgroundColor: "oklch(0.975 0.018 85) !important",
-								color: "oklch(0.38 0.11 38) !important",
-								boxShadow: "none !important",
-							}),
-							when("&:hover", raw({ backgroundColor: "oklch(0.93 0.03 80) !important" })),
-						]}
-					>
-						Order for pickup
-					</LinkButton>
-					<LinkButton href={PHONE.href} variant="ghost" mix={[landingCtaChrome()]}>
-						Call {PHONE.label}
-					</LinkButton>
-				</LandingHeader.Actions>
-			</LandingHeader>
-		</ClosingCta>
 	);
 }
