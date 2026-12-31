@@ -11,7 +11,6 @@ import type { Translate } from "@sdxc/i18n";
 
 import { parsePageParams } from "@sdxc/pagination";
 import { isFailure } from "@sdxc/result";
-import { Badge } from "@sdxc/ui";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -41,7 +40,7 @@ import { feedStore } from "~/app/models/feed-store";
 import { userStore } from "~/app/models/user-store";
 import { offers } from "~/app/services/support/visited-viewer";
 import AppLayout from "~/resources/layouts/app";
-import FeedPage, { FeedActions, FeedNotFound } from "~/resources/views/reading/feed";
+import FeedPage, { FeedActions, FeedFailure, FeedNotFound } from "~/resources/views/reading/feed";
 import StalePlace from "~/resources/views/reading/stale-place";
 import Timeline from "~/resources/views/timeline";
 import routes from "~/routes/web";
@@ -396,13 +395,7 @@ export default createAction(routes.feed, {
 						{checkedLabel}
 					</span>
 				}
-				status={
-					failureLabel ? (
-						<Badge color="danger" variant="secondary">
-							{failureLabel}
-						</Badge>
-					) : undefined
-				}
+				status={failureLabel ? <FeedFailure label={failureLabel} /> : undefined}
 				/**
 				 * On the feed's own line, so acting on the whole feed costs a click rather than a
 				 * scroll past every post it ever published.

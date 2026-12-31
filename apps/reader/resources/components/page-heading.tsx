@@ -53,6 +53,18 @@ export namespace PageHeading {
 	}
 }
 
+/**
+ * Puts the badge on a line of its own under the name while the pane is narrow, so a badge
+ * saying a whole sentence leaves the name the header's width.
+ */
+function statusBelow() {
+	return raw({
+		"@container ui-app-content (max-width: 44rem)": {
+			"&:not(#\\#)": { gridColumn: "1 / -2", marginInlineStart: "0", minInlineSize: "0" },
+		},
+	});
+}
+
 /** Renders the header, each of its lines drawn only for a page that has something to put there. */
 export default function PageHeading(handle: Handle<PageHeading.Props>) {
 	return () => {
@@ -97,7 +109,7 @@ export default function PageHeading(handle: Handle<PageHeading.Props>) {
 			<PageHeader>
 				{parent ? <PageHeader.Parent href={parent.href}>{parent.label}</PageHeader.Parent> : null}
 				<PageHeader.Title>{title}</PageHeader.Title>
-				{status ? <PageHeader.Status>{status}</PageHeader.Status> : null}
+				{status ? <PageHeader.Status mix={[statusBelow()]}>{status}</PageHeader.Status> : null}
 				{actions || primaryAction ? (
 					<PageHeader.Actions>
 						{actions}

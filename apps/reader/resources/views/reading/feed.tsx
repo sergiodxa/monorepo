@@ -29,7 +29,7 @@ import { raw } from "@sdxc/u/general";
 import { boxSizing, flex, gap, items, justify, vstack } from "@sdxc/u/layout";
 import { bs, maxIs, minIs, p, pb } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
-import { Alert, Button, Confirm, HeadingScope, LinkButton, Menu, Text } from "@sdxc/ui";
+import { Alert, Badge, Button, Confirm, HeadingScope, LinkButton, Menu, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 
 import type { ListPaging } from "~/app/http/controllers/list-paging";
@@ -421,6 +421,15 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 			</>
 		);
 	};
+}
+
+/** What the last looks at a feed kept running into, which takes two lines where one is short. */
+export function FeedFailure(handle: Handle<{ label: string }>) {
+	return () => (
+		<Badge color="danger" variant="secondary" mix={raw({ whiteSpace: "normal" })}>
+			{handle.props.label}
+		</Badge>
+	);
 }
 
 /** What stands on the page of a feed the reader does not follow. */
