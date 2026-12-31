@@ -1,12 +1,11 @@
 /**
  * One visit on its own page: all of it, and a long one whose later entries load as it is scrolled.
- * Those are a frame, so a line stands for them here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Stories } from "@sdxc/stories";
+import type { Stories, StoryFrames } from "@sdxc/stories";
 
 import { STORY_CONTEXT } from "~/app/test/stories";
 import AuditVisitView, { VisitPart } from "~/resources/views/admin/audit-visit-page";
@@ -25,6 +24,13 @@ const LATER = {
 	href: `/admin/audit/visits/${LONG_VISIT.id}?after=0198c1f2-66ee-7c3a-9a44-1f0d2c9b7e73`,
 	src: `/admin/audit/visits/${LONG_VISIT.id}?after=0198c1f2-66ee-7c3a-9a44-1f0d2c9b7e73&part=1`,
 };
+
+/** The entries that follow a long visit's first ones. */
+export const frames = {
+	[`/admin/audit/visits/${LONG_VISIT.id}`]: () => (
+		<VisitPart intl={intl} rows={VISIT.rows} later={null} labels={LABELS} />
+	),
+} satisfies StoryFrames;
 
 export default {
 	whole: () => (

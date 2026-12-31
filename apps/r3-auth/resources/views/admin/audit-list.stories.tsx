@@ -1,12 +1,12 @@
 /**
- * The log's list: its newest part with older ones to load, and its end. The older part is a frame,
- * so a line stands for it here.
+ * The log's list: its newest part with older ones to load, and its end. The older part loads
+ * as the list is scrolled.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Stories } from "@sdxc/stories";
+import type { Stories, StoryFrames } from "@sdxc/stories";
 import type { Handle } from "remix/component";
 
 import { SettingsSection } from "@sdxc/ui/app";
@@ -73,6 +73,11 @@ export function SampleAuditList(
 		);
 	};
 }
+
+/** The part a list loads after its own. */
+export const frames = {
+	"/admin/audit": () => <SampleAuditList items={READER_ITEMS} isEnd />,
+} satisfies StoryFrames;
 
 export default {
 	newest: () => (
