@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Translate } from "@sdxc/i18n";
 import type { TableOfContents } from "@sdxc/ui";
 
 import { highlight } from "@sdxc/highlight/markdown";
@@ -16,25 +15,8 @@ import { Markdown } from "@sdxc/markdown";
 import { toPlainText } from "@sdxc/markdown/plain";
 import { headings } from "@sdxc/markdown/plugin/headings";
 import { toRemix } from "@sdxc/markdown/remix";
-import { MicroTime, mf } from "@sdxc/microformats/ui";
 import { isFailure } from "@sdxc/result";
-import { border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { raw } from "@sdxc/u/general";
-import { vstack } from "@sdxc/u/layout";
-import { m, p } from "@sdxc/u/size";
-import { text, textDecoration, weight } from "@sdxc/u/typography";
-import { Alert, Typeset } from "@sdxc/ui";
-import {
-	DocsFeedback,
-	DocsNotFound,
-	DocsPageHeader,
-	findNeighbours,
-	NextSteps,
-	PageActions,
-	PlanNotice,
-	readCodeTabsCookie,
-} from "@sdxc/ui/docs";
+import { findNeighbours, readCodeTabsCookie } from "@sdxc/ui/docs";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -47,11 +29,14 @@ import { endpointSections } from "~/app/services/docs-api";
 import { MARKDOWN_OPTIONS, toDocsTree } from "~/app/services/docs-format";
 import { apiReferenceComponents } from "~/resources/components/docs-api-reference";
 import { docsMarkdownComponents } from "~/resources/components/docs-markdown";
-import DocsSearchForm from "~/resources/components/docs-search-form";
-import SiteOwnerCard from "~/resources/components/site-owner-card";
-import DocsLayout, { buildDocsLabels, supportHref } from "~/resources/layouts/docs";
+import DocsLayout, { buildDocsLabels } from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import { buildMarketingChrome } from "~/resources/layouts/marketing";
+import DocsArticleView, {
+	DocsArticleEnd,
+	DocsArticleFeedback,
+} from "~/resources/views/docs/article";
+import DocsNotFoundView from "~/resources/views/docs/not-found";
 import routes from "~/routes/web";
 
 /** The slug prefix of the API resource pages, which lay each endpoint out in two columns. */
@@ -115,39 +100,7 @@ export default createAction(routes.docs.show, async (ctx) => {
 					activePath={activePath}
 					labels={labels}
 				>
-					<DocsNotFound>
-						<DocsNotFound.Header>
-							<DocsNotFound.Eyebrow>{t("docs.notFound.eyebrow")}</DocsNotFound.Eyebrow>
-							<DocsNotFound.Title>{t("docs.error.notFoundTitle")}</DocsNotFound.Title>
-							<DocsNotFound.Body>{t("docs.error.notFoundDescription")}</DocsNotFound.Body>
-							<DocsNotFound.Path>{activePath}</DocsNotFound.Path>
-						</DocsNotFound.Header>
-						<DocsNotFound.Search>
-							<DocsSearchForm
-								label={t("docs.search.label")}
-								placeholder={t("docs.search.placeholder")}
-								submit={t("docs.search.submit")}
-								query={slug.split("/").at(-1)?.replace(/[-_]+/g, " ")}
-							/>
-						</DocsNotFound.Search>
-						{popular.length > 0 ? (
-							<DocsNotFound.Links>
-								<DocsNotFound.LinksTitle>{t("docs.notFound.links")}</DocsNotFound.LinksTitle>
-								<DocsNotFound.List>
-									{popular.map((doc) => (
-										<DocsNotFound.Link key={doc.path} href={doc.path}>
-											<DocsNotFound.LinkTitle>{doc.frontmatter.title}</DocsNotFound.LinkTitle>
-											{doc.frontmatter.description ? (
-												<DocsNotFound.LinkDescription>
-													{doc.frontmatter.description}
-												</DocsNotFound.LinkDescription>
-											) : null}
-										</DocsNotFound.Link>
-									))}
-								</DocsNotFound.List>
-							</DocsNotFound.Links>
-						) : null}
-					</DocsNotFound>
+					<DocsNotFoundView path={activePath} popular={popular} t={t} />
 				</DocsLayout>
 			</DocumentLayout>,
 			{ status: 404 },
@@ -219,9 +172,6 @@ export default createAction(routes.docs.show, async (ctx) => {
 	let { previous, next } = findNeighbours(tree, activePath, { boundary: "section" });
 	let upNext = (frontmatter.next ?? []).flatMap((path) => findDoc(sections, path) ?? []);
 	let feedbackSent = ctx.url.searchParams.get("feedback") === "sent";
-	let updatedAt = frontmatter.lastUpdated
-		? new Date(`${frontmatter.lastUpdated}T00:00:00.000Z`)
-		: null;
 	let description = frontmatter.description || t("docs.meta.description");
 
 	return ctx.render(
@@ -262,179 +212,40 @@ export default createAction(routes.docs.show, async (ctx) => {
 				next={next}
 				section={section}
 				wide={reference}
-				footer={
-					<DocsFeedback
-						id="docs-feedback"
-						mix={[raw({ scrollMarginBlockStart: "var(--ui-docs-scroll-margin)" })]}
-						state={feedbackSent ? "sent" : "idle"}
-					>
-						<DocsFeedback.Thanks>{t("docs.feedback.thanks")}</DocsFeedback.Thanks>
-						<DocsFeedback.Form action={routes.docs.feedback.href()} page={activePath}>
-							<DocsFeedback.Vote>
-								<DocsFeedback.Question>{t("docs.feedback.question")}</DocsFeedback.Question>
-								<DocsFeedback.Choices>
-									<DocsFeedback.Choice value="yes">{t("docs.feedback.yes")}</DocsFeedback.Choice>
-									<DocsFeedback.Choice value="no">{t("docs.feedback.no")}</DocsFeedback.Choice>
-								</DocsFeedback.Choices>
-							</DocsFeedback.Vote>
-							<DocsFeedback.Note>
-								<DocsFeedback.NoteField>{t("docs.feedback.note")}</DocsFeedback.NoteField>
-								<DocsFeedback.Send>{t("docs.feedback.send")}</DocsFeedback.Send>
-							</DocsFeedback.Note>
-						</DocsFeedback.Form>
-					</DocsFeedback>
-				}
-				pageEnd={
-					<>
-						{upNext.length > 0 ? (
-							<NextSteps aria-labelledby="up-next">
-								<NextSteps.Title id="up-next">{t("docs.next.title")}</NextSteps.Title>
-								<NextSteps.List>
-									{upNext.map((doc) => (
-										<NextSteps.Item key={doc.path}>
-											<NextSteps.Link href={doc.path}>
-												<NextSteps.LinkTitle>{doc.frontmatter.title}</NextSteps.LinkTitle>
-												<NextSteps.Description>{doc.frontmatter.description}</NextSteps.Description>
-											</NextSteps.Link>
-										</NextSteps.Item>
-									))}
-								</NextSteps.List>
-							</NextSteps>
-						) : null}
-
-						<aside
-							aria-labelledby="docs-questions"
-							mix={[
-								vstack({ gap: 2 }),
-								p(5),
-								rounded("lg"),
-								border({ color: "neutral.border", width: 1, style: "solid" }),
-							]}
-						>
-							<h2
-								id="docs-questions"
-								mix={[m(0), text("base"), weight("semibold"), fg("neutral.emphasis")]}
-							>
-								{t("docs.questions.title")}
-							</h2>
-							<p mix={[m(0), text("sm"), fg("neutral")]}>
-								{t("docs.questions.body")}{" "}
-								<a href={supportHref(activePath)} mix={[fg("brand"), weight("medium")]}>
-									{t("docs.questions.link")}
-								</a>
-							</p>
-						</aside>
-					</>
-				}
+				footer={<DocsArticleFeedback path={activePath} sent={feedbackSent} t={t} />}
+				pageEnd={<DocsArticleEnd path={activePath} next={upNext} t={t} />}
 			>
-				<article mix={[mf("h-entry")]}>
-					<data mix={[mf("p-name")]} value={frontmatter.title} />
-					<DocsPageHeader>
-						<DocsPageHeader.Crumbs aria-label={t("app.layout.breadcrumbs.label")}>
-							<DocsPageHeader.Crumb href={routes.docs.index.href()}>
-								{t("docs.shell.root")}
-							</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb>{section}</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb current>{frontmatter.title}</DocsPageHeader.Crumb>
-						</DocsPageHeader.Crumbs>
-						<DocsPageHeader.Title>{frontmatter.title}</DocsPageHeader.Title>
-						{frontmatter.description ? (
-							<DocsPageHeader.Description>{frontmatter.description}</DocsPageHeader.Description>
-						) : null}
-						{frontmatter.notice ? <PlanNotice>{frontmatter.notice}</PlanNotice> : null}
-						<DocsPageHeader.Meta>
-							<span>
-								{updatedAt ? (
-									<>
-										{t("docs.shell.updated")}{" "}
-										<a
-											href={activePath}
-											mix={[mf("u-url", "u-uid"), fg("neutral.muted"), textDecoration("none")]}
-										>
-											<MicroTime property="dt-updated" value={updatedAt}>
-												{frontmatter.lastUpdated}
-											</MicroTime>
-										</a>
-										{" · "}
-									</>
-								) : (
-									<a
-										href={activePath}
-										mix={[mf("u-url", "u-uid"), fg("neutral.muted"), textDecoration("none")]}
-									>
-										{frontmatter.title}
-									</a>
-								)}
-								<SiteOwnerCard property="p-author" />
-							</span>
-							<PageActions>
-								<PageActions.Copy
-									href={`${activePath}${MARKDOWN_SUFFIX}`}
-									copied={t("docs.actions.copied")}
-									failed={t("docs.actions.failed")}
-								>
-									{t("docs.actions.copy")}
-								</PageActions.Copy>
-								<PageActions.More aria-label={t("docs.actions.more")} />
-								<PageActions.Menu aria-label={t("docs.actions.more")}>
-									{pageLinks(t, `${ctx.url.origin}${activePath}`).map((link) => (
-										<PageActions.Link
-											key={link.href}
-											href={link.href}
-											{...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-										>
-											<PageActions.LinkText>
-												<PageActions.LinkTitle>{link.label}</PageActions.LinkTitle>
-												<PageActions.LinkDescription>
-													{link.description}
-												</PageActions.LinkDescription>
-											</PageActions.LinkText>
-										</PageActions.Link>
-									))}
-								</PageActions.Menu>
-							</PageActions>
-						</DocsPageHeader.Meta>
-					</DocsPageHeader>
-
-					{feedbackSent ? (
-						<Alert color="success" live="polite" mix={[m(0, 0, "2rem", 0)]}>
-							<Alert.Content>
-								<Alert.Description>{t("docs.feedback.thanks")}</Alert.Description>
-							</Alert.Content>
-						</Alert>
-					) : null}
-
-					<div mix={[mf("e-content")]}>
-						<Typeset preset="docs">
-							{toRemix(body, {
-								components: {
-									...docsMarkdownComponents({
-										copy: t("docs.code.copy"),
-										copied: t("docs.code.copied"),
-										alerts: {
-											note: t("docs.alerts.note"),
-											tip: t("docs.alerts.tip"),
-											important: t("docs.alerts.important"),
-											warning: t("docs.alerts.warning"),
-											caution: t("docs.alerts.caution"),
-										},
-										t,
-									}),
-									...(reference
-										? apiReferenceComponents({
-												t,
-												operations: operationReferences(),
-												language: readCodeTabsCookie(
-													ctx.request.headers.get("Cookie"),
-													"api-language",
-												),
-											})
-										: {}),
+				<DocsArticleView
+					frontmatter={frontmatter}
+					path={activePath}
+					url={`${ctx.url.origin}${activePath}`}
+					feedbackSent={feedbackSent}
+					t={t}
+				>
+					{toRemix(body, {
+						components: {
+							...docsMarkdownComponents({
+								copy: t("docs.code.copy"),
+								copied: t("docs.code.copied"),
+								alerts: {
+									note: t("docs.alerts.note"),
+									tip: t("docs.alerts.tip"),
+									important: t("docs.alerts.important"),
+									warning: t("docs.alerts.warning"),
+									caution: t("docs.alerts.caution"),
 								},
-							})}
-						</Typeset>
-					</div>
-				</article>
+								t,
+							}),
+							...(reference
+								? apiReferenceComponents({
+										t,
+										operations: operationReferences(),
+										language: readCodeTabsCookie(ctx.request.headers.get("Cookie"), "api-language"),
+									})
+								: {}),
+						},
+					})}
+				</DocsArticleView>
 			</DocsLayout>
 		</DocumentLayout>,
 	);
@@ -468,40 +279,4 @@ function outlineOf(document: Markdown.Document): TableOfContents.Item[] {
 	};
 	visit(document.children);
 	return items;
-}
-
-/** One place the page's menu takes it, with the line saying what it does there. */
-interface PageLink {
-	label: string;
-	description: string;
-	href: string;
-	/** Opens in a new tab, for a destination on another site. */
-	external?: boolean;
-}
-
-/**
- * The page's menu beside "Copy page": its Markdown source, and the page handed to an
- * assistant that can answer a question about it.
- */
-function pageLinks(t: Translate, url: string): PageLink[] {
-	let prompt = encodeURIComponent(t("docs.actions.prompt", { url }));
-	return [
-		{
-			label: t("docs.actions.markdown"),
-			description: t("docs.actions.markdownDescription"),
-			href: `${url}${MARKDOWN_SUFFIX}`,
-		},
-		{
-			label: t("docs.actions.claude"),
-			description: t("docs.actions.assistantDescription"),
-			href: `https://claude.ai/new?q=${prompt}`,
-			external: true,
-		},
-		{
-			label: t("docs.actions.chatgpt"),
-			description: t("docs.actions.assistantDescription"),
-			href: `https://chatgpt.com/?q=${prompt}`,
-			external: true,
-		},
-	];
 }
