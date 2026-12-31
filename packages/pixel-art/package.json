@@ -8,7 +8,7 @@
 		".": "./src/index.ts",
 		"./bitmap": "./src/bitmap.ts",
 		"./sprite": "./src/sprite.ts",
-		"./schema.json": "./schema.json"
+		"./schemas/v1.json": "./schemas/v1.json"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"

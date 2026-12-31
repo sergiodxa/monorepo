@@ -195,9 +195,9 @@ Reads many sprites from one file.
 
 What reading JSON fails with. Its message says which part of the file is wrong.
 
-### `@sdxc/pixel-art/schema.json`
+### `@sdxc/pixel-art/schemas/v1.json`
 
-The stored format as a JSON Schema 2020-12 document, also published at `https://sdxc.dev/schemas/pixel-art.json`. It accepts a bitmap, a sprite or a collection, and `#/$defs/Bitmap` or `#/$defs/Sprite` accepts only that kind.
+The stored format as a JSON Schema 2020-12 document, also published at `https://sdxc.dev/schemas/pixel-art/v1.json`. It accepts a bitmap, a sprite or a collection, and `#/$defs/Bitmap` or `#/$defs/Sprite` accepts only that kind. `v1` is the `version` of the files, and a later one gets its own document.
 
 ### Types
 
@@ -346,8 +346,8 @@ let hero = Bitmap.compose({ width: 16, height: 24 }, [
 Both classes store plain JSON that any language can read:
 
 - `pixels`, and each of `frames`, is Base64 of one byte for each pixel, row by row from the top.
-- `0` is transparent. Any other number is the place of a color in `palettes.default`, counted from 1.
-- The order of the names in `palettes.default` is part of the drawing, so use a JSON parser that keeps it.
+- `0` is transparent. Any other number is the place of a color in `colors`, counted from 1.
+- `colors` has the names of `palettes.default` in the order the pixels use.
 - Another palette replaces the colors it names, and the numbers stay those of `default`.
 
 ```typescript
@@ -360,6 +360,7 @@ let bitmap = Bitmap.parse(["...", "beb"], { palettes, keys });
 JSON.stringify(bitmap);
 // {
 //   "version": 1, "width": 3, "height": 2, "anchor": { "x": 0, "y": 0 },
+//   "colors": ["body", "eye"],
 //   "palettes": { "default": { "body": "#86b43c", "eye": "#1c3a18" }, "red": { "body": "#e8603c" } },
 //   "pixels": "AAAAAQIB"
 // }

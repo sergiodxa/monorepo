@@ -597,6 +597,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			width: this.width,
 			height: this.height,
 			anchor: { ...this.anchor },
+			colors: this.#look.book.names,
 			palettes: storedPalettes(this.#look),
 			pixels: writePixels(this.#pixels),
 		};
@@ -734,7 +735,7 @@ export namespace Bitmap {
 	export interface JSON extends StoredFrame {
 		/**
 		 * Base64 of one byte for each pixel, row by row: 0 is transparent and any other is the place
-		 * of its color in `palettes.default`, counted from 1.
+		 * of its color in `colors`, counted from 1.
 		 */
 		pixels: string;
 	}

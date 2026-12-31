@@ -149,7 +149,6 @@ describe("palettes", () => {
 		let make = (colors: Record<string, string>) =>
 			new Bitmap({ width: 1, height: 1, palettes: { default: colors } });
 		expect(() => make({ a: "nope" })).toThrow("Not a CSS color: nope");
-		expect(() => make({ 1: "#000" })).toThrow("cannot be named 1");
 		let many = Object.fromEntries(Array.from({ length: 256 }, (_, index) => [`c${index}`, "#000"]));
 		expect(() => make(many)).toThrow("up to 255");
 	});
@@ -277,6 +276,7 @@ describe("JSON", () => {
 			width: 3,
 			height: 2,
 			anchor: { x: 1.5, y: 2 },
+			colors: ["a", "b", "c"],
 			palettes: PALETTES,
 			pixels: "AAAAAQEB",
 		});
@@ -310,6 +310,29 @@ describe("JSON", () => {
 		let result = Bitmap.fromJSON({ ...stored(bitmap), ...change });
 		expect(isFailure(result) && result.error.message).toContain(message);
 	});
+
+	test("keeps the colors when the keys of a palette change places", () => {
+		let sorted = { default: { c: NORMAL.c, b: NORMAL.b, a: NORMAL.a }, red: PALETTES.red };
+		let read = unwrap(Bitmap.fromJSON({ ...stored(bitmap), palettes: sorted }));
+		expect(rows(read)).toEqual(rows(bitmap));
+		expect(read.recolor("red").toImage()).toEqual(bitmap.recolor("red").toImage());
+		expect(unwrap(Bitmap.fromJSON(stored(read))).toImage()).toEqual(bitmap.toImage());
+	});
+
+	test("stores colors named as numbers", () => {
+		let palettes = { default: { body: "#ffffff", 2: "#ff0000", 1: "#00ff00" } };
+		let drawing = Bitmap.parse(["b21"], { palettes, keys: { b: "body", 2: "2", 1: "1" } });
+		let read = unwrap(Bitmap.fromJSON(stored(drawing)));
+		expect([read.get(0, 0), read.get(1, 0), read.get(2, 0)]).toEqual(["body", "2", "1"]);
+	});
+
+	test.each([[undefined], [["a", "b"]], [["a", "b", "b"]], [["a", "b", "z"]], [["a", "b", 1]]])(
+		"refuses the list of colors %j",
+		(colors) => {
+			let result = Bitmap.fromJSON({ ...stored(bitmap), colors });
+			expect(isFailure(result) && result.error.message).toMatch(/^colors/);
+		},
+	);
 
 	test.each([null, "text", [], 4])("refuses %j", (value) => {
 		expect(isFailure(Bitmap.fromJSON(value))).toBe(true);

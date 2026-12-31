@@ -29,9 +29,13 @@
    `Result`, since a file comes from outside, and is limited in pixels before memory is taken.
 8. `toImage()` answers an `@sdxc/image` `Image`, so every codec and `@sdxc/raster` take it. Raster
    gains `sampling: "nearest"` to enlarge one.
-9. The format is public: `schema.json` ships in the package and is served at its `$id`,
-   `https://sdxc.dev/schemas/pixel-art.json`, so another library can read and write it. The schema
+9. The format is public: its JSON Schema ships in the package and is served at its `$id`,
+   `https://sdxc.dev/schemas/pixel-art/v1.json`, so another library can read and write it. The schema
    is written by hand, and a test compares its answers with those of `fromJSON`.
+10. Each version of the format has its own URL and its own file in the package. A URL never changes
+    to another version.
+11. The file lists its color names in `colors`, and pixels point into that list. JSON objects have no
+    order in many languages, so the keys of a palette cannot number the colors.
 
 ## Consequences
 
@@ -44,6 +48,8 @@
 
 ## Alternatives Considered
 
+- **Numbering the colors by their sorted names.** It adds no field, but every reader has to remember
+  to sort, by exactly the same rule.
 - **Pixel drawing inside `@sdxc/raster`.** A second storage and a second set of rules in one class.
 - **Drawing instructions in the JSON.** Smaller for simple art, but every reader would need every
   drawing rule, and a change to one would change old files.

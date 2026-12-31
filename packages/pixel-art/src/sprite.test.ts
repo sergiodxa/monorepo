@@ -98,6 +98,7 @@ describe("JSON", () => {
 			width: 3,
 			height: 1,
 			anchor: { x: 0, y: 0 },
+			colors: ["a", "b"],
 			palettes: PALETTES,
 			frames: { stand: "AQAA", low: "AAEA", jump: "AAAB" },
 			animations: {

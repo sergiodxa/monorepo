@@ -34,6 +34,8 @@ export interface StoredFrame {
 	width: number;
 	height: number;
 	anchor: Point;
+	/** Every color name of `palettes.default`; a pixel holds the place of one here, from 1. */
+	colors: ReadonlyArray<string>;
 	palettes: Palettes;
 }
 
@@ -58,6 +60,8 @@ export interface FrameFields {
 	height: number;
 	anchor: Point;
 	look: Look;
+	/** The number in `look` of each number of the file, or `null` when they are the same. */
+	renumber: Uint8Array | null;
 }
 
 /** The palettes read last and their text, since the drawings of a file tend to share them. */
@@ -94,6 +98,22 @@ function isPalettes(value: unknown): value is Palettes {
 	);
 }
 
+/**
+ * Matches the numbers of a file to those of its palettes, whose keys may have come in any order.
+ * Answers `undefined` for a list that is not every color of `default`, each once.
+ */
+function readColors(value: unknown, { book }: Look): Uint8Array | null | undefined {
+	if (!Array.isArray(value) || value.length !== book.names.length) return undefined;
+	if (new Set(value).size !== value.length) return undefined;
+	let renumber = new Uint8Array(value.length + 1);
+	for (let [index, name] of value.entries()) {
+		let number = book.numbers.get(name as string);
+		if (number === undefined) return undefined;
+		renumber[index + 1] = number;
+	}
+	return renumber.every((number, index) => number === index) ? null : renumber;
+}
+
 /** Reads the fields bitmaps and sprites share. */
 export function readFrame(
 	value: unknown,
@@ -116,6 +136,9 @@ export function readFrame(
 	} catch (error) {
 		return invalid(`palettes: ${(error as Error).message}`, { cause: error });
 	}
+	let renumber = readColors(value["colors"], look);
+	if (renumber === undefined)
+		return invalid("colors must list every color of palettes.default, each once");
 	for (let name of palettes) {
 		if (!Object.hasOwn(look.book.palettes, name)) return invalid(`palettes has no ${name}`);
 	}
@@ -123,14 +146,14 @@ export function readFrame(
 		if (!look.book.numbers.has(name)) return invalid(`The palette has no color ${name}`);
 	}
 	let point = { x: anchor["x"] as number, y: anchor["y"] as number };
-	return success({ width, height, anchor: point, look });
+	return success({ width, height, anchor: point, look, renumber });
 }
 
 /** Reads the pixels of a frame, each one a color its palette has. */
 export function readPixels(
 	field: string,
 	value: unknown,
-	{ height, look, width }: FrameFields,
+	{ height, look, renumber, width }: FrameFields,
 ): Result<Uint8Array, PixelArtError> {
 	let length = width * height;
 	if (typeof value !== "string" || value.length !== Math.ceil(length / 3) * 4)
@@ -145,6 +168,10 @@ export function readPixels(
 		if (number > highest) highest = number;
 	}
 	if (highest > last) return invalid(`${field} uses color ${highest} of a palette of ${last}`);
+	if (renumber !== null) {
+		for (let index = 0; index < length; index++)
+			pixels.data[index] = renumber[pixels.data[index] as number] as number;
+	}
 	return success(pixels.data);
 }
 

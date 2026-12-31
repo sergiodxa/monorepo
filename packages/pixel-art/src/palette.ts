@@ -34,9 +34,6 @@ export type Palettes = Readonly<Record<string, Readonly<Record<string, string>>>
 /** The most names a palette holds: each pixel is one byte, and 0 is the transparent one. */
 export const MAX_COLORS = 255;
 
-/** Names JavaScript moves ahead of the others in an object, which would renumber the colors. */
-const NUMERIC_NAME = /^(?:0|[1-9]\d*)$/;
-
 /** The hex colors read here; every other notation goes through the CSS parser. */
 const HEX = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 
@@ -111,9 +108,6 @@ export function readPalettes(palettes: Palettes): Look {
 	let names = Object.keys(palettes["default"] as object);
 	if (names.length > MAX_COLORS)
 		throw new RangeError(`A palette holds up to ${MAX_COLORS} colors, got ${names.length}`);
-	for (let name of names) {
-		if (NUMERIC_NAME.test(name)) throw new RangeError(`A color cannot be named ${name}`);
-	}
 	let book: PaletteBook = {
 		palettes: Object.freeze(
 			Object.fromEntries(

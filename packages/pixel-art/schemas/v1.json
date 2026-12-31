@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://sdxc.dev/schemas/pixel-art.json",
+	"$id": "https://sdxc.dev/schemas/pixel-art/v1.json",
 	"title": "Pixel art",
 	"description": "A bitmap, a sprite, or an object of either by name. Use #/$defs/Bitmap or #/$defs/Sprite to accept only one kind.",
 	"anyOf": [
@@ -19,10 +19,11 @@
 				"width": { "$ref": "#/$defs/Size" },
 				"height": { "$ref": "#/$defs/Size" },
 				"anchor": { "$ref": "#/$defs/Point" },
+				"colors": { "$ref": "#/$defs/Colors" },
 				"palettes": { "$ref": "#/$defs/Palettes" },
 				"pixels": { "$ref": "#/$defs/Pixels" }
 			},
-			"required": ["version", "width", "height", "anchor", "palettes", "pixels"]
+			"required": ["version", "width", "height", "anchor", "colors", "palettes", "pixels"]
 		},
 		"Sprite": {
 			"title": "Sprite",
@@ -33,6 +34,7 @@
 				"width": { "$ref": "#/$defs/Size" },
 				"height": { "$ref": "#/$defs/Size" },
 				"anchor": { "$ref": "#/$defs/Point" },
+				"colors": { "$ref": "#/$defs/Colors" },
 				"palettes": { "$ref": "#/$defs/Palettes" },
 				"frames": {
 					"description": "The pixels of each frame by its name.",
@@ -46,7 +48,16 @@
 					"additionalProperties": { "$ref": "#/$defs/Animation" }
 				}
 			},
-			"required": ["version", "width", "height", "anchor", "palettes", "frames", "animations"]
+			"required": [
+				"version",
+				"width",
+				"height",
+				"anchor",
+				"colors",
+				"palettes",
+				"frames",
+				"animations"
+			]
 		},
 		"BitmapCollection": {
 			"title": "Bitmap collection",
@@ -79,13 +90,20 @@
 			},
 			"required": ["x", "y"]
 		},
+		"Colors": {
+			"description": "Every color name of `palettes.default`, each once. A pixel holds the place of its color here, counted from 1.",
+			"type": "array",
+			"maxItems": 255,
+			"uniqueItems": true,
+			"items": { "type": "string" }
+		},
 		"Palettes": {
 			"description": "The palettes by name. `default` has every color. Any other has only the colors it changes, all of them named in `default`.",
 			"type": "object",
 			"properties": {
 				"default": {
 					"$ref": "#/$defs/Palette",
-					"description": "Every color of the drawing. The order matters: a pixel holds the place of its color here, counted from 1.",
+					"description": "Every color of the drawing.",
 					"maxProperties": 255
 				}
 			},
@@ -93,16 +111,15 @@
 			"additionalProperties": { "$ref": "#/$defs/Palette" }
 		},
 		"Palette": {
-			"description": "CSS colors by name. A name cannot be a whole number such as `7`, since JavaScript would move it ahead of the others.",
+			"description": "CSS colors by name.",
 			"type": "object",
-			"propertyNames": { "not": { "pattern": "^(0|[1-9][0-9]*)$" } },
 			"additionalProperties": {
 				"description": "A CSS color, such as #86b43c or #86b43c80.",
 				"type": "string"
 			}
 		},
 		"Pixels": {
-			"description": "Base64, with padding, of one byte for each pixel: row by row from the top, each from left to right. 0 is transparent, and any other number is the place of a color in `palettes.default`, counted from 1.",
+			"description": "Base64, with padding, of one byte for each pixel: row by row from the top, each from left to right. 0 is transparent, and any other number is the place of a color in `colors`, counted from 1.",
 			"type": "string",
 			"contentEncoding": "base64",
 			"minLength": 4,

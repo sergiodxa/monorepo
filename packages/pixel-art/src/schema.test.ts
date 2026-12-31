@@ -1,5 +1,5 @@
 /**
- * Holds `schema.json` to what the package writes and reads: every file it stores is valid, and a
+ * Holds the JSON Schema to what the package writes and reads: every file it stores is valid, and a
  * file the schema refuses is one `fromJSON` refuses too, so another library can rely on either.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -12,7 +12,7 @@ import { isSuccess } from "@sdxc/result";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
 
-import SCHEMA from "../schema.json" with { type: "json" };
+import SCHEMA from "../schemas/v1.json" with { type: "json" };
 
 import { Bitmap } from "./bitmap.js";
 import { Sprite } from "./sprite.js";
@@ -59,10 +59,13 @@ describe("agrees with fromJSON", () => {
 		["no anchor", { anchor: undefined }, false],
 		["palettes without default", { palettes: { red: {} } }, false],
 		["a color that is not text", { palettes: { default: { a: 1 } } }, false],
-		["a color named as a number", { palettes: { default: { a: "red", 7: "red" } } }, false],
+		["no list of colors", { colors: undefined }, false],
+		["a color listed twice", { colors: ["a", "a"] }, false],
+		["a color listed as a number", { colors: ["a", 2] }, false],
 		[
 			"256 colors",
 			{
+				colors: Array.from({ length: 256 }, (_, n) => `c${n}`),
 				palettes: {
 					default: Object.fromEntries(Array.from({ length: 256 }, (_, n) => [`c${n}`, "red"])),
 				},
@@ -104,6 +107,7 @@ test.each<[string, Record<string, unknown>]>([
 	["pixels of another size", { pixels: "AQAAAAAA" }],
 	["a pixel past the palette", { pixels: "AwAA" }],
 	["a text that is not a color", { palettes: { default: { a: "nope", b: "red" } } }],
+	["a list without a color of default", { colors: ["a"] }],
 	["a palette with a color default lacks", { palettes: { ...PALETTES, blue: { c: "blue" } } }],
 ])("leaves %s to the reader", (_, change) => {
 	let file = { ...stored(BITMAP), ...change };
