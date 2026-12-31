@@ -80,28 +80,82 @@ function showStratum({
 	};
 }
 
+/** What a stratum is known by: everything that changes how it looks. */
+function nameOf(look: StratumLook): string {
+	return Object.values(look).join("/");
+}
+
+/** The milliseconds a thread has for one stratum before it is taken for lost, many times what a slow tablet needs. */
+const PATIENCE = 12_000;
+
 /** The strata of the page. */
 export class Gallery {
-	#ready = new Map<string, StratumPictures>();
-	#asked = new Map<string, StratumLook>();
+	#ready = new Map<string, { look: StratumLook; pictures: StratumPictures }>();
+	/** The ones to paint, the next one first. */
+	#waiting: Order[] = [];
+	#painting: Order | null = null;
+	/** The ones that cannot be painted, so nobody goes on trying in every frame. */
+	#broken = new Set<string>();
 	#worker: Worker | null = null;
+	#watch: ReturnType<typeof setTimeout> | undefined;
 
-	/** A stratum, or null while it is being painted; asking for it has it painted. */
-	find(look: StratumLook): StratumPictures | null {
-		let name = Object.values(look).join("/");
+	/**
+	 * A stratum, or null while it is being painted; asking for it has it painted. The one the character is in is
+	 * asked for as urgent, and goes before all the others that wait.
+	 */
+	find(look: StratumLook, isUrgent = false): StratumPictures | null {
+		let name = nameOf(look);
 		let ready = this.#ready.get(name);
-		if (ready !== undefined) return ready;
-		if (this.#asked.has(name)) return null;
-		this.#asked.set(name, look);
-		this.#worker ??= this.#hire();
-		if (this.#worker === null) void this.#paintHere(name, look);
-		else this.#worker.postMessage({ name, look } satisfies Order);
+		if (ready !== undefined) return ready.pictures;
+		if (this.#painting?.name === name || this.#broken.has(name)) return null;
+		let place = this.#waiting.findIndex((order) => order.name === name);
+		if (place < 0) this.#waiting[isUrgent ? "unshift" : "push"]({ name, look });
+		else if (isUrgent && place > 0) this.#waiting.unshift(...this.#waiting.splice(place, 1));
+		this.#next();
 		return null;
 	}
 
-	/** Paints on the page's own thread, for a browser that gives no other. */
-	async #paintHere(name: string, look: StratumLook): Promise<void> {
-		this.#keep({ name, painted: await paintStratum(look) });
+	/**
+	 * What a place can be drawn with until its own stratum is ready: one of the same stone, of the same style when
+	 * there is one, or null when none is.
+	 */
+	near({ isAbyss, stratum, style }: StratumLook): StratumPictures | null {
+		let alike = [...this.#ready.values()].filter(
+			({ look }) => !look.isLair && look.isAbyss === isAbyss && look.stratum === stratum,
+		);
+		let best = alike.find(({ look }) => look.style === style && look.den === null) ?? alike[0];
+		return best?.pictures ?? null;
+	}
+
+	/** Starts the next one, one at a time so an urgent one never waits for more than one. */
+	#next(): void {
+		if (this.#painting !== null) return;
+		let order = this.#waiting.shift();
+		if (order === undefined) {
+			this.#dismiss();
+			return;
+		}
+		this.#painting = order;
+		this.#worker ??= this.#hire();
+		if (this.#worker === null) {
+			void this.#paintHere(order);
+			return;
+		}
+		this.#worker.postMessage(order);
+		this.#watch = setTimeout(() => this.#takeOver(), PATIENCE);
+	}
+
+	/** Paints on the page's own thread, for a browser that gives no other or that ended it. */
+	async #paintHere({ look, name }: Order): Promise<void> {
+		let painted = await wrap(() => paintStratum(look));
+		if (isFailure(painted)) this.#broken.add(name);
+		this.#keep(name, isFailure(painted) ? null : painted.data);
+	}
+
+	/** Paints here what a thread left undone. */
+	#takeOver(): void {
+		this.#dismiss();
+		if (this.#painting !== null) void this.#paintHere(this.#painting);
 	}
 
 	/** Starts the thread, which ends once it has nothing left to paint. */
@@ -111,26 +165,27 @@ export class Gallery {
 		);
 		if (isFailure(started)) return null;
 		let worker = started.data;
-		worker.addEventListener("message", ({ data }: MessageEvent<Delivery>) => {
-			this.#keep(data);
-			if (this.#asked.size === 0) this.#dismiss();
-		});
-		worker.addEventListener("error", () => {
-			this.#dismiss();
-			for (let [name, look] of this.#asked) void this.#paintHere(name, look);
-		});
+		worker.addEventListener("message", ({ data }: MessageEvent<Delivery>) =>
+			this.#keep(data.name, data.painted),
+		);
+		worker.addEventListener("error", () => this.#takeOver());
 		return worker;
 	}
 
 	/** Ends the thread; the next stratum starts another. */
 	#dismiss(): void {
+		clearTimeout(this.#watch);
 		this.#worker?.terminate();
 		this.#worker = null;
 	}
 
-	/** Keeps a stratum that arrived. */
-	#keep({ name, painted }: Delivery): void {
-		this.#ready.set(name, showStratum(painted));
-		this.#asked.delete(name);
+	/** Keeps the stratum that arrived, if it could be painted, and goes on with the next. */
+	#keep(name: string, painted: PaintedStratum | null): void {
+		if (this.#painting?.name !== name) return;
+		clearTimeout(this.#watch);
+		let { look } = this.#painting;
+		if (painted !== null) this.#ready.set(name, { look, pictures: showStratum(painted) });
+		this.#painting = null;
+		this.#next();
 	}
 }

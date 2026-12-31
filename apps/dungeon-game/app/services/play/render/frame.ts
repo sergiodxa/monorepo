@@ -84,7 +84,7 @@ import { prepareCast } from "./studio";
 import { drawTrail, drawTrailGlint } from "./trail";
 import { drawVerdicts } from "./verdicts";
 import { drawNotes, drawReady, drawWards } from "./workings";
-import { isPainted, paintAhead } from "./world";
+import { isShown, paintAhead } from "./world";
 
 /** How high over the feet the middle of a body is, which a view closer than a room follows. */
 const BODY_MIDDLE = 12;
@@ -237,9 +237,10 @@ export class Renderer {
 			snap(Math.sin(time * 90) * effects.shake),
 			snap(Math.cos(time * 77) * effects.shake),
 		);
+		let isReady = isShown(scene);
 		paintAhead(artwork, game);
 		prepareCast(game, isGiant);
-		if (isPainted(scene)) this.#drawPlace(brush, scene, origin);
+		if (isReady) this.#drawPlace(brush, scene, origin);
 		else drawNight(brush);
 		context.restore();
 		context.restore();

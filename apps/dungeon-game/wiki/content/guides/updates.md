@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 31 December 2026, no more black rooms
+
+**Fixed**
+
+- A room could stay black when you walked in, while you could still move and fight, until its drawings were ready. Now it shows at once with the stone of the rest of the floor, and its own drawings come first.
+
 ## 31 December 2026, lighter names
 
 **Changed**

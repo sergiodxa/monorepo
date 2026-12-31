@@ -351,6 +351,11 @@ export interface Artwork {
 	foresee: (rooms: ReadonlyArray<Room>, floor: number) => Array<() => void>;
 	/** The stratum of a floor, or null while it is being painted; asking for it has it painted. */
 	stratumOf: (world: LookedAt, floor: number) => StratumPictures | null;
+	/**
+	 * What the place the character is in is drawn with now, painted before any other: its stratum or, until it is
+	 * ready, one of the same stone. It is null only when there is none.
+	 */
+	shownIn: (world: LookedAt, floor: number) => StratumPictures | null;
 	/** The stone past the rooms of a place. */
 	surroundingsOf: (place: Omit<Place, "seed">, world?: RoomWorld) => Picture;
 	/** The streets as they look today, put together the first time the character goes out and whenever they change. */
@@ -700,17 +705,24 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	let rooms = new WeakMap<Room, RoomPicture>();
 	let drops = new Map<string, Picture | null>();
 	let plains = new Map<string, Picture | null>();
-	let deep = new WeakMap<Room, { picture: WorldRoomPicture; pillars: Vector[]; state: string }>();
+	let deep = new WeakMap<
+		Room,
+		{ picture: WorldRoomPicture; pillars: Vector[]; state: string; isOwn: boolean }
+	>();
 	let stratumOf: Artwork["stratumOf"] = (world, floor) => GALLERY.find(lookOf(world, floor));
+	/** What a room is drawn with: its stratum or, while it is being painted, one of the same stone. */
+	let seenAs = (world: LookedAt, floor: number) =>
+		stratumOf(world, floor) ?? GALLERY.near(lookOf(world, floor));
 	/** The rooms of the floor below that are already put together, by all that shows in them. */
 	let ahead = new Map<string, WorldRoomPicture>();
 	let worldRoomOf = (room: Room, world: RoomWorld, place: Omit<Place, "seed">) => {
 		let { id, tiles } = room;
 		let known = deep.get(room);
 		let state = stateOf({ id, tiles, world });
-		if (known?.state === state) return known.picture;
-		let stratum = stratumOf(world, place.floor);
+		if (known?.state === state && known.isOwn) return known.picture;
+		let stratum = seenAs(world, place.floor);
 		if (stratum === null) return null;
+		if (known?.state === state && known.picture.world.stratum === stratum) return known.picture;
 		let pillars = known?.pillars ?? pillarsOf(room);
 		let sketch =
 			ahead.size === 0 || known !== undefined ? "" : sketchOf(place.floor, { id, tiles, world });
@@ -718,13 +730,17 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			ahead.get(sketch) ??
 			assembleWorldRoom(stratum, { id, tiles, world }, { ...place, seed }, pillars);
 		ahead.delete(sketch);
-		deep.set(room, { picture, pillars, state });
+		deep.set(room, { picture, pillars, state, isOwn: stratum === stratumOf(world, place.floor) });
 		return picture;
 	};
 	let town: { picture: TownPicture; key: string } | null = null;
 	let surroundings = new Map<Tilesheet, Picture>();
 	return {
 		stratumOf,
+		shownIn(world, floor) {
+			let look = lookOf(world, floor);
+			return GALLERY.find(look, true) ?? GALLERY.near(look);
+		},
 		foresee(rooms, floor) {
 			ahead.clear();
 			return rooms.map(({ id, tiles, world }) => () => {
@@ -751,7 +767,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			return picture;
 		},
 		surroundingsOf(place, world) {
-			let stratum = world === undefined ? null : stratumOf(world, place.floor);
+			let stratum = world === undefined ? null : seenAs(world, place.floor);
 			let sheet = stratum?.sheet ?? sheetOf(place);
 			let picture = surroundings.get(sheet) ?? assembleSurroundings(sheet, seed);
 			surroundings.set(sheet, picture);

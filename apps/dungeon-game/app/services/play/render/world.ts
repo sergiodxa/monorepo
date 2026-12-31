@@ -78,6 +78,16 @@ export function isPainted({ artwork, game }: Scene): boolean {
 	return artwork.stratumOf(world, game.floor) !== null;
 }
 
+/**
+ * Whether the room the character is in can be drawn, with its own stratum or with one of the same stone while its own is
+ * painted. It is asked for before the others, so nobody walks in the dark because of a floor still far away.
+ */
+export function isShown({ artwork, game }: Scene): boolean {
+	let { world } = game.room;
+	if (game.place !== "floor" || world === undefined) return true;
+	return artwork.shownIn(world, game.floor) !== null;
+}
+
 /** The floors whose stratum may be needed next from where the character is. */
 function floorsAhead({ floor, place, progress, room }: Game): number[] {
 	if (place !== "floor") return [1, ...progress.passages, ...progress.world.cities];
