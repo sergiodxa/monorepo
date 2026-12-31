@@ -74,6 +74,11 @@ test("renders a part of a page in the layout, with the stylesheet and the island
 	expect((await get("/story.js")).status).toBe(200);
 });
 
+test("keeps the address of a public file a stylesheet names", async () => {
+	expect((await get("/styles.css")).body).toMatch(/background: url\("?\/logo\.svg"?\)/);
+	expect((await get("/logo.svg")).status).toBe(200);
+});
+
 test("keeps the document a full page renders", async () => {
 	let { body } = await get("/stories/views/page/whole");
 	expect(body).toContain("<title>Whole page</title>");

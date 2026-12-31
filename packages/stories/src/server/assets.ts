@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import type { AssetServer, ScriptEntry } from "@remix-run/assets";
 import type { Result } from "@sdxc/result";
-import type { BuildArtifact } from "bun";
+import type { BuildArtifact, BunPlugin } from "bun";
 
 import { createAssetServer } from "@remix-run/assets";
 import { failure, success } from "@sdxc/result";
@@ -114,6 +114,19 @@ export interface Styles {
 }
 
 /**
+ * Keeps an address from the site's root, such as `/fonts/inter.woff2`, as the stylesheet wrote it:
+ * it names a file of the public folder, which the stories server serves at that same address.
+ */
+const KEEP_PUBLIC_ADDRESSES: BunPlugin = {
+	name: "keep-public-addresses",
+	setup(build) {
+		build.onResolve({ filter: /^\// }, ({ path, kind }) =>
+			kind === "url-token" ? { path, external: true } : undefined,
+		);
+	},
+};
+
+/**
  * Bundles the stylesheets the config file imports, in the order it imports them. An app
  * without the file, or whose file imports no CSS, gets an empty stylesheet.
  *
@@ -126,6 +139,7 @@ export async function buildStyles(configPath: string | undefined): Promise<Resul
 			entrypoints: [configPath],
 			target: "bun",
 			publicPath: STYLE_FILES_PATH,
+			plugins: [KEEP_PUBLIC_ADDRESSES],
 		});
 		let sheet = outputs.find((output) => output.path.endsWith(".css"));
 		let files = new Map<string, BuildArtifact>(

@@ -16,7 +16,7 @@ export const APP_FILES: Readonly<Record<string, string>> = {
 	"package.json": `{ "name": "fixture", "private": true, "type": "module" }`,
 	"tsconfig.json": `{ "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "@remix-run/component", "module": "esnext", "moduleResolution": "bundler" } }`,
 	"public/logo.svg": `<svg xmlns="http://www.w3.org/2000/svg"/>`,
-	"app.css": `:root { --accent: tomato }`,
+	"app.css": `:root { --accent: tomato; --logo: url("/logo.svg") } body { background: url("/logo.svg") }`,
 	".config/stories.tsx": `
 		import "../app.css";
 		export let config = { viewports: { narrow: 320 } };
