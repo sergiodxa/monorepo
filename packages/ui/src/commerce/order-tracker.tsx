@@ -22,7 +22,7 @@ export namespace OrderSteps {
 		items: readonly T[];
 		/** Reads a step's id, which `current` and each `.Step`'s `step` name it by. */
 		stepOf: (item: T) => string;
-		/** The id of the step reached; every earlier one is done. */
+		/** The id of the step reached; every earlier one is done, and so is the last once reached. */
 		current: string;
 		/** Draws one step as an {@link OrderSteps.Step}, called for every item in order. */
 		children: (item: T, index: number) => RemixNode;
@@ -31,7 +31,7 @@ export namespace OrderSteps {
 	/** What the timeline shares with its steps. */
 	export interface Context {
 		steps: string[];
-		/** The index of the step reached. */
+		/** The index of the step reached, marked `aria-current`. */
 		reached: number;
 	}
 
@@ -78,9 +78,17 @@ export function orderStepState(index: number, reached: number): "done" | "curren
 }
 
 /**
+ * A step's state in a timeline of `count` steps, where reaching the last one completes it:
+ * the order has nothing left to wait for.
+ */
+function timelineState(index: number, reached: number, count: number) {
+	return orderStepState(index, reached === count - 1 ? count : reached);
+}
+
+/**
  * Renders the steps as a vertical timeline: a filled dot and rail for each done step, a ring
- * that pulses on the current one, and hollow dots for the rest. Each `.Step` finds where it
- * stands by its id's place among the items' ids.
+ * that pulses on the current one, and hollow dots for the rest. Reaching the last step fills
+ * it too, so a finished order rests. Each `.Step` finds its place by its id among the items'.
  *
  * @example
  * <OrderSteps items={steps} stepOf={(step) => step.id} current="preparing">
@@ -116,14 +124,15 @@ OrderSteps.Step = function OrderStepsStep(handle: Handle<OrderSteps.StepProps>) 
 		let { children, mix, step, ...rest } = handle.props;
 		let context = handle.context.get(OrderSteps) as OrderSteps.Context | undefined;
 		let index = context === undefined ? -1 : context.steps.indexOf(step);
-		let state = index === -1 ? "todo" : orderStepState(index, context?.reached ?? 0);
+		let reached = context?.reached ?? 0;
+		let state = index === -1 ? "todo" : timelineState(index, reached, context?.steps.length ?? 0);
 		return (
 			<li
 				data-slot="order-step"
 				{...rest}
 				data-order-step={step}
 				data-state={state}
-				aria-current={state === "current" ? "step" : undefined}
+				aria-current={index !== -1 && index === reached ? "step" : undefined}
 				mix={mergeMix(
 					[
 						raw({
@@ -244,9 +253,9 @@ export function parseOrderLine(line: string, steps: string[]): Reading | undefin
 function apply(root: HTMLElement, reading: Reading, props: OrderSteps.LiveProps) {
 	let reached = props.steps.indexOf(reading.step);
 	for (let row of root.querySelectorAll<HTMLElement>("[data-order-step]")) {
-		let state = orderStepState(props.steps.indexOf(row.dataset.orderStep ?? ""), reached);
-		row.dataset.state = state;
-		if (state === "current") row.setAttribute("aria-current", "step");
+		let index = props.steps.indexOf(row.dataset.orderStep ?? "");
+		row.dataset.state = timelineState(index, reached, props.steps.length);
+		if (index === reached) row.setAttribute("aria-current", "step");
 		else row.removeAttribute("aria-current");
 	}
 	let arrived = reading.step === props.steps.at(-1);

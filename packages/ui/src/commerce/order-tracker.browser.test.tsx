@@ -88,6 +88,12 @@ describe("OrderSteps", () => {
 		);
 	});
 
+	test("settles the last step as done once the order reaches it", () => {
+		mounted = render(<Steps current="delivered" />);
+		expect(states(mounted.container)).toEqual(["done", "done", "done", "done"]);
+		expect(mounted.container.querySelector('[aria-current="step"]')?.textContent).toBe("Delivered");
+	});
+
 	test("draws every item through the render function, typed from the items", () => {
 		let calls: [string, number][] = [];
 		mounted = render(
@@ -235,6 +241,7 @@ describe("OrderLive", () => {
 		finish();
 		await until(() => root.querySelector("[data-order-eta]")!.textContent === "Arrived");
 		expect(root.querySelector("[data-order-eta-label]")!.textContent).toBe("Delivered");
-		expect(states(root)).toEqual(["done", "done", "done", "current"]);
+		expect(states(root)).toEqual(["done", "done", "done", "done"]);
+		expect(root.querySelector('[aria-current="step"]')!.textContent).toBe("Delivered");
 	});
 });
