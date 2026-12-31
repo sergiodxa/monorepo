@@ -953,7 +953,8 @@ Table.Select = function TableSelect(handle: Handle<Table.SelectProps>) {
 
 /**
  * Renders the header over the row actions with its name visually hidden, since the buttons
- * beneath name themselves.
+ * beneath name themselves. Where the actions fold behind a ⋯ button pinned to the row's end, it
+ * stays over them, so another column's name never stands above the button.
  *
  * @param handle Runtime handle carrying the host `<th>`'s props.
  * @returns The render function producing the header cell.
@@ -968,7 +969,14 @@ Table.ActionsColumn = function TableActionsColumn(handle: Handle<Table.ActionsCo
 			<th
 				{...rest}
 				data-slot="actions-column"
-				mix={mergeMix([attrs({ scope: "col" }), is("1%")], mix)}
+				mix={mergeMix(
+					[
+						attrs({ scope: "col" }),
+						is("1%"),
+						raw({ [ACTIONS_OVERFLOW_QUERY]: { position: "sticky", insetInlineEnd: 0 } }),
+					],
+					mix,
+				)}
 			>
 				<span id={table?.actionsLabelId} mix={[visuallyHidden()]}>
 					{label}

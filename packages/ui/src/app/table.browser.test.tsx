@@ -588,6 +588,46 @@ describe("Table row actions", () => {
 		expect(getComputedStyle(button.closest("td")!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
 	});
 
+	test.each(["ltr", "rtl"] as const)("keeps the header over the menu buttons in %s", (dir) => {
+		let host = mount(
+			<div dir={dir} style={{ inlineSize: "300px" }}>
+				<Table.Container>
+					<Table aria-label="Monitors">
+						<Table.Header>
+							<Table.Row>
+								<Table.Column>Name</Table.Column>
+								<Table.Column>Address</Table.Column>
+								<Table.ActionsColumn label="Actions" />
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							<Table.Row>
+								<Table.Cell>
+									<div style={{ inlineSize: "240px" }}>Checkout</div>
+								</Table.Cell>
+								<Table.Cell>
+									<div style={{ inlineSize: "240px" }}>api.example.com</div>
+								</Table.Cell>
+								<Table.Actions overflowLabel="More">
+									<Table.Action href="/monitors/1">Open</Table.Action>
+								</Table.Actions>
+							</Table.Row>
+						</Table.Body>
+					</Table>
+				</Table.Container>
+			</div>,
+		);
+		let heading = host.querySelector('[data-slot="actions-column"]')!;
+		let headingBox = heading.getBoundingClientRect();
+		let cell = host.querySelector('[data-slot="row-actions"]')!.getBoundingClientRect();
+		let middle = [headingBox.left + headingBox.width / 2, headingBox.top + 8] as const;
+
+		expect(headingBox.left).toBeCloseTo(cell.left, 0);
+		expect(headingBox.right).toBeCloseTo(cell.right, 0);
+		expect(document.elementFromPoint(...middle)?.closest("th")).toBe(heading);
+		expect(getComputedStyle(heading).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+	});
+
 	test("gives every row its own menu", () => {
 		let host = mount(posts(), 480);
 		let targets = [...host.querySelectorAll('button[aria-label="More actions"]')].map((more) =>
