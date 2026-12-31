@@ -20,8 +20,8 @@ import NotFoundView from "~/resources/views/not-found";
 import VisitRefusedView from "~/resources/views/visit-refused";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** Every bare page, with a message long enough to fill a phone's width. */
 const PAGES: [string, () => RemixNode][] = [

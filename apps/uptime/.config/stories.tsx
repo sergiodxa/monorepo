@@ -13,8 +13,8 @@ import { p } from "@sdxc/u/size";
 import { StoryPage } from "~/app/test/stories";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 import "@sdxc/highlight/styles.css";
 
 /** Puts a story on the page background, with the room a page's content has around it. */

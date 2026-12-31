@@ -25,8 +25,8 @@ import { SITE_OWNER_PROFILES } from "~/config/site";
 import SupportVisitBanner from "~/resources/components/support-visit-banner";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 import "@sdxc/highlight/styles.css";
 
 /**

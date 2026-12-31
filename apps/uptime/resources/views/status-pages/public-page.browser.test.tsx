@@ -18,8 +18,8 @@ import type { StatusPageOverview } from "~/app/services/status-page-overview";
 import PublicStatusPageView from "~/resources/views/status-pages/public-page";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** A name long enough to wrap, holding a host that has no space to wrap at. */
 const LONG_NAME =

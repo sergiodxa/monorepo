@@ -15,8 +15,8 @@ import { page } from "vitest/browser";
 import FlowDiagram from "~/resources/components/marketing/flow-diagram";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** English captions as the home page passes them. */
 const LABELS = {

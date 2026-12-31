@@ -22,8 +22,8 @@ import { apiReferenceComponents } from "~/resources/components/docs-api-referenc
 import en from "~/resources/locales/en";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** English copy, built here because the app's translator also wires the server logger. */
 const translate = createTranslator({

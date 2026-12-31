@@ -15,8 +15,8 @@ import { afterEach, expect, test } from "vitest";
 import DocsSearchView from "~/resources/views/docs/search";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** Answers each key with itself; the layout asked about here does not depend on the words. */
 const T = ((key: string) => key) as unknown as Translate;

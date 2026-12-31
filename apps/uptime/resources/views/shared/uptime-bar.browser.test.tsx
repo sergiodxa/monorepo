@@ -14,8 +14,8 @@ import { afterEach, describe, expect, test } from "vitest";
 import UptimeBar from "~/resources/views/shared/uptime-bar";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** The caption and legend every bar carries. */
 const LABELS = {

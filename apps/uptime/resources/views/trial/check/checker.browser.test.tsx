@@ -15,8 +15,8 @@ import { afterEach, describe, expect, test } from "vitest";
 import TrialChecker from "~/resources/views/trial/check/checker";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** Answers every key with a sentence that wraps, as the longest promise does on a phone. */
 const T = (() =>

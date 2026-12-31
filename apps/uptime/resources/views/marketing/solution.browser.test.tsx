@@ -23,8 +23,8 @@ import en from "~/resources/locales/en";
 import SolutionPageView, { buildSolutionPageChrome } from "~/resources/views/marketing/solution";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** A page of six capabilities, one of four, and one whose spotlight is a full mockup. */
 const PAGES = [
