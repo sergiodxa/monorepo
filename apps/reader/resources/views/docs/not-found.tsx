@@ -8,6 +8,7 @@
 
 import type { Handle } from "remix/component";
 
+import { bg } from "@sdxc/u/color";
 import { DocsNotFound } from "@sdxc/ui/docs";
 
 import type { LandingTranslate } from "~/resources/components/marketing/landing-translate";
@@ -38,7 +39,7 @@ export default function HelpNotFound(handle: Handle<HelpNotFound.Props>) {
 					<DocsNotFound.Eyebrow>{t("docs.notFound.eyebrow")}</DocsNotFound.Eyebrow>
 					<DocsNotFound.Title>{t("docs.notFound.title")}</DocsNotFound.Title>
 					<DocsNotFound.Body>{t("docs.notFound.body")}</DocsNotFound.Body>
-					<DocsNotFound.Path>{query}</DocsNotFound.Path>
+					<DocsNotFound.Path mix={[bg("neutral.bg-tint-hover")]}>{query}</DocsNotFound.Path>
 				</DocsNotFound.Header>
 				<DocsNotFound.Links>
 					<DocsNotFound.LinksTitle>{t("docs.notFound.links")}</DocsNotFound.LinksTitle>

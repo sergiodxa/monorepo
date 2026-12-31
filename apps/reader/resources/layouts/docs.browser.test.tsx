@@ -17,6 +17,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import { bindFigures } from "~/resources/components/marketing/landing-translate";
+import Agents from "~/resources/docs/pages/en/agents";
 import Feeds, { TOC } from "~/resources/docs/pages/en/feeds";
 import GettingStarted from "~/resources/docs/pages/en/getting-started";
 import DocsLayout from "~/resources/layouts/docs";
@@ -263,6 +264,33 @@ describe("help shell", () => {
 		let support = sidebar.querySelector('a[href="/support"]')!.getBoundingClientRect();
 
 		expect(support.left).toBe(pageLink.left);
+	});
+
+	test("draws a guide's lists with their bullets", async () => {
+		await page.viewport(1280, 900);
+		mountGuide();
+		let list = slot("docs-prose").querySelector(":scope > ul") as HTMLElement;
+
+		expect(getComputedStyle(list).listStyleType).toBe("disc");
+	});
+
+	test("sets a permission's name on one line, on a ground of its own", async () => {
+		await page.viewport(375, 812);
+		let t = bindFigures(translate("en").t, FIGURES);
+		mounted = render(
+			<DocsLayout t={t} isSignedIn={false} activePath="/docs/agents">
+				<Agents t={t} figures={FIGURES} locale="en" />
+			</DocsLayout>,
+		);
+		let names = [...slot("docs-prose").querySelectorAll<HTMLElement>("th code")];
+
+		expect(names.length).toBeGreaterThan(0);
+		for (let name of names) {
+			expect(name.getClientRects()).toHaveLength(1);
+			expect(getComputedStyle(name).backgroundColor).not.toBe(
+				getComputedStyle(document.body).backgroundColor,
+			);
+		}
 	});
 
 	test("keeps two blocks in a row one gap apart, never doubling it", async () => {

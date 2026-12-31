@@ -173,6 +173,8 @@ export function docsProse() {
 			}),
 		),
 		when("& > :where(ul, ol)", raw({ paddingInlineStart: "1.25rem" })),
+		when("& > :where(ul):not([data-slot])", raw({ listStyle: "disc" })),
+		when("& > :where(ol):not([data-slot])", raw({ listStyle: "decimal" })),
 		when("& > :where(ul, ol) > li + li", raw({ marginBlockStart: "0.375rem" })),
 		when(
 			"& :where(p, td) a, & > :where(ul, ol) > li a",
@@ -190,10 +192,11 @@ export function docsProse() {
 				fontSize: "0.875em",
 				padding: "0.0625em 0.3em",
 				borderRadius: "0.25rem",
-				backgroundColor: "var(--ui-neutral-bg-tint)",
+				backgroundColor: "var(--ui-neutral-bg-tint-hover)",
 				overflowWrap: "anywhere",
 			}),
 		),
+		when("& :where(td, th) code", raw({ overflowWrap: "break-word" })),
 		when(
 			"& > table, & > [data-slot='docs-scroll'] > table",
 			raw({
