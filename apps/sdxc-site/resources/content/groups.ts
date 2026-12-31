@@ -169,6 +169,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"lazy-route",
 			"lazy-frame",
 			"novel",
+			"pixel-art",
 			"qr",
 			"raster",
 		],
