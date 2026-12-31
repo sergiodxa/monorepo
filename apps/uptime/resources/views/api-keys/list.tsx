@@ -13,13 +13,14 @@ import { IntlProvider } from "@sdxc/i18n/ui";
 import { PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { flexWrap, hstack } from "@sdxc/u/layout";
-import { mbe } from "@sdxc/u/size";
+import { is, maxIs, mbe } from "@sdxc/u/size";
 import { font, wordBreak } from "@sdxc/u/typography";
 import { Alert, Badge, Button, Confirm, LinkButton } from "@sdxc/ui";
 import { Empty, Table } from "@sdxc/ui/app";
 
 import type { SelectApiKey } from "~/database/schema";
 
+import ClippedText from "~/resources/components/clipped-text";
 import CopyButton from "~/resources/components/copy-button";
 import routes from "~/routes/web";
 
@@ -99,10 +100,14 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 
 									return (
 										<Table.Row key={apiKey.id}>
-											<Table.Cell mix={[fg("neutral.emphasis")]}>{apiKey.name}</Table.Cell>
+											<Table.Cell mix={[fg("neutral.emphasis")]}>
+												<ClippedText text={apiKey.name} />
+											</Table.Cell>
 											<Table.IdCell value={apiKey.key_prefix} />
 											<Table.Cell>
-												<div mix={[hstack({ gap: 1 }), flexWrap()]}>
+												<div
+													mix={[hstack({ gap: 1 }), flexWrap(), is("max-content"), maxIs("20rem")]}
+												>
 													{apiKey.scopes.map((scope) => (
 														<Badge key={scope} color="neutral" variant="outline">
 															{scope}
