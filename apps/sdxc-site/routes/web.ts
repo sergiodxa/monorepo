@@ -165,8 +165,8 @@ export default route({
 	schemas: {
 		/** The `application/health+json` report format `/health` answers in. */
 		health: get("/schemas/health.json"),
-		/** The drawings `@sdxc/pixel-art` stores. */
-		pixelArt: get("/schemas/pixel-art.json"),
+		/** Version 1 of what `@sdxc/pixel-art` stores; a later version gets a route of its own. */
+		pixelArt: get("/schemas/pixel-art/v1.json"),
 	},
 	/** The crawl rules and AI usage preferences, served as robots.txt. */
 	robots: get("/robots.txt"),

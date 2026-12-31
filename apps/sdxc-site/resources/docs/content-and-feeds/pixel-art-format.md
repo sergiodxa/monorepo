@@ -26,6 +26,7 @@ green:
 	"width": 3,
 	"height": 2,
 	"anchor": { "x": 1.5, "y": 2 },
+	"colors": ["body", "eye"],
 	"palettes": {
 		"default": { "body": "#86b43c", "eye": "#1c3a18" },
 		"red": { "body": "#e8603c" }
@@ -39,6 +40,7 @@ green:
 | `version`         | `1`                                                                                 |
 | `width`, `height` | Whole numbers over 0                                                                |
 | `anchor`          | The point that goes where the drawing is put. It may have decimals or be outside    |
+| `colors`          | Every color name of `palettes.default`, each once                                   |
 | `palettes`        | CSS colors by name. `default` has every color, the others only the ones they change |
 | `pixels`          | Base64 of one byte for each pixel                                                   |
 
@@ -50,23 +52,20 @@ All of them are required. A reader ignores fields it does not know.
 bytes: row by row from the top, each row from left to right.
 
 - `0` is a transparent pixel.
-- Any other number is the place of a color in `palettes.default`, counted from 1.
+- Any other number is the place of a color in `colors`, counted from 1.
 
 In the example, `AAAAAQIB` decodes to `0 0 0 1 2 1`. `body` is 1 and `eye` is 2.
 
-> [!WARNING]
-> The order of the names in `palettes.default` is part of the drawing. JSON libraries that sort keys
-> or lose their order change its colors. In Go use a decoder that reads tokens instead of a `map`,
-> and in Postgres use `json` instead of `jsonb`.
+Only the order of `colors` matters. The keys of `palettes` can come in any order, so a Go `map` or a
+Postgres `jsonb` column keeps the drawing as it was.
 
 ## The palettes
 
 To use a palette other than `default`, start from `default` and replace the colors it names. The
-numbers in `pixels` always come from the order of `default`, never from the other palette.
+numbers in `pixels` always point to `colors`, whichever palette you use.
 
 - `default` holds up to 255 colors.
 - Another palette names only colors that `default` has.
-- A color cannot be named as a whole number, such as `7`. JavaScript moves those names first.
 
 Colors are CSS text, and `@sdxc/pixel-art` keeps them as they were written. A reader needs at least
 hex with 3, 4, 6 or 8 digits. When you write a file, use hex so that every reader understands it.
@@ -81,6 +80,7 @@ A sprite has the same fields, with `frames` and `animations` instead of `pixels`
 	"width": 3,
 	"height": 1,
 	"anchor": { "x": 0, "y": 0 },
+	"colors": ["body"],
 	"palettes": { "default": { "body": "#86b43c" } },
 	"frames": { "stand": "AQAA", "low": "AAEA" },
 	"animations": {
@@ -108,20 +108,24 @@ Nothing in the file says which kind it holds. The program that asks for it knows
 
 ## Validate it with JSON Schema
 
-The JSON Schema (2020-12) is at `https://sdxc.dev/schemas/pixel-art.json`, and in the package as
-`@sdxc/pixel-art/schema.json`. It accepts a bitmap, a sprite or a collection. To accept only one,
+The JSON Schema (2020-12) is at `https://sdxc.dev/schemas/pixel-art/v1.json`, and in the package as
+`@sdxc/pixel-art/schemas/v1.json`. It accepts a bitmap, a sprite or a collection. To accept only one,
 point at its definition:
 
 ```json
-{ "$ref": "https://sdxc.dev/schemas/pixel-art.json#/$defs/Sprite" }
+{ "$ref": "https://sdxc.dev/schemas/pixel-art/v1.json#/$defs/Sprite" }
 ```
 
 The other definitions are `Bitmap`, `BitmapCollection` and `SpriteCollection`.
 
+The `v1` in the address is the `version` of the files. A change that readers of today could not
+understand gets a new version with its own address, and this one stays.
+
 A schema cannot express every rule. A reader also checks that:
 
 - The pixels decode to `width * height` bytes.
-- No pixel is greater than the number of colors in `default`.
+- `colors` has the same names as `default`.
+- No pixel is greater than the number of `colors`.
 - Every color is one it can read.
 - The other palettes name only colors of `default`.
 - Animations name only frames that exist.
@@ -131,8 +135,7 @@ A file from outside can claim any size, so also limit `width * height` before yo
 
 ## Read it in another language
 
-This Python reader turns the pixels of a bitmap or of one frame into RGBA bytes. Python keeps the
-order of JSON keys, so the colors come out right:
+This Python reader turns the pixels of a bitmap or of one frame into RGBA bytes:
 
 ```python {% title="pixel_art.py" %}
 import base64
@@ -158,7 +161,10 @@ def read(drawing, palette="default", frame=None):
     changes = drawing["palettes"][palette]
     if not changes.keys() <= default.keys():
         raise ValueError("a palette names a color default lacks")
-    colors = [bytes(4)] + [rgba(color) for color in {**default, **changes}.values()]
+    if sorted(drawing["colors"]) != sorted(default):
+        raise ValueError("colors does not match default")
+    worn = {**default, **changes}
+    colors = [bytes(4)] + [rgba(worn[name]) for name in drawing["colors"]]
 
     stored = drawing["pixels"] if frame is None else drawing["frames"][frame]
     pixels = base64.b64decode(stored, validate=True)

@@ -1,5 +1,5 @@
 /**
- * `GET /schemas/pixel-art.json` — the JSON Schema of stored bitmaps and sprites, at the URL
+ * `GET /schemas/pixel-art/v1.json` — the JSON Schema of stored bitmaps and sprites, at the URL
  * its `$id` names, so an editor or a library in another language can reference it. The document is the one `@sdxc/pixel-art` ships, imported at build time.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -7,7 +7,7 @@
  */
 
 import { policy } from "@sdxc/http/cache";
-import PIXEL_ART_SCHEMA from "@sdxc/pixel-art/schema.json" with { type: "json" };
+import PIXEL_ART_SCHEMA from "@sdxc/pixel-art/schemas/v1.json" with { type: "json" };
 import { createAction } from "remix/router";
 
 import routes from "~/routes/web";
