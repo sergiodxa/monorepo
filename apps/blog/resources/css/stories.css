@@ -116,6 +116,13 @@
 	align-items: start;
 }
 
+/* A plain cover is a thumbnail here, so the title it wears shrinks to stay inside it. */
+.story-index .story-cover.blank {
+	padding: 12px;
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+
 .story-index h2 {
 	margin: 0;
 	font-size: 26px;
@@ -501,6 +508,11 @@
 	.story-index li {
 		grid-template-columns: 96px minmax(0, 1fr);
 		gap: 18px;
+	}
+
+	.story-index .story-cover.blank {
+		padding: 10px;
+		font-size: 12px;
 	}
 }
 
