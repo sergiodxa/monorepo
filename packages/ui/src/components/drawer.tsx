@@ -126,16 +126,16 @@ export function Drawer(handle: Handle<Drawer.Props>) {
 						willChange("translate"),
 
 						/**
-						 * Each placement frees the far edge so the dialog's centring lets go, gives its docked
-						 * edge a depth, and fills the other axis, since a `<dialog>` sizes to its content on both
-						 * axes even with opposite insets pinned.
+						 * Each placement frees the far edge so the dialog's centring lets go and fills the docked
+						 * one, since a `<dialog>` sizes to its content even with opposite insets pinned. A side
+						 * panel has a set width; a top or bottom one is as tall as its content, up to `90vh`.
 						 */
 						data("placement", "top", [
 							insBs("0"),
 							insBe("auto"),
 							insIs("0"),
 							insIe("0"),
-							bs("24rem"),
+							bs("auto"),
 							maxBs("90vh"),
 							is("full"),
 							maxIs("none"),
@@ -150,7 +150,7 @@ export function Drawer(handle: Handle<Drawer.Props>) {
 							insBs("auto"),
 							insIs("0"),
 							insIe("0"),
-							bs("24rem"),
+							bs("auto"),
 							maxBs("90vh"),
 							is("full"),
 							maxIs("none"),
