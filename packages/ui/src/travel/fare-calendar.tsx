@@ -449,13 +449,17 @@ function dayStyle() {
 			fontSize: "0.6875rem",
 			color: "var(--ui-neutral-fg-muted)",
 		},
-		"&:is(a):hover": { backgroundColor: "var(--ui-neutral-bg-tint-hover)" },
+		"&:is(a):not([aria-current=page]):hover": {
+			backgroundColor: "var(--ui-neutral-bg-tint-hover)",
+		},
 		"&:is(a):focus-visible": { outline: "2px solid var(--ui-brand-ring)", outlineOffset: "1px" },
 		"&[data-level=low]": {
 			backgroundColor: "var(--ui-success-bg-tint)",
 			borderColor: "var(--ui-success-border)",
 		},
-		"&[data-level=low]:hover": { backgroundColor: "var(--ui-success-bg-tint-hover)" },
+		"&[data-level=low]:not([aria-current=page]):hover": {
+			backgroundColor: "var(--ui-success-bg-tint-hover)",
+		},
 		"&[data-level=low] [data-slot=fare-calendar-amount]": {
 			fontWeight: "700",
 			color: "var(--ui-success-fg-emphasis)",

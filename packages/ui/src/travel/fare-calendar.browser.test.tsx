@@ -8,9 +8,11 @@
  */
 
 import type { RenderResult } from "@remix-run/component/test";
+import type {} from "@vitest/browser-playwright";
 
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import type { FareCalendar as FareCalendarTypes } from "./fare-calendar.js";
 
@@ -175,4 +177,23 @@ describe("FareCalendar", () => {
 		expect(spokenName(selected)).toBe("Tuesday, March 10, 2026, $89, cheapest");
 		expect(nav.querySelector("table")).toBeNull();
 	});
+
+	test.each(["2026-03-14", "2026-03-10"])(
+		"keeps the chosen day's fill under the pointer on %s",
+		async (selected) => {
+			let host = mount(400, { selected });
+			host.style.setProperty("--ui-neutral-bg-tint-hover", "rgb(244 244 245)");
+			host.style.setProperty("--ui-success-bg-tint-hover", "rgb(209 250 229)");
+			let day = host.querySelector<HTMLElement>("a[aria-current=page]")!;
+			let other = host.querySelector<HTMLElement>("a[data-date='2026-03-09']")!;
+			day.style.transition = "none";
+			other.style.transition = "none";
+			let [rest, otherRest] = [day, other].map((each) => getComputedStyle(each).backgroundColor);
+			await userEvent.hover(day);
+			expect(day.dataset.date).toBe(selected);
+			expect(getComputedStyle(day).backgroundColor).toBe(rest);
+			await userEvent.hover(other);
+			expect(getComputedStyle(other).backgroundColor).not.toBe(otherRest);
+		},
+	);
 });
