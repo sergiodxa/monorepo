@@ -33,7 +33,7 @@ export const dayStripScroll: MixinFactory<HTMLElement> = createMixin<HTMLElement
 				day.getBoundingClientRect().left -
 				strip.getBoundingClientRect().left -
 				(strip.clientWidth - day.offsetWidth) / 2;
-			strip.scrollLeft = Math.max(0, offset);
+			strip.scrollLeft = offset;
 		});
 	}
 

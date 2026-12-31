@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { DayStrip } from "./day-strip.js";
 import { dayStripScroll } from "./mixins/day-strip-scroll.js";
 
@@ -115,5 +117,24 @@ describe("DayStrip", () => {
 		mounted = render(<DayStrip.Day date="2026-11-18" />);
 		expect(mounted.container.textContent).toContain("Wed");
 		expect(mounted.container.textContent).toContain("Wednesday, November 18, 2026");
+	});
+
+	test("brings the current day into view on a right-to-left page", async () => {
+		await page.viewport(375, 812);
+		rightToLeft();
+		mounted = render(
+			<DayStrip label="November 2026" locale="en-US">
+				{DAYS}
+				<span hidden mix={[dayStripScroll()]} />
+			</DayStrip>,
+		);
+		let strip = mounted.container.querySelector<HTMLElement>('[data-slot="day-strip"]')!;
+		await expect.poll(() => strip.scrollLeft).toBeLessThan(0);
+		let current = strip
+			.querySelector<HTMLElement>('[aria-current="date"]')!
+			.getBoundingClientRect();
+		let box = strip.getBoundingClientRect();
+		expect(current.left).toBeGreaterThanOrEqual(box.left);
+		expect(current.right).toBeLessThanOrEqual(box.right);
 	});
 });
