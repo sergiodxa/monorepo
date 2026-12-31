@@ -343,6 +343,7 @@ export function Typeset(handle: Handle<Typeset.Props>) {
 							prose("& :where(code)"),
 							raw({
 								fontSize: "0.875em",
+								overflowWrap: "break-word",
 							}),
 						),
 						when(

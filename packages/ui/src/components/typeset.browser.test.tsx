@@ -72,6 +72,29 @@ function gapBetween(above: Element, below: Element): number {
 	return below.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
 }
 
+describe("Typeset inline code", () => {
+	test("breaks an identifier wider than the column and keeps a code block on its lines", () => {
+		let host = document.createElement("div");
+		host.style.inlineSize = "280px";
+		document.body.appendChild(host);
+		let { container } = render(
+			<Typeset>
+				<p>
+					Read <code>id_token_signing_alg_values_supported_by_the_server</code> first.
+				</p>
+				<pre>
+					<code>let supported = metadata.id_token_signing_alg_values_supported;</code>
+				</pre>
+			</Typeset>,
+			{ container: host },
+		);
+
+		let block = container.querySelector("pre")!;
+		expect(container.scrollWidth).toBeLessThanOrEqual(280);
+		expect(block.scrollWidth).toBeGreaterThan(block.clientWidth);
+	});
+});
+
 describe("Typeset blocks", () => {
 	test("sets a figure and a callout 1.75 body sizes away from the prose around them", () => {
 		let host = document.createElement("div");
