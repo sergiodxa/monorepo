@@ -7,11 +7,22 @@
 
 import type { Stories } from "@sdxc/stories";
 
+import type { PageLocale } from "~/app/services/page-locale";
+
 import { pressKitFor } from "~/app/services/press-kit";
-import { renderPage, STORY_HONEYPOT } from "~/app/test/stories";
+import { renderPage, STORY_HONEYPOT, STORY_PICTURE } from "~/app/test/stories";
 import { PressView } from "~/resources/views/press";
 
-const KIT = pressKitFor("en");
+/** The kit in one language, with an avatar that needs no request. */
+function kitFor(locale: PageLocale) {
+	let kit = pressKitFor(locale);
+	let photos = kit.photos.map((photo) =>
+		photo.src.startsWith("/.well-known/") ? { ...photo, src: STORY_PICTURE } : photo,
+	);
+	return { ...kit, photos };
+}
+
+const KIT = kitFor("en");
 
 /** An invitation as an organizer filled it in. */
 const VALUES: PressView.Values = {
@@ -44,7 +55,7 @@ export default {
 		}),
 	spanish: () =>
 		renderPage(PressView, {
-			kit: pressKitFor("es-AR"),
+			kit: kitFor("es-AR"),
 			state: "idle",
 			values: {},
 			issues: [],
