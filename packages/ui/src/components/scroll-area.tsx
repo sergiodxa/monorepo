@@ -100,7 +100,7 @@ export function ScrollArea(handle: Handle<ScrollArea.Props>) {
  * </ScrollArea.Viewport>
  * @example
  * <ScrollArea.Viewport orientation="horizontal">
- * 	<Toolbar aria-label={t("gallery.filmstrip")}>...</Toolbar>
+ * 	<Toolbar aria-label={t("gallery.filmstrip")} mix={flexWrap("nowrap")}>...</Toolbar>
  * </ScrollArea.Viewport>
  */
 ScrollArea.Viewport = function ScrollAreaViewport(handle: Handle<ScrollArea.ViewportProps>) {
