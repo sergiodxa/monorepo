@@ -13,6 +13,7 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../../test/direction.js";
 import { SelectionModel } from "../behaviors/selection-model.js";
 
 import { treeKeys } from "./tree-keys.js";
@@ -184,5 +185,18 @@ describe(treeKeys.name, () => {
 		press("a", { ctrlKey: true });
 
 		expect(model.isSelected("ui/components/tree.tsx")).toBe(true);
+	});
+});
+
+describe("treeKeys right to left", () => {
+	test("expands a branch with ← and collapses it with →", () => {
+		rightToLeft();
+		let view = mountTree(new SelectionModel({ keys: KEYS }));
+		row(view, "ui/components").focus();
+
+		press("ArrowLeft");
+		expect(disclosure(view, "ui/components").open).toBe(true);
+		press("ArrowRight");
+		expect(disclosure(view, "ui/components").open).toBe(false);
 	});
 });

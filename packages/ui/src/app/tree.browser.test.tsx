@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { shortcutRegistry } from "./behaviors/shortcuts.js";
 import { Tree } from "./tree.js";
 
@@ -413,5 +415,32 @@ describe("Tree icons", () => {
 			let icon = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
 			expect([icon.width, icon.height], id).toEqual([16, 16]);
 		}
+	});
+});
+
+describe("Tree right to left", () => {
+	test("points a closed folder's chevron left and an open one's down", () => {
+		rightToLeft();
+		let tree = mount();
+		let chevron = (name: string) => row(tree, name).querySelector("svg")!;
+
+		expect(facing(chevron("docs"), "right")).toBe("left");
+		expect(facing(chevron("app"), "right")).toBe("down");
+	});
+
+	test("opens a folder and enters it with ←, then returns and closes it with →", async () => {
+		rightToLeft();
+		let tree = mount();
+		row(tree, "docs").focus();
+
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(document.getElementById("docs")).toMatchObject({ open: true });
+		await userEvent.keyboard("{ArrowLeft}");
+		await expect.poll(() => document.activeElement).toBe(row(tree, "guide.md"));
+
+		await userEvent.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(row(tree, "docs"));
+		await userEvent.keyboard("{ArrowRight}");
+		expect(document.getElementById("docs")).toMatchObject({ open: false });
 	});
 });

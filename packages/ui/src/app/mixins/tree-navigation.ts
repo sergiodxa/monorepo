@@ -15,6 +15,7 @@ import type { MixinFactory } from "@remix-run/component";
 import { createElement, createMixin } from "@remix-run/component";
 
 import { isPrintableKey, labelFor, setRovingTabindex } from "../../utils/keyboard-nav.js";
+import { isRightToLeft } from "../../utils/writing-direction.js";
 import { shortcutRegistry } from "../behaviors/shortcuts.js";
 
 /** Selector for the rows the keys walk: folder summaries and file links alike. */
@@ -48,9 +49,9 @@ export namespace TreeNavigation {
 		group?: string;
 		next?: string;
 		previous?: string;
-		/** What → does: open a folder or step into it. */
+		/** What the forward arrow does (→, or ← right to left): open a folder or step into it. */
 		expand?: string;
-		/** What ← does: close a folder or step out to its parent. */
+		/** What the back arrow does: close a folder or step out to its parent. */
 		collapse?: string;
 		first?: string;
 		last?: string;
@@ -169,6 +170,7 @@ export const treeNavigation: MixinFactory<HTMLElement, [options?: TreeNavigation
 					: (event.node.parentElement?.closest<HTMLElement>(options.within) ?? event.node);
 			let registry = shortcutRegistry(host.ownerDocument);
 			let signal = handle.signal;
+			let rtl = isRightToLeft(host);
 			let labels = () => options.labels ?? {};
 			let buffer = "";
 			let resetBuffer: ReturnType<typeof setTimeout> | undefined;
@@ -233,7 +235,7 @@ export const treeNavigation: MixinFactory<HTMLElement, [options?: TreeNavigation
 				}),
 			);
 			bind(
-				["arrowright"],
+				[rtl ? "arrowleft" : "arrowright"],
 				labels().expand,
 				withFocus((rows, index) => {
 					let row = rows[index]!;
@@ -247,7 +249,7 @@ export const treeNavigation: MixinFactory<HTMLElement, [options?: TreeNavigation
 				}),
 			);
 			bind(
-				["arrowleft"],
+				[rtl ? "arrowright" : "arrowleft"],
 				labels().collapse,
 				withFocus((rows, index) => {
 					let row = rows[index]!;

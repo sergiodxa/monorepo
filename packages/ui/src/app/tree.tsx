@@ -29,6 +29,7 @@ import { nowrap, tabularNums, text, textDecoration, truncate, weight } from "@sd
 import { SearchField } from "../components/search-field.js";
 import { SentinelRow } from "../components/sentinel-row.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 import { panelChrome } from "../styles/panel-chrome.js";
 import { fileIcon } from "../utils/file-icon.js";
 import { warnIfNoAccessibleLabel } from "../utils/warn-if-no-accessible-name.js";
@@ -505,6 +506,7 @@ Tree.ExpandButton = function TreeExpandButton(handle: Handle<Tree.ExpandButtonPr
 						rounded("sm"),
 						fg("neutral.muted"),
 						when("& > svg", [is(4), bs(4)]),
+						mirrorInRtl(),
 						transition("transform, background-color"),
 						shrink(),
 						media("(prefers-reduced-motion: reduce)", transitionDuration("0s")),

@@ -16,6 +16,7 @@ import type { SelectionModel } from "../behaviors/selection-model.js";
 
 import { whileLive } from "../../mixins/while-live.js";
 import { isPrintableKey, labelFor, setRovingTabindex } from "../../utils/keyboard-nav.js";
+import { logicalArrowKey } from "../../utils/writing-direction.js";
 
 /**
  * Attribute every Tree row exposes itself on; its value doubles as the
@@ -308,7 +309,7 @@ export const treeKeys = createMixin<HTMLElement, [model: SelectionModel]>((handl
 					);
 					let current = activeIndex === -1 ? undefined : navigable[activeIndex];
 
-					switch (event.key) {
+					switch (logicalArrowKey(event.key, hostNode)) {
 						case "ArrowDown": {
 							event.preventDefault();
 							let next = navigable[activeIndex + 1];
