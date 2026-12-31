@@ -121,8 +121,9 @@ describe("ReelFeed", () => {
 		}
 
 		await waitForActive(mounted, 1);
-		await new Promise((resolve) => setTimeout(resolve, 700));
-		expect(scroller.scrollTop).toBeCloseTo(600, -1);
+		await vi.waitFor(() => expect(scroller.scrollTop).toBe(600), { timeout: 4000 });
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(scroller.scrollTop).toBe(600);
 		expect(mounted.container.querySelector("[data-reel-active]")?.id).toBe("reel-1");
 	});
 
@@ -158,7 +159,10 @@ describe("ReelFeed", () => {
 	});
 
 	test("moves on to the next reel by itself when the one on screen ends", async () => {
-		mounted = mountReels(0, 600, { autoAdvance: true, loopAt: 0.6 });
+		mounted = mountReels(0, 600, {
+			autoAdvance: true,
+			loopAt: (index) => (index === 0 ? 0.6 : 8),
+		});
 		await waitForActive(mounted, 0);
 
 		await waitForActive(mounted, 1);

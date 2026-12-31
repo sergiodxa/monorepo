@@ -26,13 +26,18 @@ export const REEL_COUNT = 6;
  *
  * @param current The reel the page opens on.
  * @param height The feed's height in pixels.
- * @param options Whether the feed plays through and loops, and each reel's length in seconds.
+ * @param options Whether the feed plays through and loops, and each reel's length in seconds, one for all or by index.
  */
 export function mountReels(
 	current = 0,
 	height = 600,
-	options: { autoAdvance?: boolean; loop?: boolean; loopAt?: number } = {},
+	options: {
+		autoAdvance?: boolean;
+		loop?: boolean;
+		loopAt?: number | ((index: number) => number);
+	} = {},
 ): RenderResult {
+	let { loopAt = 4 } = options;
 	return render(
 		<div style={`block-size: ${height}px; inline-size: 360px; --ui-reel-feed-height: ${height}px`}>
 			<ReelFeed label="Reels" autoAdvance={options.autoAdvance} loop={options.loop}>
@@ -43,7 +48,7 @@ export function mountReels(
 							href={`?reel=${index}`}
 							label={`Reel ${index + 1}`}
 							offset={index - current}
-							loopAt={options.loopAt ?? 4}
+							loopAt={typeof loopAt === "function" ? loopAt(index) : loopAt}
 							sources={[{ src: `${CLIP}?reel=${index}`, type: "video/webm" }]}
 							labels={{ pause: "Pause" }}
 						>
