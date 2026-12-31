@@ -28,10 +28,9 @@ function colorsOf({ bitmap }: { bitmap: Bitmap<any, any> }): string {
 
 test.each(PERSON_IDS)("the face of %s is a full square with the eyes in it", (who) => {
 	let { bitmap } = faceOf(who);
-	let white = who === "noa" ? "key w" : "w";
 
 	expect([bitmap.width, bitmap.height]).toEqual([FACE_SIZE, FACE_SIZE]);
-	expect(namesOf(bitmap)).toContain(white);
+	expect(namesOf(bitmap)).toContain("w");
 });
 
 test("everybody has a face of their own", () => {
