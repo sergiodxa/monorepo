@@ -11,7 +11,7 @@ import { StoryPage } from "~/app/test/stories";
 import { STORY_T } from "~/app/test/stories-public";
 import LogoutView from "~/resources/views/auth/logout";
 export default {
-	Confirm: () => (
+	confirm: () => (
 		<StoryPage>
 			<LogoutView title={STORY_T("page.logout.title")} cta={STORY_T("page.logout.cta")} />
 		</StoryPage>

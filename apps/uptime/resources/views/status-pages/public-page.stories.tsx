@@ -53,12 +53,12 @@ const PAGE = {
 };
 
 export default {
-	Operational: () => (
+	operational: () => (
 		<StoryPage>
 			<PublicStatusPageView {...PAGE} />
 		</StoryPage>
 	),
-	"Outage during maintenance": () => (
+	outageDuringMaintenance: () => (
 		<StoryPage>
 			<PublicStatusPageView
 				{...PAGE}
@@ -91,7 +91,7 @@ export default {
 			/>
 		</StoryPage>
 	),
-	"Planned maintenance": () => (
+	plannedMaintenance: () => (
 		<StoryPage>
 			<PublicStatusPageView
 				{...PAGE}
@@ -115,7 +115,7 @@ export default {
 			/>
 		</StoryPage>
 	),
-	"Long names": () => (
+	longNames: () => (
 		<StoryPage>
 			<PublicStatusPageView
 				{...PAGE}
@@ -153,7 +153,7 @@ export default {
 			/>
 		</StoryPage>
 	),
-	"No services": () => (
+	noServices: () => (
 		<StoryPage>
 			<PublicStatusPageView
 				{...PAGE}

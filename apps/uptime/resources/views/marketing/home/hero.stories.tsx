@@ -12,12 +12,12 @@ import { BandPage } from "~/app/test/stories-public";
 import HomeHero from "~/resources/views/marketing/home/hero";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<BandPage>
 			<HomeHero isSignedIn={false} intl={STORY_INTL} />
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<HomeHero isSignedIn intl={STORY_INTL} />
 		</BandPage>

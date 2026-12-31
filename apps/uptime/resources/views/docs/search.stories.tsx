@@ -69,7 +69,7 @@ const RESULTS: DocsSearchResult[] = [
 ];
 
 export default {
-	Answers: () => (
+	answers: () => (
 		<DocsPage>
 			<DocsSearchView
 				query="monitor down"
@@ -79,7 +79,7 @@ export default {
 			/>
 		</DocsPage>
 	),
-	"Nothing found": () => (
+	nothingFound: () => (
 		<DocsPage>
 			<DocsSearchView
 				query="fax machine"
@@ -89,7 +89,7 @@ export default {
 			/>
 		</DocsPage>
 	),
-	"No question": () => (
+	noQuestion: () => (
 		<DocsPage>
 			<DocsSearchView query="" results={[]} popular={STORY_DOC_LIST.slice(0, 4)} t={STORY_T} />
 		</DocsPage>

@@ -14,7 +14,7 @@ import { StoryPage } from "~/app/test/stories";
 import { STORY_T } from "~/app/test/stories-public";
 import UnsubscribeView from "~/resources/views/unsubscribe";
 export default {
-	Confirm: () => (
+	confirm: () => (
 		<StoryPage>
 			<UnsubscribeView
 				title={STORY_T("page.unsubscribe.confirm.title")}
@@ -26,7 +26,7 @@ export default {
 			</UnsubscribeView>
 		</StoryPage>
 	),
-	Done: () => (
+	done: () => (
 		<StoryPage>
 			<UnsubscribeView
 				title={STORY_T("page.unsubscribe.done.title")}
@@ -38,7 +38,7 @@ export default {
 			</UnsubscribeView>
 		</StoryPage>
 	),
-	"Invalid link": () => (
+	invalidLink: () => (
 		<StoryPage>
 			<UnsubscribeView
 				title={STORY_T("page.digestUnsubscribe.invalid.title")}

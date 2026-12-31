@@ -13,7 +13,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonCosts from "~/resources/views/marketing/comparison/costs";
 
 export default {
-	Costs: () => (
+	costs: () => (
 		<BandPage>
 			<ComparisonCosts
 				competitor={comparisons.pingdom!.competitor}

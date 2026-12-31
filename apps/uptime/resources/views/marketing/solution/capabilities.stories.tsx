@@ -16,7 +16,7 @@ import SolutionCapabilities from "~/resources/views/marketing/solution/capabilit
 const CHROME = buildSolutionPageChrome(STORY_T);
 
 export default {
-	"Six capabilities": () => (
+	sixCapabilities: () => (
 		<BandPage>
 			<SolutionCapabilities
 				features={audiences.agencies!.features}
@@ -29,7 +29,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Four capabilities": () => (
+	fourCapabilities: () => (
 		<BandPage>
 			<SolutionCapabilities
 				features={audiences.agencies!.features.slice(0, 4)}

@@ -21,7 +21,7 @@ const LABELS = {
 };
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<BandPage>
 			<PageHero
 				content={features.monitors!}
@@ -31,7 +31,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<PageHero
 				content={features.monitors!}
@@ -41,7 +41,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	Audience: () => (
+	audience: () => (
 		<BandPage>
 			<PageHero
 				content={audiences.agencies!}

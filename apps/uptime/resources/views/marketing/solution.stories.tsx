@@ -16,7 +16,7 @@ import SolutionPageView, { buildSolutionPageChrome } from "~/resources/views/mar
 const CHROME = buildSolutionPageChrome(STORY_T);
 
 export default {
-	Agencies: () => (
+	agencies: () => (
 		<MarketingPage>
 			<SolutionPageView
 				content={audiences.agencies!}
@@ -26,7 +26,7 @@ export default {
 			/>
 		</MarketingPage>
 	),
-	"Cron jobs, signed in": () => (
+	cronJobsSignedIn: () => (
 		<MarketingPage signedIn>
 			<SolutionPageView
 				content={useCases["cron-jobs"]!}

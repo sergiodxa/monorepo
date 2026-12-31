@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import TrialBenefits from "~/resources/views/trial/check/benefits";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<TrialBenefits t={STORY_T} />
 		</BandPage>

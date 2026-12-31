@@ -16,7 +16,7 @@ import SolutionSteps from "~/resources/views/marketing/solution/steps";
 const CHROME = buildSolutionPageChrome(STORY_T);
 
 export default {
-	Plain: () => (
+	plain: () => (
 		<BandPage>
 			<SolutionSteps
 				steps={audiences.agencies!.steps}
@@ -29,7 +29,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	Tinted: () => (
+	tinted: () => (
 		<BandPage>
 			<SolutionSteps
 				steps={audiences.agencies!.steps}

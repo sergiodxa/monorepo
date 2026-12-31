@@ -12,7 +12,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonHero from "~/resources/views/marketing/comparison/hero";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<BandPage>
 			<ComparisonHero
 				isSignedIn={false}
@@ -22,7 +22,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<ComparisonHero
 				isSignedIn

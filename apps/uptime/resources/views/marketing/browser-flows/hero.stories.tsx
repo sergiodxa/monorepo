@@ -11,12 +11,12 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import BrowserFlowsHero from "~/resources/views/marketing/browser-flows/hero";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<BandPage>
 			<BrowserFlowsHero isSignedIn={false} t={STORY_T} />
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<BrowserFlowsHero isSignedIn t={STORY_T} />
 		</BandPage>

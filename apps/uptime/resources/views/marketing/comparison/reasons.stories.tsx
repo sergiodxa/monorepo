@@ -12,7 +12,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonReasons from "~/resources/views/marketing/comparison/reasons";
 
 export default {
-	Reasons: () => (
+	reasons: () => (
 		<BandPage>
 			<ComparisonReasons features={comparisons.uptimerobot!.features} t={STORY_T} />
 		</BandPage>

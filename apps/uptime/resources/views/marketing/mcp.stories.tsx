@@ -12,7 +12,7 @@ import { MarketingPage } from "~/app/test/stories-public";
 import McpView from "~/resources/views/marketing/mcp";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<MarketingPage>
 			<McpView isSignedIn={false} intl={STORY_INTL} />
 		</MarketingPage>

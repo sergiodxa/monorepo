@@ -35,12 +35,12 @@ const PAGE = {
 export const frames = STORY_BILL_FRAME;
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<MarketingPage>
 			<HomeView isSignedIn={false} {...PAGE} />
 		</MarketingPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<MarketingPage signedIn>
 			<HomeView isSignedIn {...PAGE} />
 		</MarketingPage>

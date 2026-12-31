@@ -21,17 +21,17 @@ const COPY = {
 };
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<BandPage>
 			<ClosingBand isSignedIn={false} {...COPY} />
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<ClosingBand isSignedIn {...COPY} />
 		</BandPage>
 	),
-	"Second action": () => (
+	secondAction: () => (
 		<BandPage>
 			<ClosingBand
 				isSignedIn={false}
@@ -44,7 +44,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Title alone": () => (
+	titleAlone: () => (
 		<BandPage>
 			<ClosingBand isSignedIn={false} {...COPY} description={undefined} />
 		</BandPage>

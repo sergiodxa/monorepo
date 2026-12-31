@@ -94,12 +94,12 @@ function CreateMonitor() {
 }
 
 export default {
-	"Create a monitor": () => (
+	createAMonitor: () => (
 		<PublicPart>
 			<CreateMonitor />
 		</PublicPart>
 	),
-	"Open fields": () => (
+	openFields: () => (
 		<PublicPart>
 			{" "}
 			<div data-story-press="details:nth-of-type(2) > summary">
@@ -107,7 +107,7 @@ export default {
 			</div>
 		</PublicPart>
 	),
-	"Public endpoint, long path": () => (
+	publicEndpointLongPath: () => (
 		<PublicPart>
 			{" "}
 			<Typeset>
@@ -128,7 +128,7 @@ export default {
 			</Typeset>
 		</PublicPart>
 	),
-	"Hand-written fields": () => (
+	handWrittenFields: () => (
 		<PublicPart>
 			{" "}
 			<Fields

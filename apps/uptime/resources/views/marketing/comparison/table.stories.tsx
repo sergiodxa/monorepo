@@ -12,7 +12,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonTable from "~/resources/views/marketing/comparison/table";
 
 export default {
-	UptimeRobot: () => (
+	uptimeRobot: () => (
 		<BandPage>
 			<ComparisonTable
 				competitor={comparisons.uptimerobot!.competitor}
@@ -22,7 +22,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	Datadog: () => (
+	datadog: () => (
 		<BandPage>
 			<ComparisonTable
 				competitor={comparisons.datadog!.competitor}

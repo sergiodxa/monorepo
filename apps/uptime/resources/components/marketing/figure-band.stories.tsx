@@ -12,7 +12,7 @@ import { BandPage } from "~/app/test/stories-public";
 import FigureBand from "~/resources/components/marketing/figure-band";
 
 export default {
-	"Product facts": () => (
+	productFacts: () => (
 		<BandPage>
 			<FigureBand
 				figures={[
@@ -24,7 +24,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Symbol and long labels": () => (
+	symbolAndLongLabels: () => (
 		<BandPage>
 			<FigureBand
 				figures={[
@@ -36,7 +36,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"One figure": () => (
+	oneFigure: () => (
 		<BandPage>
 			<FigureBand figures={[{ value: "$5", label: "A month" }]} />
 		</BandPage>

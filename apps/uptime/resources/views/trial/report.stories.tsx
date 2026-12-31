@@ -16,7 +16,7 @@ import TrialReportView from "~/resources/views/trial/report";
 const WEEK = { created_at: minutesAgo(7 * 1440 + 60), expires_at: minutesAgo(60) };
 
 export default {
-	"No checks yet": () => (
+	noChecksYet: () => (
 		<MarketingPage>
 			<TrialReportView
 				watch={trialWatch({
@@ -33,7 +33,7 @@ export default {
 			/>
 		</MarketingPage>
 	),
-	"Two days, no problems": () => (
+	twoDaysNoProblems: () => (
 		<MarketingPage>
 			<TrialReportView
 				watch={trialWatch()}
@@ -44,7 +44,7 @@ export default {
 			/>
 		</MarketingPage>
 	),
-	Outages: () => (
+	outages: () => (
 		<MarketingPage>
 			<TrialReportView
 				watch={trialWatch({ checks_ok: 43, last_status: "down" })}
@@ -55,7 +55,7 @@ export default {
 			/>
 		</MarketingPage>
 	),
-	Finished: () => (
+	finished: () => (
 		<MarketingPage>
 			<TrialReportView
 				watch={trialWatch({ ...WEEK, checks_run: 168, checks_ok: 166 })}
@@ -66,7 +66,7 @@ export default {
 			/>
 		</MarketingPage>
 	),
-	"Too late to keep": () => (
+	tooLateToKeep: () => (
 		<MarketingPage>
 			<TrialReportView
 				watch={trialWatch({
@@ -82,7 +82,7 @@ export default {
 			/>
 		</MarketingPage>
 	),
-	"Already a monitor": () => (
+	alreadyAMonitor: () => (
 		<MarketingPage>
 			<TrialReportView
 				watch={trialWatch({

@@ -33,7 +33,7 @@ const BODY = (
 );
 
 export default {
-	Guide: () => (
+	guide: () => (
 		<DocsPage
 			activePath={STORY_DOC_LIST[1]!.path}
 			section={STORY_DOC_LIST[1]!.frontmatter.section.title}
@@ -44,12 +44,12 @@ export default {
 			<Typeset>{BODY}</Typeset>
 		</DocsPage>
 	),
-	"Wide reference": () => (
+	wideReference: () => (
 		<DocsPage wide anchors={ANCHORS}>
 			<Typeset>{BODY}</Typeset>
 		</DocsPage>
 	),
-	"No outline": () => (
+	noOutline: () => (
 		<DocsPage>
 			<Typeset>{BODY}</Typeset>
 		</DocsPage>

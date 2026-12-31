@@ -12,22 +12,22 @@ import { features } from "~/resources/content/marketing";
 import FeatureCapabilities from "~/resources/views/marketing/feature/capabilities";
 
 export default {
-	Monitors: () => (
+	monitors: () => (
 		<BandPage>
 			<FeatureCapabilities slug="monitors" content={features.monitors!} t={STORY_T} />
 		</BandPage>
 	),
-	Alerts: () => (
+	alerts: () => (
 		<BandPage>
 			<FeatureCapabilities slug="alerts" content={features.alerts!} t={STORY_T} />
 		</BandPage>
 	),
-	Flows: () => (
+	flows: () => (
 		<BandPage>
 			<FeatureCapabilities slug="flows" content={features.flows!} t={STORY_T} />
 		</BandPage>
 	),
-	Maintenance: () => (
+	maintenance: () => (
 		<BandPage>
 			<FeatureCapabilities slug="maintenance" content={features.maintenance!} t={STORY_T} />
 		</BandPage>

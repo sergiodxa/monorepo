@@ -11,7 +11,7 @@ import { STORY_T, STORY_DOC_LIST, DocsPage } from "~/app/test/stories-public";
 import DocsNotFoundView from "~/resources/views/docs/not-found";
 
 export default {
-	"Not found": () => (
+	notFound: () => (
 		<DocsPage activePath="/docs/guides/monitor-everything">
 			<DocsNotFoundView
 				path="/docs/guides/monitor-everything"

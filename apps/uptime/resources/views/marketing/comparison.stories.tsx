@@ -13,7 +13,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonView from "~/resources/views/marketing/comparison";
 
 export default {
-	UptimeRobot: () => (
+	uptimeRobot: () => (
 		<MarketingPage>
 			<ComparisonView
 				slug="uptimerobot"

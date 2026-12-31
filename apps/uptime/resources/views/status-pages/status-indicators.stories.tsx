@@ -18,14 +18,14 @@ import {
 	StatusIcon,
 } from "~/resources/views/status-pages/status-indicators";
 export default {
-	Banners: () => (
+	banners: () => (
 		<div mix={vstack({ gap: 4, align: "stretch" })}>
 			<StatusBanner status="operational">{STORY_T("statusPage.banner.operational")}</StatusBanner>
 			<StatusBanner status="degraded">{STORY_T("statusPage.banner.degraded")}</StatusBanner>
 			<StatusBanner status="down">{STORY_T("statusPage.banner.down")}</StatusBanner>
 		</div>
 	),
-	"Icons and badges": () => (
+	iconsAndBadges: () => (
 		<div mix={vstack({ gap: 3, align: "start" })}>
 			{SERVICE_STATUSES.map((status) => (
 				<div key={status} mix={hstack({ gap: 3, align: "center" })}>

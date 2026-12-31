@@ -13,12 +13,12 @@ import { features } from "~/resources/content/marketing";
 import FeatureView from "~/resources/views/marketing/feature";
 
 export default {
-	Monitors: () => (
+	monitors: () => (
 		<MarketingPage>
 			<FeatureView slug="monitors" content={features.monitors!} isSignedIn={false} t={STORY_T} />
 		</MarketingPage>
 	),
-	"Cron jobs, signed in": () => (
+	cronJobsSignedIn: () => (
 		<MarketingPage signedIn>
 			<FeatureView slug="cron-jobs" content={features["cron-jobs"]!} isSignedIn t={STORY_T} />
 		</MarketingPage>

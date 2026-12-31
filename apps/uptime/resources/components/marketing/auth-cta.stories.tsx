@@ -19,27 +19,27 @@ const LABELS = {
 };
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<PublicPart>
 			<AuthCta isSignedIn={false} {...LABELS} />
 		</PublicPart>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<PublicPart>
 			<AuthCta isSignedIn {...LABELS} />
 		</PublicPart>
 	),
-	Small: () => (
+	small: () => (
 		<PublicPart>
 			<AuthCta isSignedIn={false} {...LABELS} size="sm" />
 		</PublicPart>
 	),
-	"In the documentation": () => (
+	inTheDocumentation: () => (
 		<PublicPart>
 			<AuthCta isSignedIn={false} {...LABELS} size="docs" />
 		</PublicPart>
 	),
-	"With an icon": () => (
+	withAnIcon: () => (
 		<PublicPart>
 			{" "}
 			<AuthCta

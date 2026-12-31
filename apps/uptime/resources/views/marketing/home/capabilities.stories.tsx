@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import HomeCapabilities from "~/resources/views/marketing/home/capabilities";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<HomeCapabilities t={STORY_T} />
 		</BandPage>

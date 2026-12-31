@@ -11,7 +11,7 @@ import { StoryPage } from "~/app/test/stories";
 import { STORY_T } from "~/app/test/stories-public";
 import DevLoginView from "~/resources/views/auth/dev-login";
 export default {
-	"Sign in": () => (
+	signIn: () => (
 		<StoryPage>
 			<DevLoginView
 				title={STORY_T("page.devLogin.title")}

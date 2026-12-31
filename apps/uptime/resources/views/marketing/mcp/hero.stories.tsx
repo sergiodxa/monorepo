@@ -12,12 +12,12 @@ import { BandPage } from "~/app/test/stories-public";
 import McpHero from "~/resources/views/marketing/mcp/hero";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<BandPage>
 			<McpHero isSignedIn={false} intl={STORY_INTL} />
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<McpHero isSignedIn intl={STORY_INTL} />
 		</BandPage>

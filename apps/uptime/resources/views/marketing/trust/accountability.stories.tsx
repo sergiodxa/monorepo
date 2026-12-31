@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import TrustAccountability from "~/resources/views/marketing/trust/accountability";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<TrustAccountability t={STORY_T} />
 		</BandPage>

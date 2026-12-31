@@ -35,7 +35,7 @@ curl -I https://example.com
 `;
 
 export default {
-	Guide: () => (
+	guide: () => (
 		<DocsPage
 			activePath={GUIDE.path}
 			section={GUIDE.frontmatter.section.title}
@@ -53,7 +53,7 @@ export default {
 			</DocsArticleView>
 		</DocsPage>
 	),
-	"Feedback sent": () => (
+	feedbackSent: () => (
 		<DocsPage
 			activePath={GUIDE.path}
 			section={GUIDE.frontmatter.section.title}
@@ -71,7 +71,7 @@ export default {
 			</DocsArticleView>
 		</DocsPage>
 	),
-	"With a notice": () => (
+	withANotice: () => (
 		<DocsPage
 			activePath={GUIDE.path}
 			section={GUIDE.frontmatter.section.title}

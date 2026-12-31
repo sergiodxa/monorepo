@@ -11,67 +11,67 @@ import { STORY_T, PublicPart } from "~/app/test/stories-public";
 import ProductMockup from "~/resources/components/marketing/product-mockups";
 
 export default {
-	Dashboard: () => (
+	dashboard: () => (
 		<PublicPart>
 			<ProductMockup area="dashboard" t={STORY_T} />
 		</PublicPart>
 	),
-	Monitor: () => (
+	monitor: () => (
 		<PublicPart>
 			<ProductMockup area="monitor" t={STORY_T} />
 		</PublicPart>
 	),
-	Alerts: () => (
+	alerts: () => (
 		<PublicPart>
 			<ProductMockup area="alerts" t={STORY_T} />
 		</PublicPart>
 	),
-	"Status page": () => (
+	statusPage: () => (
 		<PublicPart>
 			<ProductMockup area="status-page" t={STORY_T} />
 		</PublicPart>
 	),
-	DNS: () => (
+	dns: () => (
 		<PublicPart>
 			<ProductMockup area="dns" t={STORY_T} />
 		</PublicPart>
 	),
-	TCP: () => (
+	tcp: () => (
 		<PublicPart>
 			<ProductMockup area="tcp" t={STORY_T} />
 		</PublicPart>
 	),
-	SSL: () => (
+	ssl: () => (
 		<PublicPart>
 			<ProductMockup area="ssl" t={STORY_T} />
 		</PublicPart>
 	),
-	"Cron jobs": () => (
+	cronJobs: () => (
 		<PublicPart>
 			<ProductMockup area="cron" t={STORY_T} />
 		</PublicPart>
 	),
-	Flow: () => (
+	flow: () => (
 		<PublicPart>
 			<ProductMockup area="flow" t={STORY_T} />
 		</PublicPart>
 	),
-	Maintenance: () => (
+	maintenance: () => (
 		<PublicPart>
 			<ProductMockup area="maintenance" t={STORY_T} />
 		</PublicPart>
 	),
-	Reports: () => (
+	reports: () => (
 		<PublicPart>
 			<ProductMockup area="reports" t={STORY_T} />
 		</PublicPart>
 	),
-	Team: () => (
+	team: () => (
 		<PublicPart>
 			<ProductMockup area="team" t={STORY_T} />
 		</PublicPart>
 	),
-	"API keys": () => (
+	apiKeys: () => (
 		<PublicPart>
 			<ProductMockup area="api-keys" t={STORY_T} />
 		</PublicPart>

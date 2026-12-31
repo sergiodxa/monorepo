@@ -21,32 +21,32 @@ const CHROME = buildSolutionPageChrome(STORY_T);
 const SPOTLIGHT: MarketingContent.Spotlight = audiences.agencies!.spotlight!;
 
 export default {
-	Monitors: () => (
+	monitors: () => (
 		<BandPage>
 			<SolutionSpotlight spotlight={SPOTLIGHT} media={CHROME.scenes.monitors} />
 		</BandPage>
 	),
-	"Alert emails": () => (
+	alertEmails: () => (
 		<BandPage>
 			<SolutionSpotlight spotlight={SPOTLIGHT} media={CHROME.scenes.alerts} />
 		</BandPage>
 	),
-	"Status page": () => (
+	statusPage: () => (
 		<BandPage>
 			<SolutionSpotlight spotlight={SPOTLIGHT} media={CHROME.scenes["status-page"]} />
 		</BandPage>
 	),
-	"Alert channels": () => (
+	alertChannels: () => (
 		<BandPage>
 			<SolutionSpotlight spotlight={SPOTLIGHT} media={CHROME.scenes["alert-channels"]} />
 		</BandPage>
 	),
-	Maintenance: () => (
+	maintenance: () => (
 		<BandPage>
 			<SolutionSpotlight spotlight={SPOTLIGHT} media={CHROME.scenes.maintenance} />
 		</BandPage>
 	),
-	"Flow runs": () => (
+	flowRuns: () => (
 		<BandPage>
 			<SolutionSpotlight spotlight={SPOTLIGHT} media={CHROME.scenes.flow} />
 		</BandPage>

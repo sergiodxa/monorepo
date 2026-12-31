@@ -15,12 +15,12 @@ import {
 } from "~/resources/components/marketing/product-scenes";
 
 export default {
-	Monitors: () => (
+	monitors: () => (
 		<PublicPart>
 			<MonitorsScene upLabel={STORY_T("statusPage.status.operational")} />
 		</PublicPart>
 	),
-	Alerts: () => (
+	alerts: () => (
 		<PublicPart>
 			{" "}
 			<AlertsScene
@@ -31,7 +31,7 @@ export default {
 			/>
 		</PublicPart>
 	),
-	"Status page": () => (
+	statusPage: () => (
 		<PublicPart>
 			<StatusPageScene banner={STORY_T("statusPage.banner.operational")} />
 		</PublicPart>

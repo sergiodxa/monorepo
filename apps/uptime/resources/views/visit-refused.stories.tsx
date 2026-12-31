@@ -11,7 +11,7 @@ import { StoryPage } from "~/app/test/stories";
 import { STORY_T } from "~/app/test/stories-public";
 import VisitRefusedView from "~/resources/views/visit-refused";
 export default {
-	Refused: () => (
+	refused: () => (
 		<StoryPage>
 			<VisitRefusedView
 				title={STORY_T("support.refused.title")}

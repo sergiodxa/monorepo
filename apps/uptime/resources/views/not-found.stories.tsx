@@ -11,7 +11,7 @@ import { StoryPage } from "~/app/test/stories";
 import { STORY_T } from "~/app/test/stories-public";
 import NotFoundView from "~/resources/views/not-found";
 export default {
-	"Not found": () => (
+	notFound: () => (
 		<StoryPage>
 			<NotFoundView
 				title={STORY_T("notFound.title")}

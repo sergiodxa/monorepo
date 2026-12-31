@@ -12,7 +12,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonPerfectFor from "~/resources/views/marketing/comparison/perfect-for";
 
 export default {
-	Team: () => (
+	team: () => (
 		<BandPage>
 			<ComparisonPerfectFor perfectFor={comparisons.uptimerobot!.perfectFor!} />
 		</BandPage>

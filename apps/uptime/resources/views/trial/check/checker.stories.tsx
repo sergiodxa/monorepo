@@ -33,12 +33,12 @@ const FORM = {
 };
 
 export default {
-	"Empty form": () => (
+	emptyForm: () => (
 		<BandPage>
 			<TrialChecker {...FORM} view={{}} />
 		</BandPage>
 	),
-	"Checked too often": () => (
+	checkedTooOften: () => (
 		<BandPage>
 			<TrialChecker
 				{...FORM}
@@ -49,22 +49,22 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Expired form": () => (
+	expiredForm: () => (
 		<BandPage>
 			<TrialChecker {...FORM} view={{ prefill: "https://shop.example.com", expired: true }} />
 		</BandPage>
 	),
-	"Site is up": () => (
+	siteIsUp: () => (
 		<BandPage>
 			<TrialChecker {...FORM} view={{ probe: UP }} />
 		</BandPage>
 	),
-	"Site is down": () => (
+	siteIsDown: () => (
 		<BandPage>
 			<TrialChecker {...FORM} view={{ probe: { ...UP, status: "down", responseStatus: 503 } }} />
 		</BandPage>
 	),
-	"No answer, long address": () => (
+	noAnswerLongAddress: () => (
 		<BandPage>
 			<TrialChecker
 				{...FORM}
@@ -80,7 +80,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	Redirect: () => (
+	redirect: () => (
 		<BandPage>
 			<TrialChecker
 				{...FORM}
@@ -95,7 +95,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Mistyped email": () => (
+	mistypedEmail: () => (
 		<BandPage>
 			<TrialChecker
 				{...FORM}
@@ -111,17 +111,17 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Week started": () => (
+	weekStarted: () => (
 		<BandPage>
 			<TrialChecker {...FORM} view={{ watching: "https://shop.example.com/" }} />
 		</BandPage>
 	),
-	"Week already used": () => (
+	weekAlreadyUsed: () => (
 		<BandPage>
 			<TrialChecker {...FORM} view={{ repeated: "https://shop.example.com/" }} />
 		</BandPage>
 	),
-	"Signed in": () => (
+	signedIn: () => (
 		<BandPage>
 			<TrialChecker
 				{...FORM}
@@ -132,7 +132,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Signed in without a subscription": () => (
+	signedInWithoutASubscription: () => (
 		<BandPage>
 			<TrialChecker
 				{...FORM}

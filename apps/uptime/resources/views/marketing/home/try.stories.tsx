@@ -11,7 +11,7 @@ import { BandPage, STORY_T, STORY_HONEYPOT } from "~/app/test/stories-public";
 import HomeTry from "~/resources/views/marketing/home/try";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<HomeTry honeypot={STORY_HONEYPOT} turnstileSiteKey={null} t={STORY_T} />
 		</BandPage>

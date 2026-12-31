@@ -11,7 +11,7 @@ import { STORY_T, STORY_DOCS, STORY_DOC_LIST, DocsPage } from "~/app/test/storie
 import DocsHubView from "~/resources/views/docs/hub";
 
 export default {
-	Hub: () => (
+	hub: () => (
 		<DocsPage>
 			<DocsHubView
 				sections={STORY_DOCS}

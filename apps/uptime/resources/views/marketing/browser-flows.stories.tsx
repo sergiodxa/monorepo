@@ -11,7 +11,7 @@ import { STORY_T, MarketingPage } from "~/app/test/stories-public";
 import BrowserFlowsView from "~/resources/views/marketing/browser-flows";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<MarketingPage>
 			<BrowserFlowsView isSignedIn={false} t={STORY_T} />
 		</MarketingPage>

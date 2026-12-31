@@ -15,7 +15,7 @@ import RefusedView from "~/resources/views/auth/refused";
 const HOME_LABEL = STORY_T("errors.backHome");
 
 export default {
-	"Sign-in failed": () => (
+	signInFailed: () => (
 		<StoryPage>
 			<RefusedView
 				title={STORY_T("auth.error.signInFailedTitle")}
@@ -24,7 +24,7 @@ export default {
 			/>
 		</StoryPage>
 	),
-	"Invite for another address": () => (
+	inviteForAnotherAddress: () => (
 		<StoryPage>
 			<RefusedView
 				title={STORY_T("page.acceptInvite.errors.pageTitle")}

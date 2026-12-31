@@ -12,12 +12,12 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonSteps from "~/resources/views/marketing/comparison/steps";
 
 export default {
-	UptimeRobot: () => (
+	uptimeRobot: () => (
 		<BandPage>
 			<ComparisonSteps slug="uptimerobot" steps={comparisons.uptimerobot!.steps} t={STORY_T} />
 		</BandPage>
 	),
-	Pingdom: () => (
+	pingdom: () => (
 		<BandPage>
 			<ComparisonSteps slug="pingdom" steps={comparisons.pingdom!.steps} t={STORY_T} />
 		</BandPage>

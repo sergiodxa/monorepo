@@ -32,12 +32,12 @@ const FORM = {
 };
 
 export default {
-	"Empty form": () => (
+	emptyForm: () => (
 		<MarketingPage>
 			<TrialCheckView {...FORM} view={{}} />
 		</MarketingPage>
 	),
-	"Site is up": () => (
+	siteIsUp: () => (
 		<MarketingPage>
 			<TrialCheckView {...FORM} view={{ probe: UP }} />
 		</MarketingPage>

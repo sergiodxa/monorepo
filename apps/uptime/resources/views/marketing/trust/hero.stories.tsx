@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import TrustHero from "~/resources/views/marketing/trust/hero";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<TrustHero t={STORY_T} />
 		</BandPage>

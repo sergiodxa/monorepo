@@ -11,7 +11,7 @@ import { BandPage } from "~/app/test/stories-public";
 import BrowserFlowsExamples from "~/resources/views/marketing/browser-flows/examples";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<BrowserFlowsExamples />
 		</BandPage>

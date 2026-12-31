@@ -12,7 +12,7 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonHonestTake from "~/resources/views/marketing/comparison/honest-take";
 
 export default {
-	Caveats: () => (
+	caveats: () => (
 		<BandPage>
 			<ComparisonHonestTake
 				competitor={comparisons.datadog!.competitor}

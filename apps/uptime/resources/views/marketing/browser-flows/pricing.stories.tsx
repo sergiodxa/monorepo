@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import BrowserFlowsPricing from "~/resources/views/marketing/browser-flows/pricing";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<BrowserFlowsPricing t={STORY_T} />
 		</BandPage>

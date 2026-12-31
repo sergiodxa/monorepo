@@ -11,7 +11,7 @@ import { BandPage } from "~/app/test/stories-public";
 import BrowserFlowsContrast from "~/resources/views/marketing/browser-flows/contrast";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<BrowserFlowsContrast />
 		</BandPage>

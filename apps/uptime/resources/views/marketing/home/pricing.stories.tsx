@@ -20,7 +20,7 @@ const VALUES = pricingCopyValues(STORY_LOCALE);
 export const frames = STORY_BILL_FRAME;
 
 export default {
-	"One monitor": () => (
+	oneMonitor: () => (
 		<BandPage>
 			<HomePricing
 				estimate={estimateFromQuery(new URLSearchParams("m=5"))}
@@ -29,7 +29,7 @@ export default {
 			/>
 		</BandPage>
 	),
-	"Beyond the included checks": () => (
+	beyondTheIncludedChecks: () => (
 		<BandPage>
 			<HomePricing
 				estimate={estimateFromQuery(new URLSearchParams("m=1&m=1&m=1&m=5&m=30"))}

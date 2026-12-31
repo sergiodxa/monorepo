@@ -11,7 +11,7 @@ import { STORY_T, MarketingPage } from "~/app/test/stories-public";
 import TrustView from "~/resources/views/marketing/trust";
 
 export default {
-	Visitor: () => (
+	visitor: () => (
 		<MarketingPage>
 			<TrustView isSignedIn={false} t={STORY_T} />
 		</MarketingPage>

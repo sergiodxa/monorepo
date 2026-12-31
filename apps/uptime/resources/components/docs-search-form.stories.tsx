@@ -17,12 +17,12 @@ const LABELS = {
 };
 
 export default {
-	Empty: () => (
+	empty: () => (
 		<PublicPart>
 			<DocsSearchForm {...LABELS} />
 		</PublicPart>
 	),
-	"With a question": () => (
+	withAQuestion: () => (
 		<PublicPart>
 			<DocsSearchForm {...LABELS} query="monitor down but site works" />
 		</PublicPart>

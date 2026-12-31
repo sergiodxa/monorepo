@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import HomeFlows from "~/resources/views/marketing/home/flows";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<HomeFlows t={STORY_T} />
 		</BandPage>

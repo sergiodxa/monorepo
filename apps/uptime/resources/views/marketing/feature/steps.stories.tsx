@@ -12,47 +12,47 @@ import { features } from "~/resources/content/marketing";
 import FeatureSteps from "~/resources/views/marketing/feature/steps";
 
 export default {
-	"Alert emails": () => (
+	alertEmails: () => (
 		<BandPage>
 			<FeatureSteps slug="alerts" content={features.alerts!} t={STORY_T} />
 		</BandPage>
 	),
-	Integrations: () => (
+	integrations: () => (
 		<BandPage>
 			<FeatureSteps slug="integrations" content={features.integrations!} t={STORY_T} />
 		</BandPage>
 	),
-	Certificate: () => (
+	certificate: () => (
 		<BandPage>
 			<FeatureSteps slug="ssl" content={features.ssl!} t={STORY_T} />
 		</BandPage>
 	),
-	"API keys screen": () => (
+	apiKeysScreen: () => (
 		<BandPage>
 			<FeatureSteps slug="teams" content={features.teams!} t={STORY_T} />
 		</BandPage>
 	),
-	"Code sample": () => (
+	codeSample: () => (
 		<BandPage>
 			<FeatureSteps slug="api" content={features.api!} t={STORY_T} />
 		</BandPage>
 	),
-	"Zone file": () => (
+	zoneFile: () => (
 		<BandPage>
 			<FeatureSteps slug="dns" content={features.dns!} t={STORY_T} />
 		</BandPage>
 	),
-	"Theme files": () => (
+	themeFiles: () => (
 		<BandPage>
 			<FeatureSteps slug="status-pages" content={features["status-pages"]!} t={STORY_T} />
 		</BandPage>
 	),
-	Flow: () => (
+	flow: () => (
 		<BandPage>
 			<FeatureSteps slug="flows" content={features.flows!} t={STORY_T} />
 		</BandPage>
 	),
-	Dashboard: () => (
+	dashboard: () => (
 		<BandPage>
 			<FeatureSteps slug="monitors" content={features.monitors!} t={STORY_T} />
 		</BandPage>

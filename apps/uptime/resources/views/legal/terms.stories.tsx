@@ -10,7 +10,7 @@ import type { Stories } from "@sdxc/stories";
 import { MarketingPage, STORY_T } from "~/app/test/stories-public";
 import TermsView from "~/resources/views/legal/terms";
 export default {
-	Terms: () => (
+	terms: () => (
 		<MarketingPage>
 			<TermsView t={STORY_T} />
 		</MarketingPage>

@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import McpTools from "~/resources/views/marketing/mcp/tools";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<McpTools t={STORY_T} />
 		</BandPage>

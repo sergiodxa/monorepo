@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import ComparisonOthers from "~/resources/views/marketing/comparison/others";
 
 export default {
-	Links: () => (
+	links: () => (
 		<BandPage>
 			<ComparisonOthers slug="uptimerobot" t={STORY_T} />
 		</BandPage>

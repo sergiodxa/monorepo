@@ -16,12 +16,12 @@ const ITEMS = (["first", "second", "third"] as const).map((key) => ({
 }));
 
 export default {
-	Closed: () => (
+	closed: () => (
 		<PublicPart>
 			<FaqAccordion items={ITEMS} />
 		</PublicPart>
 	),
-	"Open answer": () => (
+	openAnswer: () => (
 		<PublicPart>
 			{" "}
 			<div data-story-press="summary">

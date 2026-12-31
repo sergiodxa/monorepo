@@ -11,7 +11,7 @@ import { STORY_T, PublicPart } from "~/app/test/stories-public";
 import FlowRunsTicker from "~/resources/components/marketing/flow-runs-ticker";
 
 export default {
-	Runs: () => (
+	runs: () => (
 		<PublicPart>
 			<FlowRunsTicker t={STORY_T} />
 		</PublicPart>

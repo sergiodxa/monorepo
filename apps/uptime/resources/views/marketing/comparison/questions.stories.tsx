@@ -12,12 +12,12 @@ import { comparisons } from "~/resources/content/marketing";
 import ComparisonQuestions from "~/resources/views/marketing/comparison/questions";
 
 export default {
-	Closed: () => (
+	closed: () => (
 		<BandPage>
 			<ComparisonQuestions faqs={comparisons.uptimerobot!.faqs} t={STORY_T} />
 		</BandPage>
 	),
-	"Open answer": () => (
+	openAnswer: () => (
 		<BandPage>
 			<div data-story-press="summary">
 				<ComparisonQuestions faqs={comparisons.uptimerobot!.faqs} t={STORY_T} />

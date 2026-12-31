@@ -16,7 +16,7 @@ import HomeBenefits from "~/resources/views/marketing/home/benefits";
 const VALUES = pricingCopyValues(STORY_LOCALE);
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<HomeBenefits t={STORY_T} values={VALUES} />
 		</BandPage>

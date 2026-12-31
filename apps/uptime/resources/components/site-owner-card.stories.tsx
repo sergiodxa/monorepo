@@ -11,7 +11,7 @@ import { PublicPart } from "~/app/test/stories-public";
 import SiteOwnerCard from "~/resources/components/site-owner-card";
 
 export default {
-	Owner: () => (
+	owner: () => (
 		<PublicPart>
 			<SiteOwnerCard />
 		</PublicPart>

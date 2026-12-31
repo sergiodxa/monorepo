@@ -12,7 +12,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import TrialClosing from "~/resources/views/trial/check/closing";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<TrialClosing t={STORY_T} locale={STORY_LOCALE} />
 		</BandPage>

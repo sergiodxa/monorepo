@@ -20,7 +20,7 @@ const TYPED = {
 };
 
 export default {
-	Empty: () => (
+	empty: () => (
 		<DocsPage>
 			<DocsContactView
 				view={{ values: EMPTY, errors: {}, sent: false }}
@@ -29,7 +29,7 @@ export default {
 			/>
 		</DocsPage>
 	),
-	Refused: () => (
+	refused: () => (
 		<DocsPage>
 			<DocsContactView
 				view={{
@@ -45,7 +45,7 @@ export default {
 			/>
 		</DocsPage>
 	),
-	Expired: () => (
+	expired: () => (
 		<DocsPage>
 			<DocsContactView
 				view={{ values: TYPED, errors: {}, sent: false, expired: true }}
@@ -54,7 +54,7 @@ export default {
 			/>
 		</DocsPage>
 	),
-	"Not delivered": () => (
+	notDelivered: () => (
 		<DocsPage>
 			<DocsContactView
 				view={{ values: TYPED, errors: {}, sent: false, failed: true }}
@@ -63,7 +63,7 @@ export default {
 			/>
 		</DocsPage>
 	),
-	Sent: () => (
+	sent: () => (
 		<DocsPage>
 			<DocsContactView
 				view={{ values: EMPTY, errors: {}, sent: true }}

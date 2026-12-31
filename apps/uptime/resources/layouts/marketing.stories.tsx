@@ -16,9 +16,9 @@ import MarketingLayout from "~/resources/layouts/marketing";
 const CONTENT = <div style={{ minBlockSize: "40rem" }} />;
 
 export default {
-	Visitor: () => <MarketingPage>{CONTENT}</MarketingPage>,
-	"Signed in": () => <MarketingPage signedIn>{CONTENT}</MarketingPage>,
-	"Development sign-in": () => (
+	visitor: () => <MarketingPage>{CONTENT}</MarketingPage>,
+	signedIn: () => <MarketingPage signedIn>{CONTENT}</MarketingPage>,
+	developmentSignIn: () => (
 		<StoryPage>
 			<MarketingLayout
 				isSignedIn={false}
@@ -29,7 +29,7 @@ export default {
 			</MarketingLayout>
 		</StoryPage>
 	),
-	"Features menu": () => (
+	featuresMenu: () => (
 		<StoryPage>
 			<div data-story-press="#site-header nav button">
 				<MarketingLayout isSignedIn={false} {...STORY_CHROME}>
@@ -38,7 +38,7 @@ export default {
 			</div>
 		</StoryPage>
 	),
-	"Phone menu": () => (
+	phoneMenu: () => (
 		<StoryPage>
 			<div data-story-press='[aria-label="Open menu"]'>
 				<MarketingLayout isSignedIn={false} {...STORY_CHROME}>

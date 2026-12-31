@@ -18,32 +18,32 @@ import {
 } from "~/resources/components/marketing/capability-scenes";
 
 export default {
-	Certificates: () => (
+	certificates: () => (
 		<PublicPart>
 			<SslScene t={STORY_T} />
 		</PublicPart>
 	),
-	"DNS records": () => (
+	dnsRecords: () => (
 		<PublicPart>
 			<DnsScene t={STORY_T} />
 		</PublicPart>
 	),
-	Integrations: () => (
+	integrations: () => (
 		<PublicPart>
 			<IntegrationsScene t={STORY_T} />
 		</PublicPart>
 	),
-	Flow: () => (
+	flow: () => (
 		<PublicPart>
 			<FlowScene t={STORY_T} />
 		</PublicPart>
 	),
-	Browser: () => (
+	browser: () => (
 		<PublicPart>
 			<BrowserScene />
 		</PublicPart>
 	),
-	"MCP tools": () => (
+	mcpTools: () => (
 		<PublicPart>
 			<McpScene />
 		</PublicPart>

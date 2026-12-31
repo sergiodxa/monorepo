@@ -11,7 +11,7 @@ import { BandPage, STORY_T } from "~/app/test/stories-public";
 import HomeUseCases from "~/resources/views/marketing/home/use-cases";
 
 export default {
-	Band: () => (
+	band: () => (
 		<BandPage>
 			<HomeUseCases t={STORY_T} />
 		</BandPage>

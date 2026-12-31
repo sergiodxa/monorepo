@@ -30,13 +30,13 @@ const CAPTIONS = {
 	now: STORY_NOW,
 };
 export default {
-	"All up": () => <UptimeBar days={days()} {...CAPTIONS} />,
-	"Bad days": () => (
+	allUp: () => <UptimeBar days={days()} {...CAPTIONS} />,
+	badDays: () => (
 		<UptimeBar days={days(90, { 2: "degraded", 31: "down", 32: "degraded" })} {...CAPTIONS} />
 	),
-	"Added last week": () => <UptimeBar days={days(7)} {...CAPTIONS} />,
-	"No history": () => <UptimeBar days={[]} {...CAPTIONS} />,
-	Narrow: () => (
+	addedLastWeek: () => <UptimeBar days={days(7)} {...CAPTIONS} />,
+	noHistory: () => <UptimeBar days={[]} {...CAPTIONS} />,
+	narrow: () => (
 		<div mix={is("280px")}>
 			<UptimeBar days={days()} {...CAPTIONS} />
 		</div>

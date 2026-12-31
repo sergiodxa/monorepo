@@ -11,7 +11,7 @@ import { STORY_T, PublicPart } from "~/app/test/stories-public";
 import FlowDiagram from "~/resources/components/marketing/flow-diagram";
 
 export default {
-	Run: () => (
+	run: () => (
 		<PublicPart>
 			{" "}
 			<FlowDiagram

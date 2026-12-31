@@ -23,22 +23,22 @@ const HEADING = {
 const QUESTIONS = homeFaqs(STORY_T, pricingCopyValues(STORY_LOCALE)).slice(0, 6);
 
 export default {
-	"Two columns": () => (
+	twoColumns: () => (
 		<BandPage>
 			<QuestionsBand {...HEADING} items={QUESTIONS} />
 		</BandPage>
 	),
-	"Tinted, odd count": () => (
+	tintedOddCount: () => (
 		<BandPage>
 			<QuestionsBand {...HEADING} items={QUESTIONS.slice(0, 3)} tone="tinted" />
 		</BandPage>
 	),
-	"One question": () => (
+	oneQuestion: () => (
 		<BandPage>
 			<QuestionsBand {...HEADING} items={QUESTIONS.slice(0, 1)} />
 		</BandPage>
 	),
-	"Open answer": () => (
+	openAnswer: () => (
 		<BandPage>
 			<div data-story-press="summary">
 				<QuestionsBand {...HEADING} items={QUESTIONS} />

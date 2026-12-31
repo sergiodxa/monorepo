@@ -78,7 +78,7 @@ Yes, with a [flow monitor](/docs/guides/check-a-sign-in-flow).
 `;
 
 export default {
-	Alerts: () => (
+	alerts: () => (
 		<PublicPart>
 			{" "}
 			<Typeset>
@@ -86,7 +86,7 @@ export default {
 			</Typeset>
 		</PublicPart>
 	),
-	Code: () => (
+	code: () => (
 		<PublicPart>
 			{" "}
 			<Typeset>
@@ -94,7 +94,7 @@ export default {
 			</Typeset>
 		</PublicPart>
 	),
-	Procedure: () => (
+	procedure: () => (
 		<PublicPart>
 			{" "}
 			<Typeset>
@@ -102,7 +102,7 @@ export default {
 			</Typeset>
 		</PublicPart>
 	),
-	"Questions and table": () => (
+	questionsAndTable: () => (
 		<PublicPart>
 			{" "}
 			<Typeset>
