@@ -934,7 +934,8 @@ export default {
 			 */
 			includes:
 				"De pago además lee los artículos en el sitio, ejecuta tus filtros, crea carpetas y etiquetas, y responde a un agente por el Model Context Protocol.",
-			usage: "Sigues {$feeds} feeds y tienes {$saved} entradas guardadas.",
+			usage:
+				".input {$feeds :number}\n.input {$saved :number}\n.match $feeds $saved\none one {{Sigues {$feeds} feed y tienes {$saved} entrada guardada.}}\none * {{Sigues {$feeds} feed y tienes {$saved} entradas guardadas.}}\n* one {{Sigues {$feeds} feeds y tienes {$saved} entrada guardada.}}\n* * {{Sigues {$feeds} feeds y tienes {$saved} entradas guardadas.}}",
 			usageLabel: "Uso",
 			upgrade: "Cambiar a {$plan}",
 			manage: "Gestionar la facturación",

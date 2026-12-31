@@ -840,7 +840,8 @@ export default {
 			 */
 			includes:
 				"Paid also reads articles in place, runs your filters, makes folders and labels, and answers an agent through the Model Context Protocol.",
-			usage: "You follow {$feeds} feeds and have saved {$saved} posts.",
+			usage:
+				".input {$feeds :number}\n.input {$saved :number}\n.match $feeds $saved\none one {{You follow {$feeds} feed and have saved {$saved} post.}}\none * {{You follow {$feeds} feed and have saved {$saved} posts.}}\n* one {{You follow {$feeds} feeds and have saved {$saved} post.}}\n* * {{You follow {$feeds} feeds and have saved {$saved} posts.}}",
 			usageLabel: "Usage",
 			upgrade: "Move to {$plan}",
 			manage: "Manage billing",
