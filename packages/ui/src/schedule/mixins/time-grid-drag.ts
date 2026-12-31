@@ -11,6 +11,8 @@ import type { MixinFactory } from "@remix-run/component";
 
 import { createMixin } from "@remix-run/component";
 
+import { isRightToLeft, logicalArrowKey } from "../../utils/writing-direction.js";
+
 /** Minutes in a day, a column's full height. */
 const DAY_MINUTES = 1440;
 
@@ -144,7 +146,7 @@ export const timeGridDrag: MixinFactory<HTMLElement, [options: TimeGridDragOptio
 			start = null;
 			slide(0);
 			if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
-			(dx > 0 ? previous : next).click();
+			(dx > 0 !== isRightToLeft(grid) ? previous : next).click();
 		};
 		let cancel = () => {
 			start = null;
@@ -517,7 +519,7 @@ export const timeGridDrag: MixinFactory<HTMLElement, [options: TimeGridDragOptio
 				start += shift;
 				end += shift;
 			} else {
-				let next = columns[index + (event.key === "ArrowLeft" ? -1 : 1)];
+				let next = columns[index + (logicalArrowKey(event.key, grid) === "ArrowLeft" ? -1 : 1)];
 				if (!next) return;
 				let trigger = document.activeElement as HTMLElement | null;
 				next.appendChild(block);

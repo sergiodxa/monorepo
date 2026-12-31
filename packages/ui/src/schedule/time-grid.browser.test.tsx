@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import type { TimeGrid as TimeGridTypes } from "./time-grid.js";
 
 import { TimeGrid } from "./time-grid.js";
@@ -370,5 +372,26 @@ describe("short events", () => {
 		let standup = block(grid, "standup").getBoundingClientRect();
 		let focus = block(grid, "focus").getBoundingClientRect();
 		expect(standup.right <= focus.left || standup.bottom <= focus.top).toBe(true);
+	});
+});
+
+describe("TimeGrid right to left", () => {
+	test("moves an event to the next day with Alt+←", async () => {
+		rightToLeft();
+		let grid = mount();
+		await settle();
+		let trigger = block(grid, "c").querySelector<HTMLElement>('[data-slot="time-grid-trigger"]')!;
+		trigger.focus();
+		trigger.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "ArrowLeft",
+				altKey: true,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+
+		await expect.poll(() => posts.length, { timeout: 2000 }).toBe(1);
+		expect(posts[0]?.fields).toMatchObject({ id: "c", date: "2026-11-18" });
 	});
 });

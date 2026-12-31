@@ -12,6 +12,8 @@ import type {} from "@vitest/browser-playwright";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { TimeGrid } from "./time-grid.js";
 
 import "../reset.css";
@@ -90,5 +92,15 @@ describe("TimeGrid swipe", () => {
 		await stroke(body, [200, 400], [230, 150]);
 		await stroke(body, [300, 300], [120, 300], 900);
 		expect(followed).toEqual([]);
+	});
+});
+
+describe("TimeGrid swipe right to left", () => {
+	test("follows the next page on a swipe right and the previous one on a swipe left", async () => {
+		rightToLeft();
+		let body = await mount();
+		await stroke(body, [120, 300], [300, 310]);
+		await stroke(body, [320, 300], [120, 290]);
+		expect(followed).toEqual(["#next", "#previous"]);
 	});
 });
