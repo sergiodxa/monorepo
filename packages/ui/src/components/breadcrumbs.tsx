@@ -14,9 +14,9 @@
 import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { fg } from "@sdxc/u/color";
-import { listStyle, pseudoContent, mergeMix } from "@sdxc/u/general";
-import { flex, items } from "@sdxc/u/layout";
-import { m, mb, mis, p, pb, pi } from "@sdxc/u/size";
+import { listStyle, pseudoContent, mergeMix, raw } from "@sdxc/u/general";
+import { flex, flexWrap, items } from "@sdxc/u/layout";
+import { m, mb, minIs, mis, p, pb, pi } from "@sdxc/u/size";
 import { data, hover, when } from "@sdxc/u/state";
 import { fontSize, textDecoration, weight } from "@sdxc/u/typography";
 
@@ -115,8 +115,9 @@ export function Breadcrumbs(handle: Handle<Breadcrumbs.Props>) {
 
 /**
  * Renders the trail's `<ol>` list, resetting native list markers and spacing
- * and laying {@link Breadcrumbs.Item} children out in a row whose spacing
- * comes from each {@link Breadcrumbs.Link}'s padding, so the gaps stay clickable.
+ * and laying {@link Breadcrumbs.Item} children out in a row that wraps where its
+ * container ends. The spacing is each {@link Breadcrumbs.Link}'s padding, so the gaps
+ * stay clickable, and the list pulls back by it so every line starts flush.
  *
  * @param handle Runtime handle carrying the host `<ol>`'s props.
  * @returns The render function producing the list's markup.
@@ -135,7 +136,20 @@ Breadcrumbs.List = function BreadcrumbsList(handle: Handle<Breadcrumbs.ListProps
 			<ol
 				{...rest}
 				data-slot="list"
-				mix={mergeMix([flex(), items("center"), m(0), p(0), listStyle()], mix)}
+				mix={mergeMix(
+					[
+						flex(),
+						flexWrap(),
+						items("center"),
+						raw({ rowGap: "0.25rem", overflowWrap: "anywhere" }),
+						minIs(0),
+						m(0),
+						mis(-2),
+						p(0),
+						listStyle(),
+					],
+					mix,
+				)}
 			/>
 		);
 	};
@@ -211,13 +225,11 @@ Breadcrumbs.Link = function BreadcrumbsLink(handle: Handle<Breadcrumbs.LinkProps
 						/**
 						 * The space around each separator lives in the link's own padding, so the
 						 * whole gap is clickable; the block padding reaches a 24px target and its
-						 * negative margin keeps the row at the text's height. The trail's first link
-						 * pulls back by its padding so the trail stays flush with its container.
+						 * negative margin keeps the row at the text's height.
 						 */
 						pi(2),
 						pb(0.5),
 						mb(-0.5),
-						when('[data-slot="item"]:first-child > &', mis(-2)),
 						textDecoration("none"),
 						hover(textDecoration("none")),
 						data("color", "neutral", [fg("neutral.muted"), hover(fg("neutral"))]),
@@ -255,15 +267,7 @@ Breadcrumbs.Current = function BreadcrumbsCurrent(handle: Handle<Breadcrumbs.Cur
 				{...rest}
 				data-slot="current"
 				mix={mergeMix(
-					[
-						fontSize("sm"),
-						pi(2),
-						pb(0.5),
-						mb(-0.5),
-						when('[data-slot="item"]:first-child > &', mis(-2)),
-						weight("medium"),
-						fg("neutral.emphasis"),
-					],
+					[fontSize("sm"), pi(2), pb(0.5), mb(-0.5), weight("medium"), fg("neutral.emphasis")],
 					mix,
 				)}
 			/>

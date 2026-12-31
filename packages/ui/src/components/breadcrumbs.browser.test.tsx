@@ -70,3 +70,36 @@ describe("Breadcrumbs.Current", () => {
 		expect(Number(getComputedStyle(current).fontWeight)).toBeGreaterThanOrEqual(500);
 	});
 });
+
+describe("Breadcrumbs.List", () => {
+	test("wraps a long trail inside a narrow container, each line flush with it", () => {
+		let host = document.createElement("div");
+		host.style.width = "300px";
+		document.body.appendChild(host);
+		render(
+			<Breadcrumbs aria-label="Breadcrumb">
+				<Breadcrumbs.List>
+					{["Acme Design", "Customer research", "Workspace owners", "x".repeat(80)].map((name) => (
+						<Breadcrumbs.Item key={name}>
+							<Breadcrumbs.Link href="/files">{name}</Breadcrumbs.Link>
+						</Breadcrumbs.Item>
+					))}
+				</Breadcrumbs.List>
+			</Breadcrumbs>,
+			{ container: host },
+		);
+		let start = host.getBoundingClientRect().left;
+		let lines = new Map<number, number>();
+		for (let link of host.querySelectorAll("a")) {
+			let range = document.createRange();
+			range.selectNodeContents(link);
+			let box = range.getBoundingClientRect();
+			let top = Math.round(link.closest("li")!.getBoundingClientRect().top);
+			lines.set(top, Math.min(lines.get(top) ?? Infinity, box.left));
+		}
+
+		expect(host.scrollWidth).toBeLessThanOrEqual(300);
+		expect(lines.size).toBeGreaterThan(1);
+		for (let left of lines.values()) expect(left).toBeCloseTo(start, 0);
+	});
+});
