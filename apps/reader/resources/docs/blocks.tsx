@@ -103,12 +103,22 @@ export function Faq(handle: Handle<{ items: Faq.Item[] }>) {
 
 /**
  * A product scene set into the prose with a caption under it. The scene is one image to
- * assistive technology, so the caption is what a reader of the text learns from it.
+ * assistive technology, so the caption is what a reader of the text learns from it. What it
+ * draws takes the scene's width, lists included, since a drawing is seen rather than read.
  */
 export function Scene(handle: Handle<{ caption: string; children: RemixNode }>) {
 	return () => (
 		<figure data-slot="docs-scene" mix={[vstack({ gap: 3, align: "stretch" }), m(0), minIs(0)]}>
-			<div mix={[minIs(0), raw({ maxInlineSize: "100%", overflow: "hidden" })]}>
+			<div
+				mix={[
+					minIs(0),
+					raw({
+						maxInlineSize: "100%",
+						overflow: "hidden",
+						"--ui-docs-prose-measure": "none",
+					}),
+				]}
+			>
 				{handle.props.children}
 			</div>
 			<figcaption mix={[text("sm"), fg("neutral.muted"), p(0, 1)]}>

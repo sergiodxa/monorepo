@@ -293,6 +293,19 @@ describe("help shell", () => {
 		}
 	});
 
+	test("gives a drawing's rows the width of the drawing", async () => {
+		await page.viewport(1280, 900);
+		mountQuickstart();
+		let lists = [...slot("docs-scene").querySelectorAll("ul, ol")];
+		let rows = lists.at(-1)!;
+		let column = rows.parentElement!;
+
+		expect(rows.getBoundingClientRect().width).toBeGreaterThan(400);
+		expect(column.getBoundingClientRect().right - rows.getBoundingClientRect().right).toBeLessThan(
+			48,
+		);
+	});
+
 	test("keeps two blocks in a row one gap apart, never doubling it", async () => {
 		await page.viewport(1280, 900);
 		let t = bindFigures(translate("en").t, FIGURES);
