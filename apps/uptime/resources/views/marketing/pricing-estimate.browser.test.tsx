@@ -12,8 +12,7 @@ import type { AppRuntime } from "remix/component";
 import { createTranslator } from "@sdxc/i18n";
 import { run } from "remix/component";
 import { renderToStream } from "remix/component/server";
-import { render } from "remix/component/test";
-import { afterEach, describe, expect, onTestFinished, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 
 import { estimateFromQuery } from "~/app/services/pricing-estimate";
 import en from "~/resources/locales/en";
@@ -67,8 +66,8 @@ async function text(stream: ReadableStream<Uint8Array>): Promise<string> {
 }
 
 /**
- * Server-renders the estimate for `search` with its bill frame inlined, puts it in the document,
- * and, with `script`, hydrates the live island the browser entry maps.
+ * Server-renders the estimate for `search` with its bill frame inlined, puts it and its styles in
+ * the document, and, with `script`, hydrates the live island the browser entry maps.
  */
 async function serve(search: string, script: boolean) {
 	startPath ||= `${location.pathname}${location.search}`;
@@ -85,7 +84,9 @@ async function serve(search: string, script: boolean) {
 			{ frameSrc: location.href, resolveFrame: (src) => renderToStream(bill(src)) },
 		),
 	);
-	document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
+	let page = new DOMParser().parseFromString(html, "text/html");
+	let styles = [...page.head.querySelectorAll("style")].map((style) => style.outerHTML);
+	document.body.innerHTML = styles.join("") + page.body.innerHTML;
 	if (!script) return;
 	for (let node of document.body.querySelectorAll("script")) {
 		if (node.type === "application/json" || node.src !== "") continue;
@@ -131,19 +132,11 @@ describe("PricingEstimateView", () => {
 		expect(document.body.textContent).toContain("20,960 over → 3 blocks × $1");
 	});
 
-	test("lines the billing rules up with the heading over them", () => {
-		let { t } = translate("en");
-		let { $, cleanup } = render(
-			<PricingEstimateView
-				estimate={estimateFromQuery(new URLSearchParams("m=5"))}
-				t={t}
-				values={VALUES}
-				action="#pricing"
-			/>,
-		);
-		onTestFinished(cleanup);
-		let list = $("ol")!;
+	test("lines the billing rules up with the heading over them", async () => {
+		await serve("?m=5", false);
+		let list = [...document.querySelectorAll("ol")].at(-1)!;
 
+		expect(getComputedStyle(list).display).toBe("grid");
 		expect(list.firstElementChild!.getBoundingClientRect().left).toBe(
 			list.previousElementSibling!.getBoundingClientRect().left,
 		);
