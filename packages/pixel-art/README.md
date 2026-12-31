@@ -327,12 +327,14 @@ export function withFlash(sprite: Sprite) {
 import { Bitmap } from "@sdxc/pixel-art";
 
 let feet = { x: 8, y: 23 };
+
 let body = new Bitmap({
 	width: 16,
 	height: 24,
 	anchor: feet,
 	palettes: { default: { skin: "#e0ac7c" } },
 }).rect(4, 2, 8, 21, "skin");
+
 let armor = new Bitmap({
 	width: 16,
 	height: 24,
