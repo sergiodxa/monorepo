@@ -82,6 +82,17 @@ describe("SponsorLists", () => {
 		expect(widths.size).toBe(1);
 	});
 
+	test("keeps the circles of a row level when only some names take two lines", async () => {
+		let column = await mount(
+			375,
+			[sponsor("a", "Ada"), sponsor("k", "Katherine Coleman Johnson"), sponsor("g", "Grace")],
+			[],
+		);
+		let people = [...column.querySelectorAll('[data-slot="sponsor-wall-person"]')];
+
+		expect(new Set(people.map((person) => person.getBoundingClientRect().top)).size).toBe(1);
+	});
+
 	test("draws past sponsors as unnamed circles and closes on the ways to join", async () => {
 		let column = await mount(1440, sponsors("c", 3), sponsors("p", 75));
 		let past = column.querySelector("#past")!;

@@ -12,7 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { iife } from "@sdxc/iife";
 import { fg } from "@sdxc/u/color";
-import { basis, flexWrap, gap, grid, grow, hstack, shrink } from "@sdxc/u/layout";
+import { basis, flexWrap, gap, grid, grow, hstack, items, shrink } from "@sdxc/u/layout";
 import { m, maxIs, minIs, p } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 import { Card, Heading, Link, LinkButton } from "@sdxc/ui";
@@ -164,7 +164,7 @@ function Roster(handle: Handle<Roster.Props>) {
 		return (
 			<SponsorWall align="start">
 				<SponsorWall.Individuals>
-					<SponsorWall.People>
+					<SponsorWall.People mix={[items("start")]}>
 						{sponsors.map((sponsor) => (
 							<SponsorWall.Person
 								key={sponsor.login}
