@@ -10,6 +10,8 @@
 import type {
 	SelectCronJobMonitor,
 	SelectCronJobPing,
+	SelectMonitor,
+	SelectMonitorContentCheck,
 	SelectMonitorDailyStats,
 } from "~/database/schema";
 
@@ -83,4 +85,55 @@ export function dailyStats(
 			status: failures > 12 ? ("down" as const) : status,
 		};
 	});
+}
+
+/** An HTTP monitor that answered a minute ago, with a certificate good for months. */
+export function monitor(row: Partial<SelectMonitor> = {}): SelectMonitor {
+	return {
+		id: "http_home",
+		created_at: minutesAgo(200 * DAY),
+		updated_at: minutesAgo(20 * DAY),
+		enabled_at: minutesAgo(200 * DAY),
+		next_due_at: minutesAgo(-4),
+		team_id: STORY_TEAM.id,
+		author_id: "user_ada",
+		name: "Home page",
+		url: "https://acme.example.com/",
+		method: "HEAD",
+		expected_status: 200,
+		interval_seconds: 300,
+		degraded_after_ms: 5000,
+		timeout_seconds: 10,
+		location_hint: "weur",
+		ssl_monitoring_enabled: true,
+		ssl_expiry_warning_days: 30,
+		ssl_expires_at: minutesAgo(-74 * DAY),
+		ssl_issuer: "Let's Encrypt",
+		ssl_last_checked_at: minutesAgo(9 * 60),
+		ssl_status: "valid",
+		ssl_expiry_source: "transparency",
+		ssl_transparency_status: "found",
+		ssl_transparency_checked_at: minutesAgo(9 * 60),
+		last_status: "up",
+		last_checked_at: minutesAgo(1),
+		last_response_time_ms: 184,
+		...row,
+	};
+}
+
+/** A text the body of an HTTP monitor's answer has to hold. */
+export function contentCheck(
+	row: Partial<SelectMonitorContentCheck> = {},
+): SelectMonitorContentCheck {
+	return {
+		id: "check_title",
+		created_at: minutesAgo(90 * DAY),
+		updated_at: minutesAgo(90 * DAY),
+		monitor_id: "http_home",
+		type: "contains",
+		value: "Welcome to Acme",
+		case_sensitive: false,
+		is_enabled: true,
+		...row,
+	};
 }
