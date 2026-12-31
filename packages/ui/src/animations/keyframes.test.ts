@@ -23,8 +23,7 @@ describe("spin", () => {
 		expect(styles(spin())).toEqual({
 			opacity: 1,
 			transition:
-				"opacity var(--ui-spin-fade-duration, 150ms) ease, display var(--ui-spin-fade-duration, 150ms) ease-out",
-			transitionBehavior: "allow-discrete",
+				"opacity var(--ui-spin-fade-duration, 150ms) ease, display var(--ui-spin-fade-duration, 150ms) ease-out allow-discrete",
 			"@starting-style": { "&": { opacity: 0 } },
 			"@keyframes ui-spin-rotate": {
 				from: { transform: "rotate(0deg)" },
@@ -55,8 +54,7 @@ describe("spin", () => {
 		expect(styles(spin({ when: '[aria-busy="true"]' }))).toEqual({
 			opacity: 1,
 			transition:
-				"opacity var(--ui-spin-fade-duration, 150ms) ease, display var(--ui-spin-fade-duration, 150ms) ease-out",
-			transitionBehavior: "allow-discrete",
+				"opacity var(--ui-spin-fade-duration, 150ms) ease, display var(--ui-spin-fade-duration, 150ms) ease-out allow-discrete",
 			'&:not([aria-busy="true"])': { opacity: 0 },
 			"@starting-style": { '&[aria-busy="true"]': { opacity: 0 } },
 			"@keyframes ui-spin-rotate": {
@@ -90,8 +88,7 @@ describe("pulse", () => {
 		expect(styles(pulse())).toEqual({
 			opacity: 1,
 			transition:
-				"opacity var(--ui-pulse-fade-duration, 150ms) ease, display var(--ui-pulse-fade-duration, 150ms) ease-out",
-			transitionBehavior: "allow-discrete",
+				"opacity var(--ui-pulse-fade-duration, 150ms) ease, display var(--ui-pulse-fade-duration, 150ms) ease-out allow-discrete",
 			"@starting-style": { "&": { opacity: 0 } },
 			"@keyframes ui-pulse-breathe": {
 				"0%, 100%": { opacity: "var(--ui-pulse-max-opacity, 1)" },
@@ -118,8 +115,7 @@ describe("shimmer", () => {
 		expect(styles(shimmer())).toEqual({
 			opacity: 1,
 			transition:
-				"opacity var(--ui-shimmer-fade-duration, 150ms) ease, display var(--ui-shimmer-fade-duration, 150ms) ease-out",
-			transitionBehavior: "allow-discrete",
+				"opacity var(--ui-shimmer-fade-duration, 150ms) ease, display var(--ui-shimmer-fade-duration, 150ms) ease-out allow-discrete",
 			"&:not(:indeterminate)": { opacity: 0 },
 			"@starting-style": { "&:indeterminate": { opacity: 0 } },
 			"@keyframes ui-shimmer-sweep": {
@@ -157,8 +153,7 @@ describe("textShimmer", () => {
 		expect(styles(textShimmer())).toEqual({
 			opacity: 1,
 			transition:
-				"opacity var(--ui-text-shimmer-fade-duration, 150ms) ease, display var(--ui-text-shimmer-fade-duration, 150ms) ease-out",
-			transitionBehavior: "allow-discrete",
+				"opacity var(--ui-text-shimmer-fade-duration, 150ms) ease, display var(--ui-text-shimmer-fade-duration, 150ms) ease-out allow-discrete",
 			"@starting-style": { "&": { opacity: 0 } },
 			"@supports (background-clip: text) or (-webkit-background-clip: text)": {
 				"@keyframes ui-text-shimmer-sweep": {

@@ -13,7 +13,7 @@ import type { ElementProps, MixinDescriptor } from "@remix-run/component";
 
 import { animationHost, keyframes } from "@sdxc/u/animation";
 import { colorMix, linearGradient } from "@sdxc/u/color";
-import { opacity, transitionBehavior } from "@sdxc/u/effects";
+import { opacity } from "@sdxc/u/effects";
 import { calc, combine, raw, var as varUtility } from "@sdxc/u/general";
 import { media, startingStyle, supports } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
@@ -121,11 +121,9 @@ function resolveTarget(when: string | undefined): string {
 }
 
 /**
- * Mount/gate shell every loop factory wraps its animation in: an
- * `@starting-style` fade from {@link HIDDEN_OPACITY}, an `allow-discrete`
- * transition, and, for a host that exists only as a loading cue, a return to hidden
- * outside the `when` gate. A host that carries content of its own asks to stay
- * `"visible"` there instead, so its text survives the loop settling.
+ * Mount/gate shell every loop wraps its animation in: a fade in, and outside the `when` gate a
+ * return to hidden, or `"visible"` for a host with content of its own. `allow-discrete` sits inside
+ * the shorthand because a rule copied through `cssText` drops a `var()` shorthand a longhand follows.
  */
 function loopShell<Node extends Element = Element>(
 	target: string,
@@ -137,9 +135,8 @@ function loopShell<Node extends Element = Element>(
 	return combine<Node>([
 		raw<Node>({
 			opacity: restOpacity,
-			transition: `opacity var(${fadeDurationVar}, ${DEFAULT_FADE_DURATION}) ease, display var(${fadeDurationVar}, ${DEFAULT_FADE_DURATION}) ease-out`,
+			transition: `opacity var(${fadeDurationVar}, ${DEFAULT_FADE_DURATION}) ease, display var(${fadeDurationVar}, ${DEFAULT_FADE_DURATION}) ease-out allow-discrete`,
 		}),
-		transitionBehavior<Node>("allow-discrete"),
 		when === undefined || outsideGate === "visible"
 			? undefined
 			: gate<Node>(`&:not(${when})`, opacity<Node>(HIDDEN_OPACITY)),
