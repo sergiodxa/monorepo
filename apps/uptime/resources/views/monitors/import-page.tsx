@@ -9,24 +9,15 @@
 
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { Button, TextArea } from "@sdxc/ui";
-import { Table } from "@sdxc/ui/app";
 import { getContext } from "remix/middleware/async-context";
 
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { MonitorImportReport } from "~/app/http/validators/monitor-import";
 
-import { fieldIssue, submittedText } from "~/app/http/validators/form-submission";
-import { IMPORT_INTERVAL, MAX_IMPORT_LINES } from "~/app/http/validators/monitor-import";
 import { getViewer } from "~/app/services/viewer";
-import Field from "~/resources/components/field";
-import FormPage from "~/resources/components/form-page";
-import { RangeSlider } from "~/resources/components/range-slider";
-import SettingsSection from "~/resources/components/settings-section";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
+import MonitorsImportView from "~/resources/views/monitors/import-view";
 import routes from "~/routes/web";
 
 /** A one-render flash message the redirect-after-post pattern leaves behind. */
@@ -54,9 +45,6 @@ export default function MonitorsImportPage(handle: Handle<MonitorsImportPage.Pro
 		if (!viewer) throw new Error("requireUser must run before this page renders");
 		let { report, toast, submission } = handle.props;
 
-		let interval = Number(submittedText(submission, "interval_seconds", ""));
-		let urlsIssue = fieldIssue(submission, "urls");
-
 		return (
 			<DocumentLayout
 				assets={ctx.assets}
@@ -79,143 +67,12 @@ export default function MonitorsImportPage(handle: Handle<MonitorsImportPage.Pro
 						},
 					]}
 				>
-					<FormPage>
-						<div mix={[vstack({ gap: 12 })]}>
-							{report && (report.rejected.length > 0 || report.overflow > 0) && (
-								<SettingsSection
-									id="import-report"
-									title={ctx.intl.t("page.monitorsImport.report.section.title")}
-									description={ctx.intl.t("page.monitorsImport.report.title", {
-										count: report.created,
-									})}
-								>
-									<SettingsSection.Card>
-										<SettingsSection.Body>
-											<div mix={[vstack({ gap: "12px" })]}>
-												{report.rejected.length > 0 && (
-													<Table.Container>
-														<Table
-															aria-label={ctx.intl.t("page.monitorsImport.report.table.label")}
-														>
-															<Table.Header>
-																<Table.Row>
-																	<Table.Column>
-																		{ctx.intl.t("page.monitorsImport.report.table.columns.line")}
-																	</Table.Column>
-																	<Table.Column>
-																		{ctx.intl.t("page.monitorsImport.report.table.columns.input")}
-																	</Table.Column>
-																	<Table.Column>
-																		{ctx.intl.t("page.monitorsImport.report.table.columns.reason")}
-																	</Table.Column>
-																</Table.Row>
-															</Table.Header>
-															<Table.Body>
-																{report.rejected.map((rejection) => (
-																	<Table.Row key={`${rejection.line}`}>
-																		<Table.Cell>{rejection.line}</Table.Cell>
-																		<Table.Cell>
-																			<code>{rejection.input}</code>
-																		</Table.Cell>
-																		<Table.Cell>
-																			{ctx.intl.t(
-																				`page.monitorsImport.report.reasons.${rejection.reason}`,
-																			)}
-																		</Table.Cell>
-																	</Table.Row>
-																))}
-															</Table.Body>
-														</Table>
-													</Table.Container>
-												)}
-
-												{report.overflow > 0 && (
-													<p id="import-overflow" mix={[fg("neutral")]}>
-														{ctx.intl.t("page.monitorsImport.report.overflow", {
-															count: report.overflow,
-															limit: MAX_IMPORT_LINES,
-														})}
-													</p>
-												)}
-											</div>
-										</SettingsSection.Body>
-									</SettingsSection.Card>
-								</SettingsSection>
-							)}
-
-							<form
-								method="post"
-								action={routes.actions.monitor.http.import.href({ team: ctx.team.slug })}
-								mix={[vstack({ gap: 12 })]}
-							>
-								<SettingsSection
-									id="urls"
-									title={ctx.intl.t("page.monitorsImport.form.sections.urls.title")}
-									description={ctx.intl.t("page.monitorsImport.form.sections.urls.description")}
-								>
-									<SettingsSection.Card>
-										<SettingsSection.Body>
-											<Field
-												label={ctx.intl.t("page.monitorsImport.form.fields.urls.label")}
-												description={ctx.intl.t(
-													"page.monitorsImport.form.fields.urls.description",
-													{
-														limit: MAX_IMPORT_LINES,
-													},
-												)}
-												error={urlsIssue}
-												errorId="import-urls-error"
-											>
-												<TextArea
-													name="urls"
-													required
-													defaultValue={submittedText(submission, "urls", "")}
-													aria-invalid={urlsIssue ? "true" : undefined}
-													aria-describedby={urlsIssue ? "import-urls-error" : undefined}
-													spellcheck={false}
-													placeholder={ctx.intl.t(
-														"page.monitorsImport.form.fields.urls.placeholder",
-													)}
-												/>
-											</Field>
-										</SettingsSection.Body>
-									</SettingsSection.Card>
-								</SettingsSection>
-
-								<SettingsSection
-									id="schedule"
-									title={ctx.intl.t("page.monitorsImport.form.sections.schedule.title")}
-									description={ctx.intl.t("page.monitorsImport.form.sections.schedule.description")}
-								>
-									<SettingsSection.Card>
-										<SettingsSection.Body>
-											<RangeSlider
-												label={ctx.intl.t("page.monitorsImport.form.fields.interval.label")}
-												description={ctx.intl.t(
-													"page.monitorsImport.form.fields.interval.description",
-												)}
-												name="interval_seconds"
-												min={IMPORT_INTERVAL.min}
-												max={IMPORT_INTERVAL.max}
-												step={60}
-												scale={60}
-												unit="m"
-												defaultValue={
-													Number.isFinite(interval) && interval > 0
-														? interval
-														: IMPORT_INTERVAL.default
-												}
-												rangeLabels={["1m", "60m"]}
-											/>
-										</SettingsSection.Body>
-										<SettingsSection.Footer>
-											<Button type="submit">{ctx.intl.t("page.monitorsImport.form.cta")}</Button>
-										</SettingsSection.Footer>
-									</SettingsSection.Card>
-								</SettingsSection>
-							</form>
-						</div>
-					</FormPage>
+					<MonitorsImportView
+						report={report}
+						submission={submission}
+						team={ctx.team}
+						intl={ctx.intl}
+					/>
 				</AppShell>
 			</DocumentLayout>
 		);
