@@ -13,6 +13,7 @@ import { clientEntry } from "@remix-run/component";
 import { iife } from "@sdxc/iife";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
+import { when } from "@sdxc/u/state";
 
 import { ganttToday } from "./mixins/gantt-today.js";
 
@@ -162,6 +163,11 @@ export function ganttDay(date: string): number {
 function readableDay(date: string | undefined, fallback: number): number {
 	let day = typeof date === "string" ? ganttDay(date) : Number.NaN;
 	return Number.isFinite(day) ? day : fallback;
+}
+
+/** A bar's fill up to its progress, growing toward `side`, the end of the timeline. */
+function progressFill(side: "right" | "left"): string {
+	return `linear-gradient(to ${side}, color-mix(in oklch, var(--ui-brand-bg-solid) 22%, var(--ui-neutral-bg-tint)) var(--ui-gantt-progress), transparent var(--ui-gantt-progress))`;
 }
 
 /** A calc() length `days` days along the axis. */
@@ -893,9 +899,9 @@ Gantt.ItemBar = function GanttItemBar(handle: Handle<Gantt.ItemBarProps>) {
 										borderRadius: "0.375rem",
 										border: "1px solid var(--ui-neutral-border)",
 										backgroundColor: "var(--ui-neutral-bg-tint)",
-										backgroundImage:
-											"linear-gradient(to right, color-mix(in oklch, var(--ui-brand-bg-solid) 22%, var(--ui-neutral-bg-tint)) var(--ui-gantt-progress), transparent var(--ui-gantt-progress))",
+										backgroundImage: progressFill("right"),
 									}),
+									when("&:dir(rtl)", raw({ backgroundImage: progressFill("left") })),
 								]}
 							/>
 							<span

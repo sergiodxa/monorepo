@@ -12,6 +12,8 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { Gantt, ganttDay } from "./gantt.js";
 
 import "../reset.css";
@@ -233,5 +235,17 @@ describe("Gantt", () => {
 			(month) => month.textContent,
 		);
 		expect(months).toEqual(["September", "October", "November", "December", "January", "February"]);
+	});
+});
+
+describe("Gantt right to left", () => {
+	test("fills a bar toward the left, where the timeline ends", () => {
+		rightToLeft();
+		let gantt = mount();
+		gantt.style.setProperty("--ui-brand-bg-solid", "rgb(0, 90, 200)");
+		gantt.style.setProperty("--ui-neutral-bg-tint", "rgb(240, 240, 240)");
+		let bar = gantt.querySelector('[data-slot="gantt-bar"]')!;
+
+		expect(getComputedStyle(bar).backgroundImage).toContain("to left");
 	});
 });
