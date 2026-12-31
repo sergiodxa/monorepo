@@ -25,7 +25,7 @@ import {
 	relative,
 } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
-import { p } from "@sdxc/u/size";
+import { bs, is, p } from "@sdxc/u/size";
 import { before, precededBy, when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 
@@ -308,16 +308,19 @@ function railTab() {
 /**
  * Panel for a horizontal stage. Each panel after the first pulls back over the first by its
  * width plus the pill gap, so every panel shares the line under the pills and the stage takes
- * the tallest one's height; unselected panels stay hidden from sight, focus and the a11y tree.
+ * the tallest one's height. Media written straight into it takes the frame radius, and a
+ * frame inside it keeps its own shadow.
  */
 function pillPanel() {
 	return combine([
 		raw({
 			flex: "0 0 100%",
-			overflow: "hidden",
+			minInlineSize: "0",
 			visibility: "hidden",
 			borderRadius: "var(--ui-landing-radius-frame, 0.75rem)",
 		}),
+		when("& > :is(img, picture, video)", raw({ borderRadius: "inherit" })),
+		when("& > picture > img", raw({ borderRadius: "inherit" })),
 		when(
 			'[data-slot="tabbed-stage-item"] ~ [data-slot="tabbed-stage-item"] > &',
 			raw({ marginInlineStart: `calc(-100% - ${PILL_GAP})` }),
@@ -429,8 +432,8 @@ TabbedStage.Tab = function TabbedStageTab(handle: Handle<TagProps<"label">>) {
 };
 
 /**
- * The tab's visible name with any glyph written before it, centred beside it. A vertical
- * stage sets it large and medium-weight over the description.
+ * The tab's visible name with any glyph written before it, drawn at 1rem in a pill and
+ * 1.25rem on a rail. A vertical stage sets the name large and medium-weight.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the name.
@@ -450,6 +453,11 @@ TabbedStage.Label = function TabbedStageLabel(handle: Handle<TagProps<"span">>) 
 						items("center"),
 						gap(2),
 						orientation === "vertical" ? [text("lg"), weight("medium")] : [],
+						when("& > svg", [
+							is(orientation === "vertical" ? "1.25rem" : "1rem"),
+							bs(orientation === "vertical" ? "1.25rem" : "1rem"),
+							raw({ flexShrink: "0" }),
+						]),
 					],
 					mix,
 				)}

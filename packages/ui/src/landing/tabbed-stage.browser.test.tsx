@@ -177,4 +177,29 @@ describe("TabbedStage horizontal", () => {
 		expect(new Set(heights).size).toBe(1);
 		expect(heights[0]).toBeLessThan(240 + 3 * 60);
 	});
+
+	test("lets a frame's shadow leave the panel and draws a pill's glyph at 1rem", () => {
+		let root = mount(
+			<TabbedStage name="pills-glyph" orientation="horizontal" aria-label="Incident">
+				<TabbedStage.Item value="detect" defaultChecked>
+					<TabbedStage.Tab>
+						<TabbedStage.Label>
+							<svg width="24" height="24" viewBox="0 0 24 24" />
+							Detect
+						</TabbedStage.Label>
+					</TabbedStage.Tab>
+					<TabbedStage.Panel>
+						<img alt="" width="100" height="60" />
+					</TabbedStage.Panel>
+				</TabbedStage.Item>
+			</TabbedStage>,
+			600,
+		);
+		let detect = getComputedStyle(panel(root, "detect"));
+		let glyph = root.querySelector("svg")!.getBoundingClientRect();
+
+		expect(detect.overflow).toBe("visible");
+		expect(getComputedStyle(root.querySelector("img")!).borderRadius).toBe(detect.borderRadius);
+		expect([glyph.width, glyph.height]).toEqual([16, 16]);
+	});
 });
