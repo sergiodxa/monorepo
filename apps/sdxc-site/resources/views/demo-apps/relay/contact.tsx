@@ -16,7 +16,7 @@ import { hstack, vstack } from "@sdxc/u/layout";
 import { atQuery } from "@sdxc/u/responsive";
 import { m, p, pb, pi } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
-import { text, truncate, weight } from "@sdxc/u/typography";
+import { nowrap, text, truncate, weight } from "@sdxc/u/typography";
 import { Badge, LinkButton, RelativeTime } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { Skeleton } from "@sdxc/ui/app/skeleton";
@@ -109,7 +109,7 @@ export function ContactConversations(handle: Handle<{ contact: Contact; ghost?: 
 								{shown(conversation.subject)}
 							</span>
 							{ghost ? <Skeleton.Text block>{badge}</Skeleton.Text> : badge}
-							<span mix={[text("xs"), fg("neutral.muted")]}>
+							<span mix={[text("xs"), fg("neutral.muted"), nowrap()]}>
 								{shown(<RelativeTime date={updatedAt(conversation)} now={NOW} locale="en" />)}
 							</span>
 						</>
