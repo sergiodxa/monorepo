@@ -123,9 +123,9 @@ function mirrorValidity(field: ValidatableField, message: string): void {
 }
 
 /**
- * Adds schema-driven client validation to a form field: `input` keeps its
- * Constraint Validation state current via `setCustomValidity()`, and once
- * reported invalid, mirrors the message into the FieldError slot instead of the native bubble, dispatching {@link ValidateChangeEvent} on change.
+ * Adds schema-driven client validation to a form field: the value it renders with and every
+ * edit are checked, so an invalid one blocks the submit, and once the browser reports it the
+ * message shows in the FieldError slot, with {@link ValidateChangeEvent} on each change.
  *
  * @param schema Schema checked against the field's raw string value —
  * typically the same schema the server parses the submitted form with.
@@ -140,11 +140,35 @@ function mirrorValidity(field: ValidatableField, message: string): void {
 export const validate = createMixin<HTMLElement, [schema: Schema<unknown, unknown>]>((handle) => {
 	let hasReported = false;
 
+	let checkValue: (() => void) | undefined;
+
+	handle.addEventListener("insert", (event) => {
+		let field = event.node as ValidatableField;
+		let { signal } = handle;
+
+		/** The form puts its default values back once this event has run, hence the wait. */
+		let onReset = (reset: Event) => {
+			if (reset.target !== field.form) return;
+			setTimeout(() => {
+				if (signal.aborted) return;
+				checkValue?.();
+				if (hasReported) mirrorValidity(field, "");
+				hasReported = false;
+			});
+		};
+		field.ownerDocument.addEventListener("reset", onReset, { signal });
+	});
 	handle.addEventListener("remove", () => {
 		hasReported = false;
 	});
 
 	return (schema) => {
+		/** Runs after every render, so a new value or schema is checked without showing an error. */
+		handle.queueTask((node) => {
+			checkValue = () => void applySchema(node as ValidatableField, schema);
+			checkValue();
+		});
+
 		return createElement(handle.element, {
 			mix: [
 				on("input" as never, (event: Event) => {
