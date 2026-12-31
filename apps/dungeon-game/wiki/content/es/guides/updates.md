@@ -7,13 +7,15 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
-## 30 de diciembre de 2026, una liebre, un armadillo y un rancho
+## 30 de diciembre de 2026, cuatro animales y un rancho
 
 **Nuevo**
 
-- Dos animales más para montar. Cuando ya tenés el carpincho, algunos pisos tienen uno de ellos:
+- Cuatro animales más para montar. Cuando ya tenés el carpincho, algunos pisos tienen uno de ellos:
   - La liebre es la más rápida, pero se cansa pronto y solo aguanta {{mounts.TRAITS.hare.hearts}} golpes. Se escapa de vos: seguila, y calmala cuando para a respirar.
   - El armadillo es más lento, pero dura más y aguanta {{mounts.TRAITS.armadillo.hearts}} golpes. Está hecho una bola en una sala con enemigos: vencelos, y quedate al lado hasta que se abra.
+  - El lagarto, desde el piso 16, es el que recupera su barra más rápido, pero su esquive es corto. Se esconde en una grieta cuando te movés: quedate quieto, y viene hasta vos.
+  - La nutria, desde el piso 16, es la que esquiva más lejos, pero cada esquive gasta más de su barra. Quiere jugar: rodá después de cada una de sus deslizadas, {{mounts.OTTER.rolls}} veces.
 - El pueblo tiene un rancho, donde estaba el taller cerrado. Abre con tu primer animal: viven ahí sueltos y juntos, y te acercás a uno para elegirlo. Mirá [[Montar]].
 
 Si ya tenías el carpincho, te está esperando en el rancho.

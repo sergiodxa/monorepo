@@ -59,9 +59,9 @@ export function riddenBy({ action, mount }: Pick<Hero, "action" | "mount">): Mou
 
 /** Whether the button would call the animal, or let it go, for a character standing in the calm. */
 export function canSwitchMount(game: Game): boolean {
-	let { hero, magic, place } = game;
+	let { hero, magic, place, room } = game;
 	let { mount } = hero;
-	if (place !== "floor" || !mount || mount.hasFled) return false;
+	if (place !== "floor" || !mount || mount.hasFled || room.animal?.isPlaying === true) return false;
 	return game.isCalm && !hero.moving && hero.action.kind === "free" && magic.chant === null;
 }
 
@@ -88,8 +88,9 @@ export function getOff(game: Game): void {
 
 /** Pays for a dodge of the mount, answering whether its bar had enough. */
 export function payLeap(mount: Mount): boolean {
-	if (mount.vigor < VIGOR.dodge) return false;
-	mount.vigor -= VIGOR.dodge;
+	let { leapCost } = TRAITS[mount.kind];
+	if (mount.vigor < leapCost) return false;
+	mount.vigor -= leapCost;
 	mount.breath = VIGOR.delay;
 	return true;
 }
@@ -153,11 +154,11 @@ export function stepMount(game: Game, seconds: number): void {
 	}
 	if (hero.mount?.kind !== kind) hero.mount = restedMount(kind);
 	let { mount } = hero;
-	let { hearts, vigor } = TRAITS[kind];
+	let { hearts, recovery, vigor } = TRAITS[kind];
 	if (hero.action.kind === "fallen") mount.isRidden = false;
 	mount.breath = Math.max(0, mount.breath - seconds);
 	if (mount.breath === 0) {
-		let pace = mount.isRidden ? VIGOR.ridden : VIGOR.resting;
+		let pace = mount.isRidden ? recovery : (recovery * VIGOR.resting) / VIGOR.ridden;
 		mount.vigor = Math.min(vigor, mount.vigor + pace * seconds);
 	}
 	if (mount.vigor >= VIGOR.rested) mount.isSpent = false;

@@ -79,7 +79,8 @@ a little of something else, so the capybara stays a fair choice. Every number st
 ### How each one is met
 
 **Agreed**: every animal is met in its own way, and the meeting shows what that animal is good at. The capybara only has to be
-calmed, because it is the first. **Proposed**: what each of the other ten asks, and the order of the pairs.
+calmed, because it is the first. **Built**: the hare, the armadillo, the lizard
+and the otter. **Proposed**: what each of the other six asks, and the order of the pairs.
 
 | Stratum | Animal         | What it does in its room                                | How it is won                                              |
 | ------- | -------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
@@ -94,12 +95,15 @@ calmed, because it is the first. **Proposed**: what each of the other ten asks, 
 | 5       | Boar           | Charges at the character                                | Dodge it three times, and it tires and calms down          |
 | 5       | Porcupine      | Raises its quills when somebody comes near              | Wait beside it until they go down, and use the button then |
 
+- The lizard walks up to whoever stands still for a moment where it sees them, and goes back if they move before it arrives.
+- The otter counts one roll for each slide, and shows a heart for each. While it plays the button rolls, also standing still, and
+  it remembers the rolls of somebody who goes far and comes back.
 - None of them is a fight. They cannot be wounded, and what they do pushes or stops the character without wounding.
 - A failed meeting loses nothing: the animal leaves, and waits again on another floor of its stratum.
 - Each is short, about ten seconds once it is understood, and what the animal does is the only explanation.
 - What matters is seen as well as heard, so every one can be won without sound.
 - The ranch is built with the first pair, because from the second animal on there is one to choose.
-- The hare and the armadillo come first, to try whether meetings like these are fun before the other eight.
+- The hare and the armadillo came first, and the lizard and the otter after them.
 
 ### Animals that help in a fight
 
@@ -288,8 +292,8 @@ hearts, it runs away and comes back, and the line of the status, the button of a
 found scared in a quiet room of every common floor from the fourth on, until the character calms it, and it is always the
 one that comes along after. The floor says there is one when it is reached. A switch of the cheats, "Capybara to ride", gives it from the start. A rider
 strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further.
-Each weapon, spell, potion and way between rooms has been tried from the saddle. The ranch, the hare and the armadillo
-are in too, each with its own meeting, for Sergio to try before the other eight.
+Each weapon, spell, potion and way between rooms has been tried from the saddle. The ranch, the hare, the armadillo,
+the lizard and the otter are in too, each with its own meeting. The other six wait for a yes.
 
 Each one can be played before the next.
 

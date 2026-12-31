@@ -22,9 +22,11 @@ import { readSave, SAVE_VERSION } from "../save";
 import { isFinisher } from "../weapons/chain";
 import { noiseOf } from "../weapons/noise";
 
+import type { MountId } from "./kinds";
 import type { Mount } from "./riding";
 
 import { HEARTS, HOOVES, RIDING_SPEED, VIGOR } from "./balance";
+import { noMounts } from "./state";
 
 /** The weapons that fill both hands, with a set of hits for each button. */
 const LARGE = ["heavy-sword", "hammer", "cestus", "staff"] as const;
@@ -161,6 +163,33 @@ describe("dodging on it", () => {
 		);
 		expect(game.hero.stamina).toBeLessThan(stamina);
 		expect(mountOf(game).isRidden).toBe(false);
+	});
+});
+
+describe("what tells one from another", () => {
+	/** How far a dodge takes each animal, what it leaves of its bar, and how much of it returns in a second. */
+	function measure(kind: MountId) {
+		let game = mounted({}, [sturdy(dummy(1, 90))]);
+		game.progress.mounts = { ...noMounts(), found: [kind] };
+		hold(game, {}, FIXED_STEP);
+		mountOf(game).isRidden = true;
+		let from = game.hero.x;
+		hold(game, { dodge: true, move: { x: -1, y: 0 } }, FIXED_STEP);
+		hold(game, {}, 0.3);
+		let far = from - game.hero.x;
+		let { vigor } = mountOf(game);
+		Object.assign(mountOf(game), { vigor: 10, breath: 0 });
+		hold(game, {}, 1);
+		return { far, spent: VIGOR.full - vigor, back: mountOf(game).vigor - 10 };
+	}
+
+	test("the lizard gets its bar back sooner, and the otter dodges further for more of it", () => {
+		let [capybara, lizard, otter] = (["capybara", "lizard", "otter"] as const).map(measure);
+		expect(lizard!.back).toBeGreaterThan(capybara!.back * 1.4);
+		expect(lizard!.far).toBeLessThan(capybara!.far);
+		expect(otter!.far).toBeGreaterThan(capybara!.far * 1.15);
+		expect(otter!.spent).toBeGreaterThan(capybara!.spent);
+		expect(otter!.back).toBeCloseTo(capybara!.back, 0);
 	});
 });
 

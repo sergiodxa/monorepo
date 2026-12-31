@@ -25,6 +25,18 @@ export default {
 		found:
 			"Nuez, the armadillo, trusts you. It is slower than the others, but it lasts longer and takes one more hit.",
 	},
+	lizard: {
+		name: "the lizard",
+		calm: "Calm it",
+		found:
+			"Lima, the lizard, trusts you. It gets its breath back sooner than anybody, but its dodge is short.",
+	},
+	otter: {
+		name: "the otter",
+		calm: "Calm it",
+		found:
+			"Perla, the otter, trusts you. Its dodge goes further than any other, and each one tires it more.",
+	},
 	grazer: "Go with {$name}",
 	notices: {
 		"mount-fled": "Too many scares: {$name} ran off. It waits in the next place without fights.",

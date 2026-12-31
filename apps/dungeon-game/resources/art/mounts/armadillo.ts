@@ -13,7 +13,7 @@ import { flat, limb, shaped } from "../creatures/figure";
 
 import type { Moment, MountLook } from "./mount";
 
-import { cloth, feetAt, FRAME, leg, legPair, mark, piece } from "./mount";
+import { cloth, feetAt, FRAME, leg, legPair, mark, piece, SWING } from "./mount";
 
 /** The face from the front. */
 const FACE: Grid = [
@@ -221,9 +221,6 @@ function drawFront(moment: Moment, behind: Figure, front: Figure, y: number): vo
 	);
 }
 
-/** Which way the tail swings at each part of a gait. */
-const SWING = [0, 1, 0, -1] as const;
-
 /** The animal from behind, with its rider over it. */
 function drawBack(moment: Moment, behind: Figure, y: number): void {
 	for (let side of [-1, 1]) {
@@ -270,7 +267,7 @@ export const ARMADILLO: MountLook = {
 		S: "#94707c",
 	},
 	draw(view, moment, behind, front) {
-		if (moment.isRolled === true) {
+		if (moment.isHidden === true) {
 			drawBall(behind);
 			return;
 		}

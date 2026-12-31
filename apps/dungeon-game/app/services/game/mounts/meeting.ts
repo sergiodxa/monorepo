@@ -1,6 +1,6 @@
 /**
- * How each animal is met, which shows what it is good at: the capybara only waits, the hare runs from
- * whoever comes close, and the armadillo stays in a ball until its room is quiet. None of them can be hurt.
+ * How each animal is met, which shows what it is good at: the capybara only waits, the hare runs, the armadillo
+ * stays in a ball until its room is quiet, the lizard hides and the otter plays. None of them can be hurt.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,38 +9,53 @@
 import type { Game } from "../engine";
 import type { Room, Vector } from "../types";
 
-import { fits, move } from "../movement";
-import { sizeOf, TILE } from "../world/geometry";
-import { SAFE_GROUND } from "../world/groups";
+import { move } from "../movement";
 
 import type { WaitingMount } from "./state";
 
 import { ARMADILLO, HARE } from "./balance";
 import { animalIn } from "./finding";
+import { stepLizard } from "./lizard";
+import { stepOtter } from "./otter";
+import { between, isGood } from "./steps";
 
 /** What an animal is doing while the character is in its room. It begins again whenever they come back. */
 export interface Meeting {
-	/** Where it is: waiting, in the middle of a dash, or open for whoever wants to calm it. */
-	mood: "waiting" | "dashing" | "open";
+	/** Where it is: waiting, in its crack, in the middle of a dash, on its way to the character, or open to be calmed. */
+	mood: "waiting" | "hidden" | "dashing" | "coming" | "open";
 	/** Seconds in this mood. */
 	time: number;
 	/** Seconds since it first ran from the character, or null while it never did. */
 	startled: number | null;
 	/** How many times it ran, which is how tired it is. */
 	dashes: number;
-	/** Where a dash goes. */
+	/** Where a dash of the hare goes. */
 	heading: Vector;
+	/** Where the crack of the lizard is. */
+	home: Vector;
+	/** Where a slide of the otter ends. */
+	goal: Vector;
+	/** How many of its slides the character answered with a roll, and whether they did with the last one. */
+	rolls: number;
+	isAnswered: boolean;
+	/** Whether it wants the character to roll, so the button does that even standing still. */
+	isPlaying: boolean;
 	isFacingLeft: boolean;
 }
 
-/** An animal nobody has bothered yet. */
-function undisturbed(): Meeting {
+/** An animal nobody has bothered yet, where it waits. */
+function undisturbed({ x, y }: Vector): Meeting {
 	return {
 		mood: "waiting",
 		time: 0,
 		startled: null,
 		dashes: 0,
 		heading: { x: 0, y: 0 },
+		home: { x, y },
+		goal: { x, y },
+		rolls: 0,
+		isAnswered: false,
+		isPlaying: false,
 		isFacingLeft: false,
 	};
 }
@@ -50,24 +65,6 @@ const WAYS = 16;
 
 /** How close to the character a hare never passes, in pixels. */
 const BERTH = 22;
-
-/** How far apart two points are. */
-function between(one: Vector, other: Vector): number {
-	return Math.hypot(one.x - other.x, one.y - other.y);
-}
-
-/** How far a place is from the closest side of its room, in pixels. */
-function insideBy(room: Room, { x, y }: Vector): number {
-	let { columns, rows } = sizeOf(room);
-	return Math.min(x, y, columns * TILE - x, rows * TILE - y);
-}
-
-/** Whether an animal would step there: dry ground, with nothing sharp, and no closer to a door than it was. */
-function isGood(room: Room, from: Vector, at: Vector): boolean {
-	if (insideBy(room, at) < Math.min(HARE.edge, insideBy(room, from))) return false;
-	let [column, row] = [Math.floor(at.x / TILE), Math.floor((at.y - 1) / TILE)];
-	return fits(room, at) && SAFE_GROUND.includes(room.world?.ground[row]?.[column] ?? ".");
-}
 
 /**
  * The way that leaves a hare the furthest from the character after one dash, without going through them. In a
@@ -165,8 +162,16 @@ export function stepMeeting(game: Game, seconds: number): void {
 	if (left !== undefined) lose(game, left);
 	let animal = animalIn(game, room);
 	if (animal === null || animal.kind === "capybara") return;
-	let meeting = (room.animal ??= undisturbed());
+	let meeting = (room.animal ??= undisturbed(animal));
 	meeting.time += seconds;
-	if (animal.kind === "hare") stepHare(game, animal, meeting, seconds);
-	else stepArmadillo(game, animal, meeting);
+	switch (animal.kind) {
+		case "hare":
+			return stepHare(game, animal, meeting, seconds);
+		case "armadillo":
+			return stepArmadillo(game, animal, meeting);
+		case "lizard":
+			return stepLizard(game, animal, meeting, seconds);
+		case "otter":
+			return stepOtter(game, animal, meeting, seconds);
+	}
 }

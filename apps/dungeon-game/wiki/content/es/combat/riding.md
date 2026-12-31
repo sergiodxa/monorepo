@@ -7,6 +7,8 @@ aliases:
   - Siesta
   - Liebre
   - Armadillo
+  - Lagarto
+  - Nutria
   - Rancho
 ---
 
@@ -20,23 +22,27 @@ Si lo dejás para después, sigue en la misma sala cuando volvés.
 
 Cuando ya tenés el carpincho, algunos pisos tienen otro animal. A cada uno se lo encuentra de una manera distinta, y a ninguno se lo puede lastimar. Si uno se te escapa, buscalo en tus próximos viajes.
 
-| Animal    | Dónde              | Cómo se calma                                                                                                      |
-| --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Carpincho | Una sala tranquila | Acercate.                                                                                                          |
-| Liebre    | Una sala tranquila | Se escapa de vos. Seguila y calmala cuando para a respirar: cada vez para un poco más. Si salís de la sala, se va. |
-| Armadillo | Una sala con pelea | Está hecho una bola. Vencé a todos los enemigos y después quedate al lado, sin correr ni pegar, hasta que se abra. |
+| Animal    | Dónde                                | Cómo se calma                                                                                                                                  |
+| --------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Carpincho | Una sala tranquila                   | Acercate.                                                                                                                                      |
+| Liebre    | Una sala tranquila                   | Se escapa de vos. Seguila y calmala cuando para a respirar: cada vez para un poco más. Si salís de la sala, se va.                             |
+| Armadillo | Una sala con pelea                   | Está hecho una bola. Vencé a todos los enemigos y después quedate al lado, sin correr ni pegar, hasta que se abra.                             |
+| Lagarto   | Una sala tranquila, desde el piso 16 | Se esconde en una grieta cuando alguien se mueve cerca. Quedate quieto al lado de la grieta, y viene hasta vos.                                |
+| Nutria    | Una sala tranquila, desde el piso 16 | Se desliza alrededor tuyo porque quiere jugar. Rodá después de cada deslizada: cuando tenga {{mounts.OTTER.rolls}} corazones encima, acercate. |
 
 ## En qué es bueno cada uno
 
-| Animal    | Velocidad     | Barra                             | Corazones                          |
-| --------- | ------------- | --------------------------------- | ---------------------------------- |
-| Carpincho | Media         | {{mounts.TRAITS.capybara.vigor}}  | {{mounts.TRAITS.capybara.hearts}}  |
-| Liebre    | La más rápida | {{mounts.TRAITS.hare.vigor}}      | {{mounts.TRAITS.hare.hearts}}      |
-| Armadillo | El más lento  | {{mounts.TRAITS.armadillo.vigor}} | {{mounts.TRAITS.armadillo.hearts}} |
+| Animal    | Velocidad     | Barra                                                         | Corazones                          |
+| --------- | ------------- | ------------------------------------------------------------- | ---------------------------------- |
+| Carpincho | Media         | {{mounts.TRAITS.capybara.vigor}}                              | {{mounts.TRAITS.capybara.hearts}}  |
+| Liebre    | La más rápida | {{mounts.TRAITS.hare.vigor}}                                  | {{mounts.TRAITS.hare.hearts}}      |
+| Armadillo | El más lento  | {{mounts.TRAITS.armadillo.vigor}}                             | {{mounts.TRAITS.armadillo.hearts}} |
+| Lagarto   | Media         | {{mounts.TRAITS.lizard.vigor}}, y es la que vuelve más rápido | {{mounts.TRAITS.lizard.hearts}}    |
+| Nutria    | Media         | {{mounts.TRAITS.otter.vigor}}, y cada esquive gasta más       | {{mounts.TRAITS.otter.hearts}}     |
 
-Todos corren más rápido que vos a pie.
+El esquive de la nutria es el que llega más lejos, y el del lagarto es tan corto como [[combat/rolling|rodar]]. Todos corren más rápido que vos a pie.
 
-La liebre se llama Pampa y el armadillo, Nuez.
+La liebre se llama Pampa; el armadillo, Nuez; el lagarto, Lima; y la nutria, Perla.
 
 ## El rancho
 
@@ -60,5 +66,5 @@ Al lado de tu [[Aguante|aguante]] ves su cara, su barra y sus corazones.
 - Podés usar cualquier arma, tus hechizos y tus pociones.
 - No hay ataques cargados, y una cadena de golpes termina antes del último.
 - El escudo va en tu espalda. Frena los golpes y las flechas que vienen de atrás, sin que el animal pierda un corazón, pero se gasta {{mounts.BACK_SHIELD.wear}} veces más rápido que en la mano. Los golpes más fuertes lo atraviesan. No lo podés levantar, así que tampoco hay [[Bloqueo a tiempo]].
-- Su esquive llega más lejos que [[combat/rolling|rodar]].
+- Su esquive llega más lejos que [[combat/rolling|rodar]], menos el del lagarto.
 - Los enemigos lo oyen desde más lejos que a vos. Para sorprender a alguien dormido, andá a pie: mirá [[Ataques por sorpresa]].

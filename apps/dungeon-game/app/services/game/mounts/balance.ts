@@ -14,7 +14,7 @@ import type { MountId } from "./kinds";
  */
 export const RIDING_SPEED = { walk: 76, run: 138, swing: 20, charge: 42, drink: 40 } as const;
 
-/** How much further a mount's dodge goes than a roll. */
+/** How much further than a roll the dodge of most mounts goes. */
 export const LEAP = 1.12;
 
 /**
@@ -51,25 +51,47 @@ export interface Traits {
 	vigor: number;
 	/** The hits that reach its rider before it runs away. */
 	hearts: number;
+	/** What of its bar returns each second with its rider on it. Off its back it is twice as much. */
+	recovery: number;
+	/** How many times as far as a roll its dodge goes, and what one takes from its bar. */
+	leap: number;
+	leapCost: number;
 }
+
+/** The numbers most of them have. */
+const PLAIN = {
+	run: RIDING_SPEED.run,
+	vigor: VIGOR.full,
+	hearts: HEARTS,
+	recovery: VIGOR.ridden,
+	leap: LEAP,
+	leapCost: VIGOR.dodge,
+} as const satisfies Traits;
 
 /** What tells each animal from the rest. The capybara is the measure of all of them. */
 export const TRAITS = {
-	capybara: { run: RIDING_SPEED.run, vigor: VIGOR.full, hearts: HEARTS },
-	hare: { run: 158, vigor: 75, hearts: 2 },
-	armadillo: { run: 124, vigor: 145, hearts: 4 },
+	capybara: PLAIN,
+	hare: { ...PLAIN, run: 158, vigor: 75, hearts: 2 },
+	armadillo: { ...PLAIN, run: 124, vigor: 145, hearts: 4 },
+	lizard: { ...PLAIN, recovery: 32, leap: 1 },
+	otter: { ...PLAIN, leap: 1.35, leapCost: 30 },
 } as const satisfies Readonly<Record<MountId, Traits>>;
 
 /** The animals of each stratum of the dungeon, from the first one down. The capybara waits in any of them. */
-export const PAIRS: ReadonlyArray<ReadonlyArray<MountId>> = [["hare", "armadillo"]];
+export const PAIRS: ReadonlyArray<ReadonlyArray<MountId>> = [
+	["hare", "armadillo"],
+	["lizard", "otter"],
+];
 
 /** How many of the common floors have an animal, once the character rides the capybara. */
 export const MET_ON = 0.4;
 
+/** How far from the sides of its room, and so from the doors, an animal stays while it is met, in pixels. */
+export const EDGE = 40;
+
 /**
  * How a hare is caught. It starts when somebody comes this near, dashes, and stops to breathe a little longer each
- * time, which is when it is within reach. After this many seconds, or once left alone, it is gone. It keeps an `edge`
- * from the sides of its room, away from the doors.
+ * time, which is when it is within reach. After this many seconds, or once left alone, it is gone.
  */
 export const HARE = {
 	near: 72,
@@ -77,7 +99,6 @@ export const HARE = {
 	dash: 0.5,
 	tires: 0.07,
 	patience: 45,
-	edge: 40,
 	least: 30,
 } as const;
 
@@ -86,6 +107,39 @@ export const HARE = {
  * runs nor strikes. Whoever goes further than `far` finds it shut again.
  */
 export const ARMADILLO = { near: 44, far: 96, wait: 2 } as const;
+
+/**
+ * How a lizard comes out. It hides from whoever moves nearer than `shy`, and after some seconds of `wait` it walks to
+ * whoever stands still where it `sees` them, until it is `beside` them, or as `close` as a wall lets it. It `leaves` when they step away, and gives up on
+ * a walk or a dash that takes too long.
+ */
+export const LIZARD = {
+	shy: 72,
+	sees: 96,
+	wait: 1.2,
+	walk: 58,
+	dash: 210,
+	beside: 25,
+	close: 16,
+	leaves: 34,
+	lost: 6,
+	late: 1.5,
+} as const;
+
+/**
+ * How an otter plays: with somebody this `near` it slides `round` them, at least so far each time, once `every` so
+ * many seconds. After this many rolls it is won over, and it stops to wait for whoever goes further than `far`.
+ */
+export const OTTER = {
+	near: 84,
+	far: 170,
+	round: 42,
+	least: 24,
+	speed: 190,
+	longest: 1,
+	every: 1.3,
+	rolls: 3,
+} as const;
 
 /** How far a mount is heard at each gait, in pixels. */
 export const HOOVES = { walk: 30, run: 95 } as const;
@@ -96,17 +150,19 @@ export const HOOVES = { walk: 30, run: 95 } as const;
  * one stays still while the character is as near as `heeds` and for the seconds of `stays` after.
  */
 export const GRAZING = {
-	walk: { capybara: 16, hare: 30, armadillo: 13 },
-	run: { capybara: 34, hare: 105, armadillo: 28 },
-	runs: { capybara: 0.05, hare: 0.6, armadillo: 0.1 },
+	walk: { capybara: 16, hare: 30, armadillo: 13, lizard: 22, otter: 24 },
+	run: { capybara: 34, hare: 105, armadillo: 28, lizard: 80, otter: 70 },
+	runs: { capybara: 0.05, hare: 0.6, armadillo: 0.1, lizard: 0.3, otter: 0.45 },
 	rest: {
 		capybara: { from: 3, to: 9 },
 		hare: { from: 1, to: 4 },
 		armadillo: { from: 1.5, to: 5 },
+		lizard: { from: 4, to: 11 },
+		otter: { from: 1, to: 4 },
 	},
 	together: 0.45,
 	beside: 42,
-	space: { across: 40, down: 17 },
+	space: { across: 46, down: 17 },
 	heeds: 34,
 	stays: 1,
 	longest: 12,

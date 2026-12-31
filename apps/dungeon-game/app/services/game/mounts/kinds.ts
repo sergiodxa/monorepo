@@ -6,7 +6,7 @@
  */
 
 /** Every animal to ride. */
-export const MOUNTS = ["capybara", "hare", "armadillo"] as const;
+export const MOUNTS = ["capybara", "hare", "armadillo", "lizard", "otter"] as const;
 
 /** One of the animals to ride. */
 export type MountId = (typeof MOUNTS)[number];

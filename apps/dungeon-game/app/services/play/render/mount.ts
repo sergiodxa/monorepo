@@ -17,8 +17,9 @@ import type { Picture } from "~/resources/art/sprite";
 import { dodgeTime } from "~/app/services/game/hero";
 import { animalIn } from "~/app/services/game/mounts/finding";
 import { mountOf, riddenBy } from "~/app/services/game/mounts/riding";
-import { isWall } from "~/app/services/game/world/geometry";
+import { isWall, TILE } from "~/app/services/game/world/geometry";
 import { MARGIN } from "~/resources/art/creatures/figure";
+import { edged } from "~/resources/art/loot";
 import { MOUNT_LOOKS, wildDrawing } from "~/resources/art/mounts/index";
 import { FRAME, GAITS, MOMENTS } from "~/resources/art/mounts/mount";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
@@ -170,11 +171,17 @@ const CHOSEN: Drawing = {
 /** Seconds of each moment of the run of an animal nobody rides. */
 const STRIDE = 0.07;
 
+/** Seconds of each moment of its walk. */
+const STROLL = 0.13;
+
 /** How far over the ears of an animal its heart is, from its top, in pixels. */
 const HEART_OVER = 12;
 
 /** How many times wider than that of a person the shadow of an animal is. */
 const SHADOW = 2.4;
+
+/** The same for an armadillo in its ball. */
+const BALL_SHADOW = 1.5;
 
 /** How tall each animal is from its feet to its ears, measured once. */
 const HEIGHTS = new Map<MountId, number>();
@@ -235,8 +242,50 @@ export function grazerStands(brush: Brush, { artwork, game }: Scene): Standing[]
 	});
 }
 
+/** The crack a lizard lives in, on the floor. */
+const CRACK: Drawing = {
+	grid: [
+		".......dd.........dd....",
+		"....ddooooddddddoooodd..",
+		"..ddoooooooooooooooooodd",
+		"dooooooooooooooooooood..",
+		".ddooooooooooooooooodd..",
+		"...ddddoooooooooodd.....",
+		".......ddddooddd........",
+	],
+	palette: { o: "#0c0a14", d: "#3a3448" },
+};
+
+/** How far below the feet of the lizard its crack reaches, in pixels. */
+const CRACK_BELOW = 3;
+
+/** Whether an animal is out of reach in its ball or in its crack. */
+function isHidden(kind: MountId, meeting: Room["animal"]): boolean {
+	if (kind === "armadillo") return meeting?.mood !== "open";
+	return kind === "lizard" && meeting?.mood === "hidden";
+}
+
+/** The moment of its gait an animal that is met is drawn at. */
+function momentMet(meeting: Room["animal"]): number {
+	if (meeting?.mood !== "dashing" && meeting?.mood !== "coming") return GAITS.stand[0];
+	let isRunning = meeting.mood === "dashing";
+	let moments = isRunning ? GAITS.run : GAITS.walk;
+	return moments[Math.floor(meeting.time / (isRunning ? STRIDE : STROLL)) % moments.length]!;
+}
+
+/** Draws the hearts an otter gained, in a row over it. */
+function drawHearts({ context }: Brush, artwork: Scene["artwork"], at: Vector, count: number) {
+	let sign = artwork.plain("grazer-sign", () => CHOSEN);
+	if (sign === null) return;
+	let { width } = sizeOf(sign);
+	for (let index = 0; index < count; index++) {
+		let left = at.x + (index - count / 2) * (width + 1);
+		place(context, sign, snap(left), snap(at.y) - heightAtRest("otter") - HEART_OVER);
+	}
+}
+
 /**
- * The scared animal of a room, to be drawn at its turn. It never takes its eyes off the character, and stays as it
+ * The animal of a room, to be drawn at its turn. It never takes its eyes off the character, and stays as it
  * was for the instant its next moment takes to be ready.
  */
 export function animalStands(brush: Brush, { artwork, game, time }: Scene, room: Room): Standing[] {
@@ -244,19 +293,37 @@ export function animalStands(brush: Brush, { artwork, game, time }: Scene, room:
 	if (animal === null) return [];
 	let { kind, x, y } = animal;
 	let meeting = room.animal;
-	let isRolled = kind === "armadillo" && meeting?.mood !== "open";
+	let isAway = isHidden(kind, meeting);
 	let isRunning = meeting?.mood === "dashing";
-	let moment = isRunning ? GAITS.run[Math.floor(meeting!.time / STRIDE) % GAITS.run.length]! : 0;
-	let pictureAt = (at: number, isBall: boolean) =>
-		artwork.dropped(`wild-${kind}-${isBall ? "ball" : at}`, () =>
-			wildDrawing(kind, { ...MOMENTS[at]!, isRolled: isBall }),
+	let pictureAt = (at: number, isIn: boolean) =>
+		artwork.plain(`wild-${kind}-${isIn ? "hidden" : at}`, () =>
+			edged(wildDrawing(kind, { ...MOMENTS[at]!, isHidden: isIn })),
 		);
-	let picture = pictureAt(moment, isRolled) ?? pictureAt(0, kind === "armadillo");
-	if (picture === null) return [];
+	let picture = pictureAt(momentMet(meeting), isAway) ?? pictureAt(0, kind === "armadillo");
+	let stands: Standing[] = [];
+	if (kind === "lizard") {
+		let home = meeting?.home ?? animal;
+		let crack = artwork.plain("lizard-crack", () => CRACK);
+		let draw = () => {
+			if (crack === null) return;
+			let { height, width } = sizeOf(crack);
+			place(brush.context, crack, snap(home.x - width / 2), snap(home.y) + CRACK_BELOW - height);
+		};
+		stands.push({ y: home.y - TILE, draw });
+	}
+	if (picture === null) return stands;
 	let isShivering =
-		!isRunning && time % SHIVER.every < SHIVER.lasts && Math.floor(time * 24) % 2 === 0;
+		!isRunning &&
+		meeting?.isPlaying !== true &&
+		time % SHIVER.every < SHIVER.lasts &&
+		Math.floor(time * 24) % 2 === 0;
 	let isFacingLeft = isRunning ? meeting!.isFacingLeft : game.hero.x < x;
-	let draw = () =>
-		drawWild(brush.context, picture, { x: snap(x) + (isShivering ? 1 : 0), y }, isFacingLeft);
-	return [{ y, draw }];
+	let draw = () => {
+		let at = { x: snap(x) + (isShivering ? 1 : 0), y };
+		if (!isAway) castShadow(brush, x, y, SHADOW);
+		else if (kind === "armadillo") castShadow(brush, x, y, BALL_SHADOW);
+		drawWild(brush.context, picture, at, isFacingLeft);
+		if (kind === "otter") drawHearts(brush, artwork, at, meeting?.rolls ?? 0);
+	};
+	return [...stands, { y, draw }];
 }

@@ -25,6 +25,18 @@ export default {
 		found:
 			"Nuez, el armadillo, confía en vos. Es más lento que los demás, pero dura más y aguanta un golpe más.",
 	},
+	lizard: {
+		name: "el lagarto",
+		calm: "Calmarlo",
+		found:
+			"Lima, el lagarto, confía en vos. Recupera el aire antes que nadie, pero su esquive es corto.",
+	},
+	otter: {
+		name: "la nutria",
+		calm: "Calmarla",
+		found:
+			"Perla, la nutria, confía en vos. Su esquive llega más lejos que ninguno, y cada uno la cansa más.",
+	},
 	grazer: "Ir con {$name}",
 	notices: {
 		"mount-fled": "Demasiados sustos: {$name} se fue. Te espera en el próximo lugar sin peleas.",

@@ -149,7 +149,7 @@ ones say how the game does it today, which playtesting may still change.
 - An animal to ride is its id in `MOUNTS` of `app/services/game/mounts/kinds.ts` and its drawing in `resources/art/mounts/`, in two layers so its rider goes
   between them. `mounts/riding.ts` has the rules and `riddenBy(hero)` says whether the character is on one: whatever asks about a roll, a shield or stamina
   for moving asks it too. The animal is in the room only while it is ridden, and only on the floors of the dungeon. `mounts/finding.ts` says where the next one waits, `mounts/meeting.ts` how
-  each is met (`room.animal`, never saved), `mounts/state.ts` keeps the ones found, `TRAITS` in its `balance.ts` what each is good at, and
+  each is met (`room.animal`, never saved; one with more to it has its own file, as `lizard.ts`), `mounts/state.ts` keeps the ones found, `TRAITS` in its `balance.ts` what each is good at, and
   `mountOf(progress)` is the one that comes along. They live loose at the ranch, which takes the place of the house `workshop` from the first one on: `ranch-map.ts` has its field
   and `withRanch` puts it on any map of the town, `mounts/ranch.ts` picks who comes along, and `mounts/herd.ts` moves them, each at its pace in `GRAZING`.
 - `balance.ts` holds every number that changes how a fight feels.

@@ -27,8 +27,8 @@ export interface Moment {
 	isMoving: boolean;
 	/** Whether nobody rides it yet, so its back has no cloth. */
 	isWild?: boolean;
-	/** Whether it is in a ball, for one that can. */
-	isRolled?: boolean;
+	/** Whether it is out of reach: in its ball, or in its crack. */
+	isHidden?: boolean;
 }
 
 /** Where the moments of each gait are in the drawings of a mount. */
@@ -46,6 +46,9 @@ export const MOMENTS: ReadonlyArray<Moment> = [
 	{ reach: 1, rise: 2, turn: 2, isMoving: true },
 	{ reach: 0.3, rise: 1, turn: 3, isMoving: true },
 ];
+
+/** Which way a tail swings at each turn of a gait. */
+export const SWING = [0, 1, 0, -1] as const;
 
 /** How an animal to ride is drawn. */
 export interface MountLook {

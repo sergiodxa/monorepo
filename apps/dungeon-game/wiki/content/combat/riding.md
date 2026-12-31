@@ -7,6 +7,8 @@ aliases:
   - Siesta
   - Hare
   - Armadillo
+  - Lizard
+  - Otter
   - Ranch
 ---
 
@@ -20,23 +22,27 @@ If you leave it for later, it is still in the same room when you come back.
 
 Once you have the capybara, some floors have another animal. Each one is met in its own way, and none of them can be hurt. If one gets away, look for it on your next trips.
 
-| Animal    | Where               | How you calm it                                                                                                                       |
-| --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Capybara  | A quiet room        | Get close.                                                                                                                            |
-| Hare      | A quiet room        | It runs from you. Follow it and calm it when it stops to breathe: it stops for longer each time. If you leave the room, it goes away. |
-| Armadillo | A room with a fight | It is rolled up in a ball. Beat every enemy, then stay beside it without running or striking until it opens.                          |
+| Animal    | Where                          | How you calm it                                                                                                                       |
+| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Capybara  | A quiet room                   | Get close.                                                                                                                            |
+| Hare      | A quiet room                   | It runs from you. Follow it and calm it when it stops to breathe: it stops for longer each time. If you leave the room, it goes away. |
+| Armadillo | A room with a fight            | It is rolled up in a ball. Beat every enemy, then stay beside it without running or striking until it opens.                          |
+| Lizard    | A quiet room, from floor 16 on | It hides in a crack from anybody who moves near it. Stand still close to the crack, and it comes up to you.                           |
+| Otter     | A quiet room, from floor 16 on | It slides around you, because it wants to play. Roll after each slide: with {{mounts.OTTER.rolls}} hearts over it, get close.         |
 
 ## What each one is good at
 
-| Animal    | Speed   | Bar                               | Hearts                             |
-| --------- | ------- | --------------------------------- | ---------------------------------- |
-| Capybara  | Medium  | {{mounts.TRAITS.capybara.vigor}}  | {{mounts.TRAITS.capybara.hearts}}  |
-| Hare      | Fastest | {{mounts.TRAITS.hare.vigor}}      | {{mounts.TRAITS.hare.hearts}}      |
-| Armadillo | Slowest | {{mounts.TRAITS.armadillo.vigor}} | {{mounts.TRAITS.armadillo.hearts}} |
+| Animal    | Speed   | Bar                                                           | Hearts                             |
+| --------- | ------- | ------------------------------------------------------------- | ---------------------------------- |
+| Capybara  | Medium  | {{mounts.TRAITS.capybara.vigor}}                              | {{mounts.TRAITS.capybara.hearts}}  |
+| Hare      | Fastest | {{mounts.TRAITS.hare.vigor}}                                  | {{mounts.TRAITS.hare.hearts}}      |
+| Armadillo | Slowest | {{mounts.TRAITS.armadillo.vigor}}                             | {{mounts.TRAITS.armadillo.hearts}} |
+| Lizard    | Medium  | {{mounts.TRAITS.lizard.vigor}}, and it comes back the soonest | {{mounts.TRAITS.lizard.hearts}}    |
+| Otter     | Medium  | {{mounts.TRAITS.otter.vigor}}, and each dodge takes more      | {{mounts.TRAITS.otter.hearts}}     |
 
-All of them run faster than you do on foot.
+The dodge of the otter goes further than any other, and the one of the lizard is as short as a [[Rolling|roll]]. All of them run faster than you do on foot.
 
-The hare is called Pampa and the armadillo, Nuez.
+The hare is called Pampa; the armadillo, Nuez; the lizard, Lima; and the otter, Perla.
 
 ## The ranch
 
@@ -60,5 +66,5 @@ Beside your [[Stamina]] you see its face, its bar and its hearts.
 - You can use any weapon, your spells and your potions.
 - There are no charged attacks, and a chain of blows stops before its last one.
 - Your shield goes on your back. It stops blows and arrows that come from behind, without taking a heart, but it wears {{mounts.BACK_SHIELD.wear}} times faster than in your hand. The strongest blows go through it. You cannot raise it, so there is no [[Well-timed block]] either.
-- Its dodge goes further than a [[Rolling|roll]].
+- Its dodge goes further than a [[Rolling|roll]], except for the lizard.
 - Enemies hear it from further away than you. To surprise somebody asleep, go on foot: see [[Surprise attacks]].

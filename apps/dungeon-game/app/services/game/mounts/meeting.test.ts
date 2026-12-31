@@ -1,5 +1,5 @@
 /**
- * The meetings with the hare and the armadillo, played with the buttons: how each one is won, and how one is lost.
+ * The meetings with every animal after the capybara, played with the buttons: how each one is won, and how one is lost.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,28 +10,30 @@ import { describe, expect, test } from "vitest";
 import type { Controls } from "../types";
 
 import { hold, press } from "../../../test/arena";
-import { goDown, readyProgress, startGame } from "../../../test/game";
+import { goDown, growthAt, readyProgress, startGame } from "../../../test/game";
 import { Game } from "../engine";
-import { wayTo } from "../movement";
+import { fits, wayTo } from "../movement";
 import { TILE } from "../world/geometry";
 
 import type { MountId } from "./kinds";
 import type { WaitingMount } from "./state";
 
-import { ARMADILLO, HARE } from "./balance";
+import { ARMADILLO, HARE, LIZARD, OTTER } from "./balance";
 import { animalIn } from "./finding";
+import { MOUNTS } from "./kinds";
 import { noMounts } from "./state";
+import { isClear } from "./steps";
 
-/** The common floors of the first stratum, which is where both of them live. */
-const FLOORS = [4, 6, 7, 8, 9, 11, 12, 13] as const;
+/** The common floors of the first two strata. */
+const FLOORS = [4, 6, 7, 8, 9, 11, 12, 13, 17, 18, 19, 21, 22, 23, 24, 26, 27, 28] as const;
 
 /** Seconds of play before a chase counts as one nobody wins. */
 const LONG = 40;
 
-/** A trip in the room of an animal of a kind, with every other one of its stratum found. */
+/** A trip in the room of an animal of a kind, with every other one found. */
 function before(kind: MountId, seed = 3): { game: Game; animal: WaitingMount } {
-	let others: MountId[] = ["capybara", kind === "hare" ? "armadillo" : "hare"];
-	let progress = readyProgress();
+	let others = MOUNTS.filter((one) => one !== kind);
+	let progress = { ...readyProgress(), growth: growthAt(40) };
 	progress.mounts = { ...noMounts(), found: others, chosen: "capybara" };
 	let game = new Game(seed, progress);
 	goDown(game);
@@ -153,11 +155,118 @@ describe("the armadillo", () => {
 	});
 });
 
+/** Puts the character beside an animal at a distance, on whichever side there is room and nothing between them. */
+function standNear(game: Game, animal: WaitingMount, far: number): void {
+	for (let turn = 0; turn < 32; turn++) {
+		let angle = (turn / 32) * Math.PI * 2;
+		let at = { x: animal.x + Math.cos(angle) * far, y: animal.y + Math.sin(angle) * far };
+		if (!isClear(game.room, animal, at)) continue;
+		Object.assign(game.hero, at);
+		hold(game, {}, 1 / 60);
+		return;
+	}
+	throw new Error("No room to stand");
+}
+
+describe("the lizard", () => {
+	test("hides from whoever moves near it, and the button finds nothing", () => {
+		let { animal, game } = before("lizard");
+		standNear(game, animal, 50);
+		expect(hold(game, { move: { x: 0, y: 1 } }, 0.1)).toContain("mount-startled");
+		expect(game.room.animal?.mood).toBe("hidden");
+		expect(game.nearby()?.kind).not.toBe("animal");
+	});
+
+	test.each([1, 3, 4, 5, 7, 8])("comes up to whoever stands still, on seed %i", (seed) => {
+		let { animal, game } = before("lizard", seed);
+		standNear(game, animal, 60);
+		hold(game, { move: { x: 0, y: 1 } }, 0.05);
+		hold(game, {}, LIZARD.wait + 60 / LIZARD.walk + 1);
+		expect(game.nearby()?.kind).toBe("animal");
+		expect(press(game, "dodge", 0.05)).toContain("mount-found");
+		expect(game.hero.mount).toMatchObject({ kind: "lizard", isRidden: true });
+	});
+
+	test("goes back to its crack when they move before it arrives", () => {
+		let { animal, game } = before("lizard");
+		let home = { x: animal.x, y: animal.y };
+		standNear(game, animal, 70);
+		hold(game, {}, LIZARD.wait + 0.5);
+		expect(game.room.animal?.mood).toBe("coming");
+		hold(game, { move: { x: 0, y: 1 } }, 0.05);
+		hold(game, {}, 0.5);
+		expect(game.room.animal?.mood).toBe("hidden");
+		expect({ x: animal.x, y: animal.y }).toEqual(home);
+	});
+
+	test("waits again for whoever leaves its room", () => {
+		let { animal, game } = before("lizard");
+		standNear(game, animal, 50);
+		hold(game, { move: { x: 0, y: 1 } }, 0.1);
+		game.current = 0;
+		hold(game, {}, 0.1);
+		expect(animalIn(game, { id: animal.room })).not.toBeNull();
+	});
+});
+
+describe("the otter", () => {
+	test.each([1, 2, 3, 5, 7, 8])("is won by rolling along with it, on seed %i", (seed) => {
+		let { animal, game } = before("otter", seed);
+		standNear(game, animal, 60);
+		let played = 0;
+		let time = 0;
+		for (; time < LONG && game.room.animal?.mood !== "open"; time += 0.3) {
+			let events = [
+				...hold(game, { ...towards(game, animal), dodge: true }, 0.05),
+				...hold(game, {}, 0.25),
+			];
+			played += events.filter((kind) => kind === "mount-played").length;
+		}
+		expect(played).toBe(OTTER.rolls);
+		expect(time).toBeLessThan(12);
+		expect(game.hero.mount?.isRidden).not.toBe(true);
+		for (let more = 0; more < 5 && game.nearby()?.kind !== "animal"; more += 1 / 60) {
+			hold(game, towards(game, animal), 1 / 60);
+		}
+		expect(press(game, "dodge", 0.05)).toContain("mount-found");
+		expect(game.hero.mount).toMatchObject({ kind: "otter", isRidden: true });
+	});
+
+	test("counts one roll for each slide", () => {
+		let { animal, game } = before("otter");
+		standNear(game, animal, 60);
+		press(game, "dodge", 0.05);
+		hold(game, {}, 0.4);
+		press(game, "dodge", 0.05);
+		expect(game.room.animal?.rolls).toBe(1);
+	});
+
+	test("keeps playing with whoever does not roll, and never comes close enough to calm", () => {
+		let { animal, game } = before("otter");
+		standNear(game, animal, 60);
+		hold(game, {}, 8);
+		expect(game.room.animal).toMatchObject({ isPlaying: true, rolls: 0 });
+		expect(game.nearby()?.kind).not.toBe("animal");
+	});
+
+	test("stays in its room, away from the doors", () => {
+		for (let seed of [1, 2, 3, 4]) {
+			let { animal, game } = before("otter", seed);
+			for (let time = 0; time < 10; time += 1 / 60) {
+				hold(game, towards(game, animal), 1 / 60);
+				expect(animal.x).toBeGreaterThan(0);
+				expect(animal.x).toBeLessThan(game.room.tiles[0]!.length * TILE);
+				expect(fits(game.room, animal)).toBe(true);
+			}
+		}
+	});
+});
+
 describe("which one a floor has", () => {
 	test("some floors have one and some none, and one already found never comes again", () => {
 		let counts = { hare: 0, armadillo: 0, none: 0 };
 		for (let seed = 1; seed <= 12; seed++) {
-			let progress = readyProgress();
+			let progress = { ...readyProgress(), growth: growthAt(40) };
 			progress.mounts = { ...noMounts(), found: ["capybara", "hare"] };
 			let game = new Game(seed, progress);
 			goDown(game);
@@ -170,6 +279,26 @@ describe("which one a floor has", () => {
 		expect(counts.hare).toBe(0);
 		expect(counts.armadillo).toBeGreaterThan(5);
 		expect(counts.none).toBeGreaterThan(10);
+	});
+
+	test("the second stratum has the lizard and the otter, and then whichever was left above", () => {
+		let met = new Set<string>();
+		let above = new Set<string>();
+		for (let seed = 1; seed <= 12; seed++) {
+			for (let [found, kinds] of [
+				[["capybara"], met],
+				[["capybara", "lizard", "otter"], above],
+			] as const) {
+				let progress = { ...readyProgress(), growth: growthAt(40) };
+				progress.mounts = { ...noMounts(), found: [...found] };
+				let game = new Game(seed, progress);
+				goDown(game);
+				game.travelTo(18);
+				for (let { floor, kind } of progress.mounts.waiting) if (floor === 18) kinds.add(kind);
+			}
+		}
+		expect([...met].sort()).toEqual(["lizard", "otter"]);
+		expect([...above].sort()).toEqual(["armadillo", "hare"]);
 	});
 
 	test("the capybara comes first for whoever has none", () => {

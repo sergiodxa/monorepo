@@ -434,9 +434,13 @@ export const TOUCH_ICONS = {
 	"mount-capybara": mountFace("capybara"),
 	"mount-hare": mountFace("hare"),
 	"mount-armadillo": mountFace("armadillo"),
+	"mount-lizard": mountFace("lizard"),
+	"mount-otter": mountFace("otter"),
 	"alight-capybara": alightFrom("capybara"),
 	"alight-hare": alightFrom("hare"),
 	"alight-armadillo": alightFrom("armadillo"),
+	"alight-lizard": alightFrom("lizard"),
+	"alight-otter": alightFrom("otter"),
 	pause: { grid: PAUSE, palette: INK },
 } as const satisfies Record<string, Drawing>;
 

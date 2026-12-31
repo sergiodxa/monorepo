@@ -1218,8 +1218,9 @@ export interface GameEvent extends Vector {
 		/** The character got on the animal or off it, a hit scared it, it ran away or came back, or its bar ran out. */
 		| "mounted"
 		| "mount-found"
-		/** An animal runs from the character, one opens for them, and one leaves for another floor. */
+		/** An animal runs from the character, plays with them, opens for them, or leaves for another floor. */
 		| "mount-startled"
+		| "mount-played"
 		| "mount-opened"
 		| "mount-away"
 		/** The ranch opens, and the character picks who comes along or the one who already does. */

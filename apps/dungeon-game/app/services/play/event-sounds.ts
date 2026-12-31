@@ -65,6 +65,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"mount-back": ["ready", 0.5],
 	"mount-found": ["ready", 0.6],
 	"mount-startled": ["swing", 0.2],
+	"mount-played": ["ready", 0.25],
 	"mount-opened": ["ready", 0.3],
 	"mount-away": ["swing", 0.3],
 	"mount-chosen": ["ready", 0.6],

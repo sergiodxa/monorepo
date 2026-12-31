@@ -304,6 +304,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 	mounted: PUFF,
 	"mount-startled": PUFF,
+	"mount-played": { bits: { count: 8, paints: ["#ff9a88", "#ffe070"], speed: 60, weight: 30 } },
 	dismounted: PUFF,
 	"mount-fled": { ...PUFF, shake: 1 },
 	"mount-hurt": { bits: { count: 6, paints: ["#e84838", "#ff9a88"], speed: 60, weight: 60 } },

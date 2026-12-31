@@ -39,7 +39,7 @@ import { isBurdened } from "./gear";
 import { HANDS } from "./items";
 import { rhythmOf } from "./magic/branches/body/fight";
 import { leaveTrace } from "./magic/branches/runes/craft";
-import { LEAP } from "./mounts/balance";
+import { TRAITS } from "./mounts/balance";
 import { canGallop, gallop, getOff, payLeap, riddenBy, ridingSpeed } from "./mounts/riding";
 import { move } from "./movement";
 import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
@@ -616,7 +616,8 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			break;
 		case "dodge": {
 			let { roll, speed } = game.effects;
-			let leap = riddenBy(hero) === null ? 1 : LEAP;
+			let mount = riddenBy(hero);
+			let leap = mount === null ? 1 : TRAITS[mount.kind].leap;
 			let distance = DODGE.speed * leap * speed * roll * game.conditions.slide * seconds;
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);

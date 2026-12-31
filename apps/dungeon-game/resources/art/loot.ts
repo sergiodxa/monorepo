@@ -140,6 +140,14 @@ function lit(grid: Grid): string[] {
 	);
 }
 
+/** The color of the pale line around what lies in the dark. */
+const EDGE = "#f4e8c4";
+
+/** A drawing twice as fine as a figure with a pale line around it, so a dark animal is seen on any floor. */
+export function edged({ grid, palette }: Drawing): Drawing {
+	return { detail: 2, grid: lit(grid), palette: { ...palette, "=": EDGE } };
+}
+
 /**
  * Lays an icon on the floor, at the size of what is dropped there and over its own shadow. A pale line
  * around it keeps thin and dark things in sight on the floor of any stratum.
@@ -149,7 +157,7 @@ export function onFloor(icon: Drawing): Drawing {
 	let width = grid[0]!.length;
 	let empty = ".".repeat(width);
 	let foot = Array.from({ length: width }, (_, x) => (x > 1 && x < width - 2 ? "_" : ".")).join("");
-	let palette = { ...icon.palette, "=": "#f4e8c4", _: "#12101c88" };
+	let palette = { ...icon.palette, "=": EDGE, _: "#12101c88" };
 	return { detail: 2, grid: [...grid, foot, empty], palette };
 }
 

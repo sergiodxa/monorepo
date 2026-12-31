@@ -20,13 +20,17 @@ import type { Moment, MountLook } from "./mount";
 import { ARMADILLO } from "./armadillo";
 import { CAPYBARA } from "./capybara";
 import { HARE } from "./hare";
+import { LIZARD } from "./lizard";
 import { FRAME, MOMENTS } from "./mount";
+import { OTTER } from "./otter";
 
 /** The drawing of each animal. */
 export const MOUNT_LOOKS: Readonly<Record<MountId, MountLook>> = {
 	capybara: CAPYBARA,
 	hare: HARE,
 	armadillo: ARMADILLO,
+	lizard: LIZARD,
+	otter: OTTER,
 };
 
 /** The leg of whoever rides, from the side and from the front, in the colors of what they wear. */
@@ -54,8 +58,8 @@ export function mountGrid(kind: MountId, layer: MountLayer, view: View, moment: 
 	return layersOf(kind, view, MOMENTS[moment]!)[layer].grid();
 }
 
-/** The columns of the frame an animal stands in at rest, which its shadow is as wide as. */
-const WILD = { from: 6, to: 46 } as const;
+/** The columns of the frame an animal nobody rides is cut to: all of them, since a tail can reach the first. */
+const WILD = { from: 0, to: 52 } as const;
 
 /** An animal nobody rides yet, from its right side at a moment, with nothing on its back. */
 export function wildDrawing(kind: MountId, moment: Partial<Moment> = {}): Drawing {
