@@ -25,6 +25,7 @@ import { classic } from "../theme/classic.js";
 import { Wiki } from "../wiki.js";
 
 import { checkCommand, checkHandler } from "./command.js";
+import { checkTheme } from "./theme.js";
 
 import type { WikiProblem, WikiProblemKind } from "./index.js";
 
@@ -309,6 +310,18 @@ describe("theme", () => {
 		expect(await themeMessages({ "theme.css": css })).toEqual([
 			expect.stringContaining("--wiki-inc"),
 		]);
+	});
+
+	test("finds a declaration with space before its colon", async () => {
+		let css = ".wiki { --wiki-inc : red; color: var(--wiki-inc) }";
+		expect(await themeMessages({ "theme.css": css })).toEqual([]);
+	});
+
+	test("takes linear time over a long name nothing declares", () => {
+		let theme = classic({}, { "theme.css": "--wiki-".repeat(50_000) });
+		let start = performance.now();
+		expect(checkTheme(theme, {})).toEqual([]);
+		expect(performance.now() - start).toBeLessThan(1000);
 	});
 });
 

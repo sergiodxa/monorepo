@@ -107,10 +107,14 @@ function checkMessages(
 	return mistakes;
 }
 
-/** The wiki's custom properties a stylesheet reads with no fallback and never declares. */
+/**
+ * The wiki's custom properties a stylesheet reads with no fallback and never declares. The colon of a
+ * declaration is optional in the pattern, so each name is matched once, whole, and the search stays linear.
+ */
 function undeclaredProperties(stylesheet: string): string[] {
 	let css = withoutComments(stylesheet);
-	let declared = new Set(Array.from(css.matchAll(/(--wiki-[\w-]+)\s*:/g), (match) => match[1]!));
+	let names = Array.from(css.matchAll(/(--wiki-[\w-]+)(\s*:)?/g));
+	let declared = new Set(names.filter((match) => match[2]).map((match) => match[1]!));
 	let read = Array.from(css.matchAll(/var\(\s*(--wiki-[\w-]+)\s*\)/g), (match) => match[1]!);
 	return [...new Set(read)].filter((name) => !declared.has(name));
 }
