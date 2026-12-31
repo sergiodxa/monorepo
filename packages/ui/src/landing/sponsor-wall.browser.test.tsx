@@ -210,6 +210,7 @@ describe("SponsorWall", () => {
 		expect(names[1]!.tabIndex).toBe(-1);
 		expect(names[1]!.getAttribute("aria-hidden")).toBe("true");
 		expect(people[0]!.getBoundingClientRect().width).toBe(people[1]!.getBoundingClientRect().width);
+		expect(people[0]!.getBoundingClientRect().top).toBe(people[1]!.getBoundingClientRect().top);
 		expect(names[0]!.getBoundingClientRect().height).toBeLessThanOrEqual(
 			2 * Number.parseFloat(getComputedStyle(names[0]!).lineHeight) + 1,
 		);

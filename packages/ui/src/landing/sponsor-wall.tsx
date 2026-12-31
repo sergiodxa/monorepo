@@ -447,7 +447,7 @@ SponsorWall.People = function SponsorWallPeople(handle: Handle<TagProps<"ul">>) 
 							padding: "0",
 							display: "flex",
 							flexWrap: "wrap",
-							alignItems: "center",
+							alignItems: "flex-start",
 							justifyContent: `var(${JUSTIFY}, center)`,
 							gap: "0.75rem",
 						}),
