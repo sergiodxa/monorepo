@@ -54,7 +54,11 @@ const COPY: TimelineView.Copy = {
  * Mounts a row per source in a pane `width` wide, named the way the app shell names its
  * content, and answers with the words of the first.
  */
-function mountRow(width: string, sources: Array<string | null> = ["Julia Evans"]) {
+function mountRow(
+	width: string,
+	sources: Array<string | null> = ["Julia Evans"],
+	title = LONG_TITLE,
+) {
 	mounted = render(
 		<div
 			style={{ inlineSize: width, containerType: "inline-size", containerName: "ui-app-content" }}
@@ -66,7 +70,7 @@ function mountRow(width: string, sources: Array<string | null> = ["Julia Evans"]
 					cursors={{ next: null, prev: null }}
 					entries={sources.map((source, index) => ({
 						id: `item-${index + 1}`,
-						title: LONG_TITLE,
+						title,
 						url: "https://jvns.ca/post",
 						ping: null,
 						readHref: "/reading/feed-1/item-1",
@@ -150,5 +154,16 @@ describe("Timeline row", () => {
 		let time = row?.querySelector("time")?.getBoundingClientRect();
 
 		expect((time?.left ?? 0) - (link?.right ?? 0)).toBeLessThanOrEqual(8);
+	});
+
+	test("breaks an address used as a title instead of cutting its line short", async () => {
+		await page.viewport(375, 812);
+		let words = mountRow(
+			"343px",
+			[null],
+			"https://jvns.ca/2026/05/moving_away_from_tailwind_and_learning_to_structure_my_css",
+		);
+
+		expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth);
 	});
 });

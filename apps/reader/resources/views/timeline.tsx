@@ -532,6 +532,7 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 													WebkitBoxOrient: "vertical",
 													WebkitLineClamp: "2",
 													overflow: "hidden",
+													overflowWrap: "anywhere",
 												}),
 												wideRow([raw({ display: "block" }), truncate()]),
 												/**
