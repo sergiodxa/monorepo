@@ -11,7 +11,8 @@ import type { StyleEffects } from "../look";
 import { dress, only } from "../../creatures/figure";
 import { DETAIL } from "../../sprite";
 
-import { drawPlant, PLANT } from "./cactus";
+import { drawPlant } from "./cactus";
+import { PLANT } from "./cactus/colors";
 
 /** The effects of the Cactus. */
 export const CACTUS_EFFECTS: StyleEffects = {

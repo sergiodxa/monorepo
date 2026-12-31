@@ -11,24 +11,19 @@ import type { Point, Shape } from "../../creatures/figure";
 import type { Grid } from "../../sprite";
 import type { StyleCreature } from "../look";
 
+import { writtenOf } from "../../bitmap";
 import { coatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb, pixels, shaped } from "../../creatures/figure";
+
+import { LANTERN_FACE } from "./headless-rider/lantern-face";
 
 /** The size of its picture and the place of its feet. */
 const SIZE = { width: 72, height: 72 } as const;
 const FEET: Point = [36, 65];
 
-/** The face of the lantern, which is as wide as its case, and the slits behind it. */
-const FACE = [
-	"yy.....yy",
-	"yyy...yyy",
-	".yy...yy.",
-	".........",
-	"y.y.y.y.y",
-	"yyyyyyyyy",
-	".yyy.yyy.",
-] as const;
-const SLITS = [".y..y..y.", ".y..y..y.", ".y..y..y.", ".y..y..y.", ".y..y..y."] as const;
+/** The face of the lantern as the rider holds it, and the slits behind it, which are shorter. */
+const FACE = writtenOf(LANTERN_FACE.frame("front")).grid;
+const SLITS = writtenOf(LANTERN_FACE.frame("behind")).grid.slice(0, 5);
 
 /** A small grid of keys that is asked only where it is, which keeps a large drawing quick. */
 function spots(grid: Grid, x: number, y: number): Shape {

@@ -13,6 +13,9 @@ import type { StyleCreature } from "../look";
 import { coatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb, pixels } from "../../creatures/figure";
 
+import { COLORS } from "./live-bomb/colors";
+import { FACE } from "./live-bomb/face";
+
 /** The size of its picture, the middle of it, and where it stands. */
 const SIZE = { width: 36, height: 36 } as const;
 const MIDDLE = 18;
@@ -96,15 +99,15 @@ function drawSeam(figure: Figure, [x, y]: Point, size: number, view: Moment["vie
 function drawFace(figure: Figure, [x, y]: Point, moment: Moment): void {
 	let { isHurt, isTired, thrust, view } = moment;
 	if (view === "up") return;
-	let face = choose(
-		["xo....ox", "xxo..oxx", "xxx..xxx", "........", "..xxxx.."],
-		[isHurt, ["x.x..x.x", ".x....x.", "x.x..x.x", "........", "...xx..."]],
-		[isTired, ["........", "xxx..xxx", "........", "........", "...xx..."]],
-		[thrust > 0, ["ww....ww", "wow..wow", "www..www", "........", ".wowowo."]],
-		[thrust < 0, ["xo....ox", "xxo..oxx", "xxx..xxx", "........", ".wowowo."]],
+	let face = choose<"waiting" | "hurt" | "tired" | "bursting" | "burning">(
+		"waiting",
+		[isHurt, "hurt"],
+		[isTired, "tired"],
+		[thrust > 0, "bursting"],
+		[thrust < 0, "burning"],
 	);
 	let left = Math.round(x + (view === "side" ? 2.6 : 0)) - 4;
-	figure.mark(pixels(face, left, Math.round(y - 3)));
+	figure.mark(pixels(FACE.frame(face), left, Math.round(y - 3)));
 }
 
 /** The ball of iron, and the heat that spreads through it. */
@@ -151,20 +154,6 @@ export const LIVE_BOMB: StyleCreature = {
 		shadow: 0.7,
 		rest: "back",
 		draw: drawBomb,
-		palettes: coatsOf({
-			a: "#7c7890",
-			b: "#403c50",
-			c: "#282434",
-			d: "#e8d0a0",
-			e: "#a07c58",
-			f: "#604438",
-			g: "#b48c68",
-			G: "#6c4c44",
-			r: "#f07030",
-			R: "#a83030",
-			y: "#fff0a0",
-			z: "#ffb038",
-			x: "#ffd848",
-		}),
+		palettes: coatsOf(COLORS),
 	},
 };

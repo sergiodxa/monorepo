@@ -12,6 +12,8 @@ import type { StyleEffects } from "../look";
 import { ball, flat, pixels } from "../../creatures/figure";
 import { animate } from "../../spells/effect";
 
+import { LANTERN_FACE } from "./headless-rider/lantern-face";
+
 /** The colors of the iron and of its light. */
 const LANTERN: Palette = {
 	o: "#1d1626",
@@ -23,13 +25,8 @@ const LANTERN: Palette = {
 	l: "#a0e05048",
 };
 
-/** The face from the front, from each side as it turns, and the slits behind. */
-const FACES = [
-	["yy.....yy", "yyy...yyy", ".yy...yy.", ".........", "y.y.y.y.y", "yyyyyyyyy", ".yyy.yyy."],
-	[".....yy..", ".....yyy.", "......yy.", ".........", "....y.y.y", "....yyyyy", ".....yyy."],
-	[".y..y..y.", ".y..y..y.", ".y..y..y.", ".y..y..y.", ".y..y..y.", ".y..y..y.", ".y..y..y."],
-	["..yy.....", ".yyy.....", ".yy......", ".........", "y.y.y....", "yyyyy....", ".yyy....."],
-] as const;
+/** The sides of its face, in the order it turns. */
+const TURNS = ["front", "right", "behind", "left"] as const;
 
 /** The effects of the Headless Rider. */
 export const HEADLESS_RIDER_EFFECTS: StyleEffects = {
@@ -70,7 +67,7 @@ export const HEADLESS_RIDER_EFFECTS: StyleEffects = {
 					"n",
 				),
 			);
-			effect.mark(pixels(FACES[frame]!, -4.5, -1.5));
+			effect.mark(pixels(LANTERN_FACE.frame(TURNS[frame]!), -4.5, -1.5));
 		},
 	),
 };

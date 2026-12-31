@@ -22,7 +22,7 @@ ones say how the game does it today, which playtesting may still change.
 - A new screen is a file in `resources/components/game/screens/` and a line in `SCREENS`.
 - A branch of magic is a folder in `app/services/game/magic/branches/` (`spells.ts` declares it,
   `balance.ts` has the numbers of its places, `craft.ts` what its spells do) and one file named after it
-  in each of `resources/art/spells/` (its animations), `resources/art/spells/looks/` (icons, each a bitmap in the folder of its name, circle, lights and
+  in each of `resources/art/spells/` (the list of its animations, each drawn in a file of the folder beside it), `resources/art/spells/looks/` (icons, each a bitmap in the folder of its name, circle, lights and
   the cover of its grimoires), `app/services/play/render/magic/`, `app/services/play/sounds/branches/` and
   `resources/locales/magic/{en,es}/`. A line in the list beside each one adds it to the game, always at the
   end, since the order is the one players see; the types fail until every list has it. A branch with an object
@@ -34,7 +34,7 @@ ones say how the game does it today, which playtesting may still change.
 - A god goes at the end of `GODS`, and their follower at the end of `GUILDMATES`; the types fail until every list
   has both: the gift and branch in `gifts.ts`, the place in the order of the first screen in `fighting-styles.ts`, and
   how hard the start is in `START_LEVELS` (measured with `balance.ts levels`). A new branch needs its emblem in
-  `resources/art/spells/emblems.ts`. At most two gods share a weapon or a branch.
+  a file of `resources/art/spells/emblems/`, listed in `emblems.ts`. At most two gods share a weapon or a branch.
 - A style of floors (three of the fifteen of a stratum) is a folder named after it in
   `app/services/game/styles/` (`style.ts` has its groups and lays its detail, `craft.ts` says what the detail does,
   `species.ts` and `monsters.ts` list its monsters) and in `resources/art/styles/` (`look.ts` draws its tiles, light
@@ -46,7 +46,7 @@ ones say how the game does it today, which playtesting may still change.
 - The air of a style is its line in `AIRS` of `app/services/play/air/airs.ts`: beds from `air/beds.ts` and small sounds from `sounds/air.ts`, shared with
   the styles like it. It stays about 8 dB under the calm music (-40 LUFS at the first volumes), and uses nothing close to a warning of its own style.
 - A slime is a line in `SLIMES` of `app/services/game/styles/slimes/kinds.ts`, put together from the powers all of them
-  share, with its colors and its sign in `resources/art/styles/slimes/variants.ts` and its style in `groups.ts`.
+  share, with its colors and its sign in a file of `resources/art/styles/slimes/variants/`, listed in `variants.ts`, and its style in `groups.ts`.
 - A family that lives in many styles (`elementals`, `golems`, `ghosts`, `trades`) is a folder of `styles/` without floors: its `groups.ts` says which
   styles have each one and whom it comes with. The first style of each stratum never gets any, since who waits on its
   floors stays as published. A wild elemental that an ally shares its drawing with is that drawing with `isWild`, and the
@@ -63,7 +63,7 @@ ones say how the game does it today, which playtesting may still change.
 - A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, hanging from the rooms where `world/openings.ts` finds that a door can open. On floors down to `hung` in the save it is under the safe zone. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.
-- An enormous thing is its id in `ENORMOUS_OF` and its size in `ENORMOUS_SIZES` of `world/enormous.ts`, and its drawing in `resources/art/enormous/`, which is cut in
+- An enormous thing is its id in `ENORMOUS_OF` and its size in `ENORMOUS_SIZES` of `world/enormous.ts`, and its drawing in a file of `resources/art/enormous/`, by whether it grew, was made or is hidden, which is cut in
   tiles and joins the sheet of its stratum. It is kept apart in `world.enormous`, changes no tile, and is laid only over far wall or ice, so any shape of room cuts it. A room has
   one kind of decoration at most: a statue of a god, something enormous or an odd detail.
 - The statues of the gods below (`world/idols.ts`, drawn by `art/statues/ruined.ts`) are scenery: each stands on a pillar of its room and is kept
@@ -147,7 +147,7 @@ ones say how the game does it today, which playtesting may still change.
   and in `PLANS` of `interior/rooms.ts`, and its texts under `places` in both languages. It needs a house that stands empty, and `game.opens` says whether its door is.
 - What somebody says after a fall is a line in `FALL_WORDS` of `neighborhood/falls.ts` (who, and what beat the character) and its text under the same name in both
   languages. Advice has to be true: what it is about goes in `FALL_FOES`, and `falls.test.ts` checks it against the rules.
-- An animal to ride is its id in `MOUNTS` of `app/services/game/mounts/kinds.ts` and its drawing in `resources/art/mounts/`, in two layers so its rider goes
+- An animal to ride is its id in `MOUNTS` of `app/services/game/mounts/kinds.ts` and its drawing in `resources/art/mounts/`, with a folder for its face and its colors, in two layers so its rider goes
   between them. `mounts/riding.ts` has the rules and `riddenBy(hero)` says whether the character is on one: whatever asks about a roll, a shield or stamina
   for moving asks it too. The animal is in the room only while it is ridden, and only on the floors of the dungeon. `mounts/finding.ts` says where the next one waits, `mounts/meeting.ts` how
   each is met (`room.animal`, never saved; one with more to it has its own file, as `lizard.ts`), `mounts/aid.ts` what some do in a fight by themselves, `mounts/state.ts` keeps the ones found, `TRAITS` in its `balance.ts` what each is good at, and

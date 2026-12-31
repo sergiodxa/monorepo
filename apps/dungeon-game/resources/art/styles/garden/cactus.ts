@@ -13,6 +13,9 @@ import type { StyleCreature } from "../look";
 import { coatsOf, momentOf } from "../../creatures/creature";
 import { ball, choose, Figure, limb, pixels, reach } from "../../creatures/figure";
 
+import { PLANT } from "./cactus/colors";
+import { FACE } from "./cactus/face";
+
 /** The size of its picture, the middle of it, and where it grows. */
 const SIZE = { width: 44, height: 44 } as const;
 const MIDDLE = 22;
@@ -86,15 +89,15 @@ function drawArm(figure: Figure, arm: (typeof ARMS)[number], moment: Moment, lea
 function drawFace(figure: Figure, [x, y]: Point, moment: Moment): void {
 	let { isHurt, isTired, pose, thrust, view } = moment;
 	if (view === "up") return;
-	let key = pose === "walk" ? "o" : "c";
-	let creases = ["........", ".#....#.", "..#..#..", "........", "...##...", "..#..#.."];
-	let face = choose(
-		creases.map((row) => row.replaceAll("#", key)),
-		[isHurt, ["........", "o.o..o.o", ".o....o.", "o.o..o.o", "...oo..."]],
-		[isTired, ["........", "........", "ooo..ooo", "........", "...oo...", "..orro.."]],
-		[thrust !== 0, ["oo....oo", "xoo..oox", "xx....xx", "........", ".oooooo.", ".owowow."]],
+	let face = choose<"waiting" | "walking" | "hurt" | "tired" | "fighting">(
+		pose === "walk" ? "walking" : "waiting",
+		[isHurt, "hurt"],
+		[isTired, "tired"],
+		[thrust !== 0, "fighting"],
 	);
-	figure.mark(pixels(face, Math.round(x + (view === "side" ? 1.6 : 0)) - 4, Math.round(y) - 2));
+	figure.mark(
+		pixels(FACE.frame(face), Math.round(x + (view === "side" ? 1.6 : 0)) - 4, Math.round(y) - 2),
+	);
 }
 
 /** The flower on its top, with as many petals as fit. */
@@ -181,23 +184,6 @@ function drawCactus(moment: Moment): Figure {
 export function drawPlant(frame: number): Figure {
 	return drawCactus(momentOf("idle", frame, "down"));
 }
-
-/** Its colors, with the pink of its flower and the ash it grows in. */
-export const PLANT = {
-	a: "#a4d870",
-	b: "#4c9c50",
-	c: "#245c48",
-	d: "#ff9cc0",
-	e: "#d84c80",
-	f: "#842c58",
-	g: "#a08478",
-	G: "#5c4448",
-	r: "#a83048",
-	y: "#ffe070",
-	w: "#fff8dc",
-	x: "#ffd040",
-	o: "#1d1626",
-} as const;
 
 /** The Cactus. */
 export const CACTUS: StyleCreature = {
