@@ -153,6 +153,8 @@ Meter.Indicator = function MeterIndicator(handle: Handle<Meter.IndicatorProps>) 
 						when("&::-webkit-meter-bar", [
 							bg({ color: "neutral.border", image: NO_IMAGE }),
 							rounded("full"),
+							/** Chromium lays the bar in the middle row of three; spanning them fills the track. */
+							raw({ gridRow: "1 / -1" }),
 						]),
 						FILL_SELECTORS.map((selector) => when(selector, [rounded("full"), transition("all")])),
 						data(
