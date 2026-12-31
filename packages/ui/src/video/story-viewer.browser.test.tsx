@@ -13,6 +13,7 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
 import {
 	activeGroup,
 	currentSegment,
@@ -275,5 +276,15 @@ describe("StoryViewer", () => {
 		expect(Math.round(footer.bottom)).toBe(Math.round(card.bottom));
 		let person = mounted.container.querySelector<HTMLElement>("#person")!.getBoundingClientRect();
 		expect(document.elementFromPoint(person.left + 2, person.top + 2)?.id).toBe("person");
+	});
+});
+
+describe("StoryViewer right to left", () => {
+	test("points the previous zone right and the next one left", () => {
+		rightToLeft();
+		mounted = mountStories("bo");
+
+		expect(facing(mounted.$("#group-bo [data-story-zone=previous] svg")!, "left")).toBe("right");
+		expect(facing(mounted.$("#group-bo [data-story-zone=next] svg")!, "right")).toBe("left");
 	});
 });

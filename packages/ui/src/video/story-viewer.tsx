@@ -17,6 +17,8 @@ import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 import { STORY_ACTIVE, STORY_PAUSED, storyViewerSync } from "./mixins/story-viewer-sync.js";
 
 export { STORY_CHANGE_EVENT } from "./mixins/story-viewer-sync.js";
@@ -466,7 +468,11 @@ function StoryZone(
 					motionReduce(raw({ "& > svg": { transition: "none" } })),
 				]}
 			>
-				{back ? <ChevronLeftIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
+				{back ? (
+					<ChevronLeftIcon aria-hidden="true" mix={[mirrorInRtl()]} />
+				) : (
+					<ChevronRightIcon aria-hidden="true" mix={[mirrorInRtl()]} />
+				)}
 			</a>
 		);
 	};
