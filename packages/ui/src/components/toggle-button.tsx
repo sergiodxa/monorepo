@@ -2,9 +2,9 @@
  * A native `<button>` that reflects an on/off state through its own
  * `aria-pressed` attribute instead of a separate boolean prop — muting a
  * track, toggling bold text, filtering a view. Shares {@link Button}'s
- * semantic color role, visual weight variant, and size, and layers a tinted
- * background on top of the outline and ghost variants once pressed, so a
- * toggled control reads as active without a fourth variant of its own.
+ * semantic color role, visual weight variant, and size, and fills in once
+ * pressed: a tint over the outline and ghost variants, the solid color over
+ * the solid one, so a toggled control reads as active in every variant.
  * {@link ToggleButtonGroup} lays a run of these out along a shared axis.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -70,9 +70,9 @@ export namespace ToggleButton {
 	export type Color = SemanticColor;
 
 	/**
-	 * Visual weight: a solid fill with an on-solid foreground, a transparent
-	 * fill with a strong colored border, or a fully transparent fill with
-	 * just a colored label. Pressing tints `"outline"`/`"ghost"`; `"solid"` already reads filled.
+	 * Visual weight: a tinted fill that turns solid once pressed, a transparent
+	 * fill with a strong colored border, or a fully transparent fill with just a
+	 * colored label. `"outline"` and `"ghost"` take a tint once pressed.
 	 */
 	export type Variant = "solid" | "outline" | "ghost";
 
@@ -231,34 +231,64 @@ export function ToggleButton(handle: Handle<ToggleButton.Props>) {
 						data("size", "lg", text("base")),
 						when('&[data-variant="solid"]', [
 							when('&[data-color="brand"]', [
-								bg("brand.bg-solid"),
-								fg("brand.fg-on-solid"),
-								hover(bg("brand.bg-solid-hover")),
-								active(bg("brand.bg-solid-pressed")),
+								bg("brand.bg-tint-hover"),
+								fg("brand.fg"),
+								hover(bg("brand.bg-tint-pressed")),
+								active(bg("brand.bg-tint-pressed")),
+								when('&[aria-pressed="true"]', [
+									bg("brand.bg-solid"),
+									fg("brand.fg-on-solid"),
+									hover(bg("brand.bg-solid-hover")),
+									active(bg("brand.bg-solid-pressed")),
+								]),
 							]),
 							when('&[data-color="neutral"]', [
-								bg("neutral.bg-solid"),
-								fg("neutral.fg-on-solid"),
-								hover(bg("neutral.bg-solid-hover")),
-								active(bg("neutral.bg-solid-pressed")),
+								bg("neutral.bg-tint-hover"),
+								fg("neutral.fg"),
+								hover(bg("neutral.bg-tint-pressed")),
+								active(bg("neutral.bg-tint-pressed")),
+								when('&[aria-pressed="true"]', [
+									bg("neutral.bg-solid"),
+									fg("neutral.fg-on-solid"),
+									hover(bg("neutral.bg-solid-hover")),
+									active(bg("neutral.bg-solid-pressed")),
+								]),
 							]),
 							when('&[data-color="success"]', [
-								bg("success.bg-solid"),
-								fg("success.fg-on-solid"),
-								hover(bg("success.bg-solid-hover")),
-								active(bg("success.bg-solid-pressed")),
+								bg("success.bg-tint-hover"),
+								fg("success.fg"),
+								hover(bg("success.bg-tint-pressed")),
+								active(bg("success.bg-tint-pressed")),
+								when('&[aria-pressed="true"]', [
+									bg("success.bg-solid"),
+									fg("success.fg-on-solid"),
+									hover(bg("success.bg-solid-hover")),
+									active(bg("success.bg-solid-pressed")),
+								]),
 							]),
 							when('&[data-color="warning"]', [
-								bg("warning.bg-solid"),
-								fg("warning.fg-on-solid"),
-								hover(bg("warning.bg-solid-hover")),
-								active(bg("warning.bg-solid-pressed")),
+								bg("warning.bg-tint-hover"),
+								fg("warning.fg"),
+								hover(bg("warning.bg-tint-pressed")),
+								active(bg("warning.bg-tint-pressed")),
+								when('&[aria-pressed="true"]', [
+									bg("warning.bg-solid"),
+									fg("warning.fg-on-solid"),
+									hover(bg("warning.bg-solid-hover")),
+									active(bg("warning.bg-solid-pressed")),
+								]),
 							]),
 							when('&[data-color="danger"]', [
-								bg("danger.bg-solid"),
-								fg("danger.fg-on-solid"),
-								hover(bg("danger.bg-solid-hover")),
-								active(bg("danger.bg-solid-pressed")),
+								bg("danger.bg-tint-hover"),
+								fg("danger.fg"),
+								hover(bg("danger.bg-tint-pressed")),
+								active(bg("danger.bg-tint-pressed")),
+								when('&[aria-pressed="true"]', [
+									bg("danger.bg-solid"),
+									fg("danger.fg-on-solid"),
+									hover(bg("danger.bg-solid-hover")),
+									active(bg("danger.bg-solid-pressed")),
+								]),
 							]),
 						]),
 						when('&[data-variant="outline"]', [
