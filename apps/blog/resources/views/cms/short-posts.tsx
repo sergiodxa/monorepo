@@ -218,7 +218,7 @@ export function CMSShortPostsIndexView() {
 													<Table.StatusCell color={item.preview ? "warning" : "success"}>
 														{item.preview ? "Scheduled" : "Published"}
 													</Table.StatusCell>
-													<DateCell date={item.publishedAt} hideNarrow />
+													<DateCell date={item.publishedAt} day hideNarrow />
 													<Table.Actions>
 														<LinkButton
 															href={item.publicHref}

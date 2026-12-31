@@ -10,7 +10,8 @@ import type { RenderResult } from "remix/component/test";
 
 import { Table } from "@sdxc/ui/app/table";
 import { render } from "remix/component/test";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { cdp } from "vitest/browser";
 
 import { DateCell, PathCell, TextCell } from "~/resources/views/cms/cells";
 
@@ -84,6 +85,34 @@ describe("DateCell's stored forms", () => {
 		);
 
 		expect(mounted.$("time")).toBeNull();
+	});
+});
+
+describe("DateCell's day", () => {
+	test("names the publish day for an author west of UTC", async () => {
+		let session = cdp() as unknown as {
+			send: (method: string, params: Record<string, unknown>) => Promise<unknown>;
+		};
+		await session.send("Emulation.setTimezoneOverride", { timezoneId: "America/Lima" });
+		onTestFinished(async () => {
+			await session.send("Emulation.setTimezoneOverride", { timezoneId: "" });
+		});
+		mounted = render(
+			<table>
+				<tbody>
+					<tr>
+						<DateCell date="2026-01-12T00:00:00.000Z" day />
+						<DateCell date="2026-01-12T00:00:00.000Z" />
+					</tr>
+				</tbody>
+			</table>,
+		);
+
+		await vi.waitFor(() => {
+			let [day, moment] = mounted!.$$("time");
+			expect(day?.textContent).toBe("Jan 12, 2026");
+			expect(moment?.textContent).toBe("Jan 11, 2026");
+		});
 	});
 });
 

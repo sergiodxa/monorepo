@@ -24,22 +24,28 @@ interface DateCellProps {
 	 * seconds or milliseconds as a number or digits. `null` or an unreadable value renders `—`.
 	 */
 	date: Date | string | number | null | undefined;
+	/**
+	 * Reads the date as the day it names in UTC, the zone a post's publish day is written and
+	 * shown in, so the list and the post agree wherever the author is.
+	 */
+	day?: boolean;
 	/** Hides the cell in a content area 40rem wide or narrower, as the column's header does. */
 	hideNarrow?: boolean;
 }
 
 /**
- * A row's date in the viewer's zone and locale, relative within a week, on one line.
+ * A row's date, relative within a week, on one line: in the viewer's zone, or in UTC for a
+ * `day`.
  */
 export function DateCell(handle: Handle<DateCellProps>) {
 	return () => {
-		let { date, hideNarrow } = handle.props;
+		let { date, day, hideNarrow } = handle.props;
 		let time = date instanceof Date ? date.getTime() : parseTimestamp(date);
 		return (
 			<Table.DateCell
 				date={Number.isNaN(time) ? null : new Date(time)}
 				locale="en-US"
-				local
+				local={!day}
 				mix={[
 					hideNarrow
 						? raw({ "@container ui-app-content (max-width: 40rem)": { display: "none" } })
