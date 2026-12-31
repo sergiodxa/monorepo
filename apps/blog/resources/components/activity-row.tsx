@@ -16,7 +16,7 @@ import { fg } from "@sdxc/u/color";
 import { gap, grid, gridTemplate, inlineFlex, items, justify } from "@sdxc/u/layout";
 import { bs, is, m, mbs, minIs } from "@sdxc/u/size";
 import { spacing } from "@sdxc/u/tokens";
-import { nowrap, text, truncate } from "@sdxc/u/typography";
+import { nowrap, overflowWrap, text, truncate } from "@sdxc/u/typography";
 import { Link } from "@sdxc/ui";
 
 import type { Kind } from "~/app/models/kinds";
@@ -176,7 +176,7 @@ export function ActivityRow(handle: Handle<ActivityRow.Props>) {
 				>
 					{icon.icon}
 				</span>
-				<div mix={[minIs(0)]}>
+				<div mix={[minIs(0), overflowWrap("break-word")]}>
 					{inline ?? (
 						<p mix={[m(0), text(compact ? "base" : "lg"), fg("neutral.emphasis"), titleMix]}>
 							<Link href={href} prefetch={prefetch} mix={linkMix}>
