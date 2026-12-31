@@ -210,6 +210,7 @@ export function ToggleButton(handle: Handle<ToggleButton.Props>) {
 						 * as an icon-only button so a toolbar resizes both with one declaration.
 						 */
 						when("&[data-icon-only]", [
+							shrink(),
 							pi(0),
 							pb(0),
 							is("var(--ui-button-icon-size-md, 2.5rem)"),

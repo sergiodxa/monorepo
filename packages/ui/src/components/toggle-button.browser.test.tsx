@@ -64,4 +64,17 @@ describe("ToggleButton", () => {
 			if (variant === "solid") expect(pressed).toBe("rgb(4, 0, 0)");
 		},
 	);
+
+	test("keeps an icon-only button square in a crowded row", () => {
+		let host = mount(
+			<div style="display: flex; inline-size: 8rem">
+				<ToggleButton aria-label="Mute" aria-pressed="false">
+					<svg viewBox="0 0 16 16" />
+				</ToggleButton>
+				<span style="flex: 0 0 8rem">A long track name</span>
+			</div>,
+		);
+		let { width, height } = host.querySelector("button")!.getBoundingClientRect();
+		expect([width, height]).toEqual([40, 40]);
+	});
 });
