@@ -10,6 +10,7 @@
 import type { Handle } from "@remix-run/component";
 
 import { render } from "@remix-run/component/test";
+import { raw } from "@sdxc/u/general";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { EpisodeList } from "./episode-list.js";
@@ -124,6 +125,20 @@ describe("VideoCard", () => {
 		let alone = host.querySelector("[data-testid=alone]")!.getBoundingClientRect();
 		expect(alone.width / alone.height).toBeCloseTo(16 / 9, 1);
 		expect(host.querySelector("[data-testid=alone] [data-slot=video-card-progress]")).toBeNull();
+	});
+
+	test("draws its art exactly as wide as the card, however the card aligns its parts", () => {
+		let host = mount(
+			320,
+			<VideoCard href="/title/tidewater" mix={[raw({ justifyItems: "start" })]}>
+				<VideoCard.Art>
+					<Art />
+				</VideoCard.Art>
+				<VideoCard.Title>Tidewater</VideoCard.Title>
+			</VideoCard>,
+		);
+		let art = host.querySelector("[data-slot=video-card-art]")!.getBoundingClientRect();
+		expect(art.width).toBeCloseTo(320, 1);
 	});
 
 	test("clamps a share outside 0–1", () => {

@@ -164,6 +164,7 @@ VideoCard.Art = function VideoCardArt(handle: Handle<TagProps<"span">>) {
 						raw({
 							position: "relative",
 							display: "block",
+							inlineSize: "100%",
 							aspectRatio: RATIOS[shape],
 							overflow: "clip",
 							borderRadius: "var(--ui-video-card-radius, var(--ui-radius-lg, 0.5rem))",
