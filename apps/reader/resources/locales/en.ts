@@ -587,7 +587,7 @@ export default {
 		empty: "You have no filters yet.",
 		yours: "Your filters",
 		/** One rule, read back as the sentence it is. */
-		sentence: "When the {$field} of a post contains “{$value}”, {$action} it.",
+		sentence: "When the {$field} of a post contains “{$value}”, {$action}.",
 		scope: {
 			all: "Every feed you follow",
 			feed: "Only {$feed}",
@@ -601,9 +601,9 @@ export default {
 		},
 		actions: {
 			legend: "What happens to it",
-			drop: "drop",
+			drop: "drop it",
 			mark_read: "mark it read",
-			flag: "flag",
+			flag: "flag it",
 		},
 		/** What the counters on a rule say, which is the one number that says it is working. */
 		matched:
