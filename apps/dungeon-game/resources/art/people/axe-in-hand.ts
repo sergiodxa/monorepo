@@ -7,18 +7,20 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-/** A handle of wood, and the outline. */
-const PALETTES = { default: { k: "#b07840", o: "#28222c" } };
+/** The steel of the blade from its edge to its back, a handle of wood, and the outline. */
+const PALETTES = {
+	default: { n: "#e8f4ff", m: "#98b0c8", M: "#586c88", k: "#b07840", o: "#28222c" },
+};
 
-/** The axe, with its blade up. The blade is only its outline, and shows whatever is behind it. */
+/** The axe, with its blade up and its edge to the left. */
 export const AXE_IN_HAND = Bitmap.parse(
 	[
 		".oooo..",
-		"o...oo.",
-		"o....ko",
-		"o....ko",
-		"o....ko",
-		".oo.oko",
+		"onnmoo.",
+		"onnmMko",
+		"onnmMko",
+		"onnmMko",
+		".oomoko",
 		"...ooko",
 		"....oko",
 		"....oko",
