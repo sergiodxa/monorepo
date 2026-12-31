@@ -39,8 +39,11 @@ let followDrag = ref((_node, signal) => {
 	session.addEventListener("change", () => void handle.update(), { signal });
 });
 
-function isGapActive(stepId: string, side: "before" | "after") {
-	return session.target?.key === stepId && session.target.position === side;
+// The gap above a row is the lower half of the row before it and the upper half of the row itself.
+function isGapActive(index: number) {
+	let { target } = session;
+	if (target?.position === "before") return target.key === steps[index]?.id;
+	return target?.position === "after" && target.key === steps[index - 1]?.id;
 }
 
 <div mix={[followDrag]}>
@@ -61,7 +64,7 @@ function isGapActive(stepId: string, side: "before" | "after") {
 		{steps.map((step, index) => (
 			<li key={step.id} data-rmx-key={step.id}>
 				{/* One bar per gap: the first row opens the list, and every row closes its own gap. */}
-				{index === 0 ? <DropIndicator isDropTarget={isGapActive(step.id, "before")} /> : null}
+				{index === 0 ? <DropIndicator isDropTarget={isGapActive(0)} /> : null}
 				<Item>
 					<Item.Media>
 						<button
@@ -80,7 +83,7 @@ function isGapActive(stepId: string, side: "before" | "after") {
 						<Item.Description>Runs on {step.owner}</Item.Description>
 					</Item.Content>
 				</Item>
-				<DropIndicator isDropTarget={isGapActive(step.id, "after")} />
+				<DropIndicator isDropTarget={isGapActive(index + 1)} />
 			</li>
 		))}
 	</ol>
@@ -97,9 +100,14 @@ export const DropIndicatorPreview = clientEntry(
 			session.addEventListener("change", () => void handle.update(), { signal });
 		});
 
-		/** Whether the gap on one side of a step is where the drag would land right now. */
-		function isGapActive(stepId: string, side: "before" | "after") {
-			return session.target?.key === stepId && session.target.position === side;
+		/**
+		 * Whether a drop now would land in the gap above the step at `index`, which the upper half
+		 * of that step and the lower half of the one above it both point at.
+		 */
+		function isGapActive(index: number) {
+			let { target } = session;
+			if (target?.position === "before") return target.key === steps[index]?.id;
+			return target?.position === "after" && target.key === steps[index - 1]?.id;
 		}
 
 		return () => (
@@ -131,7 +139,7 @@ export const DropIndicatorPreview = clientEntry(
 				>
 					{steps.map((step, index) => (
 						<li key={step.id} data-rmx-key={step.id} mix={[vstack({ gap: 1, align: "stretch" })]}>
-							{index === 0 ? <DropIndicator isDropTarget={isGapActive(step.id, "before")} /> : null}
+							{index === 0 ? <DropIndicator isDropTarget={isGapActive(0)} /> : null}
 							<Item>
 								<Item.Media>
 									<button
@@ -150,7 +158,7 @@ export const DropIndicatorPreview = clientEntry(
 									<Item.Description>Runs on {step.owner}</Item.Description>
 								</Item.Content>
 							</Item>
-							<DropIndicator isDropTarget={isGapActive(step.id, "after")} />
+							<DropIndicator isDropTarget={isGapActive(index + 1)} />
 						</li>
 					))}
 				</ol>
