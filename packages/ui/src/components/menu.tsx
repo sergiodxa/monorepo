@@ -21,7 +21,7 @@ import type {
 import { attrs } from "@remix-run/component";
 import { bg, fg, outline } from "@sdxc/u/color";
 import { rounded, opacity } from "@sdxc/u/effects";
-import { cursor, mergeMix } from "@sdxc/u/general";
+import { cursor, mergeMix, vars } from "@sdxc/u/general";
 import { flex, gap, items, shrink } from "@sdxc/u/layout";
 import { bs, is, maxIs, minIs, mb, pb, pi } from "@sdxc/u/size";
 import { active, disabled, focusVisible, hover, when } from "@sdxc/u/state";
@@ -212,7 +212,13 @@ Menu.Item = function MenuItem(handle: Handle<Menu.ItemProps>) {
 				active(bg("neutral.bg-tint-pressed")),
 				when("&:focus", bg("brand.tint")),
 				when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-				when('&[aria-selected="true"]', [bg("brand.solid"), fg("brand.onSolid"), weight(500)]),
+				when('&[aria-selected="true"]', [
+					bg("brand.solid"),
+					fg("brand.onSolid"),
+					weight(500),
+					/** A row's muted detail takes the row's ink, which is the one made to read on its fill. */
+					vars({ "ui-neutral-fg-muted": "currentColor" }),
+				]),
 				disabled([opacity(50), cursor("not-allowed")]),
 				when("&[data-danger]", [
 					fg("danger"),

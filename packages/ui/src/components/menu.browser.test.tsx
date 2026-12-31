@@ -1,6 +1,6 @@
 /**
  * Opens `Menu` in a real browser beside each edge of the window: it keeps its content's own
- * width and stays inside, in either writing direction.
+ * width and stays inside, in either writing direction. A chosen row's detail reads on its fill.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,6 +9,7 @@
 import type { RemixNode } from "@remix-run/component";
 
 import { render } from "@remix-run/component/test";
+import { fg } from "@sdxc/u/color";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
@@ -100,5 +101,31 @@ describe("Menu beside the window's edge", () => {
 		expect(menu.left).toBeGreaterThanOrEqual(0);
 		expect(menu.right).toBeLessThanOrEqual(320);
 		expect(heights[1]).toBeGreaterThan(heights[0]!);
+	});
+});
+
+describe("Menu.Item", () => {
+	test("sets a chosen row's muted detail in the ink of its fill", () => {
+		let host = document.createElement("div");
+		host.style.cssText = "--ui-neutral-fg-muted: rgb(90 90 90); --ui-brand-fg-on-solid: white";
+		document.body.appendChild(host);
+		render(
+			<>
+				<Menu.Item aria-selected="true">
+					Essays <span mix={fg("neutral.muted")}>2 weeks</span>
+				</Menu.Item>
+				<Menu.Item>
+					News <span mix={fg("neutral.muted")}>18 hours</span>
+				</Menu.Item>
+			</>,
+			{ container: host },
+		);
+		let inks = [...host.querySelectorAll("button")].map((row) => [
+			getComputedStyle(row).color,
+			getComputedStyle(row.querySelector("span")!).color,
+		]);
+
+		expect(inks[0]![1]).toBe(inks[0]![0]);
+		expect(inks[1]![1]).not.toBe(inks[1]![0]);
 	});
 });
