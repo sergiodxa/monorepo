@@ -14,6 +14,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { OtpField } from "../components/otp-field.js";
+import { rightToLeft } from "../test/direction.js";
 
 import type { OtpCompleteEvent } from "./otp-slots.js";
 
@@ -132,5 +133,18 @@ describe("otpSlots", () => {
 
 		expect(read(slots)).toBe("654321");
 		expect(codes).toEqual(["654321"]);
+	});
+});
+
+describe("otpSlots right to left", () => {
+	test("moves to the next slot with ← and the previous one with →", async () => {
+		rightToLeft();
+		let { slots } = mount();
+		slots[0]!.focus();
+
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(document.activeElement).toBe(slots[1]);
+		await userEvent.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(slots[0]);
 	});
 });

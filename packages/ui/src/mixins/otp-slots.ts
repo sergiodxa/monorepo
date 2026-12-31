@@ -9,6 +9,8 @@
 
 import { createElement, createMixin, on } from "@remix-run/component";
 
+import { logicalArrowKey } from "../utils/writing-direction.js";
+
 /**
  * Attribute every OtpField slot input exposes itself on. `otpSlots()` reads
  * every element carrying this attribute beneath the host, in document
@@ -181,8 +183,9 @@ export const otpSlots = createMixin<HTMLElement>((handle) => {
 					let index = slots.indexOf(target);
 					if (index === -1) return;
 
-					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-						let neighbor = slots[index + (event.key === "ArrowLeft" ? -1 : 1)];
+					let key = logicalArrowKey(event.key, host);
+					if (key === "ArrowLeft" || key === "ArrowRight") {
+						let neighbor = slots[index + (key === "ArrowLeft" ? -1 : 1)];
 						if (!neighbor) return;
 						event.preventDefault();
 						neighbor.focus();
