@@ -38,7 +38,7 @@ describe("declarations", () => {
 
 describe("unitless numeric values", () => {
 	test.each([
-		["-webkit-line-clamp: 3", lineClamp(3)],
+		["-webkit-line-clamp: var(--u-line-clamp, 3)", lineClamp(3)],
 		["fill-opacity: 0.5", fillOpacity(50)],
 		[
 			"animation-iteration-count: 2",
