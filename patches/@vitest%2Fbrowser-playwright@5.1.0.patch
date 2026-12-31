@@ -1,0 +1,31 @@
+diff --git a/dist/index.js b/dist/index.js
+index 08671d52813ae3435b09a60ac5bdac3c6867d117..546ca0b88b51765fd2827d13a5c456e7f9daf658 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -169,13 +169,20 @@ const basename = function(p, extension) {
+   return extension && lastSegment.endsWith(extension) ? lastSegment.slice(0, -extension.length) : lastSegment;
+ };
+ 
+-async function focusIframe(context) {
++async function focusIframe(context, retries = 50) {
+ 	const frame = await context.frame();
+-	await frame.evaluate(() => {
+-		if (!document.activeElement || document.activeElement.ownerDocument !== document || document.activeElement === document.body) {
+-			window.focus();
+-		}
+-	});
++	try {
++		await frame.evaluate(() => {
++			if (!document.activeElement || document.activeElement.ownerDocument !== document || document.activeElement === document.body) {
++				window.focus();
++			}
++		});
++	} catch (error) {
++		// The previous test file's iframe has the same name, and can still be listed while it goes away.
++		if (retries === 0 || !/detached|context was destroyed/i.test(String(error))) throw error;
++		await new Promise((resolve) => setTimeout(resolve, 20));
++		await focusIframe(context, retries - 1);
++	}
+ }
+ // strip iframe locator part from the trace description e.g.
+ // - locator('[data-vitest="true"]').contentFrame().getByRole('button')
