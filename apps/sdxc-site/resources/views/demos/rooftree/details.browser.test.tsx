@@ -12,7 +12,7 @@ import type { RenderResult } from "remix/component/test";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { Details } from "~/resources/views/demos/rooftree/features";
+import { Details } from "~/resources/views/demos/rooftree/details";
 
 import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
