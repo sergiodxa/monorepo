@@ -38,6 +38,7 @@ import type { SelectTeam } from "~/database/schema";
 import { fieldIssue, submittedText } from "~/app/http/validators/form-submission";
 import { teamLogoUrl } from "~/app/services/team-logo";
 import Avatar from "~/resources/components/avatar";
+import WrappingCode from "~/resources/components/wrapping-code";
 import routes from "~/routes/web";
 
 const INVITE_EXPIRATION_DAYS = 7;
@@ -558,7 +559,13 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 												return (
 													<Table.Row key={domain.id}>
 														<Table.Cell mix={[weight("medium")]}>{domain.hostname}</Table.Cell>
-														<Table.IdCell value={isPending ? `ping_${domain.id}` : null} />
+														{isPending ? (
+															<Table.Cell>
+																<WrappingCode text={`ping_${domain.id}`} />
+															</Table.Cell>
+														) : (
+															<Table.IdCell value={null} />
+														)}
 														{domain.verified_at === null ? (
 															<Table.Cell mix={[fg("neutral.muted")]}>
 																{t("page.settings.domains.table.verifiedAt.pending")}
