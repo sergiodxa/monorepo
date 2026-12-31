@@ -22,6 +22,7 @@ import { SAFE } from "~/app/services/play/page";
 import { heroFrames, heroPalette } from "~/resources/art/hero";
 import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "~/resources/art/item";
 import { KEEPER } from "~/resources/art/keeper";
+import { SPARK } from "~/resources/art/menus/spark";
 import {
 	DETAIL,
 	drawGrid,
@@ -37,9 +38,6 @@ import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
 import { INK } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
-
-/** The spark beside what is new. */
-const SPARK = ["...g...", "...g...", "..gwg..", "ggwwwgg", "..gwg..", "...g...", "...g..."];
 
 /** Everything the screen is drawn with. */
 interface TitlePictures {
@@ -242,7 +240,7 @@ function News(handle: Handle<News.Props>) {
 					whiteSpace: "nowrap",
 				})}
 			>
-				<PixelIcon grid={SPARK} palette={{ g: INK.gold, w: "#ffffff" }} />
+				<PixelIcon bitmap={SPARK} />
 				{children}
 			</span>
 		);

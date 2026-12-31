@@ -19,12 +19,14 @@ import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/g
 import { OFFER_INTENT } from "~/app/services/play/focus";
 import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { LOOT_ICONS } from "~/resources/art/loot-icons";
+import { COMING } from "~/resources/art/menus/coming";
+import { COMPLETE } from "~/resources/art/menus/complete";
+import { KNOWN } from "~/resources/art/menus/known";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { spineOf } from "~/resources/art/spines";
 
 import { GameDialog } from "./game-dialog";
 import { MenuHint } from "./hint";
-import { COMING } from "./item-slot";
 import { Choice } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
@@ -54,23 +56,11 @@ const SIDEWAYS_PLACES = '"case title" "case says" "case about" "case leave"';
 /** The styles of a page too narrow for the bookcase and the books side by side: an upright phone or a squarish page. */
 const SMALL = "@media (width < 500px), (height >= 480px) and (max-aspect-ratio: 3/2)";
 
-/** The mark of a branch with its four spells got. */
-const STAR = {
-	grid: ["..w..", ".wgg.", "wgggd", ".ggd.", "..d.."],
-	palette: { w: "#fff4b8", g: "#ffdf6a", d: "#c08838" },
-} as const;
-
 /** The cover of a book never got: only its shape. */
 const UNKNOWN: Palette = {
 	...Object.fromEntries(Array.from("cCDgwdxyz", (key) => [key, "#1c2150"])),
 	o: "#262c66",
 };
-
-/** The mark of a spell the character knows. */
-const TICK = {
-	grid: ["......g", ".....gg", ".g..gg.", ".gggg..", "..gg..."],
-	palette: { g: INK.rise },
-} as const;
 
 /** The spells of a branch, from basic to ancestral. */
 export function spellsOf(element: SpellElement): SpellId[] {
@@ -148,13 +138,13 @@ export function Book(handle: Handle<Book.Props>) {
 					</span>
 					{!isComing ? null : (
 						<span mix={css({ gridArea: "1 / 1", placeSelf: "end" })}>
-							<PixelIcon grid={COMING.grid} palette={COMING.palette} />
+							<PixelIcon bitmap={COMING} />
 						</span>
 					)}
 				</span>
 				<span mix={css({ flex: "1" })}>{name}</span>
 				{children}
-				{isKnown ? <PixelIcon grid={TICK.grid} palette={TICK.palette} /> : null}
+				{isKnown ? <PixelIcon bitmap={KNOWN} /> : null}
 			</button>
 		);
 	};
@@ -244,7 +234,7 @@ function Bay(handle: Handle<Bay.Props>) {
 					<span mix={css({ paddingInline: px(2), background: WOOD.back })}>
 						<PixelIcon grid={sign} palette={cover} />
 					</span>
-					{isComplete ? <PixelIcon grid={STAR.grid} palette={STAR.palette} /> : null}
+					{isComplete ? <PixelIcon bitmap={COMPLETE} /> : null}
 				</span>
 			</button>
 		);

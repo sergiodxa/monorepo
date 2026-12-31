@@ -14,7 +14,7 @@ import { css } from "remix/component";
 import type { Welcome } from "~/app/services/game/beginning";
 import type { FoeSpecies, JobGoal } from "~/app/services/game/types";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { BAGS } from "~/app/services/game/balance";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
@@ -22,6 +22,7 @@ import { JOB_ICONS, jobName } from "~/app/services/play/trade-offers";
 import { faceOf } from "~/resources/art/faces";
 import { drawingOf } from "~/resources/art/icons";
 import { LOOT_ICONS } from "~/resources/art/loot-icons";
+import { HOME_KEY } from "~/resources/art/menus/home-key";
 import { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { FACE_ROOM, Speaking } from "../face";
@@ -32,34 +33,11 @@ import { LateChoice } from "../late-choice";
 import { Heading, INK, Panel } from "../panel";
 import { px } from "../pixel-icon";
 
-/** The key of the character's home, as tall and wide as the other icons. */
-const HOME_KEY: Drawing = {
-	palette: { o: "#241410", y: "#ffd35a", w: "#fff6cc", d: "#c08030" },
-	grid: [
-		"................",
-		"..ooooo.........",
-		".owyyyyo........",
-		"owyooodyo.......",
-		"oyo...oyo.......",
-		"oyo...oyo.......",
-		"oyyooodyo.......",
-		".oyyyydyyo......",
-		"..oooooyydo.....",
-		".......oyydo....",
-		"........oyydo...",
-		".........oyydo..",
-		"........oydyydo.",
-		".........oo.odyo",
-		".............oo.",
-		"................",
-	],
-};
-
 /** The dialog of the welcome. */
 const WELCOME_ID = "welcome-window";
 
 /** What shows beside the first job: the foe it asks for, or the drawing of its kind. */
-function pictureOf(goal: JobGoal): Drawing | FoeSpecies {
+function pictureOf(goal: JobGoal): Art | FoeSpecies {
 	if (goal.kind === "hunt") return goal.species;
 	return goal.kind === "depth" ? TOUCH_ICONS.down : drawingOf(JOB_ICONS[goal.kind], null);
 }
@@ -127,7 +105,12 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 										<span>{t("jobs.due", { day: job.due })}</span>
 									</span>
 								</Given>
-								<Given icon={HOME_KEY} name={t("beginning.welcome.key")} order={3} isWide>
+								<Given
+									icon={{ bitmap: HOME_KEY }}
+									name={t("beginning.welcome.key")}
+									order={3}
+									isWide
+								>
 									{t(isBelow ? "beginning.below.home" : "beginning.welcome.home")}
 								</Given>
 							</ul>

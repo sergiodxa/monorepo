@@ -12,35 +12,12 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Written } from "~/app/services/game/growth/layers";
-import type { Grid, Palette } from "~/resources/art/sprite";
+
+import { NEXT_LETTER } from "~/resources/art/menus/next-letter";
+import { RISE } from "~/resources/art/menus/rise";
 
 import { INK } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
-
-/** The arrow of an attribute that grew, or that will at the next prayer. */
-export const RISE: Grid = [
-	"...o...",
-	"..owo..",
-	".owgdo.",
-	"owggddo",
-	"ooggdoo",
-	".oggdo.",
-	".ooooo.",
-];
-
-/** The same arrow, from one letter to the next. */
-const NEXT: Grid = [
-	"....oo...",
-	"ooooowo..",
-	"owwwwwgo.",
-	"ogggggggo",
-	"odddddgo.",
-	"ooooogo..",
-	"....oo...",
-];
-
-/** The colors of both arrows. */
-export const RISE_PAINT: Palette = { o: "#0a0818", w: "#f0ffd8", g: "#a0f070", d: "#48a848" };
 
 namespace AttributeLetters {
 	export interface Props {
@@ -63,7 +40,7 @@ export function AttributeLetters(handle: Handle<AttributeLetters.Props>) {
 					mix={css({ display: "flex", alignItems: "center", gap: px(5), color: INK.text })}
 				>
 					<span mix={css({ inlineSize: px(7) })}>{before}</span>
-					<PixelIcon grid={isNewLetter ? NEXT : RISE} palette={RISE_PAINT} />
+					<PixelIcon bitmap={isNewLetter ? NEXT_LETTER : RISE} />
 					{isNewLetter ? <span mix={css({ color: INK.gold })}>{after}</span> : null}
 				</span>
 				<span

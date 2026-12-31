@@ -35,7 +35,6 @@ namespace SpellIcon {
 /** The icon of a spell in a sunken place, for beside its name. */
 export function SpellIcon(handle: Handle<SpellIcon.Props>) {
 	return () => {
-		let { grid, palette } = SPELL_ICONS[handle.props.spell];
 		return (
 			<span
 				mix={css({
@@ -47,7 +46,7 @@ export function SpellIcon(handle: Handle<SpellIcon.Props>) {
 					outline: `${px(1)} solid ${INK.seam}`,
 				})}
 			>
-				<PixelIcon grid={grid} palette={palette} />
+				<PixelIcon {...SPELL_ICONS[handle.props.spell]} />
 			</span>
 		);
 	};
@@ -62,10 +61,9 @@ namespace BranchEmblem {
 /** The emblem of a branch, for beside its name: it makes its line a little taller, so it never covers the letters around it. */
 export function BranchEmblem(handle: Handle<BranchEmblem.Props>) {
 	return () => {
-		let { grid, palette } = BRANCH_EMBLEMS[handle.props.branch];
 		return (
 			<span mix={css({ flex: "none", marginBlock: px(-1) })}>
-				<PixelIcon grid={grid} palette={palette} />
+				<PixelIcon {...BRANCH_EMBLEMS[handle.props.branch]} />
 			</span>
 		);
 	};

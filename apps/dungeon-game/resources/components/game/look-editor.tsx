@@ -30,6 +30,7 @@ import { isSameLook, pickLook } from "~/app/services/play/look-parts";
 import { NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "~/resources/art/hero";
 import { KEEPER } from "~/resources/art/keeper";
+import { KEPT } from "~/resources/art/menus/kept";
 
 import { Check } from "./check";
 import { Choice, Pointer, POINTER_WIDTH } from "./menu";
@@ -290,12 +291,6 @@ export function PartSwatch(handle: Handle<PartSwatch.Props>) {
 	};
 }
 
-/** The mark of the option the player keeps. */
-const TICK = {
-	grid: ["......g", ".....gg", ".g..gg.", ".gggg..", "..gg...", "......."],
-	palette: { g: INK.gold },
-} as const;
-
 /**
  * How wide an option is, in steps of the 16 pixels of a figure so each one of a head is whole. Under a finger
  * every one is more than what it needs.
@@ -387,7 +382,7 @@ function Options(handle: Handle<Options.Props>) {
 										background: INK.seam,
 									})}
 								>
-									<PixelIcon grid={TICK.grid} palette={TICK.palette} />
+									<PixelIcon bitmap={KEPT} />
 								</span>
 							) : null}
 						</button>

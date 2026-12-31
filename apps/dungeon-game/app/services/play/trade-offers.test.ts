@@ -18,6 +18,7 @@ import { makeSetPiece } from "~/app/services/game/loot";
 import { WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
+import { flatOf } from "~/resources/art/bitmap";
 
 import type { Counter, Deal } from "./trade-offers";
 
@@ -193,7 +194,8 @@ test("the smith shows the armor in the color tried before painting", () => {
 	let counters = countersOf("smith", { t, seed: 7, progress, look, color: "pink" });
 	let [painting] = counters.find(({ id }) => id === "paint")!.offers;
 
-	expect(painting!.drawing).toEqual(iconFor(progress.gear.body!, "pink"));
+	let pink = flatOf(iconFor(progress.gear.body!, "pink")).toImage();
+	expect(flatOf(painting!.drawing!).toImage()).toEqual(pink);
 });
 
 describe("the Guild's jobs", () => {

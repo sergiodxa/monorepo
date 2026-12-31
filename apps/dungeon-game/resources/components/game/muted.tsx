@@ -10,25 +10,9 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Grid } from "~/resources/art/sprite";
+import { SPEAKER } from "~/resources/art/menus/speaker";
 
 import { PixelIcon, px } from "./pixel-icon";
-
-const SPEAKER: Grid = [
-	"....oo........",
-	"...oso........",
-	"oooosoooo.ooo.",
-	"ossssoorrorro.",
-	"ossssooorrro..",
-	"ossssoo.rrr...",
-	"ossssooorrro..",
-	"ossssoorrorro.",
-	"oooosoooo.ooo.",
-	"...oso........",
-	"....oo........",
-];
-
-const PAINT = { o: "#0a0818", s: "#c8c4e4", r: "#ff6a5a" } as const;
 
 namespace Muted {
 	export interface Props {
@@ -48,7 +32,7 @@ export function Muted(handle: Handle<Muted.Props>) {
 				verticalAlign: "baseline",
 			})}
 		>
-			<PixelIcon grid={SPEAKER} palette={PAINT} label={handle.props.label} />
+			<PixelIcon bitmap={SPEAKER} label={handle.props.label} />
 		</span>
 	);
 }

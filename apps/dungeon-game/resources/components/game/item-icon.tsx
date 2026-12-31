@@ -29,8 +29,8 @@ namespace ItemIcon {
 export function ItemIcon(handle: Handle<ItemIcon.Props>) {
 	return () => {
 		let { item, paint = null } = handle.props;
-		let { grid, palette } = item === "stairs" ? TOUCH_ICONS.down : drawingOf(item, paint);
-		return <PixelIcon grid={grid} palette={palette} />;
+		let icon = item === "stairs" ? TOUCH_ICONS.down : drawingOf(item, paint);
+		return <PixelIcon {...icon} />;
 	};
 }
 

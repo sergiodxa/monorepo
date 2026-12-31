@@ -12,8 +12,7 @@ import type { Dye } from "~/app/services/game/look";
 import type { Shape } from "~/app/services/game/loot";
 import type { SetMember } from "~/app/services/game/sets/kinds";
 import type { Item, Material, WeaponKind } from "~/app/services/game/types";
-import type { Art, Plate } from "~/resources/art/bitmap";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 import type en from "~/resources/locales/en";
 
 import { isEquipment } from "~/app/services/game/items";
@@ -77,7 +76,7 @@ export function qualityText(t: I18n["t"], item: Item): string {
 }
 
 /** The drawing of a kind of piece made of something. */
-export function drawingFor(piece: Shape, material: Material | null): Drawing {
+export function drawingFor(piece: Shape, material: Material | null): Art {
 	let stuff = material ?? "iron";
 	switch (piece.type) {
 		case "weapon":
@@ -99,7 +98,7 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 const OWN_ICONS = { ...TROPHY_ICONS, ...PIECE_ICONS, ...SET_ICONS };
 
 /** The drawing of a piece of a set by its name, for one still missing, and the kind the weapon of Tiamat has. */
-export function iconOfPiece(piece: SetMember, weapon: WeaponKind = "long-sword"): Plate {
+export function iconOfPiece(piece: SetMember, weapon: WeaponKind = "long-sword"): Art {
 	if (piece === "tiamat-hand") return FANG_ICONS[weapon];
 	return SET_ICONS[piece];
 }

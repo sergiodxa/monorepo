@@ -14,22 +14,9 @@ import { css } from "remix/component";
 import type { UniqueSkill } from "~/app/services/game/growth/types";
 import type { GodId } from "~/app/services/game/types";
 
-import { LIGHTS, PLAIN_LIGHT } from "~/resources/art/ascension";
+import { EARNED, EARNED_FROM } from "~/resources/art/menus/earned";
 
 import { PixelIcon, px } from "./pixel-icon";
-
-/** A star of five points. */
-const STAR = [
-	"....k....",
-	"...kbk...",
-	"...kbk...",
-	"kkkbbbkkk",
-	"kbbbbbmmk",
-	".kkbbmkk.",
-	"..kbmmk..",
-	".kbmkmmk.",
-	".kkk.kkk.",
-];
 
 namespace EarnedLine {
 	export interface Props {
@@ -43,10 +30,9 @@ namespace EarnedLine {
 export function EarnedLine(handle: Handle<EarnedLine.Props>) {
 	return () => {
 		let { god, skill, t } = handle.props;
-		let [b, m] = god === null ? PLAIN_LIGHT : LIGHTS[god];
 		return (
 			<span mix={css({ display: "flex", alignItems: "center", gap: px(3), color: "#ffffff" })}>
-				<PixelIcon grid={STAR} palette={{ b, m, k: "#0a0818" }} />
+				<PixelIcon bitmap={god === null ? EARNED : EARNED_FROM[god]} />
 				<span>{t(`growth.earned.${skill}`)}</span>
 			</span>
 		);

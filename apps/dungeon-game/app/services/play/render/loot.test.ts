@@ -6,13 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import { describe, expect, test } from "vitest";
 
 import type { Item, UniqueId } from "~/app/services/game/types";
-import type { Art } from "~/resources/art/bitmap";
 
 import { UNIQUE_PIECES } from "~/app/services/game/items";
 import { pieceNamed } from "~/app/test/named";
+import { flatOf } from "~/resources/art/bitmap";
 
 import { iconFor } from "../items";
 
@@ -31,10 +33,10 @@ describe("what lies on the floor", () => {
 	});
 
 	test("only things with the same drawing share a picture", () => {
-		let drawn = new Map<string, Art>();
+		let drawn = new Map<string, Bitmap.Pixels>();
 		for (let item of PIECES) {
 			let name = nameOf(item);
-			let icon = iconFor(item);
+			let icon = flatOf(iconFor(item)).toImage();
 			expect(drawn.get(name) ?? icon, name).toEqual(icon);
 			drawn.set(name, icon);
 		}

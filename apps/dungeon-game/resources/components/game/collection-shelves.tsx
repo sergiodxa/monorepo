@@ -21,6 +21,7 @@ import { NARROW, SAFE } from "~/app/services/play/page";
 import { setPage } from "~/app/services/play/set-book";
 import { isComing, placeId } from "~/app/services/play/showcase";
 import { FRAME } from "~/resources/art/loot-icons";
+import { shadeOf } from "~/resources/art/shade";
 
 import { ItemSlot, Slot } from "./item-slot";
 import { INK } from "./panel";
@@ -37,9 +38,6 @@ function heightWith(around: number, most: number): string {
 	let page = `100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(around)}`;
 	return `min(${px(most)}, ${page} - max(0px, var(--finger, 0px) - ${px(12)}))`;
 }
-
-/** The dark the shape of a piece that is not there is drawn in. */
-const SHADE = "#2c3468";
 
 /** Where a piece is while its place is empty. */
 const PLACE_TEXTS = {
@@ -62,7 +60,6 @@ function EmptyPlace(handle: Handle<EmptyPlace.Props>) {
 	return () => {
 		let { autofocus, piece, t } = handle.props;
 		let { id, name, state, weapon } = piece;
-		let shape = iconOfPiece(id, weapon).bitmap.silhouette(SHADE);
 		let text = t(`belongings.collection.places.${PLACE_TEXTS[state]}`, { item: name });
 		return (
 			<Slot id={placeId(id)} label={text} foot={text} isEmpty autofocus={autofocus}>
@@ -73,7 +70,7 @@ function EmptyPlace(handle: Handle<EmptyPlace.Props>) {
 						boxShadow: `inset 0 0 0 ${px(1)} ${INK.row}`,
 					})}
 				>
-					<PixelIcon bitmap={shape} />
+					<PixelIcon {...shadeOf(iconOfPiece(id, weapon))} />
 				</span>
 			</Slot>
 		);

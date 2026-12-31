@@ -20,6 +20,7 @@ import { SHARE } from "~/app/services/play/company-words";
 import { OFFER_INTENT } from "~/app/services/play/focus";
 import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
 import { drawPortrait, PORTRAIT_SIZE } from "~/resources/art/creatures/portraits";
+import { TRUST_STEP } from "~/resources/art/menus/trust";
 import { PERSON_SIZE, personFrames, personPalette } from "~/resources/art/people";
 
 import { GameDialog } from "./game-dialog";
@@ -37,11 +38,7 @@ const AROUND = { wide: 62, narrow: 214 } as const;
 const SHORT = "#ffa878";
 
 /** A mark for each step of trust: one reached, and one still to come. */
-const PIP = {
-	grid: ["..o..", ".oto.", "ottto", ".oto.", "..o.."],
-	reached: { o: "#c08838", t: "#ffdf6a" },
-	ahead: { o: "#3a4488", t: "#141844" },
-} as const;
+const STEPS = { reached: TRUST_STEP.recolor("reached"), ahead: TRUST_STEP } as const;
 
 namespace Trust {
 	export interface Props {
@@ -58,11 +55,7 @@ function Trust(handle: Handle<Trust.Props>) {
 			<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(5) })}>
 				<span mix={css({ display: "flex", alignItems: "center", gap: px(2) })}>
 					{TRUST.trips.map((trips, step) => (
-						<PixelIcon
-							key={trips}
-							grid={PIP.grid}
-							palette={step < value ? PIP.reached : PIP.ahead}
-						/>
+						<PixelIcon key={trips} bitmap={step < value ? STEPS.reached : STEPS.ahead} />
 					))}
 				</span>
 				<span>{t(`company.trust.${value}`)}</span>

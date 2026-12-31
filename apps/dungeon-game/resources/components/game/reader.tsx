@@ -10,7 +10,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 import type { Voice } from "~/resources/art/voices";
 
 import { atMost } from "~/app/services/play/page";
@@ -29,7 +29,7 @@ namespace Reader {
 		/** Whose words they are, which the frame tells. */
 		voice: Voice;
 		/** The face of whoever says it. What is written, or said by nobody with a body, has none. */
-		face?: Drawing | null;
+		face?: Art | null;
 		/** What follows the words, as what was found. */
 		note?: string;
 		/** What the way out says. */

@@ -15,9 +15,11 @@ import type { FloorMap, Mark } from "~/app/services/play/floor-map";
 import type { Stretch } from "~/app/services/play/silhouette";
 
 import { stretchesOf } from "~/app/services/play/silhouette";
+import { MARKS } from "~/resources/art/menus/map/index";
+import { ROOM_PAINT } from "~/resources/art/menus/map/room";
 
 import { GameDialog } from "./game-dialog";
-import { markOf, ROOM_PAINT, RoomIcon, WAY_PAINT } from "./map-icons";
+import { RoomIcon, WAY_PAINT } from "./map-icons";
 import { Choice, Menu } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
@@ -117,7 +119,6 @@ function Drawn(handle: Handle<Drawn.Props>) {
 				{map.rooms.flatMap(({ height, id, marks, width, x, y }) => {
 					let wide = marks.length * (MARK.width + MARK.gap) - MARK.gap;
 					return marks.map((mark, index) => {
-						let { grid, palette } = markOf(mark);
 						let left = x + Math.floor((width - wide) / 2) + index * (MARK.width + MARK.gap);
 						return (
 							<span
@@ -125,7 +126,7 @@ function Drawn(handle: Handle<Drawn.Props>) {
 								style={{ left: px(left), top: px(y + Math.floor((height - MARK.height) / 2)) }}
 								mix={css({ position: "absolute" })}
 							>
-								<PixelIcon grid={grid} palette={palette} />
+								<PixelIcon bitmap={MARKS[mark]} />
 							</span>
 						);
 					});
@@ -212,7 +213,7 @@ export function MapMenu(handle: Handle<MapMenu.Props>) {
 							</Entry>
 							{marks.map((mark) => (
 								<Entry key={mark} name={t(`map.${NAMES[mark]}`)} isWide={WIDE.has(mark)}>
-									<PixelIcon {...markOf(mark)} />
+									<PixelIcon bitmap={MARKS[mark]} />
 								</Entry>
 							))}
 							{map.rooms.some(({ state }) => state === "seen") ? (

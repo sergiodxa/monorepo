@@ -7,14 +7,32 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { MountId } from "~/app/services/game/mounts/kinds";
 import type { BeltItem } from "~/app/services/game/types";
 
-import type { Drawing } from "./item";
-import type { Grid, Palette } from "./sprite";
+import type { Art, Plate } from "./bitmap";
+import type { Palette } from "./sprite";
 
+import { flatOf } from "./bitmap";
 import { ICONS } from "./gear";
 import { mountFace } from "./mounts/index";
+import { runsOf } from "./paths";
+import { ALIGHT } from "./touch/alight";
+import { DOWN } from "./touch/down";
+import { ENTER } from "./touch/enter";
+import { PAUSE } from "./touch/pause";
+import { PLATE } from "./touch/plate";
+import { PRAY } from "./touch/pray";
+import { ROLL } from "./touch/roll";
+import { RUN } from "./touch/run";
+import { SLEEP } from "./touch/sleep";
+import { SWAP } from "./touch/swap";
+import { TAKE } from "./touch/take";
+import { TALK } from "./touch/talk";
+import { UP } from "./touch/up";
+import { WALK } from "./touch/walk";
 
 /** How wide each button is, in pixels of its drawing. */
 export const TOUCH_SIZES = { small: 24, medium: 30, large: 38 } as const;
@@ -27,23 +45,6 @@ export type TouchState = "rest" | "pressed" | "off";
 
 /** How wide the stick's ring and its knob are, in pixels of their drawings. */
 export const STICK_SIZES = { ring: 60, knob: 28 } as const;
-
-/** The outline of what is drawn inside of a button. */
-const EDGE = "#0a0818";
-
-/** The colors of what is drawn inside, shared by every plain icon. */
-const INK: Palette = {
-	o: EDGE,
-	w: "#ffffff",
-	l: "#c8c4e4",
-	m: "#8d88b8",
-	y: "#ffdf6a",
-	a: "#e09838",
-	s: "#f8c898",
-	S: "#d08858",
-	h: "#b0582c",
-	d: "#4a3a5c",
-};
 
 /** The colors of a button in each state: its edge, its rim from light to dark, and its face. */
 const FACES: Readonly<Record<TouchState, Palette>> = {
@@ -84,6 +85,11 @@ function turnAt(size: number, x: number, y: number): number {
 	return (Math.atan2(x - middle, middle - y) / (Math.PI * 2) + 1) % 1;
 }
 
+/** How many steps the light of a charge has gone, or none without one. */
+function stepOf(charge: number | null): number | null {
+	return charge === null ? null : Math.floor(charge * CHARGE_STEPS);
+}
+
 /** A button with nothing on it. A charge, from 0 to 1, replaces its rim with a ring that fills. */
 function face(size: number, charge: number | null): string[] {
 	let filled = charge === null ? 0 : Math.floor(charge * CHARGE_STEPS) / CHARGE_STEPS;
@@ -99,318 +105,80 @@ function face(size: number, charge: number | null): string[] {
 
 /** A drawing over another one, from a corner. */
 interface Layer {
-	drawing: Drawing;
+	bitmap: Bitmap<any, any>;
 	x: number;
 	y: number;
 }
 
-/** Puts drawings over one another as a single one, each with its own colors. */
-function compose(base: Drawing, layers: ReadonlyArray<Layer>): Drawing {
-	let keys = new Map<string, string>();
-	let palette: Record<string, string> = {};
-	let keyOf = (color: string) => {
-		let key = keys.get(color) ?? String.fromCodePoint(0x100 + keys.size);
-		keys.set(color, key);
-		palette[key] = color;
-		return key;
-	};
-	let grid = base.grid.map((row, y) =>
-		Array.from(row, (under, x) => {
-			let color = base.palette[under];
-			for (let { drawing, x: left, y: top } of layers) {
-				color = drawing.palette[drawing.grid[y - top]?.[x - left] ?? "."] ?? color;
-			}
-			return color === undefined ? "." : keyOf(color);
-		}).join(""),
+/** The bitmap of each drawing still written as rows, made once for as long as the drawing stays. */
+const FLAT = new WeakMap<Art, Bitmap<any, any>>();
+
+/** The bitmap of a drawing, the same one each time it is asked for. */
+function bitmapFor(art: Art): Bitmap<any, any> {
+	let bitmap = FLAT.get(art) ?? flatOf(art);
+	FLAT.set(art, bitmap);
+	return bitmap;
+}
+
+/** Puts bitmaps over the first one as a single one of its size, whose colors take their own code for a name. */
+function compose(base: Bitmap<any, any>, layers: ReadonlyArray<Layer>): Plate {
+	let { height, width } = base;
+	let cells: Array<string | undefined> = Array.from({ length: width * height });
+	for (let { bitmap, x: left, y: top } of [{ bitmap: base, x: 0, y: 0 }, ...layers]) {
+		for (let run of runsOf(bitmap)) {
+			let y = top + run.y;
+			let from = left + run.x;
+			if (y < 0 || y >= height) continue;
+			let [start, end] = [Math.max(0, from), Math.min(width, from + run.width)];
+			if (start < end) cells.fill(bitmap.colors[run.color], y * width + start, y * width + end);
+		}
+	}
+	let codes = new Map<string, string>();
+	let text = cells.map((color) => {
+		if (color === undefined) return ".";
+		let code = codes.get(color) ?? String.fromCodePoint(0x100 + codes.size);
+		codes.set(color, code);
+		return code;
+	});
+	let rows = Array.from({ length: height }, (_row, y) =>
+		text.slice(y * width, (y + 1) * width).join(""),
 	);
-	return { grid, palette };
+	let palette = Object.fromEntries(Array.from(codes.keys(), (color) => [color, color]));
+	let keys = Object.fromEntries(Array.from(codes, ([color, code]) => [code, color]));
+	return { bitmap: Bitmap.parse(rows, { palettes: { default: palette }, keys }) };
 }
 
 /** The same drawing without color and half gone, for what cannot be done now. */
-function fade({ grid, palette }: Drawing): Drawing {
-	let colors = Object.entries(palette).map(([key, color]) => {
+function fade(bitmap: Bitmap<any, any>): Bitmap<any, any> {
+	let colors = Object.entries<string>(bitmap.colors).map(([name, color]) => {
 		let [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
 		let gray = Math.round(red! * 0.3 + green! * 0.59 + blue! * 0.11)
 			.toString(16)
 			.padStart(2, "0");
-		return [key, `#${gray.repeat(3)}8c`];
+		return [name, `#${gray.repeat(3)}8c`];
 	});
-	return { grid, palette: Object.fromEntries(colors) as Palette };
+	return bitmap.recolor(Object.fromEntries(colors) as Record<string, string>);
 }
 
 /** Makes the blade of a sword's icon longer, by repeating a row where it goes straight. */
-function lengthen({ grid, palette }: Drawing, by: number): Drawing {
+function lengthen(bitmap: Bitmap<any, any>, by: number): Bitmap<any, any> {
 	let straight = 5;
-	let width = grid[0]!.length + by;
-	let row = grid[straight]!;
-	let blade = Array.from({ length: by }, (_, index) =>
-		`${".".repeat(by - 1 - index)}${row}`.padEnd(width, ".").slice(0, width),
-	);
-	return {
-		palette,
-		grid: [
-			...grid.slice(0, straight + 1).map((line) => ".".repeat(by) + line),
-			...blade,
-			...grid.slice(straight + 1).map((line) => line.padEnd(width, ".")),
-		],
+	let { colors, height, width } = bitmap;
+	let size = { width: width + by, height: height + by };
+	let longer = new Bitmap({ ...size, palettes: { default: { ...colors } } });
+	let put = (from: number, rows: number, x: number, y: number) => {
+		let part = bitmap.crop({ x: 0, y: from, width, height: rows });
+		longer.stamp(part, x + part.anchor.x, y + part.anchor.y);
 	};
+	put(0, straight + 1, by, 0);
+	for (let row = 0; row < by; row++) put(straight, 1, by - 1 - row, straight + 1 + row);
+	put(straight + 1, height - straight - 1, 0, straight + 1 + by);
+	return longer;
 }
 
-/** Someone curled up in the middle of a turn. */
-const ROLL: Grid = [
-	"................",
-	".....oooooo.....",
-	"...oowwwwwwoo...",
-	"..owwwwwwwwwwo..",
-	".owwwoooooowwwo.",
-	".owwoohhhhoowwo.",
-	"owwoohhhhhhoooo.",
-	"owwohhhhsssho...",
-	"owwohhhssossoo..",
-	"owwohhssssssowo.",
-	"owwoohssssoowwwo",
-	".owwoooooowwwwwo",
-	".owwwooooooowwo.",
-	"..owwwwwwwwwwo..",
-	"...oowwwwwwoo...",
-	".....oooooo.....",
-];
-
-/** A balloon with words in it. */
-const TALK: Grid = [
-	"................",
-	"...oooooooooo...",
-	"..owwwwwwwwwwo..",
-	".owwwwwwwwwwwwo.",
-	".owwwwwwwwwwwwo.",
-	".owwddwddwddwwo.",
-	".owwddwddwddwwo.",
-	".owwwwwwwwwwwlo.",
-	".owwwwwwwwwwllo.",
-	"..owwwwwwwlllo..",
-	"...ooowwlooooo..",
-	".....owwlo......",
-	".....owlo.......",
-	"....owlo........",
-	"....ooo.........",
-	"................",
-];
-
-/** An open door, and the way in. */
-const ENTER: Grid = [
-	"......oooooooo..",
-	".....oaaaaaaaao.",
-	"....oayyyyyyyyao",
-	"....oayddddddyao",
-	"....oayddddddyao",
-	"..oooayddddddyao",
-	"..owooaddddddyao",
-	"oooowooadddddyao",
-	"owwwwwwooddddyao",
-	"owwwwwwwoddddyao",
-	"owwwwwwooddddyao",
-	"oooowooadddddyao",
-	"..owooaddddddyao",
-	"..oooayddddddyao",
-	"....oayddddddyao",
-	"....oooooooooooo",
-];
-
-/** An open hand, about to take something. */
-const TAKE: Grid = [
-	".......oo.......",
-	"....ooossooo....",
-	"...ossossosso...",
-	"...ossossosso...",
-	"...ossossossooo.",
-	"...ossossossosso",
-	"...ossossossosso",
-	"ooosssssssssosso",
-	"ossossssssssssso",
-	"osssossssssssSo.",
-	".osssssssssssSo.",
-	"..osssssssssSSo.",
-	"...osssssssSSo..",
-	"....oSSSSSSSo...",
-	"....oaaaaaaao...",
-	"....ooooooooo...",
-];
-
-/** The moon, and the letters of someone asleep. */
-const SLEEP: Grid = [
-	"....oooo........",
-	"..ooyyyo........",
-	".oyyyyo.oooooooo",
-	".oyyyo..owwwwwwo",
-	"oyyyyo..ooooowwo",
-	"oyyyyo...ooowwo.",
-	"oyyyyo..ooowwo..",
-	"oyyyyyo.owwwoooo",
-	"oyyyyyyoowwwwwwo",
-	"oyyyyyyyoooooooo",
-	".oyyyyyyyyyyyao.",
-	".oayyyyyyyyyyao.",
-	"..oayyyyyyyyao..",
-	"...ooaaaaaaoo...",
-	".....oooooo.....",
-	"................",
-];
-
-/** Two hands together, with a light over them. */
-const PRAY: Grid = [
-	".......yy.......",
-	"..yy...yy...yy..",
-	"...yy......yy...",
-	".......oo.......",
-	"......osso......",
-	".....ossSso.....",
-	".....ossSso.....",
-	"yyy..ossSso..yyy",
-	"....osssSsso....",
-	"....osssSsso....",
-	"...ossssSssso...",
-	"...ossssSssSo...",
-	"..olsssoosSSlo..",
-	".ollloo..oolllo.",
-	".ollo......ollo.",
-	"..oo........oo..",
-];
-
-/** Steps up to the right, with an arrow. */
-const UP: Grid = [
-	"...oo...........",
-	"..owwo......oooo",
-	".owwwwo.....ollo",
-	"owwwwwwo....ommo",
-	"ooowwooo....ommo",
-	"..owwo...oooommo",
-	"..owwo...olllmmo",
-	"..owwo...ommmmmo",
-	"..oooo...ommmmmo",
-	"......oooommmmmo",
-	"......olllmmmmmo",
-	"......ommmmmmmmo",
-	"...ooooommmmmmmo",
-	"...ollllmmmmmmmo",
-	"...ommmmmmmmmmmo",
-	"...ooooooooooooo",
-];
-
-/** Steps down to the right, with an arrow. */
-const DOWN: Grid = [
-	"........oooo....",
-	"oooo....owwo....",
-	"ollo....owwo....",
-	"ommo....owwo....",
-	"ommo..ooowwooo..",
-	"ommoooowwwwwwo..",
-	"ommllloowwwwo...",
-	"ommmmmooowwo....",
-	"ommmmmo..oo.....",
-	"ommmmmoooo......",
-	"ommmmmlllo......",
-	"ommmmmmmmo......",
-	"ommmmmmmmoooo...",
-	"ommmmmmmmlllo...",
-	"ommmmmmmmmmmo...",
-	"ooooooooooooo...",
-];
-
-/** One thing in the place of another. */
-const SWAP: Grid = [
-	"................",
-	".........oo.....",
-	".........owoo...",
-	".oooooooowwwoo..",
-	".owwwwwwwwwwwwo.",
-	".owwwwwwwwwwwwo.",
-	".oooooooowwwoo..",
-	".........owoo...",
-	"...ooyo..oo.....",
-	"..ooyyyooooooooo",
-	".oyyyyyyyyyyyyyo",
-	".oyyyyyyyyyyyyyo",
-	"..ooyyyooooooooo",
-	"...ooyo.........",
-	".....oo.........",
-	"................",
-];
-
-/** An arrow down to the floor, over the face of an animal. */
-const ALIGHT: Grid = [
-	"..oooo..",
-	"..owwo..",
-	"..owwo..",
-	"ooowwooo",
-	"owwwwwwo",
-	".owwwwo.",
-	"..owwo..",
-	"...oo...",
-];
-
-/** Two bars. */
-const PAUSE: Grid = [
-	"................",
-	"................",
-	"...ooooo.ooooo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...owwlo.owwlo..",
-	"...ooooo.ooooo..",
-	"................",
-	"................",
-];
-
-/** The stick inside of its ring. */
-const WALK: Grid = [
-	".....oooooo.....",
-	"...oollllmmoo...",
-	"..ollooooooomo..",
-	".olooddddddoomo.",
-	".olodoooooodomo.",
-	"olodoowwwwoodomo",
-	"olodowwwwwlodomo",
-	"olodowwwwwlodomo",
-	"olodowwwwwlodomo",
-	"omodowwwwllodomo",
-	"omodoolllloodomo",
-	".omodoooooodomo.",
-	".omooddddddoomo.",
-	"..ommoooooommo..",
-	"...oommmmmmoo...",
-	".....oooooo.....",
-];
-
-/** The stick pushed past its ring. */
-const RUN: Grid = [
-	"................",
-	"....ooooo.......",
-	"..ooyyyyyoo.....",
-	".oyyoooooyyo....",
-	".oyoddddddoooo..",
-	"oyoddddddowwwwo.",
-	"oyodddddowwwwwwo",
-	"oyodddddowwwwwlo",
-	"oyodddddowwwwwlo",
-	"oaodddddowwwwllo",
-	"oaoddddddowwllo.",
-	".oaoddddddoooo..",
-	".oaaoooooaao....",
-	"..ooaaaaaoo.....",
-	"....ooooo.......",
-	"................",
-];
-
 /** The face of an animal with an arrow to the floor, for getting off it. */
-function alightFrom(kind: MountId): Drawing {
-	return compose(mountFace(kind), [{ drawing: { grid: ALIGHT, palette: INK }, x: 8, y: 7 }]);
+function alightFrom(kind: MountId): Plate {
+	return compose(bitmapFor(mountFace(kind)), [{ bitmap: ALIGHT, x: 8, y: 7 }]);
 }
 
 /**
@@ -420,17 +188,17 @@ function alightFrom(kind: MountId): Drawing {
 export const TOUCH_ICONS = {
 	attack: ICONS["sword-steel"],
 	block: ICONS["shield-steel"],
-	walk: { grid: WALK, palette: INK },
-	run: { grid: RUN, palette: INK },
-	dodge: { grid: ROLL, palette: INK },
-	talk: { grid: TALK, palette: INK },
-	open: { grid: ENTER, palette: INK },
-	use: { grid: TAKE, palette: INK },
-	sleep: { grid: SLEEP, palette: INK },
-	pray: { grid: PRAY, palette: INK },
-	up: { grid: UP, palette: INK },
-	down: { grid: DOWN, palette: INK },
-	swap: { grid: SWAP, palette: INK },
+	walk: { bitmap: WALK },
+	run: { bitmap: RUN },
+	dodge: { bitmap: ROLL },
+	talk: { bitmap: TALK },
+	open: { bitmap: ENTER },
+	use: { bitmap: TAKE },
+	sleep: { bitmap: SLEEP },
+	pray: { bitmap: PRAY },
+	up: { bitmap: UP },
+	down: { bitmap: DOWN },
+	swap: { bitmap: SWAP },
 	"mount-capybara": mountFace("capybara"),
 	"mount-hare": mountFace("hare"),
 	"mount-armadillo": mountFace("armadillo"),
@@ -453,32 +221,19 @@ export const TOUCH_ICONS = {
 	"alight-beetle": alightFrom("beetle"),
 	"alight-boar": alightFrom("boar"),
 	"alight-porcupine": alightFrom("porcupine"),
-	pause: { grid: PAUSE, palette: INK },
-} as const satisfies Record<string, Drawing>;
+	pause: { bitmap: PAUSE },
+} as const satisfies Record<string, Art>;
+
+/** The long swords already made longer, by their icon. */
+const LONG = new WeakMap<Art, Plate>();
 
 /** What a hand holds, at the size of its button: the straight blade of a long sword grows to fill it. */
-export function heldIcon(icon: Drawing, isLongSword: boolean): Drawing {
-	return isLongSword ? lengthen(icon, 6) : icon;
+export function heldIcon(icon: Art, isLongSword: boolean): Art {
+	if (!isLongSword) return icon;
+	let long = LONG.get(icon) ?? { bitmap: lengthen(flatOf(icon), 6) };
+	LONG.set(icon, long);
+	return long;
 }
-
-/** The dark plate a number goes on, over the lower right of a button. */
-const PLATE: Drawing = {
-	grid: [
-		"..ooooooooo..",
-		".okkkkkkkkko.",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		"okkkkkkkkkkko",
-		".okkkkkkkkko.",
-		"..ooooooooo..",
-	],
-	palette: { o: "#e4e0ff", k: "#0a0818" },
-};
 
 /** Where the number of a belt button goes, in pixels from its upper left corner. */
 export const COUNT_PLACE = { x: 18, y: 19, width: 11, height: 10 } as const;
@@ -487,11 +242,59 @@ export const COUNT_PLACE = { x: 18, y: 19, width: 11, height: 10 } as const;
 export interface TouchButton {
 	size: TouchSize;
 	state?: TouchState;
-	icon?: Drawing;
+	icon?: Art;
 	/** What goes over the lower right of the icon, for a button that does something else now. */
-	badge?: Drawing;
+	badge?: Art;
 	/** How charged the attack is, from 0 to 1, or null while it is not charging. */
 	charge?: number | null;
+}
+
+/** The buttons already drawn with a thing, and with a second one over it. */
+interface Shelf {
+	buttons: Map<string, Plate>;
+	/** The ones with something more over them, for as long as it stays. */
+	over: WeakMap<Art, Shelf>;
+}
+
+/** An empty shelf. */
+function emptyShelf(): Shelf {
+	return { buttons: new Map(), over: new WeakMap() };
+}
+
+/** Every button drawn, by its icon and then its badge. The ones with neither are on the first shelf. */
+const DRAWN = emptyShelf();
+
+/** Where the buttons with some things on them are. */
+function shelfOf(things: ReadonlyArray<Art | undefined>): Shelf {
+	let shelf = DRAWN;
+	for (let thing of things) {
+		if (thing === undefined) continue;
+		let next = shelf.over.get(thing) ?? emptyShelf();
+		shelf.over.set(thing, next);
+		shelf = next;
+	}
+	return shelf;
+}
+
+/** A button already drawn, or drawn now and kept: a control goes back to the same few while the game is played. */
+function keptButton({ buttons }: Shelf, name: string, draw: () => Plate): Plate {
+	let button = buttons.get(name) ?? draw();
+	buttons.set(name, button);
+	return button;
+}
+
+/** The faces already drawn, by the size, the state and the step of the charge. */
+const FACES_DRAWN = new Map<string, Bitmap<any, any>>();
+
+/** The face of a button in the colors of its state, and of the light of a charge from 0 to 1. */
+function faceOf(size: TouchSize, state: TouchState, charge: number | null): Bitmap<any, any> {
+	let name = `${size} ${state} ${stepOf(charge)}`;
+	let known = FACES_DRAWN.get(name);
+	if (known !== undefined) return known;
+	let palette = { ...FACES[state], c: CHARGE.filling, C: CHARGE.ready, t: CHARGE.track };
+	let drawn = Bitmap.parse(face(TOUCH_SIZES[size], charge), { palettes: { default: palette } });
+	FACES_DRAWN.set(name, drawn);
+	return drawn;
 }
 
 /** Draws a button with its icon in the middle, which sinks a pixel under the finger. */
@@ -501,42 +304,38 @@ export function touchButton({
 	icon,
 	size,
 	state = "rest",
-}: TouchButton): Drawing {
-	let wide = TOUCH_SIZES[size];
-	let palette = { ...FACES[state], c: CHARGE.filling, C: CHARGE.ready, t: CHARGE.track };
-	let layers = icon === undefined ? [] : [state === "off" ? fade(icon) : icon];
-	let sunk = state === "pressed" ? 1 : 0;
-	let middle = layers.map((drawing) => ({
-		drawing,
-		x: Math.floor((wide - drawing.grid[0]!.length) / 2),
-		y: Math.floor((wide - drawing.grid.length) / 2) + sunk,
-	}));
-	let corner =
-		badge === undefined
-			? []
-			: [
-					{
-						drawing: badge,
-						x: wide - badge.grid[0]!.length - 3,
-						y: wide - badge.grid.length - 4 + sunk,
-					},
-				];
-	return compose({ grid: face(wide, charge), palette }, [...middle, ...corner]);
+}: TouchButton): Plate {
+	let name = `${size} ${state} ${stepOf(charge)} ${badge !== undefined}`;
+	return keptButton(shelfOf([icon, badge]), name, () => {
+		let wide = TOUCH_SIZES[size];
+		let sunk = state === "pressed" ? 1 : 0;
+		let layers: Layer[] = [];
+		if (icon !== undefined) {
+			let bitmap = state === "off" ? fade(bitmapFor(icon)) : bitmapFor(icon);
+			let x = Math.floor((wide - bitmap.width) / 2);
+			layers.push({ bitmap, x, y: Math.floor((wide - bitmap.height) / 2) + sunk });
+		}
+		if (badge !== undefined) {
+			let bitmap = bitmapFor(badge);
+			layers.push({ bitmap, x: wide - bitmap.width - 3, y: wide - bitmap.height - 4 + sunk });
+		}
+		return compose(faceOf(size, state, charge), layers);
+	});
 }
 
 /** Draws the button of what the belt has chosen, with the plate its number is written on. */
-export function beltButton(item: BeltItem, state: TouchState = "rest"): Drawing {
-	let sunk = state === "pressed" ? 1 : 0;
-	let layers = [
-		{ drawing: ICONS[item], x: 5, y: 5 + sunk },
-		{ drawing: PLATE, x: COUNT_PLACE.x - 1, y: COUNT_PLACE.y - 1 },
-	];
-	let base = { grid: face(TOUCH_SIZES.medium, null), palette: FACES[state] };
-	if (state !== "off") return compose(base, layers);
-	return compose(
-		base,
-		layers.map((layer) => ({ ...layer, drawing: fade(layer.drawing) })),
-	);
+export function beltButton(item: BeltItem, state: TouchState = "rest"): Plate {
+	return keptButton(DRAWN, `belt ${item} ${state}`, () => {
+		let sunk = state === "pressed" ? 1 : 0;
+		let layers = [
+			{ bitmap: bitmapFor(ICONS[item]), x: 5, y: 5 + sunk },
+			{ bitmap: PLATE, x: COUNT_PLACE.x - 1, y: COUNT_PLACE.y - 1 },
+		];
+		if (state === "off") {
+			layers = layers.map(({ bitmap, ...at }) => ({ ...at, bitmap: fade(bitmap) }));
+		}
+		return compose(faceOf("medium", state, null), layers);
+	});
 }
 
 /** The colors of the stick while the character walks and while it runs. */
@@ -569,7 +368,7 @@ function isArrow(size: number, x: number, y: number): boolean {
 }
 
 /** Draws the stick's ring. It widens and turns gold once the thumb goes past it and the character runs. */
-export function stickRing(running: boolean): Drawing {
+export function stickRing(running: boolean): Plate {
 	let size = STICK_SIZES.ring;
 	let rim = running ? 4 : 3;
 	let grid = plot(size, (x, y) => {
@@ -579,11 +378,11 @@ export function stickRing(running: boolean): Drawing {
 		if (!isInside(size, x, y, rim + 1)) return "o";
 		return isArrow(size, x, y) ? "w" : "k";
 	});
-	return { grid, palette: STICK[running ? "run" : "walk"] };
+	return { bitmap: Bitmap.parse(grid, { palettes: { default: STICK[running ? "run" : "walk"] } }) };
 }
 
 /** Draws the part of the stick that stays under the thumb. */
-export function stickKnob(running: boolean): Drawing {
+export function stickKnob(running: boolean): Plate {
 	let size = STICK_SIZES.knob;
 	let grid = plot(size, (x, y) => {
 		if (!isInside(size, x, y, 0)) return ".";
@@ -592,5 +391,6 @@ export function stickKnob(running: boolean): Drawing {
 		if (isInside(size, x, y, 6) && !isInside(size, x, y, 7)) return "R";
 		return "k";
 	});
-	return { grid, palette: { ...STICK[running ? "run" : "walk"], k: "#4c4880cc" } };
+	let palette = { ...STICK[running ? "run" : "walk"], k: "#4c4880cc" };
+	return { bitmap: Bitmap.parse(grid, { palettes: { default: palette } }) };
 }

@@ -14,12 +14,13 @@ import { css, on } from "remix/component";
 import type { GodId } from "~/app/services/game/types";
 import type { Artwork, HeroPictures } from "~/resources/art/artwork";
 import type { Art } from "~/resources/art/bitmap";
-import type { Grid } from "~/resources/art/sprite";
 
 import { GIFTS, GOD_BRANCHES } from "~/app/services/game/gifts";
 import { START_LEVELS } from "~/app/services/game/gods";
 import { iconFor, pieceName } from "~/app/services/play/items";
 import { NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
+import { BESIDE } from "~/resources/art/menus/beside";
+import { LEAVE } from "~/resources/art/menus/leave";
 import { BRANCH_EMBLEMS } from "~/resources/art/spells/emblems";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { START_LEVEL_ICONS } from "~/resources/art/start-level";
@@ -29,28 +30,6 @@ import { Choice, Menu } from "./menu";
 import { INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 import { StyleScene } from "./style-scene";
-
-/** The arrow to the next style; the one to the last style is the same one turned around. */
-const ARROW: Grid = [
-	"oooo.......",
-	"owwoo......",
-	"owggoo.....",
-	"oowggoo....",
-	".oowggoo...",
-	"..oowggoo..",
-	"...oowggoo.",
-	"....oowggo.",
-	"...oodggoo.",
-	"..oodggoo..",
-	".oodggoo...",
-	"oodggoo....",
-	"odggoo.....",
-	"oddoo......",
-	"oooo.......",
-];
-
-/** The colors of the arrow. */
-const ARROW_PAINT = { o: "#0a0818", w: "#fff4b8", g: "#ffdf6a", d: "#c08838" };
 
 /** How far a finger has to go to count as a swipe, in CSS pixels. */
 const SWIPE = 36;
@@ -93,24 +72,11 @@ function Beside(handle: Handle<Beside.Props>) {
 					"&:active": { translate: `0 ${px(1)}` },
 				})}
 			>
-				<PixelIcon grid={ARROW} palette={ARROW_PAINT} />
+				<PixelIcon bitmap={BESIDE} />
 			</button>
 		);
 	};
 }
-
-/** The mark that leaves the choice. */
-const CROSS: Grid = [
-	"ooo...ooo",
-	"owwo.owwo",
-	"ogwwowwgo",
-	".oggwwgo.",
-	"..owwgo..",
-	".owwggwo.",
-	"owwgoggwo",
-	"oggo.oggo",
-	"ooo...ooo",
-];
 
 namespace Gift {
 	export interface Props {
@@ -311,7 +277,7 @@ export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 							"&:focus": { outline: "none", background: INK.row },
 						})}
 					>
-						<PixelIcon grid={CROSS} palette={ARROW_PAINT} />
+						<PixelIcon bitmap={LEAVE} />
 					</button>
 				</div>
 			</GameDialog>

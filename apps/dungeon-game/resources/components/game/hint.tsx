@@ -14,10 +14,19 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Hand } from "~/app/services/game/types";
 import type { Device } from "~/app/services/play/input";
 import type { Use } from "~/app/services/play/touch-view";
-import type { Drawing } from "~/resources/art/item";
-import type { Grid, Palette } from "~/resources/art/sprite";
+import type { Art } from "~/resources/art/bitmap";
 
 import { ICONS } from "~/resources/art/gear";
+import { AIM_STICK } from "~/resources/art/menus/pad/aim-stick";
+import { ARROWS } from "~/resources/art/menus/pad/arrows";
+import { CIRCLE } from "~/resources/art/menus/pad/circle";
+import { CROSS } from "~/resources/art/menus/pad/cross";
+import { MOVE_STICK } from "~/resources/art/menus/pad/move-stick";
+import { OPTIONS } from "~/resources/art/menus/pad/options";
+import { SQUARE } from "~/resources/art/menus/pad/square";
+import { TOUCHPAD } from "~/resources/art/menus/pad/touchpad";
+import { TRIANGLE } from "~/resources/art/menus/pad/triangle";
+import { ROOMS } from "~/resources/art/menus/rooms";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { TOUCH_ICONS } from "~/resources/art/touch";
 
@@ -81,179 +90,15 @@ const SHOULDERS: Readonly<Partial<Record<Action, string>>> = {
 	run: "L2",
 };
 
-/** The colors of the controller's buttons. */
-const PAD_PAINT: Palette = {
-	o: "#0a0818",
-	k: "#2a2c48",
-	l: "#565a88",
-	x: "#a8c4ff",
-	w: "#f0ecff",
-};
-
-/** The right stick, with its own letter. */
-const AIM_STICK: Grid = [
-	"....ooooo....",
-	"..oolllllo...",
-	".olkkkkkkko..",
-	".okwwwkkkko..",
-	"olkwkkwkkkko.",
-	"okkwkkwkkkko.",
-	"okkwwwkkkkko.",
-	"okkwkwkkkkko.",
-	".okwkkwkkko..",
-	".okkkkkkkko..",
-	"..ookkkkoo...",
-	"....oooo.....",
-];
-
-/** The left stick, seen from above, with the letter a PlayStation game marks it with. */
-const STICK: Grid = [
-	"....ooooo....",
-	"..oolllllo...",
-	".olkkkkkkko..",
-	".okkwkkkkko..",
-	"olkkwkkkkkko.",
-	"okkkwkkkkkko.",
-	"okkkwkkkkkko.",
-	"okkkwwwwkkko.",
-	".okkkkkkkko..",
-	".okkkkkkkko..",
-	"..ookkkkoo...",
-	"....oooo.....",
-];
-
-const CROSS: Grid = [
-	"....ooooo....",
-	"..oolllllo...",
-	".olkkkkkkko..",
-	".okxkkkkxko..",
-	"olkkxkkxkkko.",
-	"okkkkxxkkkko.",
-	"okkkkxxkkkko.",
-	"okkkxkkxkkko.",
-	".okxkkkkxko..",
-	".okkkkkkkko..",
-	"..ookkkkoo...",
-	"....oooo.....",
-];
-
-const SQUARE: Grid = [
-	"....ooooo....",
-	"..oolllllo...",
-	".olkkkkkkko..",
-	".okxxxxxxko..",
-	"olkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	".okxxxxxxko..",
-	".okkkkkkkko..",
-	"..ookkkkoo...",
-	"....oooo.....",
-];
-
-const TRIANGLE: Grid = [
-	"....ooooo....",
-	"..oolllllo...",
-	".olkkxxkkko..",
-	".okkkxxkkko..",
-	"olkkxkkxkkko.",
-	"okkkxkkxkkko.",
-	"okkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	".okxxxxxxko..",
-	".okkkkkkkko..",
-	"..ookkkkoo...",
-	"....oooo.....",
-];
-
-const CIRCLE: Grid = [
-	"....ooooo....",
-	"..oolllllo...",
-	".olkkxxkkko..",
-	".okkxkkxkko..",
-	"olkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	"okkxkkkkxkko.",
-	".okkxkkxkko..",
-	".okkkxxkkko..",
-	"..ookkkkoo...",
-	"....oooo.....",
-];
-
 /** The button of each spell, in the color a PlayStation controller gives its shape. */
 const SPELL_CAPS = [
-	{ grid: SQUARE, palette: { ...PAD_PAINT, x: "#f0a0d8" }, label: "□" },
-	{ grid: TRIANGLE, palette: { ...PAD_PAINT, x: "#78e0b8" }, label: "△" },
-	{ grid: CIRCLE, palette: { ...PAD_PAINT, x: "#ff8878" }, label: "○" },
+	{ bitmap: SQUARE.recolor("square"), label: "□" },
+	{ bitmap: TRIANGLE.recolor("triangle"), label: "△" },
+	{ bitmap: CIRCLE.recolor("circle"), label: "○" },
 ] as const;
 
-/** The four arrows of the controller, with the ones to the left and to the right lit. */
-const ARROWS: Grid = [
-	"....ooooo....",
-	"...olllllo...",
-	"...olkkklo...",
-	"oooolkkkloooo",
-	"olllllklllllo",
-	"olkwkkkkkwklo",
-	"olwwkkkkkwwlo",
-	"olkwkkkkkwklo",
-	"olllllklllllo",
-	"oooolkkkloooo",
-	"...olkkklo...",
-	"...olllllo...",
-	"....ooooo....",
-];
-
-/** The small button with three lines that pauses. */
-const LINES: Grid = [
-	"..ooooooo..",
-	".olllllllo.",
-	"olkkkkkkkko",
-	"okkwwwwwkko",
-	"okkkkkkkkko",
-	"okkwwwwwkko",
-	"okkkkkkkkko",
-	"okkwwwwwkko",
-	"okkkkkkkkko",
-	"okkkkkkkkko",
-	".okkkkkkko.",
-	"..ooooooo..",
-];
-
-/** The touchpad, seen from above, with a finger's place lit. */
-const TOUCHPAD: Grid = [
-	"..oooooooooooooo..",
-	".ollllllllllllllo.",
-	"olkkkkkkkkkkkkkkko",
-	"okkkkkkkwwkkkkkkko",
-	"okkkkkkwwwwkkkkkko",
-	"okkkkkkwwwwkkkkkko",
-	"okkkkkkkwwkkkkkkko",
-	"okkkkkkkkkkkkkkkko",
-	".okkkkkkkkkkkkkko.",
-	"..okkkkkkkkkkkko..",
-	"...oooooooooooo...",
-];
-
-/** The map in the corner, which a finger touches to see all of it. */
-const ROOMS: Grid = [
-	".....oooooo.....",
-	".....osssso.....",
-	".....osssso.....",
-	".....osssso.....",
-	"oooooooooooooooo",
-	"ossssoyyyyosssso",
-	"ossssoyyyyosssso",
-	"ossssoyyyyosssso",
-	"oooooooooooooooo",
-];
-
-const ROOMS_PAINT: Palette = { o: "#0a0818", s: "#9a94c4", y: "#ffe48a" };
-
 /** What each action looks like on the screen. The roll shows its use when it has another one. */
-const ON_SCREEN: Readonly<Record<Action, Drawing>> = {
+const ON_SCREEN: Readonly<Record<Action, Art>> = {
 	move: TOUCH_ICONS.walk,
 	run: TOUCH_ICONS.run,
 	attack: TOUCH_ICONS.attack,
@@ -261,7 +106,7 @@ const ON_SCREEN: Readonly<Record<Action, Drawing>> = {
 	dodge: TOUCH_ICONS.dodge,
 	item: ICONS.potion,
 	swap: TOUCH_ICONS.swap,
-	map: { grid: ROOMS, palette: ROOMS_PAINT },
+	map: { bitmap: ROOMS },
 	spells: SPELL_ICONS.fireball,
 	"spell-1": SPELL_ICONS.fireball,
 	"spell-2": SPELL_ICONS.fireball,
@@ -344,10 +189,10 @@ export function Button(handle: Handle<Button.Props>) {
 		let shoulder = SHOULDERS[action];
 		if (device === "touch") {
 			let shown = use === undefined ? ON_SCREEN[action] : TOUCH_ICONS[use];
-			let { grid, palette } = spell === undefined ? shown : SPELL_ICONS[spell];
+			let icon = spell === undefined ? shown : SPELL_ICONS[spell];
 			return (
 				<span mix={css({ display: "flex", marginBlock: px(-4), alignSelf: "center" })}>
-					<PixelIcon grid={grid} palette={palette} />
+					<PixelIcon {...icon} />
 				</span>
 			);
 		}
@@ -364,19 +209,19 @@ export function Button(handle: Handle<Button.Props>) {
 		if (caps.length > 0) {
 			return (
 				<span mix={css({ display: "flex", gap: px(1) })}>
-					{caps.map(({ grid, label, palette }) => (
-						<PixelIcon key={label} grid={grid} palette={palette} label={label} />
+					{caps.map(({ bitmap, label }) => (
+						<PixelIcon key={label} bitmap={bitmap} label={label} />
 					))}
 				</span>
 			);
 		}
 		if (shoulder !== undefined) return <Cap shoulder>{shoulder}</Cap>;
-		if (action === "swap") return <PixelIcon grid={ARROWS} palette={PAD_PAINT} label="← →" />;
-		if (action === "aim") return <PixelIcon grid={AIM_STICK} palette={PAD_PAINT} label={stick} />;
-		if (action === "move") return <PixelIcon grid={STICK} palette={PAD_PAINT} label={stick} />;
-		if (action === "map") return <PixelIcon grid={TOUCHPAD} palette={PAD_PAINT} label="Touchpad" />;
-		if (action === "pause") return <PixelIcon grid={LINES} palette={PAD_PAINT} label="Options" />;
-		return <PixelIcon grid={CROSS} palette={PAD_PAINT} label="✕" />;
+		if (action === "swap") return <PixelIcon bitmap={ARROWS} label="← →" />;
+		if (action === "aim") return <PixelIcon bitmap={AIM_STICK} label={stick} />;
+		if (action === "move") return <PixelIcon bitmap={MOVE_STICK} label={stick} />;
+		if (action === "map") return <PixelIcon bitmap={TOUCHPAD} label="Touchpad" />;
+		if (action === "pause") return <PixelIcon bitmap={OPTIONS} label="Options" />;
+		return <PixelIcon bitmap={CROSS} label="✕" />;
 	};
 }
 
@@ -402,7 +247,7 @@ export function Hint(handle: Handle<Hint.Props>) {
 
 /** What a menu understands on every device: pressing what the pointer is on, and going back. */
 const MENU_BUTTONS = {
-	accept: { key: "Enter", pad: { grid: CROSS, palette: PAD_PAINT, label: "✕" } },
+	accept: { key: "Enter", pad: { bitmap: CROSS, label: "✕" } },
 	back: { key: "Esc", pad: SPELL_CAPS[2] },
 } as const;
 
@@ -426,7 +271,7 @@ export function MenuHint(handle: Handle<MenuHint.Props>) {
 				{device === "keyboard" ? (
 					<Cap>{key}</Cap>
 				) : (
-					<PixelIcon grid={pad.grid} palette={pad.palette} label={pad.label} />
+					<PixelIcon bitmap={pad.bitmap} label={pad.label} />
 				)}
 				<span>{children}</span>
 			</span>

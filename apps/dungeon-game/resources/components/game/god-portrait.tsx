@@ -29,7 +29,6 @@ namespace GodPortrait {
 export function GodPortrait(handle: Handle<GodPortrait.Props>) {
 	return () => {
 		let { god, isBright = false } = handle.props;
-		let { grid, palette } = GOD_STATUES[god];
 		return (
 			<div
 				style={{
@@ -43,7 +42,7 @@ export function GodPortrait(handle: Handle<GodPortrait.Props>) {
 					boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
 				})}
 			>
-				<PixelIcon grid={grid} palette={palette} />
+				<PixelIcon {...GOD_STATUES[god]} />
 			</div>
 		);
 	};

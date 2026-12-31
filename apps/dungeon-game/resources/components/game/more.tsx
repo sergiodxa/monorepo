@@ -10,14 +10,10 @@ import type { Handle } from "remix/component";
 
 import { css, ref } from "remix/component";
 
+import { MORE } from "~/resources/art/menus/more";
+
 import { INK } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
-
-/** An arrow pointing down, lit along its upper edge. */
-const ARROW = {
-	grid: ["wwwwwwwww", ".ggggggg.", "..ggggg..", "...ggg...", "....d...."],
-	palette: { w: "#fff4b8", g: INK.gold, d: "#c08838" },
-} as const;
 
 /** How much of the end can be out of sight and still count as seen, in CSS pixels. */
 const SLACK = 8;
@@ -67,7 +63,7 @@ export function More(handle: Handle) {
 						outline: `${px(1)} solid ${INK.gold}`,
 					})}
 				>
-					<PixelIcon grid={ARROW.grid} palette={ARROW.palette} />
+					<PixelIcon bitmap={MORE} />
 				</span>
 			</div>
 			<div mix={[css({ blockSize: "1px", marginBlockStart: "-1px" }), ref(watch)]} />

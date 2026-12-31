@@ -23,6 +23,8 @@ import { handLine, briefSheetOf, noteOf, sheetOf } from "~/app/services/play/ite
 import { iconFor } from "~/app/services/play/items";
 import { NARROW } from "~/app/services/play/page";
 import { FRAME, RARITY_COLORS, RARITY_FRAMES } from "~/resources/art/loot-icons";
+import { COMING } from "~/resources/art/menus/coming";
+import { CRACK } from "~/resources/art/menus/crack";
 
 import { Condition } from "./condition";
 import { INK } from "./panel";
@@ -42,12 +44,6 @@ export const FOOTED = {
 	"--under": "0px",
 	"--beside": px(58),
 	[NARROW]: { "--foot": `calc(${px(100)} + ${UNDER})`, "--under": UNDER, "--beside": "0px" },
-} as const;
-
-/** The sign over the icon of a piece about to break. */
-const CRACK = {
-	grid: ["ooooo", "orrro", "orrro", "orrro", "ooooo", "orrro", "ooooo"],
-	palette: { o: "#0a0818", r: "#ff7060" },
 } as const;
 
 namespace ItemDetails {
@@ -84,12 +80,6 @@ export function ItemDetails(handle: Handle<ItemDetails.Props>) {
 		);
 	};
 }
-
-/** The mark of something the character has at hand, on its way into its place. */
-export const COMING = {
-	grid: ["oooooo", "owwwwo", "ooggoo", "oggggo", "ooggoo", ".oooo."],
-	palette: { o: "#0a0818", w: "#ffffff", g: "#b0f080" },
-} as const;
 
 namespace Slot {
 	export interface Props {
@@ -179,7 +169,7 @@ export function ItemFace(handle: Handle<ItemFace.Props>) {
 			<>
 				{frame === null ? null : (
 					<span mix={css({ gridArea: "1 / 1" })}>
-						<PixelIcon grid={frame.grid} palette={frame.palette} />
+						<PixelIcon {...frame} />
 					</span>
 				)}
 				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
@@ -192,7 +182,7 @@ export function ItemFace(handle: Handle<ItemFace.Props>) {
 				)}
 				{!wearsDown(item) || !isWorn(item.condition) ? null : (
 					<span mix={css({ gridArea: "1 / 1", placeSelf: "start end", padding: px(1) })}>
-						<PixelIcon grid={CRACK.grid} palette={CRACK.palette} />
+						<PixelIcon bitmap={CRACK} />
 					</span>
 				)}
 			</>
@@ -236,7 +226,7 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 					<span
 						mix={css({ gridArea: "1 / 1", placeSelf: "end", position: "relative", padding: px(1) })}
 					>
-						<PixelIcon grid={COMING.grid} palette={COMING.palette} />
+						<PixelIcon bitmap={COMING} />
 					</span>
 				)}
 			</Slot>

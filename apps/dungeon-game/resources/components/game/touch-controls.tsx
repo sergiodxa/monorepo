@@ -14,7 +14,7 @@ import { css, on, ref } from "remix/component";
 import type { SpellView } from "~/app/services/play/magic-view";
 import type { Spot, TouchControl, TouchPad } from "~/app/services/play/touch";
 import type { HandView, ShowTouch, TouchScene, TouchView } from "~/app/services/play/touch-view";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 import type { TouchState } from "~/resources/art/touch";
 
 import { drawingFor } from "~/app/services/play/items";
@@ -48,7 +48,7 @@ const STICKS = [false, true].map((running) => ({
 }));
 
 /** Draws the button of a spell, whose ring follows its chant or its wait. An arrow tells it sends an ally. */
-function spellButton({ ready, ring, sends, spell }: SpellView, isHeld: boolean): Drawing {
+function spellButton({ ready, ring, sends, spell }: SpellView, isHeld: boolean): Art {
 	let state: TouchState = ready ? "rest" : "off";
 	if (isHeld && ready) state = "pressed";
 	return touchButton({
@@ -61,7 +61,7 @@ function spellButton({ ready, ring, sends, spell }: SpellView, isHeld: boolean):
 }
 
 /** The drawing of what a hand holds. */
-function handIcon(hand: HandView, skin: TouchView["skin"]): Drawing {
+function handIcon(hand: HandView, skin: TouchView["skin"]): Art {
 	if (hand.type === "fist") return fistIcon(skin);
 	if (hand.type === "shield") return drawingFor({ type: "shield" }, hand.material);
 	if (hand.type === "focus") {
@@ -78,7 +78,7 @@ function stateOf(hand: HandView, state: TouchState): TouchState {
 }
 
 /** How a button is drawn. What cannot be used now is there, but off. */
-function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Drawing {
+function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Art {
 	let spell = view.spells[SPELL_CONTROLS.findIndex((one) => one === name)] ?? null;
 	if (spell !== null) return spellButton(spell, isHeld);
 	let state: TouchState = isHeld ? "pressed" : "rest";
@@ -114,7 +114,7 @@ function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Drawi
 namespace RoundButton {
 	export interface Props {
 		spot: Spot;
-		drawing: Drawing;
+		drawing: Art;
 		/** How many are left of what it uses. */
 		count?: number;
 	}
@@ -129,7 +129,7 @@ function RoundButton(handle: Handle<RoundButton.Props>) {
 				style={{ left: `${spot.x - spot.radius}px`, top: `${spot.y - spot.radius}px` }}
 				mix={css({ position: "absolute" })}
 			>
-				<PixelIcon grid={drawing.grid} palette={drawing.palette} />
+				<PixelIcon {...drawing} />
 				{count === undefined ? null : (
 					<span
 						mix={css({
@@ -299,11 +299,7 @@ export function TouchControls(handle: Handle<TouchControls.Props>) {
 						]}
 					>
 						{STICKS.map((stick) => (
-							<PixelIcon
-								key={String(stick.running)}
-								grid={stick.ring.grid}
-								palette={stick.ring.palette}
-							/>
+							<PixelIcon key={String(stick.running)} {...stick.ring} />
 						))}
 					</div>
 					<div
@@ -319,11 +315,7 @@ export function TouchControls(handle: Handle<TouchControls.Props>) {
 						]}
 					>
 						{STICKS.map((stick) => (
-							<PixelIcon
-								key={String(stick.running)}
-								grid={stick.knob.grid}
-								palette={stick.knob.palette}
-							/>
+							<PixelIcon key={String(stick.running)} {...stick.knob} />
 						))}
 					</div>
 					{view === null

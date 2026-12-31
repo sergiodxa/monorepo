@@ -69,7 +69,7 @@ function Framed(handle: Handle<Framed.Props>) {
 		return (
 			<span mix={css({ display: "grid", flex: "none", alignSelf: "start" })}>
 				<span mix={css({ gridArea: "1 / 1" })}>
-					<PixelIcon grid={frame.grid} palette={frame.palette} />
+					<PixelIcon {...frame} />
 				</span>
 				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
 					<PixelIcon {...icon} />

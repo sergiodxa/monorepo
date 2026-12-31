@@ -21,19 +21,47 @@ export function pathsOf(grid: Grid): Map<string, string> {
 	return paths;
 }
 
-/** The same paths for a bitmap, by the name of each color. */
-export function bitmapPaths(bitmap: Bitmap<any, any>): Map<string, string> {
-	let paths = new Map<string, string>();
+/** Some pixels of the same color, one beside another on a row. */
+export interface Run {
+	/** The name of the color in the bitmap. */
+	color: string;
+	x: number;
+	y: number;
+	width: number;
+}
+
+/** The runs of each bitmap already read, which stay for as long as the bitmap does. */
+const RUNS = new WeakMap<Bitmap<any, any>, ReadonlyArray<Run>>();
+
+/** The runs of a finished bitmap, row by row. They are read once, so whatever draws it often can ask each time. */
+export function runsOf(bitmap: Bitmap<any, any>): ReadonlyArray<Run> {
+	let known = RUNS.get(bitmap);
+	if (known !== undefined) return known;
+	let runs: Run[] = [];
 	for (let y = 0; y < bitmap.height; y++) {
 		for (let x = 0, end = 0; x < bitmap.width; x = end) {
 			let color = bitmap.get(x, y);
 			end = x + 1;
 			while (end < bitmap.width && bitmap.get(end, y) === color) end++;
-			if (color === null) continue;
-			let run = `M${x} ${y}h${end - x}v1h-${end - x}z`;
-			paths.set(color, `${paths.get(color) ?? ""}${run}`);
+			if (color !== null) runs.push({ color, x, y, width: end - x });
 		}
 	}
+	RUNS.set(bitmap, runs);
+	return runs;
+}
+
+/** The paths of each bitmap already traced. */
+const PATHS = new WeakMap<Bitmap<any, any>, ReadonlyMap<string, string>>();
+
+/** The same paths for a finished bitmap, by the name of each color and traced once. */
+export function bitmapPaths(bitmap: Bitmap<any, any>): ReadonlyMap<string, string> {
+	let known = PATHS.get(bitmap);
+	if (known !== undefined) return known;
+	let paths = new Map<string, string>();
+	for (let { color, width, x, y } of runsOf(bitmap)) {
+		paths.set(color, `${paths.get(color) ?? ""}M${x} ${y}h${width}v1h-${width}z`);
+	}
+	PATHS.set(bitmap, paths);
 	return paths;
 }
 

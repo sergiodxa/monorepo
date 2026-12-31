@@ -16,6 +16,7 @@ import type { SetPage, SetPieceLine } from "~/app/services/play/set-book";
 import { iconOfPiece } from "~/app/services/play/items";
 import { atMost, NARROW, SAFE } from "~/app/services/play/page";
 import { RARITY_COLORS } from "~/resources/art/loot-icons";
+import { shadeOf } from "~/resources/art/shade";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer } from "./menu";
@@ -24,9 +25,6 @@ import { PixelIcon, px } from "./pixel-icon";
 
 /** What the window takes besides the names, on a wide page and on a narrow one. */
 const AROUND = { wide: 40, narrow: 190 } as const;
-
-/** The dark a piece still to be found is shown in, which keeps its shape. */
-const SHADE = "#2c3468";
 
 namespace SetName {
 	export interface Props {
@@ -90,11 +88,11 @@ function Piece(handle: Handle<Piece.Props>) {
 	return () => {
 		let { piece, t } = handle.props;
 		let { id, name, state, weapon } = piece;
-		let { bitmap } = iconOfPiece(id, weapon);
+		let icon = iconOfPiece(id, weapon);
 		let isMissing = state === "missing";
 		return (
 			<li mix={css({ display: "flex", alignItems: "center", gap: px(5) })}>
-				<PixelIcon bitmap={isMissing ? bitmap.silhouette(SHADE) : bitmap} />
+				<PixelIcon {...(isMissing ? shadeOf(icon) : icon)} />
 				<span mix={css({ display: "grid" })}>
 					<span style={{ color: isMissing ? INK.quiet : "#ffffff" }}>{name}</span>
 					<span style={{ color: isMissing ? INK.faint : INK.rise }}>

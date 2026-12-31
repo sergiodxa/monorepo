@@ -6,8 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Bitmap } from "@sdxc/pixel-art/bitmap";
-
 import type { Game } from "~/app/services/game/engine";
 import type {
 	BeltItem,
@@ -30,6 +28,7 @@ import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { isSanctuary } from "~/app/services/game/world/geometry";
 import { POTION_COLORS } from "~/resources/art/gear";
 import { mountFace } from "~/resources/art/mounts/index";
+import { runsOf } from "~/resources/art/paths";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
@@ -457,37 +456,16 @@ export function paint(
 	});
 }
 
-/** A pixel of a bitmap in its color. */
-interface Dot {
-	color: string;
-	x: number;
-	y: number;
-}
-
-/** The pixels of each bitmap already drawn, so a frame only goes through the ones with a color. */
-const DOTS = new WeakMap<Bitmap<any, any>, ReadonlyArray<Dot>>();
-
-/** The pixels of a bitmap that have a color, row by row. */
-function dotsOf(bitmap: Bitmap<any, any>): ReadonlyArray<Dot> {
-	let known = DOTS.get(bitmap);
-	if (known !== undefined) return known;
-	let dots: Dot[] = [];
-	for (let y = 0; y < bitmap.height; y++) {
-		for (let x = 0; x < bitmap.width; x++) {
-			let name = bitmap.get(x, y);
-			if (name !== null) dots.push({ color: bitmap.colors[name]!, x, y });
-		}
+/** Draws a drawing the same way, whichever way it is written. A bitmap goes in runs of one color, read once. */
+export function paintArt(context: CanvasRenderingContext2D, art: Art, x: number, y: number): void {
+	if (!("bitmap" in art)) {
+		paint(context, art.grid, art.palette, x, y);
+		return;
 	}
-	DOTS.set(bitmap, dots);
-	return dots;
-}
-
-/** Draws an icon straight to the game's canvas, whichever way it is written. */
-function paintIcon(context: CanvasRenderingContext2D, icon: Art, x: number, y: number): void {
-	if (!("bitmap" in icon)) return paint(context, icon.grid, icon.palette, x, y);
-	for (let dot of dotsOf(icon.bitmap)) {
-		context.fillStyle = dot.color;
-		context.fillRect(x + dot.x / DETAIL, y + dot.y / DETAIL, 1 / DETAIL, 1 / DETAIL);
+	let { colors } = art.bitmap;
+	for (let run of runsOf(art.bitmap)) {
+		context.fillStyle = colors[run.color]!;
+		context.fillRect(x + run.x / DETAIL, y + run.y / DETAIL, run.width / DETAIL, 1 / DETAIL);
 	}
 }
 
@@ -775,7 +753,7 @@ function drawGear(
 		if (item === null) paint(context, lostIn(progress.gear, slot), EMPTY, left, at.y);
 		else if (!isAtRisk || isBlinkOn(time)) {
 			context.globalAlpha = isBroken ? FADED : 1;
-			paintIcon(context, iconFor(item), left, at.y - 1);
+			paintArt(context, iconFor(item), left, at.y - 1);
 			context.globalAlpha = 1;
 		}
 		if (hasBar) drawWear(context, { x: left + WORN.icon, y: at.y - 1 }, item?.condition ?? 0);

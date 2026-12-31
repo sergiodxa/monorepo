@@ -7,6 +7,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
@@ -14,15 +15,18 @@ import { css } from "remix/component";
 import type { Progress } from "~/app/services/game/types";
 import type { Saved } from "~/app/services/play/saving";
 import type { Arms, HeroPictures } from "~/resources/art/artwork";
-import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { levelOf } from "~/app/services/game/growth/layers";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { standingOf } from "~/app/services/game/reputation";
 import { atMost, NARROW } from "~/app/services/play/page";
 import { jobName, jobProgress } from "~/app/services/play/trade-offers";
+import { COIN } from "~/resources/art/menus/pause/coin";
+import { CRYSTAL } from "~/resources/art/menus/pause/crystal";
+import { STAIRS } from "~/resources/art/menus/pause/stairs";
+import { SUN } from "~/resources/art/menus/pause/sun";
+import { RISE } from "~/resources/art/menus/rise";
 
-import { RISE, RISE_PAINT } from "./attribute-letters";
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
@@ -30,75 +34,9 @@ import { Muted } from "./muted";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 
-/** The colors of the small drawings beside the numbers. */
-const PAINT: Palette = {
-	o: "#0a0818",
-	w: "#ffffff",
-	y: "#ffdf6a",
-	a: "#e09838",
-	c: "#8fe8ff",
-	b: "#3a9ae0",
-	d: "#2458a8",
-	s: "#c8c4e4",
-	g: "#8d88b8",
-	m: "#5c5888",
-};
-
-const SUN: Grid = [
-	"....yy....",
-	".y......y.",
-	"...ooooo..",
-	"..oywwyo..",
-	"y.owyyyo.y",
-	"y.oyyyao.y",
-	"..oyyaao..",
-	"...oooo...",
-	".y......y.",
-	"....yy....",
-];
-
-const CRYSTAL: Grid = [
-	"....oo....",
-	"...owco...",
-	"..owccbo..",
-	"..owccbo..",
-	"..occbbo..",
-	"..occbbo..",
-	"..ocbbdo..",
-	"..ocbbdo..",
-	"...obdo...",
-	"....oo....",
-];
-
-const COIN: Grid = [
-	"..........",
-	"...oooo...",
-	"..oywwyo..",
-	".oywyyyao.",
-	".oywyayao.",
-	".oywyayao.",
-	".oyyyayao.",
-	"..oyaaao..",
-	"...oooo...",
-	"..........",
-];
-
-const STAIRS: Grid = [
-	"oooo......",
-	"osso......",
-	"oggooo....",
-	"ommsso....",
-	"ommggooo..",
-	"ommmmsso..",
-	"ommmmggooo",
-	"ommmmmmsso",
-	"ommmmmmggo",
-	"oooooooooo",
-];
-
 namespace Tally {
 	export interface Props {
-		icon: Grid;
+		icon: Bitmap<any, any>;
 		name: string;
 		value: number | string;
 	}
@@ -120,7 +58,7 @@ function Tally(handle: Handle<Tally.Props>) {
 					})}
 				>
 					<span mix={css({ flex: "none", paddingBlock: px(1) })}>
-						<PixelIcon grid={icon} palette={PAINT} />
+						<PixelIcon bitmap={icon} />
 					</span>
 					{name}
 				</dt>
@@ -339,11 +277,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 												</span>
 												{progress.pending[name] >= 1 ? (
 													<span mix={css({ paddingBlockStart: px(3) })}>
-														<PixelIcon
-															grid={RISE}
-															palette={RISE_PAINT}
-															label={t("attributes.pending")}
-														/>
+														<PixelIcon bitmap={RISE} label={t("attributes.pending")} />
 													</span>
 												) : null}
 											</dd>

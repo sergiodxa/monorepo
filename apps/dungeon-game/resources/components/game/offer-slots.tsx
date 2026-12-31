@@ -15,6 +15,8 @@ import { css } from "remix/component";
 import type { Offer } from "~/app/services/play/trade-offers";
 
 import { FRAME } from "~/resources/art/loot-icons";
+import { CHOSEN } from "~/resources/art/menus/chosen";
+import { LOCKED } from "~/resources/art/menus/locked";
 
 import { Condition } from "./condition";
 import { FoeImage } from "./foe-image";
@@ -25,38 +27,6 @@ import { PixelIcon, px } from "./pixel-icon";
 
 /** The color of why something cannot be done. */
 export const REFUSAL = "#ffa878";
-
-/** The sign over what is marked. */
-const TICK = {
-	grid: [
-		"ooooooooo",
-		"ogggggggo",
-		"oggggggko",
-		"ogggggkko",
-		"okgggkkgo",
-		"okkgkkggo",
-		"ogkkkgggo",
-		"oggkggggo",
-		"ooooooooo",
-	],
-	palette: { o: "#0a0818", g: "#ffdf6a", k: "#3a2408" },
-} as const;
-
-/** The sign over what nobody can sell. */
-const LOCK = {
-	grid: [
-		"..ooooo..",
-		".osssso..",
-		".osoooso.",
-		".oso.oso.",
-		"ooooooooo",
-		"ogggggggo",
-		"ogggkgggo",
-		"ogggkgggo",
-		"ooooooooo",
-	],
-	palette: { o: "#0a0818", s: "#ffffff", g: "#d4dcff", k: "#0a0818" },
-} as const;
 
 /** What the price says: some things are free, and a piece in use says so instead. */
 export function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offer): string {
@@ -170,8 +140,8 @@ export function OfferSlot(handle: Handle<OfferSlot.Props>) {
 		let isRefused = reason !== null;
 		let isKept = isRefused && isMarked !== undefined;
 		let sign = iife(() => {
-			if (isKept) return LOCK;
-			return isMarked === true ? TICK : null;
+			if (isKept) return LOCKED;
+			return isMarked === true ? CHOSEN : null;
 		});
 		let label = [
 			`${name}.`,
@@ -201,7 +171,7 @@ export function OfferSlot(handle: Handle<OfferSlot.Props>) {
 				</span>
 				{sign === null ? null : (
 					<span mix={css({ position: "relative", gridArea: "1 / 1", placeSelf: "start" })}>
-						<PixelIcon grid={sign.grid} palette={sign.palette} />
+						<PixelIcon bitmap={sign} />
 					</span>
 				)}
 			</Slot>

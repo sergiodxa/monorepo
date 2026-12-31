@@ -14,13 +14,13 @@ import { css } from "remix/component";
 import type { GodId, Progress } from "~/app/services/game/types";
 import type { Need } from "~/app/services/play/growth-words";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
-import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { levelOf } from "~/app/services/game/growth/layers";
 import { isUnique } from "~/app/services/game/growth/uniques";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { needsOf } from "~/app/services/play/growth-words";
 import { atMost } from "~/app/services/play/page";
+import { BOX } from "~/resources/art/menus/box";
 
 import { EarnedLine } from "../earned-line";
 import { GameDialog } from "../game-dialog";
@@ -30,11 +30,6 @@ import { PixelIcon, px } from "../pixel-icon";
 
 /** The dialog of the page, which the pause opens. */
 export const GROWTH_ID = "growth-sheet";
-
-/** A box still empty, and one with its mark. */
-const BOX: Grid = ["ooooooo", "o.....o", "o.....o", "o.....o", "o.....o", "o.....o", "ooooooo"];
-const MARKED: Grid = ["oooooog", "o....gg", "o...gg.", "gg.gg.o", "oggg..o", "o.g...o", "ooooooo"];
-const BOX_PAINT: Palette = { o: INK.faint, g: INK.rise };
 
 namespace Part {
 	export interface Props {
@@ -71,7 +66,7 @@ function NeedLine(handle: Handle<NeedLine.Props>) {
 				mix={css({ display: "flex", gap: px(5) })}
 			>
 				<span mix={css({ flex: "none", paddingBlockStart: px(3) })}>
-					<PixelIcon grid={isDone ? MARKED : BOX} palette={BOX_PAINT} />
+					<PixelIcon bitmap={BOX.frame(isDone ? "marked" : "empty")} />
 				</span>
 				{text}
 			</li>

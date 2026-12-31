@@ -15,7 +15,7 @@ import { css, on } from "remix/component";
 import type { Dye } from "~/app/services/game/look";
 import type { Offer, Section } from "~/app/services/play/trade-offers";
 import type { HeroPictures } from "~/resources/art/artwork";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { askTogether, markedOf, totalOf } from "~/app/services/play/economy/selling";
 import { OFFER_INTENT } from "~/app/services/play/menu-events";
@@ -300,7 +300,7 @@ namespace TradeMenu {
 		/** Whether the keeper speaks for the Guild, which the frame tells. Without it, they speak for themselves. */
 		voice?: "guild" | "person";
 		/** The face of the keeper. */
-		face?: Drawing;
+		face?: Art;
 		says: string;
 		/** What the town thinks of the character, when it matters here. */
 		standing: string | null;

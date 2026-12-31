@@ -12,14 +12,10 @@ import { css, on } from "remix/component";
 
 import type { FoeSpecies } from "~/app/services/game/types";
 
+import { POINTER } from "~/resources/art/menus/pointer";
+
 import { INK } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
-
-/** The pointer, lit along its upper edge. */
-const POINTER = {
-	grid: ["w....", "ww...", "wgg..", "gggg.", "ggd..", "gd...", "d...."],
-	palette: { w: "#fff4b8", g: "#ffdf6a", d: "#c08838" },
-} as const;
 
 /** How wide the place of the pointer is, with the gap before the text. */
 export const POINTER_WIDTH = 10;
@@ -45,7 +41,7 @@ export function Pointer() {
 				},
 			})}
 		>
-			<PixelIcon grid={POINTER.grid} palette={POINTER.palette} />
+			<PixelIcon bitmap={POINTER} />
 		</span>
 	);
 }

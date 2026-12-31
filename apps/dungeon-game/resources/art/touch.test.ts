@@ -10,8 +10,9 @@ import { describe, expect, test } from "vitest";
 
 import { BELT_ITEMS } from "~/app/services/game/belt";
 
-import type { Drawing } from "./item";
+import type { Art } from "./bitmap";
 
+import { flatOf } from "./bitmap";
 import { weaponIcon } from "./loot-icons";
 import {
 	beltButton,
@@ -28,16 +29,15 @@ import {
 
 const SWORDS = ["iron", "steel", "orichalcum"] as const;
 
-/** Checks that a drawing is a square of a size and knows every color it uses. */
-function expectSquare({ grid, palette }: Drawing, size: number): void {
-	expect(grid.map((row) => row.length)).toEqual(Array.from({ length: size }, () => size));
-	let keys = [...new Set(grid.join("").replaceAll(".", ""))];
-	expect(keys.filter((key) => palette[key] === undefined)).toEqual([]);
+/** Checks that a drawing is a square of a size. */
+function expectSquare(art: Art, size: number): void {
+	let { height, width } = flatOf(art);
+	expect([width, height]).toEqual([size, size]);
 }
 
 /** Tells two drawings apart by the color of each pixel. */
-function pixelsOf({ grid, palette }: Drawing): string {
-	return Array.from(grid.join(""), (key) => palette[key] ?? "").join();
+function pixelsOf(art: Art): string {
+	return flatOf(art).toImage().data.join();
 }
 
 test.each(Object.entries(TOUCH_ICONS))("the icon to %s is whole", (_, icon) => {
@@ -59,16 +59,17 @@ describe("buttons", () => {
 	test("the face lets the game show through", () => {
 		let middle = TOUCH_SIZES.medium / 2;
 		for (let state of ["rest", "pressed", "off"] as const) {
-			let { grid, palette } = touchButton({ size: "medium", state });
-			expect(palette[grid[middle]![middle]!]).toMatch(/^#[0-9a-f]{8}$/);
+			let { bitmap } = touchButton({ size: "medium", state });
+			expect(bitmap.colors[bitmap.get(middle, middle)!]).toMatch(/^#[0-9a-f]{8}$/);
 		}
 	});
 
 	test("a long sword grows and stays square, and the rest keep their size", () => {
 		let icons = SWORDS.map((metal) => heldIcon(weaponIcon("long-sword", metal), true));
 		for (let icon of icons) {
-			expect(icon.grid.length).toBeLessThan(TOUCH_SIZES.large);
-			expectSquare(icon, icon.grid.length);
+			let { height } = flatOf(icon);
+			expect(height).toBeLessThan(TOUCH_SIZES.large);
+			expectSquare(icon, height);
 		}
 		expect(new Set(icons.map(pixelsOf)).size).toBe(3);
 		let bow = weaponIcon("bow", "iron");
@@ -88,8 +89,8 @@ describe("buttons", () => {
 			let button = beltButton(item);
 			expectSquare(button, TOUCH_SIZES.medium);
 			let { height, width, x, y } = COUNT_PLACE;
-			let place = button.grid.slice(y, y + height).map((row) => row.slice(x, x + width));
-			let colors = new Set(Array.from(place.join(""), (key) => button.palette[key]));
+			let place = button.bitmap.crop({ x, y, width, height }).toImage();
+			let colors = new Set(new Uint32Array(place.data.buffer));
 			expect(colors.size).toBeLessThanOrEqual(2);
 		}
 	});

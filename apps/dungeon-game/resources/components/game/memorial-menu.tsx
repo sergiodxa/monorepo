@@ -17,6 +17,7 @@ import type { Arms, HeroPictures } from "~/resources/art/artwork";
 
 import { blowText } from "~/app/services/play/memorial-words";
 import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
+import { HEADSTONE } from "~/resources/art/menus/headstone";
 
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
@@ -26,26 +27,6 @@ import { PixelIcon, px } from "./pixel-icon";
 
 /** What the window takes besides the names: its frame and its title, and on a narrow page all the rest. */
 const AROUND = { wide: 40, narrow: 172 } as const;
-
-/** A headstone, for somebody whose look nobody kept. */
-const STONE = {
-	grid: [
-		"...ooooooo...",
-		"..olllllllo..",
-		".olmmmmmmmdo.",
-		".olmmdddmmdo.",
-		".olmmmmmmmdo.",
-		".olmdddddmdo.",
-		".olmmmmmmmdo.",
-		".olmmdddmmdo.",
-		".olmmmmmmmdo.",
-		".olmmmmmmmdo.",
-		"ooooooooooooo",
-		"oggggggggggdo",
-		"ooooooooooooo",
-	],
-	palette: { o: "#0a0818", l: "#aeb4d8", m: "#7c84b4", d: "#4c5488", g: "#3c5c48" },
-} as const;
 
 /** The name of the god somebody prayed to, or that they had none. */
 function godName(t: I18n["t"], { god }: Departed): string {
@@ -166,7 +147,7 @@ function Life(handle: Handle<Life.Props>) {
 						<span
 							mix={css({ scale: "2", [NARROW]: { scale: "1.5" }, [SIDEWAYS]: { scale: "1.5" } })}
 						>
-							<PixelIcon grid={STONE.grid} palette={STONE.palette} />
+							<PixelIcon bitmap={HEADSTONE} />
 						</span>
 					) : (
 						pictures !== null && (

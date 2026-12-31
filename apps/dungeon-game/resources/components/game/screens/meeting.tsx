@@ -41,7 +41,7 @@ export function MeetingWindow(handle: Handle<MeetingWindow.Props>) {
 				<Panel voice="glow">
 					<div mix={css({ inlineSize: atMost(220), [SIDEWAYS]: { inlineSize: atMost(300) } })}>
 						<div mix={css({ display: "flex", alignItems: "center", gap: px(7) })}>
-							<PixelIcon grid={GLOW_ICON.grid} palette={GLOW_ICON.palette} />
+							<PixelIcon {...GLOW_ICON} />
 							<Heading id={`${id}-title`}>{t("glow.title")}</Heading>
 						</div>
 						<div id={`${id}-about`} mix={css({ marginBlock: px(6), display: "grid", gap: px(4) })}>

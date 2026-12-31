@@ -16,6 +16,7 @@ import type { Facing } from "~/app/services/game/types";
 import type { StandPictures } from "~/resources/art/artwork";
 
 import { NARROW, SIDEWAYS } from "~/app/services/play/page";
+import { TURNS } from "~/resources/art/menus/turns";
 
 import { Figure } from "./figure";
 import { INK } from "./panel";
@@ -23,12 +24,6 @@ import { PixelIcon, px } from "./pixel-icon";
 
 /** The sides in the order they come up when it turns to the right. */
 export const SIDES = ["down", "right", "up", "left"] as const satisfies ReadonlyArray<Facing>;
-
-/** The arrow at each side, by where it leads. */
-const ARROWS = {
-	last: ["...oo", "..owo", ".owwo", "owwwo", ".owwo", "..owo", "...oo"],
-	next: ["oo...", "owo..", "owwo.", "owwwo", "owwo.", "owo..", "oo..."],
-} as const;
 
 /** The empty rows under the stone, which the window leaves out. */
 const UNDER = 5;
@@ -100,10 +95,7 @@ export function Turntable(handle: Handle<Turntable.Props>) {
 								mix={css({ position: "absolute", opacity: "0", pointerEvents: "none" })}
 							/>
 							{isNext || isLast ? (
-								<PixelIcon
-									grid={ARROWS[isNext ? "next" : "last"]}
-									palette={{ w: INK.gold, o: INK.seam }}
-								/>
+								<PixelIcon bitmap={TURNS.frame(isNext ? "next" : "last")} />
 							) : null}
 						</label>
 					);

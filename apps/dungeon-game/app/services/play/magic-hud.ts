@@ -12,14 +12,15 @@ import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic, SlotStatus } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { Palette } from "~/resources/art/sprite";
+import type { Art } from "~/resources/art/bitmap";
 
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { SEND_BADGE } from "~/resources/art/allies/look";
+import { flatOf } from "~/resources/art/bitmap";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { enlarge, snap } from "~/resources/art/sprite";
 
-import { drawBar, paint } from "./hud";
+import { drawBar, paint, paintArt } from "./hud";
 import { BAR } from "./hud-layout";
 import { hasSpells } from "./magic-view";
 
@@ -63,21 +64,22 @@ export class MagicSigns {
 }
 
 /** The colors of an icon with only their light, for a spell there is no mana for. */
-function grayed(palette: Palette): Palette {
-	let grays = Object.entries(palette).map(([key, color]) => {
+function grayed(art: Art): Art {
+	let bitmap = flatOf(art);
+	let grays = Object.entries<string>(bitmap.colors).map(([key, color]) => {
 		let [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
 		let light = Math.round((red! * 0.3 + green! * 0.59 + blue! * 0.11) * 0.55)
 			.toString(16)
 			.padStart(2, "0");
 		return [key, `#${light.repeat(3)}${color.slice(7)}`];
 	});
-	return Object.fromEntries(grays) as Palette;
+	return { bitmap: bitmap.recolor(Object.fromEntries(grays) as Record<string, string>) };
 }
 
-/** The gray colors of each element's icons, worked out once. */
-const GRAYS = new Map(
-	Object.values(SPELL_ICONS).map(({ palette }) => [palette, grayed(palette)] as const),
-);
+/** The icon of each spell in gray, worked out once. */
+const GRAYS = Object.fromEntries(
+	Object.entries(SPELL_ICONS).map(([spell, icon]) => [spell, grayed(icon)]),
+) as Readonly<Record<SpellId, Art>>;
 
 /** How far to one side a slot is while it shakes. */
 function shakeOf({ early }: MagicSigns, spell: SpellId): number {
@@ -93,13 +95,12 @@ function drawSender(
 	{ ally, spell, x, y }: { ally: AllyKind; spell: SpellId; x: number; y: number },
 ): void {
 	let { size } = SLOT;
-	let { grid, palette } = SPELL_ICONS[spell];
 	context.fillStyle = ALLY_LOOKS[ally].light;
 	context.fillRect(x, y, size, size);
 	context.fillStyle = "#2a2540";
 	context.fillRect(x + 1, y + 1, size - 2, size - 2);
-	paint(context, grid, palette, x + 2, y + 2);
-	paint(context, SEND_BADGE.grid, SEND_BADGE.palette, x + size - 5, y + size - 4.5);
+	paintArt(context, SPELL_ICONS[spell], x + 2, y + 2);
+	paintArt(context, SEND_BADGE, x + size - 5, y + size - 4.5);
 }
 
 /** Draws a slot. Its wait is a shade that goes away from the top, and a chant or a held spell lights its edge. */
@@ -108,14 +109,13 @@ function drawSlot(
 	{ affordable, cooling, isWoven, known }: SlotStatus,
 	{ isChanting, x, y }: { isChanting: boolean; x: number; y: number },
 ): void {
-	let { grid, palette } = SPELL_ICONS[known.spell];
 	let { size } = SLOT;
 	let edge = isWoven && affordable && cooling === 0 ? EDGES.woven : EDGES.plain;
 	context.fillStyle = isChanting ? EDGES.chanting : edge;
 	context.fillRect(x, y, size, size);
 	context.fillStyle = "#2a2540";
 	context.fillRect(x + 1, y + 1, size - 2, size - 2);
-	paint(context, grid, affordable ? palette : GRAYS.get(palette)!, x + 2, y + 2);
+	paintArt(context, (affordable ? SPELL_ICONS : GRAYS)[known.spell], x + 2, y + 2);
 	if (cooling === 0) return;
 	let shade = snap((size - 2) * cooling);
 	context.fillStyle = "#0a0818b8";
