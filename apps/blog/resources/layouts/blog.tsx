@@ -15,6 +15,7 @@ import { bg, fg, radialGradient } from "@sdxc/u/color";
 import { rounded, transition, transitionBehavior } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
 import {
+	container,
 	flexWrap,
 	grid,
 	gridArea,
@@ -190,91 +191,113 @@ export function BlogLayout(handle: Handle<BlogLayout.Props>) {
 				]}
 			>
 				<div mix={[wide ? is("100%") : [maxIs("85ch"), mi("auto"), pi(4)], pbs(8), pbe(12)]}>
-					<header
-						mix={[
-							wide ? landingContainer() : [],
-							mbe(8),
-							grid(),
-							gridTemplate({
-								columns: "minmax(0, 1fr) auto",
-								areas: '"name search" "nav nav"',
-							}),
-							items("center"),
-							raw({ columnGap: "0.5rem", rowGap: "0.75rem" }),
-							media(WIDE_SCREEN, gridTemplate({ areas: '"name name" "nav search"' })),
-						]}
-					>
-						<p
+					<ChromeColumn wide={wide}>
+						<header
 							mix={[
-								gridArea("name"),
-								mf("h-card"),
-								m(0),
-								text("xs"),
-								textTransform("uppercase"),
-								tracking("widest"),
-								fg("neutral.muted"),
+								mbe(8),
+								grid(),
+								gridTemplate({
+									columns: "minmax(0, 1fr) auto",
+									areas: '"name search" "nav nav"',
+								}),
+								items("center"),
+								raw({ columnGap: "0.5rem", rowGap: "0.75rem" }),
+								media(WIDE_SCREEN, gridTemplate({ areas: '"name name" "nav search"' })),
 							]}
 						>
-							<a
-								href={PROFILE.canonical.origin}
-								mix={[mf("p-name", "u-url", "u-uid"), fg("neutral.muted"), textDecoration("none")]}
+							<p
+								mix={[
+									gridArea("name"),
+									mf("h-card"),
+									m(0),
+									text("xs"),
+									textTransform("uppercase"),
+									tracking("widest"),
+									fg("neutral.muted"),
+								]}
 							>
-								{PROFILE.name}
-							</a>
-							<data mix={[mf("u-photo")]} value={PROFILE.github.avatar} />
-							<data mix={[mf("p-note")]} value={PROFILE.summary} />
-						</p>
-						<nav aria-label="Main" mix={[gridArea("nav"), hstack({ gap: 2 }), flexWrap("wrap")]}>
-							{NAVIGATION_ITEMS.map((item, index) => {
-								let isActive = activePath === item.href;
+								<a
+									href={PROFILE.canonical.origin}
+									mix={[
+										mf("p-name", "u-url", "u-uid"),
+										fg("neutral.muted"),
+										textDecoration("none"),
+									]}
+								>
+									{PROFILE.name}
+								</a>
+								<data mix={[mf("u-photo")]} value={PROFILE.github.avatar} />
+								<data mix={[mf("p-note")]} value={PROFILE.summary} />
+							</p>
+							<nav aria-label="Main" mix={[gridArea("nav"), hstack({ gap: 2 }), flexWrap("wrap")]}>
+								{NAVIGATION_ITEMS.map((item, index) => {
+									let isActive = activePath === item.href;
 
-								return (
-									<NavPill
-										key={item.href}
-										href={item.href}
-										active={isActive}
-										prefetch={!isActive && index < PREFETCHED_SECTIONS ? "render" : "none"}
-									>
-										<PillLabel>{item.label}</PillLabel>
-									</NavPill>
-								);
-							})}
-						</nav>
-						<SearchTrigger mix={[gridArea("search"), media(WIDE_SCREEN, self("start"))]} />
-						<Dialog
-							id={SEARCH_DIALOG_ID}
-							aria-label="Search"
-							closedby="any"
-							mix={[
-								p(0),
-								bg("transparent"),
-								rounded("none"),
-								overflow("visible"),
-								raw({ boxShadow: "none" }),
-								transitionBehavior("allow-discrete"),
-								transition("display, overlay", { duration: SEARCH_EXIT_MS }),
-								light(when("&::backdrop", bg("rgb(0 0 0 / 0.12)"))),
-								is("min(40rem, 100% - 2rem)"),
-								maxIs("none"),
-								maxBs("calc(100dvh - min(12vh, 6rem) - 1rem)"),
-								raw({ marginBlock: "min(12vh, 6rem) auto" }),
-							]}
-						>
-							<div mix={[vstack({ gap: 2 }), minBs(0)]}>
-								<Frame
-									name="search"
-									src={searchFrameSrc(routes.searchFrame.href(), searchQuery ?? "")}
-								/>
-								<SearchQuickLinks currentPath={insideSection ? undefined : activePath} />
-							</div>
-						</Dialog>
-					</header>
+									return (
+										<NavPill
+											key={item.href}
+											href={item.href}
+											active={isActive}
+											prefetch={!isActive && index < PREFETCHED_SECTIONS ? "render" : "none"}
+										>
+											<PillLabel>{item.label}</PillLabel>
+										</NavPill>
+									);
+								})}
+							</nav>
+							<SearchTrigger mix={[gridArea("search"), media(WIDE_SCREEN, self("start"))]} />
+							<Dialog
+								id={SEARCH_DIALOG_ID}
+								aria-label="Search"
+								closedby="any"
+								mix={[
+									p(0),
+									bg("transparent"),
+									rounded("none"),
+									overflow("visible"),
+									raw({ boxShadow: "none" }),
+									transitionBehavior("allow-discrete"),
+									transition("display, overlay", { duration: SEARCH_EXIT_MS }),
+									light(when("&::backdrop", bg("rgb(0 0 0 / 0.12)"))),
+									is("min(40rem, 100% - 2rem)"),
+									maxIs("none"),
+									maxBs("calc(100dvh - min(12vh, 6rem) - 1rem)"),
+									raw({ marginBlock: "min(12vh, 6rem) auto" }),
+								]}
+							>
+								<div mix={[vstack({ gap: 2 }), minBs(0)]}>
+									<Frame
+										name="search"
+										src={searchFrameSrc(routes.searchFrame.href(), searchQuery ?? "")}
+									/>
+									<SearchQuickLinks currentPath={insideSection ? undefined : activePath} />
+								</div>
+							</Dialog>
+						</header>
+					</ChromeColumn>
 					{children}
-					<div mix={[wide ? landingContainer() : []]}>
+					<ChromeColumn wide={wide}>
 						<BlogFooter />
-					</div>
+					</ChromeColumn>
 				</div>
 			</DocumentLayout>
+		);
+	};
+}
+
+/**
+ * The column the header and the footer sit in. On a wide page it is a landing band's column,
+ * whose gutters grow with the band, so it is measured against its own container and both share
+ * their edges with the bands between them.
+ */
+function ChromeColumn(handle: Handle<{ wide?: boolean; children: RemixNode }>) {
+	return () => {
+		let { children, wide } = handle.props;
+		if (!wide) return children;
+		return (
+			<div mix={[container("chrome")]}>
+				<div mix={[landingContainer()]}>{children}</div>
+			</div>
 		);
 	};
 }
