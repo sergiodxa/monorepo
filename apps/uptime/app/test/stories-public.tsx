@@ -8,10 +8,13 @@
  */
 
 import type { HoneypotFields } from "@sdxc/honeypot/ui";
+import type { StoryFrames } from "@sdxc/stories";
 import type { TableOfContents } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
 import { lastNDays } from "@sdxc/dates";
+import { raw } from "@sdxc/u/general";
+import { font } from "@sdxc/u/typography";
 
 import type { DocEntry, DocSection } from "~/app/services/docs-format";
 import type { ServiceStatus } from "~/app/services/status-page";
@@ -23,6 +26,7 @@ import type {
 	SelectTrialWatchResult,
 } from "~/database/schema";
 
+import { estimateFromQuery } from "~/app/services/pricing-estimate";
 import {
 	minutesAgo,
 	STORY_ASSETS,
@@ -30,10 +34,15 @@ import {
 	STORY_LOCALE,
 	STORY_NOW,
 	STORY_TEAM,
+	StoryPage,
 } from "~/app/test/stories";
 import DocsLayout, { buildDocsLabels } from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
-import MarketingLayout, { buildMarketingChrome } from "~/resources/layouts/marketing";
+import MarketingLayout, {
+	buildMarketingChrome,
+	MARKETING_TOKENS,
+} from "~/resources/layouts/marketing";
+import { PricingBill } from "~/resources/views/marketing/pricing-estimate";
 
 /** The English copy, under the short name a view takes its translator by. */
 export const STORY_T = STORY_INTL.t;
@@ -64,6 +73,22 @@ export function MarketingPage(handle: Handle<{ signedIn?: boolean; children: Rem
 		</DocumentLayout>
 	);
 }
+
+/** One band of a landing, across the whole window and in the type the marketing site is set in. */
+export function BandPage(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<StoryPage>
+			<main mix={[font("sans"), raw(MARKETING_TOKENS)]}>{handle.props.children}</main>
+		</StoryPage>
+	);
+}
+
+/** Answers the pricing estimate's bill for the monitors named in the frame's address. */
+export const STORY_BILL_FRAME = {
+	"/": (url) => (
+		<PricingBill estimate={estimateFromQuery(url.searchParams)} t={STORY_T} locale={STORY_LOCALE} />
+	),
+} satisfies StoryFrames;
 
 /** One guide, filed under `section`. */
 export function doc(

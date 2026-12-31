@@ -50,7 +50,7 @@ import routes from "~/routes/web";
  * the root: mono uppercase eyebrows in the brand ink, like the product's own labels, and
  * the shared marketing defaults for everything else. Pages inside the layout inherit these.
  */
-const MARKETING_TOKENS = {
+export const MARKETING_TOKENS = {
 	"--ui-landing-eyebrow-font": "var(--ui-font-mono)",
 	"--ui-landing-eyebrow-weight": "500",
 	"--ui-landing-eyebrow-transform": "uppercase",
