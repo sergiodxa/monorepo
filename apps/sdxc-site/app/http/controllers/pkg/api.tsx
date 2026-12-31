@@ -7,11 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { mf } from "@sdxc/microformats/ui";
-import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { Typeset } from "@sdxc/ui";
-import { DocsPageHeader } from "@sdxc/ui/docs";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -29,10 +24,9 @@ import { apiMarkdown } from "~/app/services/package-site-markdown";
 import { findPackageSite, pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
-import { EntrySummary, EntryTitle } from "~/resources/components/entry";
-import PageActions from "~/resources/components/page-actions";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
+import PackageApiView from "~/resources/views/package/api";
 import routes from "~/routes/web";
 
 /** Where a package's README is read on GitHub, which the page's `Open` menu points at. */
@@ -106,36 +100,18 @@ async function renderApi(ctx: AppContext, site: PackageSite) {
 						anchors={api.anchors}
 						feedback={{ sent: isFeedbackSent(ctx.url) }}
 					>
-						<article mix={[mf("h-entry"), vstack({ gap: 4, align: "stretch" })]}>
-							<DocsPageHeader>
-								<DocsPageHeader.Crumbs>
-									<DocsPageHeader.Crumb href={pkgHref.index()}>Packages</DocsPageHeader.Crumb>
-									<DocsPageHeader.Crumb href={pkgHref.site(name)}>
-										{entry.name}
-									</DocsPageHeader.Crumb>
-									<DocsPageHeader.Crumb current>API</DocsPageHeader.Crumb>
-								</DocsPageHeader.Crumbs>
-								<DocsPageHeader.Title mono>
-									<EntryTitle href={activePath}>{title}</EntryTitle>
-								</DocsPageHeader.Title>
-								<DocsPageHeader.Description>
-									<EntrySummary>{description}</EntrySummary>
-								</DocsPageHeader.Description>
-								<DocsPageHeader.Meta>
-									<PageActions
-										markdownHref={markdownHref}
-										markdownUrl={absoluteUrl(markdownHref)}
-										sourceUrl={`${README_BASE}${name}/README.md`}
-									/>
-								</DocsPageHeader.Meta>
-							</DocsPageHeader>
-
-							<div mix={[mf("e-content")]}>
-								<Typeset preset="docs" mix={[m("2.5rem", 0, 0, 0)]}>
-									{api.content}
-								</Typeset>
-							</div>
-						</article>
+						<PackageApiView
+							name={entry.name}
+							packageHref={pkgHref.site(name)}
+							title={title}
+							description={description}
+							href={activePath}
+							markdownHref={markdownHref}
+							markdownUrl={absoluteUrl(markdownHref)}
+							sourceUrl={`${README_BASE}${name}/README.md`}
+						>
+							{api.content}
+						</PackageApiView>
 					</DocsLayout>
 				</DocumentLayout>,
 			);

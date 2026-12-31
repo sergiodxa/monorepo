@@ -7,23 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { fg } from "@sdxc/u/color";
-import { listStyle, raw } from "@sdxc/u/general";
-import { vstack } from "@sdxc/u/layout";
-import { m, p } from "@sdxc/u/size";
-import { font, overflowWrap, text, weight } from "@sdxc/u/typography";
-import { Link } from "@sdxc/ui";
-import { DocsPageHeader } from "@sdxc/ui/docs";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
 import { pageSchema, seo } from "~/app/initializers/seo";
 import { buildPackagesNav } from "~/app/services/navigation";
-import { pkgHref } from "~/app/services/package-sites";
-import { absoluteUrl } from "~/config/constants";
 import { PUBLISHED_SCHEMAS } from "~/resources/content/schemas";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
+import SchemasView from "~/resources/views/schemas";
 import routes from "~/routes/web";
 
 const DESCRIPTION =
@@ -53,40 +45,7 @@ export default createAction(routes.schemas.index, async (ctx) => {
 					filterQuery={ctx.url.searchParams.get("filter")}
 					activePath={routes.schemas.index.href()}
 				>
-					<article>
-						<DocsPageHeader>
-							<DocsPageHeader.Title>JSON Schemas</DocsPageHeader.Title>
-							<DocsPageHeader.Description>{DESCRIPTION}</DocsPageHeader.Description>
-						</DocsPageHeader>
-
-						<ul mix={[m("2rem", 0, 0, 0), p(0), listStyle("none")]}>
-							{PUBLISHED_SCHEMAS.map((schema) => (
-								<li
-									key={schema.name}
-									mix={[
-										vstack({ gap: 2, align: "stretch" }),
-										p("1.5rem", 0),
-										raw({ borderBlockStart: "1px solid var(--ui-neutral-border)" }),
-									]}
-								>
-									<h2 mix={[m(0), text("lg"), weight("medium"), fg("neutral.emphasis")]}>
-										{schema.name}
-									</h2>
-									<p mix={[m(0), fg("neutral")]}>{schema.description}</p>
-									<p mix={[m(0), text("sm"), fg("neutral")]}>
-										From <Link href={pkgHref.site(schema.package)}>@sdxc/{schema.package}</Link>
-									</p>
-									{schema.hrefs.map((href) => (
-										<p key={href} mix={[m(0), text("sm"), font("mono"), overflowWrap("anywhere")]}>
-											<Link href={href} data-rmx-document>
-												{absoluteUrl(href)}
-											</Link>
-										</p>
-									))}
-								</li>
-							))}
-						</ul>
-					</article>
+					<SchemasView description={DESCRIPTION} schemas={PUBLISHED_SCHEMAS} />
 				</DocsLayout>
 			</DocumentLayout>,
 		),
