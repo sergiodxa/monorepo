@@ -69,7 +69,7 @@ export default function AdoptionSection(handle: Handle<AdoptionSection.Props>) {
 					version, less the packages in this collection that depend on it. Read{" "}
 					{new Date(snapshot.fetchedAt).toISOString().slice(0, 16).replace("T", " ")} UTC.
 					{snapshot.missing.length > 0
-						? ` ${snapshot.missing.length} packages are not on deps.dev yet.`
+						? ` ${snapshot.missing.length} ${snapshot.missing.length === 1 ? "package is" : "packages are"} not on deps.dev yet.`
 						: null}
 				</p>
 
