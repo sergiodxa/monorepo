@@ -31,6 +31,15 @@ async function open(app: DemoApp, slug: string, path: string, width = PHONE): Pr
 	return openDemo(await demoAppPages(app, slug, [path]), path, width);
 }
 
+/** How light a color is from 0 to 1, read from the pixel the browser paints it as, opaque. */
+function lightness(color: string): number {
+	let brush = new OffscreenCanvas(1, 1).getContext("2d")!;
+	brush.fillStyle = color;
+	brush.fillRect(0, 0, 1, 1);
+	let [red = 0, green = 0, blue = 0] = brush.getImageData(0, 0, 1, 1).data;
+	return (red + green + blue) / (3 * 255);
+}
+
 describe("demo apps on a phone", () => {
 	test("a Parley thread ends inside the page", async () => {
 		let screen = await open(parley, "parley", "c/launch-v3?thread=l3");
@@ -92,6 +101,20 @@ describe("demo apps on a phone", () => {
 });
 
 describe("demo apps on a laptop", () => {
+	test("Hangwell's card labels stand on a dark ground in a dark gallery", async () => {
+		let screen = await open(hangwell, "hangwell", "shop", LAPTOP);
+		screen.documentElement.className = "dark";
+		let label = [...screen.querySelectorAll<HTMLElement>("main span")].find(
+			(span) => span.children.length === 0 && span.textContent === "New",
+		)!;
+		let heart = screen.querySelector<HTMLElement>('main button[aria-label*="Ninefold Sun"]')!;
+
+		for (let part of [label, heart]) {
+			let { backgroundColor, color } = getComputedStyle(part);
+			expect(lightness(color) - lightness(backgroundColor)).toBeGreaterThan(0.5);
+		}
+	});
+
 	test("Hangwell's way out of an empty search is a button, not a bar", async () => {
 		let screen = await open(hangwell, "hangwell", "search?q=zzz", LAPTOP);
 		let out = [...screen.querySelectorAll("main a")].find(

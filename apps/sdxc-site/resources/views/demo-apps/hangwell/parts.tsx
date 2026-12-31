@@ -166,7 +166,10 @@ export function WishButton(handle: Handle<WishButton.Props>) {
 							paddingInline: variant === "inline" ? "1rem" : "0",
 							border: variant === "inline" ? "1px solid var(--ui-neutral-border)" : "0",
 							borderRadius: variant === "inline" ? "var(--ui-cta-radius)" : "999px",
-							backgroundColor: variant === "inline" ? "transparent" : "oklch(1 0 0 / 0.85)",
+							backgroundColor:
+								variant === "inline"
+									? "transparent"
+									: "color-mix(in oklab, var(--ui-surface-raised) 85%, transparent)",
 							backdropFilter: "blur(6px)",
 							color: saved ? "var(--ui-color-brand-600)" : "var(--ui-neutral-fg-emphasis)",
 							font: "inherit",
@@ -317,7 +320,9 @@ export function Tag(handle: Handle<{ children: RemixNode; tone?: "sale" | "neutr
 					borderRadius: "999px",
 					color: handle.props.tone === "sale" ? "oklch(0.99 0 0)" : "var(--ui-neutral-fg-emphasis)",
 					backgroundColor:
-						handle.props.tone === "sale" ? "var(--ui-color-brand-600)" : "oklch(1 0 0 / 0.9)",
+						handle.props.tone === "sale"
+							? "var(--ui-color-brand-600)"
+							: "color-mix(in oklab, var(--ui-surface-raised) 90%, transparent)",
 				}),
 			]}
 		>
