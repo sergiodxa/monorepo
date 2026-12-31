@@ -12,6 +12,8 @@
 import { createElement, createMixin, on } from "@remix-run/component";
 import * as tabs from "@remix-run/ui/tabs";
 
+import { logicalArrowKey } from "../utils/writing-direction.js";
+
 /**
  * Options accepted by {@link tabKeys}. Reserved for future configuration;
  * the mixin needs no per-call arguments today.
@@ -45,7 +47,7 @@ export const tabKeys = createMixin<HTMLElement, [options?: TabKeysOptions]>((han
 						let activeTab = context.activeTab;
 						if (activeTab === null) return;
 
-						switch (event.key) {
+						switch (logicalArrowKey(event.key, event.currentTarget)) {
 							case "ArrowRight":
 							case "ArrowDown":
 								event.preventDefault();
