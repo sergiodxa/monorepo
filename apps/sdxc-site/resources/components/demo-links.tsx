@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { ArrowUpRightIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { gap, grid, gridTemplate, hstack, vstack } from "@sdxc/u/layout";
+import { gap, grid, gridTemplate, hstack, shrink, vstack } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { focusVisible, hover } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
@@ -83,7 +83,7 @@ export default function DemoLinks(handle: Handle<DemoLinks.Props>) {
 							]}
 						>
 							{demo.title}
-							<ArrowUpRightIcon size={16} aria-hidden="true" />
+							<ArrowUpRightIcon size={16} aria-hidden="true" mix={[shrink(0)]} />
 						</span>
 						<span mix={[text("sm"), fg("neutral")]}>{demo.description}</span>
 						<span mix={[text("xs"), fg("neutral.muted"), raw({ overflowWrap: "anywhere" })]}>
