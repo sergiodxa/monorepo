@@ -1,12 +1,15 @@
 {
 	"name": "@sdxc/pixel-art",
 	"version": "0.0.1",
-	"description": "Pixel art as code: palette bitmaps, recolors, animated sprites and a JSON format to ship them, out to any image codec",
+	"description": "Pixel art as code: bitmaps, animated sprites, map tiles, fonts and a JSON format, out to any image codec",
 	"license": "MIT",
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./autotile": "./src/autotile.ts",
 		"./bitmap": "./src/bitmap.ts",
+		"./font": "./src/font.ts",
+		"./ramp": "./src/ramp.ts",
 		"./sheet": "./src/sheet.ts",
 		"./sprite": "./src/sprite.ts",
 		"./schemas/v1.json": "./schemas/v1.json"

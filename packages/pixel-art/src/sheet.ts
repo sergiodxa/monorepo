@@ -8,7 +8,6 @@
  */
 
 import { Bitmap } from "./bitmap.js";
-import { Sprite } from "./sprite.js";
 
 /** How many widths are tried before keeping the one that wastes the least. */
 const TRIES = 64;
@@ -153,7 +152,7 @@ export class Sheet<
 	readonly width: number;
 	readonly height: number;
 	#words: Int32Array;
-	#drawings: ReadonlyMap<string, Bitmap | Sprite>;
+	#drawings: ReadonlyMap<string, Sheet.Drawing>;
 	#regions: ReadonlyMap<Bitmap, Sheet.Region>;
 
 	/**
@@ -217,7 +216,7 @@ export class Sheet<
 		let named = this.#drawings.get(drawing);
 		if (named === undefined) throw new RangeError(`There is no drawing named ${drawing}`);
 		if (named instanceof Bitmap) return this.region(named);
-		throw new RangeError(`${drawing} is a sprite; ask for one of its frames`);
+		throw new RangeError(`${drawing} is several drawings; ask for one by its bitmap`);
 	}
 
 	/** The whole image as RGBA, for an `@sdxc/image` codec, a canvas or a texture. */
@@ -230,10 +229,13 @@ export class Sheet<
 
 /** The types of what a sheet takes and answers. */
 export namespace Sheet {
-	/** Bitmaps, and sprites with all of their frames, by name. */
-	export type Drawings = Readonly<Record<string, Bitmap<any, any> | Sprite<any, any, any, any>>>;
+	/** A bitmap, or everything a `Sprite`, an `Autotile` or a `Font` has. */
+	export type Drawing = Bitmap<any, any> | Iterable<readonly [unknown, Bitmap<any, any>]>;
 
-	/** The names that stand for one bitmap, which leaves out those of sprites. */
+	/** What a sheet holds, by name. */
+	export type Drawings = Readonly<Record<string, Drawing>>;
+
+	/** The names that stand for one bitmap, which leaves out those of several. */
 	export type BitmapName<Items extends Drawings> = {
 		[Name in keyof Items]: Items[Name] extends Bitmap<any, any> ? Name : never;
 	}[keyof Items] &

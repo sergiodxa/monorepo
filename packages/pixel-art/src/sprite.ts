@@ -12,6 +12,7 @@ import { isFailure, success } from "@sdxc/result";
 
 import type { Expectations, PixelArtError, StoredFrame } from "./stored.js";
 
+import { hasSameColors } from "./alike.js";
 import { Bitmap } from "./bitmap.js";
 import { BitmapParts } from "./parts.js";
 import {
@@ -30,8 +31,7 @@ function isAlike(one: Bitmap<any, any>, other: Bitmap<any, any>): boolean {
 	let { anchor, height, width } = one;
 	if (width !== other.width || height !== other.height) return false;
 	if (anchor.x !== other.anchor.x || anchor.y !== other.anchor.y) return false;
-	let isSame = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-	return isSame(one.palettes, other.palettes) && isSame(one.colors, other.colors);
+	return hasSameColors(one, other);
 }
 
 /** What is wrong with an animation, or `null`. */

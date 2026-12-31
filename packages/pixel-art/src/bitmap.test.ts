@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { quantize } from "@sdxc/image/transform";
 import { decode } from "@sdxc/png/decode";
 import { encode } from "@sdxc/png/encode";
 import { Canvas, color } from "@sdxc/raster";
@@ -358,6 +359,148 @@ describe("images", () => {
 		canvas.fillRect(0, 0, 1, 1, color("#ff8000"));
 		let rendered = unwrap(await canvas.render());
 		expect(rows(unwrap(Bitmap.from(rendered, { palettes: opaque })))).toEqual(["b."]);
+	});
+});
+
+describe("images without palettes", () => {
+	test("keep every color with its opacity, and come back the same", () => {
+		let data = Uint8ClampedArray.from([1, 2, 3, 255, 9, 9, 9, 0, 255, 0, 0, 64, 1, 2, 3, 255]);
+		let bitmap = unwrap(Bitmap.from({ width: 4, height: 1, data }));
+		expect(bitmap.colors).toEqual({ "#010203": "#010203", "#ff000040": "#ff000040" });
+		expect([bitmap.get(1, 0), bitmap.get(3, 0)]).toEqual([null, "#010203"]);
+		data.fill(0, 4, 8);
+		expect(bitmap.toImage().data).toEqual(data);
+		expectTypeOf(bitmap.get(0, 0)).toEqualTypeOf<string | null>();
+	});
+
+	test("give a photo its own colors once it has few", async () => {
+		let photo = new Uint8ClampedArray(64 * 64 * 4).map((_, at) =>
+			at % 4 === 3 ? 255 : ((at >> 2) * (at % 4 === 0 ? 3 : 7)) & 255,
+		);
+		let few = unwrap(
+			await quantize({ width: 64, height: 64, data: photo }, { colors: 16 }).image(),
+		);
+		let bitmap = unwrap(Bitmap.from(few));
+		expect(Object.keys(bitmap.colors).length).toBeLessThanOrEqual(16);
+		expect(bitmap.toImage().data).toEqual(few.data);
+	});
+
+	test("read one with nothing drawn, and refuse too many colors", () => {
+		let clear = unwrap(Bitmap.from({ width: 2, height: 1, data: new Uint8ClampedArray(8) }));
+		expect([clear.isEmpty, clear.colors]).toEqual([true, {}]);
+		let words = Uint32Array.from({ length: 65_536 }, (_, index) => index + 0xff000000);
+		let data = new Uint8ClampedArray(words.buffer);
+		let result = Bitmap.from({ width: 256, height: 256, data });
+		expect(isFailure(result) && result.error.message).toContain("over 65535 colors");
+	});
+});
+
+describe("dithering", () => {
+	let palettes = { default: { ink: "#000000", paper: "#ffffff" } };
+
+	/** An image of one gray. */
+	function gray(tone: number) {
+		let data = new Uint8ClampedArray(16 * 16 * 4).map((_, at) => (at % 4 === 3 ? 255 : tone));
+		return { width: 16, height: 16, data };
+	}
+
+	test("mixes as much of each color as the image needs", () => {
+		for (let tone of [64, 128, 191]) {
+			let bitmap = unwrap(Bitmap.from(gray(tone), { palettes, dither: true }));
+			let light = 0;
+			bitmap.paint((_, __, color) => void (light += color === "paper" ? 1 : 0));
+			expect(light / 256).toBeCloseTo(tone / 255, 1);
+		}
+	});
+
+	test("leaves a color of the palette flat, and all of them without it", () => {
+		for (let [image, options] of [
+			[gray(255), { palettes, dither: true }],
+			[gray(140), { palettes }],
+		] as const) {
+			let bitmap = unwrap(Bitmap.from(image, options));
+			expect(bitmap.paint((_, __, color) => (color === "paper" ? null : color)).isEmpty).toBe(true);
+		}
+	});
+});
+
+describe("tiles", () => {
+	test("cut a drawing by rows and columns, filling what is past its sides", () => {
+		let bitmap = Bitmap.parse(["aab", "aab", "ccc"], {
+			palettes: PALETTES,
+			anchor: { x: 1, y: 2 },
+		});
+		let tiles = bitmap.tiles({ width: 2, height: 2 });
+		expect(tiles.map((row) => row.map(rows))).toEqual([
+			[
+				["aa", "aa"],
+				["b.", "b."],
+			],
+			[
+				["cc", ".."],
+				["c.", ".."],
+			],
+		]);
+		expect(tiles[1]?.[1]?.anchor).toEqual({ x: 0, y: 0 });
+	});
+
+	test("skip the margin and the gaps of a sheet", () => {
+		let sheet = Bitmap.parse([".....", ".a.b.", ".....", ".c.a.", "....."], {
+			palettes: PALETTES,
+		});
+		let tiles = sheet.tiles({ width: 1, height: 1, gap: 1, margin: 1 });
+		expect(tiles.map((row) => row.flatMap(rows))).toEqual([
+			["a", "b"],
+			["c", "a"],
+		]);
+	});
+
+	test("refuse sizes and gaps that are not whole", () => {
+		expect(() => blank(4, 4).tiles({ width: 0, height: 2 })).toThrow("over 0");
+		expect(() => blank(4, 4).tiles({ width: 2, height: 2, gap: 0.5 })).toThrow("gap");
+		expect(() => blank(4, 4).tiles({ width: 2, height: 2, margin: -1 })).toThrow("margin");
+	});
+});
+
+describe("stretch", () => {
+	let frame = Bitmap.parse(["abca", "b..b", "abca"], { palettes: PALETTES });
+
+	test("keeps the corners, and repeats the sides and the middle", () => {
+		expect(rows(frame.stretch({ width: 7, height: 5, edges: 1 }))).toEqual([
+			"abcbcba",
+			"b.....b",
+			"b.....b",
+			"b.....b",
+			"abcbcba",
+		]);
+		expect(rows(frame.stretch({ width: 4, height: 3, edges: 1 }))).toEqual(rows(frame));
+		expect(rows(frame.stretch({ width: 2, height: 2, edges: 1 }))).toEqual(["aa", "aa"]);
+	});
+
+	test("takes each edge by its name, and none for the ones left out", () => {
+		expect(rows(frame.stretch({ width: 6, height: 3, edges: { left: 3 } }))).toEqual([
+			"abcaaa",
+			"b..bbb",
+			"abcaaa",
+		]);
+	});
+
+	test("moves the anchor with the edge it is on", () => {
+		let at = (x: number, y: number) =>
+			new Bitmap({ width: 4, height: 4, palettes: PALETTES, anchor: { x, y } }).stretch({
+				width: 8,
+				height: 6,
+				edges: 1,
+			}).anchor;
+		expect(at(4, 4)).toEqual({ x: 8, y: 6 });
+		expect(at(0, 1)).toEqual({ x: 0, y: 1 });
+		expect(at(2, 2)).toEqual({ x: 4, y: 3 });
+	});
+
+	test("refuses edges without a middle or without room", () => {
+		expect(() => frame.stretch({ width: 9, height: 9, edges: 2 })).toThrow("leave no middle");
+		expect(() => frame.stretch({ width: 1, height: 9, edges: 1 })).toThrow("do not fit");
+		expect(() => frame.stretch({ width: 9, height: 9, edges: 0.5 })).toThrow("whole");
 	});
 });
 

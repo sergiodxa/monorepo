@@ -78,7 +78,7 @@ test("refuses what it does not have", () => {
 	// @ts-expect-error -- there is no such drawing
 	expect(() => sheet.region("door")).toThrow("There is no drawing named door");
 	// @ts-expect-error -- a sprite has many regions
-	expect(() => sheet.region("slime")).toThrow("slime is a sprite");
+	expect(() => sheet.region("slime")).toThrow("slime is several drawings");
 	expect(() => sheet.region(block(4, 4))).toThrow("does not have that bitmap");
 	expect(() => new Sheet({})).toThrow("needs a drawing");
 	for (let gap of [-1, 0.5, Number.NaN])

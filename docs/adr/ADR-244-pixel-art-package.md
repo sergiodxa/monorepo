@@ -14,8 +14,8 @@
 
 ## Decision
 
-1. `@sdxc/pixel-art` has three classes, `Bitmap`, `Sprite` and `Sheet`, each with an entry point. It
-   is one package, since a sprite is only frames and times, and a sheet is only places.
+1. `@sdxc/pixel-art` has the classes `Bitmap`, `Sprite`, `Sheet`, `Autotile` and `Font`, each with an
+   entry point. It is one package, since the others are only ways to use bitmaps.
 2. A `Bitmap` keeps two bytes for each pixel: the number of a color name. Colors are named, never
    letters; `Bitmap.parse` takes letters through a `keys` map for art written as text.
 3. `palettes.default` names every color. Other palettes hold only what they change, and
@@ -49,6 +49,19 @@
     frame is found by its bitmap, since `frameAt` always answers the same object for it.
 16. A tilemap stays in each game. It holds the world more than a drawing, and every game here keeps
     it differently: in blocks, in layers with events, or worked out from the shape of a room.
+17. The package has everything that works on pixels and is useful for any pixel art, games or not.
+    What is not about pixels (cameras, collisions, events) belongs to an engine, and undo and tools
+    belong to an editor.
+18. `Autotile` knows which tile a place takes from a function that says what joins it, so it needs no
+    map of its own. Its tiles come from one patch of three by three, or from a function that draws
+    each. `shapeAt` works alone, for a game whose tiles are painted in a worker.
+19. A `Font` answers its text as a `Bitmap`, so a text is outlined, recolored and packed like any
+    drawing. Letters never shrink to fit; a smaller text takes another font.
+20. Choosing the colors of a photo stays in `quantize` of `@sdxc/image`. `Bitmap.from` without
+    palettes keeps the colors an image has, and with `dither` it mixes two of the palette in a fixed
+    pattern of four by four, which stays still from one frame to the next.
+21. `scale` only repeats pixels. Smoothing the steps changes details of one pixel, so another size is
+    another drawing.
 
 ## Consequences
 
@@ -60,7 +73,10 @@
   times slower in JavaScriptCore.
 - A file keeps one byte for each pixel up to 255 colors and two past them, so files from before stay
   as they were.
-- Shadows, dissolves, collisions and pixel fonts stay out until a game needs them.
+- `dungeon-game` takes the shores of its terrain and the edges of its patches from `Autotile`, and
+  every floor came out identical. It keeps writing its few texts on the canvas itself, and serves
+  the same letters to the page as a font file.
+- Shadows and dissolves stay out until a game needs them.
 
 ## Alternatives Considered
 

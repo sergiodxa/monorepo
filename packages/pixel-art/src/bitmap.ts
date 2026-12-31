@@ -15,7 +15,16 @@ import { isFailure, success } from "@sdxc/result";
 import type { Look, Palette, Palettes } from "./palette.js";
 import type { Expectations, PixelArtError, Point, StoredFrame } from "./stored.js";
 
-import { codesOf, readPalettes, repaint, rgbaOf, storedPalettes, wear } from "./palette.js";
+import {
+	codesOf,
+	hexOf,
+	MAX_COLORS,
+	readPalettes,
+	repaint,
+	rgbaOf,
+	storedPalettes,
+	wear,
+} from "./palette.js";
 import { BitmapParts } from "./parts.js";
 import {
 	DEFAULT_MAX_PIXELS,
@@ -81,6 +90,88 @@ function writeColors(
 	}
 }
 
+/** The order a pattern of four by four pixels takes its second color in, as shares of the whole. */
+const THRESHOLDS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
+	(order) => (order + 0.5) / 16,
+);
+
+/** How much two colors far apart count against mixing them. */
+const COARSE = 0.25;
+
+/** How many of the nearest colors are tried together. */
+const MIXED = 8;
+
+/** The numbers a color of an image is drawn with: one, or two and how much of the second. */
+interface Mix {
+	main: number;
+	other: number;
+	/** From 0, all of the first, to 1, all of the second. */
+	share: number;
+}
+
+/** What a transparent pixel is drawn with. */
+const CLEAR: Mix = { main: 0, other: 0, share: 0 };
+
+/** The palettes of the colors an image has, by order of appearance, or `null` for too many. */
+function ownPalettes(words: Uint32Array, data: Uint8ClampedArray): { default: Palette } | null {
+	let seen = new Set<number>();
+	let palette: Record<string, string> = {};
+	for (let index = 0; index < words.length; index++) {
+		let word = words[index] as number;
+		if (seen.has(word) || data[index * 4 + 3] === 0) continue;
+		if (seen.size === MAX_COLORS) return null;
+		seen.add(word);
+		let hex = hexOf(Array.from(data.subarray(index * 4, index * 4 + 4)));
+		palette[hex] = hex;
+	}
+	return { default: palette };
+}
+
+/** How far two colors are. */
+function distanceOf(one: ArrayLike<number>, other: ArrayLike<number>): number {
+	let sum = 0;
+	for (let part = 0; part < 3; part++)
+		sum += ((one[part] as number) - (other[part] as number)) ** 2;
+	return sum;
+}
+
+/**
+ * What draws a color of an image: the nearest tone, or the two that come closest to it together.
+ * Tones far apart make a coarse pattern, so they have to win by more.
+ */
+function mixOf(
+	pixel: ArrayLike<number>,
+	tones: ReadonlyArray<ReadonlyArray<number>>,
+	dither: boolean,
+): Mix {
+	let near = tones
+		.map((tone, index) => ({ tone, number: index + 1, far: distanceOf(pixel, tone) }))
+		.sort((one, other) => one.far - other.far)
+		.slice(0, dither ? MIXED : 1);
+	let nearest = near[0];
+	if (nearest === undefined) return CLEAR;
+	let best: Mix = { main: nearest.number, other: nearest.number, share: 0 };
+	let cost = nearest.far;
+	for (let [index, one] of near.entries()) {
+		for (let two of near.slice(index + 1)) {
+			let apart = distanceOf(one.tone, two.tone);
+			if (apart === 0) continue;
+			let along = 0;
+			for (let part = 0; part < 3; part++) {
+				let from = one.tone[part] as number;
+				along += ((pixel[part] as number) - from) * ((two.tone[part] as number) - from);
+			}
+			let share = Math.min(1, Math.max(0, along / apart));
+			let mixed = one.tone.map((from, part) => from + ((two.tone[part] as number) - from) * share);
+			let total = distanceOf(pixel, mixed) + apart * COARSE * share * (1 - share);
+			if (total >= cost) continue;
+			cost = total;
+			best = { main: one.number, other: two.number, share };
+		}
+	}
+	return best;
+}
+
 /** Builds a bitmap from finished parts. */
 function assemble<Color extends string, Name extends string>(
 	parts: BitmapParts,
@@ -98,6 +189,36 @@ function checkSize(width: number, height: number): void {
 function checkPixel(x: number, y: number): void {
 	if (Number.isInteger(x) && Number.isInteger(y)) return;
 	throw new RangeError(`A pixel is at a whole x and y, got ${x}, ${y}`);
+}
+
+/**
+ * Which pixel of a side goes at each place of the stretched one: the edges as they are, and what is
+ * between them over and over.
+ */
+function stretchSide(
+	name: string,
+	from: number,
+	to: number,
+	start: number,
+	end: number,
+): Uint32Array {
+	if (![start, end].every((edge) => Number.isSafeInteger(edge) && edge >= 0))
+		throw new RangeError(`edges must be whole numbers from 0, got ${start} and ${end}`);
+	if (start + end >= from)
+		throw new RangeError(`Edges of ${start} and ${end} leave no middle in a ${name} of ${from}`);
+	if (start + end > to)
+		throw new RangeError(`Edges of ${start} and ${end} do not fit in a ${name} of ${to}`);
+	return Uint32Array.from({ length: to }, (_, at) => {
+		if (at < start) return at;
+		return at >= to - end ? from - to + at : start + ((at - start) % (from - start - end));
+	});
+}
+
+/** Where a point of a side goes when it is stretched: with its edge, or at its share of the middle. */
+function moveAlong(at: number, from: number, to: number, start: number, end: number): number {
+	if (at <= start) return at;
+	if (at >= from - end) return at + to - from;
+	return start + ((at - start) * (to - start - end)) / (from - start - end);
 }
 
 /** The nearest whole pixel of each coordinate. Throws a `RangeError` for one that is no number. */
@@ -161,13 +282,25 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 * Draws an image with the nearest colors of `default`. Edges come out hard: a pixel under half
 	 * opacity is transparent and any other takes its color whole.
 	 *
+	 * Without palettes it keeps every color the image has, opacity included, named by its hex.
+	 *
 	 * @param image - Pixels from a codec, a canvas or `ImageData`
-	 * @returns A failure for an image whose size and bytes do not match
+	 * @param options.dither - Mixes two colors in a pattern where the image has one between them
+	 * @returns A failure for an image whose size and bytes do not match, or with too many colors
+	 * @example Bitmap.from(image, { palettes: { default: { ink: "#1c1830", paper: "#f0e8d0" } }, dither: true })
 	 */
 	static from<Color extends string, Name extends string = "default">(
 		image: Image,
-		options: Omit<Bitmap.Options<Color, Name>, "width" | "height">,
-	): Result<Bitmap<Color, Name>, PixelArtError> {
+		options: Omit<Bitmap.Options<Color, Name>, "width" | "height"> & { dither?: boolean },
+	): Result<Bitmap<Color, Name>, PixelArtError>;
+	static from(
+		image: Image,
+		options?: { anchor?: Point },
+	): Result<Bitmap<string, "default">, PixelArtError>;
+	static from(
+		image: Image,
+		options: Partial<Bitmap.Options> & { dither?: boolean } = {},
+	): Result<Bitmap, PixelArtError> {
 		let { data, height, width } = image;
 		if (!isSize(width) || !isSize(height))
 			return invalid(`An image needs a whole width and height over 0, got ${width}×${height}`);
@@ -175,34 +308,35 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			return invalid(
 				`An image of ${width}×${height} has ${width * height * 4} bytes, got ${data.length}`,
 			);
-		let bitmap = new Bitmap<Color, Name>({ ...options, width, height } as Bitmap.Options<
-			Color,
-			Name
-		>);
-		let { book, colors } = bitmap.#look;
-		let tones = book.names.map((name) => rgbaOf(colors[name] as string));
 		let words = wordsOf(data);
-		let known = new Map<number, number>();
-		for (let index = 0; index < bitmap.#pixels.length; index++) {
+		let { palettes = ownPalettes(words, data) } = options;
+		if (palettes === null)
+			return invalid(
+				`The image has over ${MAX_COLORS} colors; reduce them first, or give it palettes`,
+			);
+		let bitmap = new Bitmap({ ...options, palettes, width, height });
+		let { book, colors } = bitmap.#look;
+		if (options.palettes === undefined) {
+			let numbers = new Map(
+				Array.from(bitmap.#look.words, (word, number) => [word, number] as const),
+			);
+			for (let index = 0; index < words.length; index++)
+				bitmap.#pixels[index] = numbers.get(words[index] as number) ?? 0;
+			return success(bitmap);
+		}
+		let tones = book.names.map((name) => rgbaOf(colors[name] as string));
+		let known = new Map<number, Mix>();
+		for (let index = 0; index < words.length; index++) {
 			let word = words[index] as number;
-			let number = known.get(word);
-			if (number === undefined) {
-				number = 0;
-				if ((data[index * 4 + 3] as number) >= SOLID_ALPHA) {
-					let nearest = Infinity;
-					for (let [tone, [red, green, blue]] of tones.entries()) {
-						let distance =
-							((data[index * 4] as number) - red) ** 2 +
-							((data[index * 4 + 1] as number) - green) ** 2 +
-							((data[index * 4 + 2] as number) - blue) ** 2;
-						if (distance >= nearest) continue;
-						nearest = distance;
-						number = tone + 1;
-					}
-				}
-				known.set(word, number);
+			let mix = known.get(word);
+			if (mix === undefined) {
+				let pixel = data.subarray(index * 4, index * 4 + 4);
+				mix = CLEAR;
+				if ((pixel[3] as number) >= SOLID_ALPHA) mix = mixOf(pixel, tones, options.dither === true);
+				known.set(word, mix);
 			}
-			bitmap.#pixels[index] = number;
+			let step = ((index % width) & 3) + (Math.floor(index / width) & 3) * 4;
+			bitmap.#pixels[index] = (THRESHOLDS[step] as number) < mix.share ? mix.other : mix.main;
 		}
 		return success(bitmap);
 	}
@@ -319,6 +453,10 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	/** How many pixels it has, the empty ones included. */
 	get pixelCount(): number {
 		return this.#pixels.length;
+	}
+	/** Whether nothing is drawn on it. */
+	get isEmpty(): boolean {
+		return this.#pixels.every((number) => number === 0);
 	}
 
 	/**
@@ -609,15 +747,8 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		checkSize(width, height);
 		if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y))
 			throw new RangeError(`crop starts at a whole pixel, got ${x}, ${y}`);
-		let pixels = new Uint16Array(width * height);
-		let left = Math.max(0, x);
-		let right = Math.min(this.width, x + width);
-		for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
-			if (left >= right) break;
-			let line = this.#pixels.subarray(row * this.width + left, row * this.width + right);
-			pixels.set(line, (row - y) * width + left - x);
-		}
 		let point = { x: this.anchor.x - x, y: this.anchor.y - y };
+		let pixels = this.#cut({ x, y, width, height });
 		return assemble(new BitmapParts(width, height, point, this.#look, pixels));
 	}
 
@@ -646,6 +777,62 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			width: this.width + pixels * 2,
 			height: this.height + pixels * 2,
 		});
+	}
+
+	/**
+	 * Cut in pieces of one size, row by row: `tiles[row][column]`. Those past a side are filled with
+	 * empty pixels. Each has its anchor in its own upper left corner, ready to go in a map.
+	 *
+	 * @param options.gap - Pixels between the tiles of a sheet, 0 unless told otherwise
+	 * @param options.margin - Pixels around all of them, 0 unless told otherwise
+	 * @example let [[leaves], [trunk]] = tree.tiles({ width: 16, height: 16 });
+	 */
+	tiles({ gap = 0, height, margin = 0, width }: Bitmap.Grid): Bitmap<Color, Name>[][] {
+		checkSize(width, height);
+		for (let [name, value] of [
+			["gap", gap],
+			["margin", margin],
+		] as const)
+			if (!Number.isSafeInteger(value) || value < 0)
+				throw new RangeError(`${name} must be a whole number from 0, got ${value}`);
+		let count = (side: number, size: number) =>
+			Math.max(0, Math.ceil((side - margin * 2 + gap) / (size + gap)));
+		let look = this.#look;
+		return Array.from({ length: count(this.height, height) }, (_, row) =>
+			Array.from({ length: count(this.width, width) }, (_, column) => {
+				let x = margin + column * (width + gap);
+				let y = margin + row * (height + gap);
+				let pixels = this.#cut({ x, y, width, height });
+				return assemble(new BitmapParts(width, height, { x: 0, y: 0 }, look, pixels));
+			}),
+		);
+	}
+
+	/**
+	 * A frame, a button or a speech bubble at another size: its corners stay as they are, its sides
+	 * repeat along one way and its middle along both. `edges` is how many pixels of each side stay.
+	 * Throws a `RangeError` for edges that leave no middle, or that do not fit in the new size.
+	 *
+	 * @example panel.stretch({ width: 120, height: 40, edges: 4 })
+	 */
+	stretch({ edges, height, width }: Bitmap.Stretch): Bitmap<Color, Name> {
+		checkSize(width, height);
+		let { bottom, left, right, top } =
+			typeof edges === "number"
+				? { top: edges, right: edges, bottom: edges, left: edges }
+				: { top: 0, right: 0, bottom: 0, left: 0, ...edges };
+		let columns = stretchSide("width", this.width, width, left, right);
+		let rows = stretchSide("height", this.height, height, top, bottom);
+		let point = {
+			x: moveAlong(this.anchor.x, this.width, width, left, right),
+			y: moveAlong(this.anchor.y, this.height, height, top, bottom),
+		};
+		return this.#moved(
+			width,
+			height,
+			point,
+			(x, y) => (rows[y] as number) * this.width + (columns[x] as number),
+		);
 	}
 
 	/** Its pixels in the layout of `ImageData`, which any `@sdxc/image` codec encodes. */
@@ -720,6 +907,19 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			columns: Math.min(this.width, width - left) - column,
 			rows: Math.min(this.height, height - top) - row,
 		};
+	}
+
+	/** The pixels inside a rectangle, empty where it leaves the bitmap. */
+	#cut({ height, width, x, y }: Bitmap.Area): Uint16Array {
+		let pixels = new Uint16Array(width * height);
+		let left = Math.max(0, x);
+		let right = Math.min(this.width, x + width);
+		for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
+			if (left >= right) break;
+			let line = this.#pixels.subarray(row * this.width + left, row * this.width + right);
+			pixels.set(line, (row - y) * width + left - x);
+		}
+		return pixels;
 	}
 
 	/** The same pixels in other colors. */
@@ -804,6 +1004,23 @@ export namespace Bitmap {
 		y: number;
 		width: number;
 		height: number;
+	}
+
+	/** The size of the tiles a drawing is cut in, and the space a sheet leaves between them. */
+	export interface Grid {
+		width: number;
+		height: number;
+		/** @default 0 */
+		gap?: number;
+		/** @default 0 */
+		margin?: number;
+	}
+
+	/** A new size and the edges that keep theirs: one number for all, or each side by its name. */
+	export interface Stretch {
+		width: number;
+		height: number;
+		edges: number | { top?: number; right?: number; bottom?: number; left?: number };
 	}
 
 	/** An `@sdxc/image` `Image` with memory of its own, which `new ImageData(…)` also takes. */

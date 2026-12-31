@@ -1,6 +1,6 @@
 # @sdxc/pixel-art
 
-Pixel art as code: palette bitmaps, recolors, animated sprites and a JSON format to ship them, out to any image codec.
+Pixel art as code: bitmaps, animated sprites, map tiles, fonts and a JSON format, out to any image codec.
 
 ## Installation
 
@@ -92,9 +92,40 @@ let { x, y, width, height } = sheet.region("heart");
 let shown = sheet.region(sprite.frameAt("idle", 450));
 ```
 
+Join the tiles of a map with an `Autotile`, from one drawing of three by three tiles:
+
+```typescript
+import { Autotile } from "@sdxc/pixel-art";
+
+let palettes = { default: { sand: "#e0c080", water: "#3c68b4" } };
+let lake = new Bitmap({ width: 48, height: 48, palettes })
+	.rect(0, 0, 48, 48, "sand")
+	.rect(6, 4, 36, 40, "water")
+	.rect(4, 6, 40, 36, "water");
+
+let map = [".~~.", "~~~~", ".~~."];
+let water = Autotile.from(lake);
+let tile = water.tileAt(1, 0, (column, row) => map[row]?.[column] === "~");
+```
+
+Write with letters of your own with a `Font`:
+
+```typescript
+import { Font } from "@sdxc/pixel-art";
+
+let palettes = { default: { ink: "#1c1830" } };
+let font = new Font({
+	H: Bitmap.parse(["#.#", "###", "#.#"], { palettes, keys: { "#": "ink" } }),
+	I: Bitmap.parse(["#", "#", "#"], { palettes, keys: { "#": "ink" } }),
+});
+
+let { width, height } = font.measure("HI HI", { maxWidth: 40 });
+let text = font.write("HI HI", { maxWidth: 40 }); // a Bitmap of that size
+```
+
 ## API
 
-`@sdxc/pixel-art` exports everything. `@sdxc/pixel-art/bitmap`, `@sdxc/pixel-art/sprite` and `@sdxc/pixel-art/sheet` hold each class alone.
+`@sdxc/pixel-art` exports everything. Each part is also an entry point of its own: `@sdxc/pixel-art/bitmap`, `/sprite`, `/sheet`, `/autotile`, `/font` and `/ramp`.
 
 ### `Bitmap`
 
@@ -110,9 +141,13 @@ A transparent bitmap. It throws a `RangeError` for a size, an anchor, a color or
 
 Colors are read once, and the `palettes` object is frozen, so a later change to it throws a `TypeError`. The same goes for `keys` and for the colors given to `recolor`.
 
-#### `Bitmap.from(image, { palettes, anchor? }): Result<Bitmap, PixelArtError>`
+#### `Bitmap.from(image, { palettes, dither?, anchor? }): Result<Bitmap, PixelArtError>`
 
-Draws decoded pixels with the nearest colors of `default`. A pixel under half opacity becomes transparent. It fails when the size of the image and its bytes do not match.
+Draws decoded pixels with the nearest colors of `default`. A pixel under half opacity becomes transparent. With `dither: true`, a color between two of the palette is a pattern of both. It fails when the size of the image and its bytes do not match.
+
+#### `Bitmap.from(image, { anchor? }?): Result<Bitmap, PixelArtError>`
+
+Without palettes it keeps every color of the image, each named by its hex, such as `"#86b43c"`. `colors` is then the list of what the image uses. It fails past 65,535 colors.
 
 #### `Bitmap.parse(rows, { palettes, keys?, anchor? }): Bitmap`
 
@@ -143,6 +178,7 @@ Puts many bitmaps in one image, each with its own colors and by its anchor. A pi
 - `colors`: the color of every name as the bitmap wears them now.
 - `palettes`: the palettes it was made with.
 - `pixelCount`: `width * height`.
+- `isEmpty`: whether nothing is drawn.
 
 #### Drawing
 
@@ -173,6 +209,11 @@ The anchor stays over the same part of the drawing in all of them.
 - `flipX()`, `flipY()`, `rotate(90 | 180 | 270)`
 - `scale(times)`: each pixel as a square, in whole sizes.
 - `crop({ x, y, width, height })`, `trim()`, `pad(pixels)`
+- `stretch({ width, height, edges })`: a frame or a button at another size. Its corners stay, its sides repeat along one way and its middle along both. `edges` is how many pixels stay on every side, or on each one by name.
+
+#### `tiles({ width, height, gap?, margin? }): Bitmap[][]`
+
+Cuts the drawing in tiles, as `tiles[row][column]`. Each has its anchor in its own upper left corner. `gap` and `margin` are the pixels a sheet leaves between its tiles and around them, and both default to `0`.
 
 #### `toImage(): Bitmap.Pixels`
 
@@ -217,18 +258,82 @@ Many drawings in one image, such as the tiles of a map or everything a screen sh
 
 #### `new Sheet(drawings, { gap? })`
 
-- `drawings`: a `Bitmap` or a `Sprite` for each name, of any size and colors. It takes them as they look now, and those that look the same share one place.
+- `drawings`: a `Bitmap`, a `Sprite`, an `Autotile` or a `Font` for each name, of any size and colors. It takes them as they look now, and those that look the same share one place.
 - `gap`: empty pixels between drawings. Defaults to `0`.
 
 It throws a `RangeError` without a drawing.
 
 #### `region(drawing): Sheet.Region`
 
-Where a drawing is: `{ x, y, width, height, anchor }`. It takes the name of a bitmap, or the bitmap itself, which is how to find the frame of a sprite. It throws a `RangeError` for one the sheet does not have.
+Where a drawing is: `{ x, y, width, height, anchor }`. It takes the name of a bitmap, or the bitmap itself, which is how to find the frame of a sprite, a tile or a letter. It throws a `RangeError` for one the sheet does not have.
 
 #### `toImage()`, `width`, `height`
 
 The whole image, as `Bitmap` answers its own.
+
+### `Autotile`
+
+One tile for each way a place of a map joins the ones around it.
+
+#### `Autotile.from(patch, { inner? }?): Autotile`
+
+Cuts every tile from a drawing of three by three tiles, with its corners, its sides and its middle. `inner` is one more tile: what shows in each of its corners when two sides join and the corner between them does not. Without it, those corners look like the middle. The pieces meet halfway across a tile, so the sides have to match there.
+
+#### `new Autotile(draw, { corners? })`
+
+Asks `draw` for the tile of each shape: 16 by their sides, or 47 with `corners: true`. A shape has an `id` and a boolean for each neighbor, from `top` and `topRight` around to `topLeft`.
+
+#### Members
+
+- `tileAt(column, row, joins)`: the tile of a place. `joins(column, row)` says whether another place joins it, and is also asked about places outside the map. The same shape is always the same read-only bitmap.
+- `tile(shape)`: the tile of a shape.
+- `for (let [shape, tile] of autotile)`: every one.
+- `map((tile, shape) => bitmap)`: every tile through a change, such as another palette.
+- `width`, `height`, `corners`
+
+#### `Autotile.shapeAt(column, row, joins, { corners? })`, `Autotile.shapes({ corners? })`
+
+The shape of a place, and all of them, for tiles you keep on your own.
+
+### `Font`
+
+Letters as bitmaps, and the text they write.
+
+#### `new Font(letters, { gap?, lineGap?, missing? })`
+
+- `letters`: a bitmap for each character, of any width and all with the same palettes. The `y` of their anchors is the line they stand on, so a `g` can hang under it.
+- `gap`, `lineGap`: empty pixels between letters and between lines. Both default to `1`.
+- `missing`: what is drawn for a character without a letter. Without it, writing one throws a `RangeError`.
+
+A space is three pixels wide unless there is a letter for it.
+
+#### `write(text, { maxWidth?, maxHeight?, align? }): Bitmap`
+
+The text as one bitmap. Lines break at spaces to fit `maxWidth`, and a word longer than a line is cut. What goes past `maxHeight` is left out, and the last line ends in `…`. `align` is `"left"`, `"center"` or `"right"`.
+
+#### `measure(text, { maxWidth?, maxHeight? }): { width, height }`
+
+The size `write` gives the same text.
+
+#### `pages(text, { maxWidth?, maxHeight? }): string[]`
+
+The text in parts that each fit, for a dialog that shows one after another.
+
+#### Members
+
+- `has(text)`: whether it has every letter of a text.
+- `height`, `baseline`: of one line.
+- `for (let [letter, bitmap] of font)`: every letter.
+
+### `ramp(color, steps?, { shift? }?)`
+
+The shadows and lights of a color as hex, darkest first, with the color itself in the middle. `steps` defaults to `5`. Shadows lean to blue and lights to yellow, by up to `shift` degrees of hue, `40` unless told otherwise.
+
+```typescript
+import { ramp } from "@sdxc/pixel-art";
+
+let [outline, shadow, body, light, shine] = ramp("#3c5cc0");
+```
 
 ### `PixelArtError`
 
@@ -248,7 +353,7 @@ CSS colors by name.
 
 The type of another palette over the same names, where each is optional.
 
-#### `Bitmap.Pixels`, `Bitmap.Piece`, `Bitmap.Area`, `Bitmap.JSON`, `Sprite.Animation`, `Sprite.JSON`, `Sheet.Region`
+#### `Bitmap.Pixels`, `Bitmap.Piece`, `Bitmap.Area`, `Bitmap.JSON`, `Sprite.Animation`, `Sprite.JSON`, `Sheet.Region`, `Autotile.Shape`, `Font.Box`
 
 What the methods above take and return.
 
@@ -380,6 +485,27 @@ let hero = Bitmap.compose({ width: 16, height: 24 }, [
 	{ bitmap: body, ...feet },
 	{ bitmap: armor.recolor("gold"), ...feet },
 ]);
+```
+
+## Pattern: Turn a Photo Into Pixel Art
+
+[`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image) makes the photo small and picks its colors. `Bitmap.from` draws it with them.
+
+```typescript
+import type { DecodedImage } from "@sdxc/image";
+
+import { resize } from "@sdxc/image/resize";
+import { quantize } from "@sdxc/image/transform";
+import { Bitmap } from "@sdxc/pixel-art";
+import { unwrap } from "@sdxc/result";
+
+export async function pixelate(photo: DecodedImage) {
+	let small = unwrap(await resize(photo, { width: 64 }).image());
+	let reduced = unwrap(await quantize(small, { colors: 16, dither: false }).image());
+	let { colors } = unwrap(Bitmap.from(reduced));
+
+	return unwrap(Bitmap.from(small, { palettes: { default: colors }, dither: true }));
+}
 ```
 
 ## Pattern: Read the Format in Another Language
