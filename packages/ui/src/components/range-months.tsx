@@ -220,7 +220,6 @@ export function RangeMonths(handle: Handle<RangeMonths.Props>) {
 					[
 						raw({
 							"--ui-range-months-cell": "max(2.5rem, var(--ui-target-size, 0px))",
-							position: "relative",
 							fontVariantNumeric: "tabular-nums",
 							[`& [data-pending]${ACTIVE}, & td[data-pending]:has(~ td[data-pending]${ACTIVE}), & tr:has(~ tr td[data-pending]${ACTIVE}) td[data-pending], & [data-slot=range-months-month]:has(~ [data-slot=range-months-month] td[data-pending]${ACTIVE}) td[data-pending]`]:
 								{ backgroundColor: PREVIEW },
@@ -235,30 +234,11 @@ export function RangeMonths(handle: Handle<RangeMonths.Props>) {
 					mix,
 				)}
 			>
-				{showPrevious ? (
-					<a
-						href={href(withMonth({ start, end: selection.end }, previousMonth))}
-						aria-label={labels.previous}
-						data-slot="range-months-previous"
-						mix={[navLinkStyle("start")]}
-					>
-						<ChevronLeftIcon aria-hidden="true" />
-					</a>
-				) : null}
-				{showNext ? (
-					<a
-						href={href(withMonth({ start, end: selection.end }, shiftMonth(month, 1)))}
-						aria-label={labels.next}
-						data-slot="range-months-next"
-						mix={[navLinkStyle("end")]}
-					>
-						<ChevronRightIcon aria-hidden="true" />
-					</a>
-				) : null}
 				<div
 					data-slot="range-months-months"
 					mix={[
 						raw({
+							position: "relative",
 							display: "grid",
 							gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, calc(7 * ${CELL})), calc(7 * ${CELL})))`,
 							justifyContent: "start",
@@ -267,6 +247,26 @@ export function RangeMonths(handle: Handle<RangeMonths.Props>) {
 						}),
 					]}
 				>
+					{showPrevious ? (
+						<a
+							href={href(withMonth({ start, end: selection.end }, previousMonth))}
+							aria-label={labels.previous}
+							data-slot="range-months-previous"
+							mix={[navLinkStyle("start")]}
+						>
+							<ChevronLeftIcon aria-hidden="true" />
+						</a>
+					) : null}
+					{showNext ? (
+						<a
+							href={href(withMonth({ start, end: selection.end }, shiftMonth(month, 1)))}
+							aria-label={labels.next}
+							data-slot="range-months-next"
+							mix={[navLinkStyle("end")]}
+						>
+							<ChevronRightIcon aria-hidden="true" />
+						</a>
+					) : null}
 					{shown.map((key) => {
 						let monthLabel = monthName.format(dayTime(key));
 						return (
@@ -528,12 +528,14 @@ function dayContentStyle() {
 }
 
 /**
- * A previous or next link: a round chevron button pinned to the heading row's `side`, so the
- * pair flanks the first month's heading however the months wrap.
+ * A previous or next link: a round chevron button pinned to `side` of the first heading row. Its
+ * containing block is the grid area of the columns in use, so the pair spans exactly the months
+ * on that row however wide the container is.
  */
 function navLinkStyle(side: "start" | "end") {
 	return raw({
 		position: "absolute",
+		gridColumn: "1 / -1",
 		insetBlockStart: "0",
 		insetInlineStart: side === "start" ? "0" : "auto",
 		insetInlineEnd: side === "end" ? "0" : "auto",

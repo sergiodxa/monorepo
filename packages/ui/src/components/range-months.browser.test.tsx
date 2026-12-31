@@ -143,6 +143,28 @@ describe("RangeMonths", () => {
 		expect(later.querySelector("[data-slot=range-months-next]")).toBeNull();
 	});
 
+	test("ends the next link at the last month on the first row, in a box of any width", () => {
+		for (let [width, onFirstRow] of [
+			[1200, 2],
+			[640, 2],
+			[340, 1],
+		] as const) {
+			let root = mount({}, width);
+			let months = root.querySelectorAll("[data-slot=range-months-month]");
+			let next = root.querySelector("[data-slot=range-months-next]")!.getBoundingClientRect();
+			let previous = root
+				.querySelector("[data-slot=range-months-previous]")!
+				.getBoundingClientRect();
+
+			expect(next.right, `${width}px`).toBeCloseTo(
+				months[onFirstRow - 1]!.getBoundingClientRect().right,
+				0,
+			);
+			expect(previous.left).toBeCloseTo(months[0]!.getBoundingClientRect().left, 0);
+			document.body.replaceChildren();
+		}
+	});
+
 	test("draws unavailable days and days before min as text, not links", () => {
 		let root = mount({
 			min: "2026-03-05",

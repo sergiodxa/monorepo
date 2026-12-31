@@ -8,8 +8,6 @@
 
 import type { Stories } from "@sdxc/stories";
 
-import { css } from "@remix-run/component";
-
 import { RangeMonths } from "./range-months.js";
 
 /** Nights another guest already holds. */
@@ -32,52 +30,46 @@ function nightlyPrice(date: string): number {
 
 export default {
 	stay: () => (
-		<div mix={css({ maxInlineSize: "40rem" })}>
-			<RangeMonths
-				label="Stay dates"
-				labels={LABELS}
-				locale="en-US"
-				month="2026-09"
-				start="2026-09-14"
-				end="2026-09-18"
-				today="2026-09-02"
-				min="2026-09-02"
-				isUnavailable={(date) => BOOKED.has(date)}
-				dayNote={(date) => <RangeMonths.Note>{`$${nightlyPrice(date)}`}</RangeMonths.Note>}
-				href={() => "#stay"}
-			/>
-		</div>
+		<RangeMonths
+			label="Stay dates"
+			labels={LABELS}
+			locale="en-US"
+			month="2026-09"
+			start="2026-09-14"
+			end="2026-09-18"
+			today="2026-09-02"
+			min="2026-09-02"
+			isUnavailable={(date) => BOOKED.has(date)}
+			dayNote={(date) => <RangeMonths.Note>{`$${nightlyPrice(date)}`}</RangeMonths.Note>}
+			href={() => "#stay"}
+		/>
 	),
 	startOnly: () => (
-		<div mix={css({ maxInlineSize: "40rem" })}>
-			<RangeMonths
-				label="Stay dates"
-				labels={LABELS}
-				locale="en-US"
-				month="2026-09"
-				start="2026-09-14"
-				today="2026-09-02"
-				min="2026-09-02"
-				nights
-				isUnavailable={(date) => BOOKED.has(date)}
-				href={() => "#start-only"}
-			/>
-		</div>
+		<RangeMonths
+			label="Stay dates"
+			labels={LABELS}
+			locale="en-US"
+			month="2026-09"
+			start="2026-09-14"
+			today="2026-09-02"
+			min="2026-09-02"
+			nights
+			isUnavailable={(date) => BOOKED.has(date)}
+			href={() => "#start-only"}
+		/>
 	),
 	singleDay: () => (
-		<div mix={css({ maxInlineSize: "20rem" })}>
-			<RangeMonths
-				single
-				months={1}
-				label="Jump to a day"
-				labels={LABELS}
-				locale="en-US"
-				month="2026-09"
-				start="2026-09-17"
-				today="2026-09-02"
-				weekStartsOn={1}
-				href={() => "#single-day"}
-			/>
-		</div>
+		<RangeMonths
+			single
+			months={1}
+			label="Jump to a day"
+			labels={LABELS}
+			locale="en-US"
+			month="2026-09"
+			start="2026-09-17"
+			today="2026-09-02"
+			weekStartsOn={1}
+			href={() => "#single-day"}
+		/>
 	),
 } satisfies Stories;
