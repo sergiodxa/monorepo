@@ -11,6 +11,7 @@
 import { createElement, createMixin, on } from "@remix-run/component";
 
 import { asCommandEvent } from "../utils/command-event.js";
+import { isRightToLeft } from "../utils/writing-direction.js";
 
 /** Command a Previous-slide invoker button dispatches at the Carousel viewport. */
 const PREV_COMMAND = "--ui-prev";
@@ -37,17 +38,6 @@ export const CAROUSEL_SLIDE_ATTRIBUTE = "data-carousel-slide";
  * never leaves both — or neither — of a pair of invoker buttons enabled.
  */
 const EDGE_TOLERANCE_PX = 1;
-
-/**
- * Reports whether `node` renders in a right-to-left writing direction, so
- * scroll math can flip which physical direction counts as "previous" and
- * "next" in reading order.
- *
- * @param node Element whose computed direction is read.
- */
-function isRightToLeft(node: Element): boolean {
-	return getComputedStyle(node).direction === "rtl";
-}
 
 /**
  * Furthest a scroll container can move along its inline axis: the gap

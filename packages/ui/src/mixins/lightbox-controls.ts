@@ -12,6 +12,7 @@ import type { ElementProps, MixinFactory } from "@remix-run/component";
 import { createMixin } from "@remix-run/component";
 
 import { asCommandEvent } from "../utils/command-event.js";
+import { isRightToLeft } from "../utils/writing-direction.js";
 
 /** Attribute on the scroll-snap track holding every slide. */
 export const LIGHTBOX_TRACK_ATTRIBUTE = "data-lightbox-track";
@@ -56,11 +57,6 @@ function parseIndex(value: string | null | undefined): number | null {
 /** The viewer's slides in photo order. */
 function slidesOf(viewer: Viewer): HTMLElement[] {
 	return [...viewer.track.querySelectorAll<HTMLElement>(`[${LIGHTBOX_SLIDE_ATTRIBUTE}]`)];
-}
-
-/** Whether the track lays its photos out right to left, which flips the arrow keys. */
-function isRightToLeft(node: Element): boolean {
-	return getComputedStyle(node).direction === "rtl";
 }
 
 /**

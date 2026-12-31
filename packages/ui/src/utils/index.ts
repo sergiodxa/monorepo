@@ -40,4 +40,5 @@ export * from "./swipe-direction.js";
 export * from "./typewriter.js";
 export * from "./warn-if-no-accessible-name.js";
 export * from "./write-cookie.js";
+export * from "./writing-direction.js";
 export * from "./relative-time.js";

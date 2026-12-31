@@ -15,6 +15,7 @@ export * from "./floating-surface.js";
 export * from "./hit-area.js";
 export * from "./interactive-transition.js";
 export * from "./landing.js";
+export * from "./mirror-in-rtl.js";
 export * from "./output-caption-text.js";
 export * from "./panel-chrome.js";
 export * from "./range-thumb-appearance.js";
