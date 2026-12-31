@@ -35,7 +35,7 @@ import { Sprite } from "@sdxc/pixel-art";
 
 import { slime } from "~/app/services/art/slime";
 
-function slimeSprite() {
+export function slimeSprite() {
 	let stand = slime();
 	let blink = stand.clone().set(6, 10, "body").set(9, 10, "body");
 
@@ -236,6 +236,35 @@ export const Slimes = clientEntry(
 
 Render it with `<Slimes src={routes.sprites.href()} />`. The canvas has the size of the art, and CSS
 enlarges it with sharp edges.
+
+## Save an animation as a GIF
+
+[`@sdxc/gif`](/pkg/gif) writes the frames of an animation in one file, to share the slime outside the
+game:
+
+```bash
+npm add @sdxc/gif
+```
+
+```typescript {% title="app/http/controllers/slime-gif.ts" %}
+import { encodeAnimation } from "@sdxc/gif/encode-animation";
+import { createAction } from "remix/router";
+
+import { slimeSprite } from "~/app/services/art/sprites";
+import routes from "~/routes/web";
+
+export default createAction(routes.slimeGIF, () => {
+	let slime = slimeSprite();
+	let { duration, frames } = slime.animations.idle;
+	let file = encodeAnimation({
+		frames: frames.map((name) => ({
+			image: slime.frame(name).scale(8).toImage(),
+			duration,
+		})),
+	});
+	return new Response(file.stream(), { headers: { "Content-Type": "image/gif" } });
+});
+```
 
 ## Where to go next
 

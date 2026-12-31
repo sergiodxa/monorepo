@@ -113,6 +113,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"png",
 			"jpeg",
 			"webp",
+			"gif",
 			"font",
 			"pdf",
 			"distill",

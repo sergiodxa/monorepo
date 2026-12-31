@@ -102,6 +102,8 @@ describes, and every package missing here is listed on the [API reference](/pkg)
 | draw QR codes                               | [`@sdxc/qr`](/pkg/qr)                                                                       | [Draw QR codes](/docs/building-remix-apps/qr-codes)                                           |
 | draw pixel art in code                      | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Draw pixel art in code](/pkg/pixel-art/guides/drawing)                                       |
 | send game sprites from the server           | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites)                               |
+| draw tile maps and text with pixels         | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Draw maps and text with pixels](/pkg/pixel-art/guides/maps-and-text)                         |
+| save an animation as a GIF                  | [`@sdxc/gif`](/pkg/gif)                                                                     | [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites)                               |
 
 ## Store data
 
