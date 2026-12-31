@@ -74,6 +74,18 @@
 			"runtimeExecutable": "bun",
 			"runtimeArgs": ["run", "--cwd", "apps/demo", "dev"],
 			"port": 3008
+		},
+		{
+			"name": "r3-auth-stories",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "apps/r3-auth", "stories", "--port", "4100"],
+			"port": 4100
+		},
+		{
+			"name": "ui-stories",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "packages/ui", "stories", "--port", "4101"],
+			"port": 4101
 		}
 	]
 }

@@ -227,6 +227,17 @@ export default defineCI(async (ci) => {
 			return ci.step("Check", ["vp", "check", ...paths], { cache: true });
 		},
 		() =>
+			ci.step(
+				"Stories",
+				async (step) => {
+					for (let ws of scoped.filter((ws) => ws.has("**/*.stories.tsx"))) {
+						let ran = await step.run(["bun", "run", "stories", "check"], { cwd: ws.path });
+						if (isFailure(ran)) return ran;
+					}
+				},
+				{ cache: true },
+			),
+		() =>
 			ci.step("Commits", "bun packages/kit/src/bin.ts doctor --only commits", {
 				env: ci.runner === "local" ? { SDXC_COMMIT_RANGE: LOCAL_COMMIT_RANGE } : {},
 			}),
