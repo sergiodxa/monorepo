@@ -8,11 +8,9 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import { colorsOf, rowsOf } from "../bitmap";
+import type { HeadAttire } from "../attire";
 
-import type { HeadAttire } from "./attire";
-
-import { TALL } from "./attire";
+import { ON_FIGURE, TALL, tall, wornOf } from "../attire";
 
 /** The colors of the headdress. The edge and the shadow take theirs from whoever wears it. */
 const PALETTES = {
@@ -25,12 +23,11 @@ const PALETTES = {
 		"dark red": "#a82840",
 		gold: "#ffe070",
 		"dark gold": "#d08c24",
-		edge: "#28222c",
-		shadow: "#28222c",
+		...ON_FIGURE,
 	},
 };
 
-/** The key of each color in the rows of the character. */
+/** The key of each color in the rows of its band. */
 const KEYS = {
 	g: "green",
 	G: "dark green",
@@ -40,8 +37,8 @@ const KEYS = {
 	R: "dark red",
 	y: "gold",
 	Y: "dark gold",
-	o: "edge",
-	H: "shadow",
+	o: "o",
+	H: "H",
 } as const;
 
 /** How a fan of feathers opens: where they start, how far each way they turn, and how long they are. */
@@ -72,7 +69,7 @@ function fan({ feathers, from, length, to, x, y }: Fan) {
 			if (away < 3) return "gold";
 			return within < 0.5 ? "red" : "dark red";
 		})
-		.outline("edge");
+		.outline("o");
 }
 
 /** The fan from the front, which from behind covers the head down to the nape. */
@@ -104,13 +101,15 @@ const SIDE_BAND = Bitmap.parse(
 	{ palettes: PALETTES, keys: KEYS },
 );
 
+/** The first row of the band. */
+const FOREHEAD = 13;
+
 /** The headdress from every side. */
 export const MOCTEZUMA: HeadAttire = {
-	colors: colorsOf(OPEN, KEYS),
-	front: {
-		down: [13, rowsOf(BAND, KEYS)],
-		side: [13, rowsOf(SIDE_BAND, KEYS)],
-		up: [0, rowsOf(OPEN.crop({ x: 0, y: 0, width: TALL.width, height: NAPE }), KEYS)],
-	},
-	behind: { down: [0, rowsOf(OPEN, KEYS)], side: [0, rowsOf(SWEPT, KEYS)] },
+	front: wornOf({
+		down: tall(BAND, 0, FOREHEAD),
+		side: tall(SIDE_BAND, 0, FOREHEAD),
+		up: OPEN.clone().rect(0, NAPE, TALL.width, TALL.height, null),
+	}),
+	behind: wornOf({ down: OPEN, side: SWEPT }),
 };

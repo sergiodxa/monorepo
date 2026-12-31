@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Line, SceneId, Speaker } from "~/app/services/game/world/story";
-import type { Art } from "~/resources/art/bitmap";
+import type { Plate } from "~/resources/art/bitmap";
 
 import { SCENES } from "~/app/services/game/world/story";
 import { sceneText } from "~/app/services/play/encounters";
@@ -45,7 +45,7 @@ namespace Conversation {
 		/** Whether it ends with choosing to fight or to walk away. */
 		isChoice: boolean;
 		/** The face of the character, as they look now. */
-		own: Art;
+		own: Plate;
 	}
 }
 

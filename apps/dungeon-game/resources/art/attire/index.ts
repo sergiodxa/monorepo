@@ -11,7 +11,8 @@ import type { GodId } from "~/app/services/game/types";
 import type { BodyAttire, FeetAttire, HandsAttire, HeadAttire } from "./attire";
 
 import { coatOf } from "./coats";
-import { CROWNS, crownOf } from "./crowns";
+import { crownOf } from "./crown";
+import { CROWNS } from "./crowns";
 import { DRAGON_BOOTS, DRAGON_COATS, DRAGON_HELMS } from "./dragons";
 import { GOD_COATS, GOD_SHOES } from "./god-coats";
 import { GOD_HEADS } from "./god-heads";

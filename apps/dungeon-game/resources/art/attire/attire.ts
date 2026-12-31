@@ -6,36 +6,35 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Layer, View } from "../hero";
-import type { Grid, Palette } from "../sprite";
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+import { Sprite } from "@sdxc/pixel-art/sprite";
+
+import type { Sides, View } from "../hero/part";
 
 /** The frame of a character that wears one of these looks, and where the 16 by 24 figure starts in it. */
 export const TALL = { width: 24, height: 32, left: 4, top: 8 } as const;
 
+/** The colors every one of these looks takes from the character: `o`, the outline, and `H`, the shadow on whatever hair is under it. */
+export const ON_FIGURE = { o: "#28222c", H: "#28222c" } as const;
+
 /** A light, a middle and a dark tone. */
 export type Tones = readonly [light: string, middle: string, dark: string];
 
-/** The layers of a look from each side, whose rows count from the top of the tall frame. */
-export type Sides = Readonly<Record<View, Layer>>;
-
 /** What is worn on the head. The hair has to stay in sight, so it is a band, a crown or a brim, and never closed. */
 export interface HeadAttire {
-	/** The color of each key but `o`, the outline, and `H`, the shadow on whatever hair is under it. */
-	colors: Palette;
 	front: Sides;
 	/** What shows only around the head, behind the hair. */
-	behind?: Partial<Sides>;
+	behind?: Sides;
 }
 
 /** What is worn on the body. */
 export interface BodyAttire {
 	/** The tones of the sleeves and the chest where no layer covers them. */
 	tones: Tones;
-	colors: Palette;
 	/** What goes over the clothes, but under the head and the hands. */
 	front: Sides;
 	/** What shows only around the body, as the edges of a cape. */
-	behind?: Partial<Sides>;
+	behind?: Sides;
 }
 
 /** What is worn on the feet, whose shape is that of the legs in each pose. */
@@ -58,28 +57,26 @@ export interface HandsAttire {
 	claws: string;
 }
 
-/** Draws by asking for the key of each pixel of the tall frame, and gives it an outline. */
-export function shaped(pick: (x: number, y: number) => string | null): string[] {
+/** A drawing in the tall frame, by its upper left corner. */
+export function tall<Color extends string, Name extends string>(
+	drawing: Bitmap<Color, Name>,
+	x: number,
+	y: number,
+): Bitmap<Color, Name> {
 	let { height, width } = TALL;
-	let at = (x: number, y: number) =>
-		x < 0 || y < 0 || x >= width || y >= height ? null : pick(x, y);
-	return Array.from({ length: height }, (_row, y) =>
-		Array.from({ length: width }, (_key, x) => {
-			let key = at(x, y);
-			if (key !== null) return key;
-			let isEdge = at(x - 1, y) ?? at(x + 1, y) ?? at(x, y - 1) ?? at(x, y + 1);
-			return isEdge === null ? "." : "o";
-		}).join(""),
-	);
+	return drawing.crop({ x: -x, y: -y, width, height });
 }
 
-/** Gives a grid of the tall frame an outline, from the row it starts at. */
-export function rimmed(from: number, grid: Grid): Layer {
-	return [
-		0,
-		shaped((x, y) => {
-			let key = grid[y - from]?.[x] ?? ".";
-			return key === "." ? null : key;
-		}),
-	];
+/** A look from each side, in the tall frame and by its upper left corner. It is clear from any side it leaves out. */
+export function wornOf(views: Readonly<Partial<Record<View, Bitmap<any, any>>>>): Sides {
+	let { height, width } = TALL;
+	let { palettes } = Object.values(views)[0]!;
+	let frame = (view: View) => {
+		let clear = new Bitmap({ width, height, palettes });
+		let drawing = views[view];
+		return drawing === undefined ? clear : clear.stamp(drawing, drawing.anchor.x, drawing.anchor.y);
+	};
+	return new Sprite({
+		frames: { down: frame("down"), side: frame("side"), up: frame("up") },
+	}) as unknown as Sides;
 }

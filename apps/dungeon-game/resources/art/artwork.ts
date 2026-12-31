@@ -55,7 +55,7 @@ import type { HeldTrophy } from "./trophies";
 import type { FocusKind, Heft, HeldWeapon, Metal, Pull } from "./weapons";
 
 import { ALLY_LOOKS } from "./allies/index";
-import { detailedOf } from "./bitmap";
+import { detailedOf, rowsOf } from "./bitmap";
 import { breathe } from "./breathe";
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
@@ -69,7 +69,7 @@ import {
 } from "./foe";
 import { SHIELDS } from "./gear";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
-import { fightFrames, heroFrames, heroPalette } from "./hero";
+import { heroPalette, heroPoses } from "./hero";
 import { furnish } from "./home";
 import { paintGrid } from "./imprint";
 import { CHURCH_PALETTE } from "./interior/church";
@@ -82,6 +82,7 @@ import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
 import { MOUNT_LOOKS, mountGrid, RIDER_LEGS, seated } from "./mounts/index";
 import { MOMENTS as GAIT_MOMENTS } from "./mounts/mount";
+import { onUse } from "./on-use";
 import { renderPeople } from "./people";
 import { FANG_BOW, HELD_FANGS } from "./pieces/fangs";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
@@ -173,19 +174,9 @@ async function createLight(rings: ReadonlyArray<Ring>, tint?: string): Promise<P
  * browser stops for a moment when all are asked for at once, which a piece of armor breaking in a fight did.
  */
 function paintedOnUse(grids: ReadonlyArray<() => Grid>, palette: Palette): Picture[] {
-	let frames: Picture[] = [];
-	for (let [index, gridOf] of grids.entries()) {
-		Object.defineProperty(frames, index, {
-			configurable: true,
-			enumerable: true,
-			get(): Picture {
-				let value = showPixels(paintGrid({ grid: enlarge(gridOf()), palette }));
-				Object.defineProperty(frames, index, { enumerable: true, value });
-				return value;
-			},
-		});
-	}
-	return frames;
+	return onUse(
+		grids.map((gridOf) => () => showPixels(paintGrid({ grid: enlarge(gridOf()), palette }))),
+	);
 }
 
 /** The animals to ride, drawn as they are needed. Their cloth takes its colors from the character. */
@@ -223,32 +214,32 @@ function heroPictures(
 	outfit: Outfit,
 	palettes: ReadonlyArray<Palette>,
 ): HeroPictures[] {
-	let frames = { ...heroFrames(look, outfit), ...fightFrames(look, outfit) };
+	let frames = heroPoses(look, outfit);
 	return palettes.map((palette, index) => {
-		let posesOf = (cut: (grid: Grid) => Grid) =>
+		let posesOf = (paint: (frame: Bitmap) => Picture) =>
 			Object.fromEntries(
 				Object.entries(frames).map(([pose, views]) => [
 					pose,
 					Object.fromEntries(
-						Object.entries(views).map(([view, grids]) => [
+						Object.entries(views).map(([view, drawings]) => [
 							view,
-							paintedOnUse(
-								grids.map((grid) => () => cut(grid)),
-								palette,
-							),
+							onUse(Array.from(drawings.keys(), (moment) => () => paint(drawings[moment]!))),
 						]),
 					),
 				]),
 			);
+		let keys = Object.fromEntries(Object.keys(palette).map((key) => [key, key]));
 		let legs = {
 			side: paintedOnUse([() => RIDER_LEGS.side], palette),
 			front: paintedOnUse([() => RIDER_LEGS.front], palette),
 		};
 		let fist = showPixels(paintGrid({ grid: enlarge(FIST), palette }));
 		return {
-			...posesOf((grid) => grid),
+			...posesOf((frame) => showPixels(frame.recolor(palette).scale(DETAIL).toImage())),
 			fist,
-			seated: posesOf(seated),
+			seated: posesOf((frame) =>
+				showPixels(paintGrid({ grid: enlarge(seated(rowsOf(frame, keys))), palette })),
+			),
 			legs,
 			mounts: mountPictures(palette, index > 0),
 		} as unknown as HeroPictures;
@@ -273,12 +264,15 @@ export async function createWardrobe(look: Look, outfit: Outfit = FIRST_OUTFIT):
  * so a look can be tried on as fast as the player goes from one to the next.
  */
 export async function createStand(look: Look): Promise<StandPictures> {
-	let { walk } = heroFrames(look, FIRST_OUTFIT);
+	let { walk } = heroPoses(look, FIRST_OUTFIT);
 	let palette = heroPalette(look, FIRST_OUTFIT);
-	let [down, side, up, fist] = await Promise.all(
-		[walk.down[0]!, walk.side[0]!, walk.up[0]!, FIST].map((grid) => render({ grid, palette })),
-	);
-	return { walk: { down: [down!], side: [side!], up: [up!] }, fist: fist! };
+	let [down, side, up, fist] = await Promise.all([
+		render({ bitmap: walk.down[0]! }),
+		render({ bitmap: walk.side[0]! }),
+		render({ bitmap: walk.up[0]! }),
+		render({ grid: FIST, palette }),
+	]);
+	return { walk: { down: [down], side: [side], up: [up] }, fist };
 }
 
 /** How many floors share a set of colors before the next one. */

@@ -18,7 +18,7 @@ import { GOD_STATUES } from "~/resources/art/gods";
 import { BAG, BED, CAMPFIRE_1, PASSAGE } from "~/resources/art/item";
 import { CHESTS } from "~/resources/art/loot";
 import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
-import { PERSON_IDS, personFrames, personPalette } from "~/resources/art/people";
+import { PERSON_IDS, personFrames } from "~/resources/art/people";
 import { PIECE_ICONS } from "~/resources/art/pieces/icons";
 import { SET_ICONS } from "~/resources/art/pieces/sets";
 import { BRANCH_EMBLEMS } from "~/resources/art/spells/emblems";
@@ -52,10 +52,7 @@ const DRAWINGS: ReadonlyMap<string, Art> = new Map<string, Art>([
 	...Object.entries(SET_ICONS),
 	["open-chest", CHESTS.open],
 	["chest", CHESTS.closed],
-	...PERSON_IDS.map(
-		(id) =>
-			[`person-${id}`, { grid: personFrames(id).down[0]!, palette: personPalette(id) }] as const,
-	),
+	...PERSON_IDS.map((id) => [`person-${id}`, { bitmap: personFrames(id).down[0]! }] as const),
 	["forerunner", drawPortrait("forerunner", "rest")],
 ]);
 

@@ -5,27 +5,33 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import { describe, expect, test } from "vitest";
 
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 
-import type { Drawing } from "./item";
-
 import { FACE_SIZE, faceOf, ownFace, stillFaceOf } from "./faces";
 import { PERSON_IDS, personFrames } from "./people";
 
-/** The colors of a face, pixel by pixel. */
-function colorsOf({ grid, palette }: Drawing): string {
-	return Array.from(grid.join(""), (key) => palette[key] ?? "").join();
+/** The names of the colors of a drawing, pixel by pixel. */
+function namesOf(bitmap: Bitmap<any, any>): (string | null)[] {
+	return Array.from({ length: bitmap.pixelCount }, (_, at) =>
+		bitmap.get(at % bitmap.width, Math.floor(at / bitmap.width)),
+	);
+}
+
+/** The colors of a drawing, pixel by pixel. */
+function colorsOf({ bitmap }: { bitmap: Bitmap<any, any> }): string {
+	return bitmap.toImage().data.join();
 }
 
 test.each(PERSON_IDS)("the face of %s is a full square with the eyes in it", (who) => {
-	let { grid, palette } = faceOf(who);
+	let { bitmap } = faceOf(who);
+	let white = who === "noa" ? "key w" : "w";
 
-	expect(grid).toHaveLength(FACE_SIZE);
-	for (let row of grid) expect(row).toHaveLength(FACE_SIZE);
-	expect([...new Set(grid.join(""))].filter((key) => key !== "." && !(key in palette))).toEqual([]);
-	expect(grid.join("").match(/w/g)?.length ?? 0).toBeGreaterThanOrEqual(1);
+	expect([bitmap.width, bitmap.height]).toEqual([FACE_SIZE, FACE_SIZE]);
+	expect(namesOf(bitmap)).toContain(white);
 });
 
 test("everybody has a face of their own", () => {
@@ -34,19 +40,20 @@ test("everybody has a face of their own", () => {
 
 test("a face is a piece of the drawing somebody walks around with", () => {
 	for (let who of PERSON_IDS.filter((id) => id !== "noa")) {
-		let standing = personFrames(who)
-			.down[0]!.map((row) => row.slice(3, 3 + FACE_SIZE))
-			.join("\n");
-		expect(standing).toContain(faceOf(who).grid.slice(1).join("\n"));
+		let standing = personFrames(who).down[0]!;
+		let column = { x: 3, y: 0, width: FACE_SIZE, height: standing.height };
+		let face = faceOf(who).bitmap.crop({ x: 0, y: 1, width: FACE_SIZE, height: FACE_SIZE - 1 });
+		expect(colorsOf({ bitmap: standing.crop(column) })).toContain(colorsOf({ bitmap: face }));
 	}
 });
 
 test("whoever did not come back has the eyes shut and no color left", () => {
 	let [alive, still] = [faceOf("adventurer-1"), stillFaceOf("adventurer-1")];
 
-	expect(still.grid.join("")).not.toMatch(/[we]/);
-	expect(still.grid).toHaveLength(FACE_SIZE);
-	expect(still.palette.h).not.toBe(alive.palette.h);
+	expect(namesOf(still.bitmap)).not.toContain("w");
+	expect(namesOf(still.bitmap)).not.toContain("e");
+	expect(still.bitmap.height).toBe(FACE_SIZE);
+	expect(still.bitmap.colors["h"]).not.toBe(alive.bitmap.colors["h"]);
 });
 
 describe("the face of the character", () => {

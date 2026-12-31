@@ -21,7 +21,7 @@ import { OFFER_INTENT } from "~/app/services/play/focus";
 import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
 import { drawPortrait, PORTRAIT_SIZE } from "~/resources/art/creatures/portraits";
 import { TRUST_STEP } from "~/resources/art/menus/trust";
-import { PERSON_SIZE, personFrames, personPalette } from "~/resources/art/people";
+import { PERSON_SIZE, personFrames } from "~/resources/art/people";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer } from "./menu";
@@ -140,7 +140,7 @@ function Likeness(handle: Handle<Likeness.Props>) {
 		}
 		return (
 			<div style={{ scale: `${FIGURE}` }} mix={css({ transformOrigin: "0 0" })}>
-				<PixelIcon grid={personFrames(who).down[0]!} palette={personPalette(who)} />
+				<PixelIcon bitmap={personFrames(who).down[0]!} />
 			</div>
 		);
 	};

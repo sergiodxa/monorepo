@@ -10,7 +10,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Art } from "~/resources/art/bitmap";
+import type { Plate } from "~/resources/art/bitmap";
 
 import { NARROW } from "~/app/services/play/page";
 import { FACE_SIZE } from "~/resources/art/faces";
@@ -30,7 +30,7 @@ export const FACE_ROOM = FACE_SIZE * 2 + EDGE * 2 + GAP;
 namespace Face {
 	export interface Props {
 		/** The face, as `faceOf` cuts it. */
-		of: Art;
+		of: Plate;
 		/** How many times larger than its drawing it is. A counter, with no room to spare, shows it as drawn. */
 		scale?: 1 | 2;
 		/** The side of the window it is on. */
@@ -60,7 +60,7 @@ export function Face(handle: Handle<Face.Props>) {
 				})}
 			>
 				<div style={{ scale }} mix={css({ inlineSize: px(FACE_SIZE), transformOrigin: "0 0" })}>
-					<PixelIcon {...of} />
+					<PixelIcon bitmap={of.bitmap} />
 				</div>
 			</div>
 		);
@@ -70,7 +70,7 @@ export function Face(handle: Handle<Face.Props>) {
 namespace Speaking {
 	export interface Props {
 		/** The face of whoever speaks, or null for words nobody with a body says. */
-		face: Art | null;
+		face: Plate | null;
 		/** The side the face is on. */
 		side?: "start" | "end";
 		children: RemixNode;

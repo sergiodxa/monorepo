@@ -14,12 +14,10 @@ import type { CandidateId } from "~/app/services/game/guildmates/stories";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 
 import type { Plate } from "./bitmap";
-import type { Drawing } from "./item";
 
-import { bitmapOf } from "./bitmap";
 import { fade } from "./loot";
 import { LAMP } from "./lost/lamp";
-import { personFrames, personPalette } from "./people";
+import { personFrames } from "./people";
 
 /** How each of them is found. */
 export type LostPose = "lost" | "remains";
@@ -28,31 +26,38 @@ export type LostPose = "lost" | "remains";
 const FADED = 0.6;
 
 /** Somebody who did not come back: the same drawing in gray, with the eyes shut for good. */
-export function stillOf({ grid, palette }: Drawing): Drawing {
-	let colors = Object.entries(palette).map(([key, color]) => [key, fade(color, FADED)]);
-	return {
-		grid: grid.map((row) => row.replaceAll(/[we]/g, "S")),
-		palette: Object.fromEntries(colors),
-	};
+export function stillOf(drawing: Bitmap): Bitmap {
+	let faded = Object.entries(drawing.colors).map(([name, color]) => [name, fade(color, FADED)]);
+	return drawing
+		.recolor(Object.fromEntries(faded))
+		.paint((_x, _y, color) => (color === "w" || color === "e" ? "S" : undefined));
+}
+
+/** The rows of a drawing with something in them, one after the other. */
+function drawnRows(drawing: Bitmap): number[] {
+	return Array.from({ length: drawing.height }, (_, y) => y).filter((y) =>
+		Array.from({ length: drawing.width }, (_, x) => drawing.get(x, y)).some(
+			(color) => color !== null,
+		),
+	);
 }
 
 /** Draws one of them lying on their back with their lamp at their feet, the eyes shut for good or open. */
 export function lyingFrame(who: GuildmateId, pose: LostPose): Plate {
-	let standing = { grid: personFrames(who).down[0]!, palette: personPalette(who) };
-	let { grid: body, palette } = pose === "lost" ? standing : stillOf(standing);
-	let width = body[0]!.length;
-	let turned = Array.from({ length: width }, (_, y) =>
-		body.map((row) => row[width - 1 - y]!).join(""),
-	);
-	let drawn = turned.filter((row) => /[^.]/.test(row));
-	let figure = bitmapOf({ grid: drawn, palette });
-	let lamp = pose === "lost" ? LAMP : LAMP.recolor(pose);
-	let size = { width: figure.width + 1 + lamp.width, height: figure.height };
-	let colors = { ...figure.colors, ...lamp.colors };
-	let bitmap = new Bitmap<string, "default">({ ...size, palettes: { default: colors } })
-		.stamp(figure, figure.anchor.x, figure.anchor.y)
-		.stamp(lamp, figure.width + 1 + lamp.anchor.x, figure.height - lamp.height + lamp.anchor.y);
-	return { bitmap };
+	let standing = personFrames(who).down[0]!;
+	let body = (pose === "lost" ? standing : stillOf(standing)).rotate(270);
+	let rows = drawnRows(body);
+	let lamp = LAMP.recolor(pose);
+	let bitmap = new Bitmap({
+		width: body.width + 1 + lamp.width,
+		height: rows.length,
+		palettes: { default: { ...lamp.colors, ...body.colors } },
+	}) as unknown as Bitmap;
+	for (let [y, row] of rows.entries()) {
+		let line = body.crop({ x: 0, y: row, width: body.width, height: 1 });
+		bitmap.stamp(line, line.anchor.x, y + line.anchor.y);
+	}
+	return { bitmap: bitmap.stamp(lamp, body.width + 1, rows.length - lamp.height) };
 }
 
 /** All of them, in both ways. */

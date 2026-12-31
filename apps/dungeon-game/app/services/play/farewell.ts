@@ -6,22 +6,23 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isFailure } from "@sdxc/result";
+import { isFailure, wrap } from "@sdxc/result";
 
 import type { Look } from "~/app/services/game/look";
 import type { Gear, GodId } from "~/app/services/game/types";
 import type { Arms } from "~/resources/art/artwork";
+import type { Plate } from "~/resources/art/bitmap";
 import type { Belonging, FarewellPictures } from "~/resources/art/farewell/scene";
-import type { Drawing } from "~/resources/art/item";
 import type { Tilesheet } from "~/resources/art/room";
 import type { Picture } from "~/resources/art/sprite";
 
-import { CANDLES, drawDeparted, FLOWERS, GRAVESTONE } from "~/resources/art/farewell/pieces";
+import { detailedOf } from "~/resources/art/bitmap";
+import { CANDLE, drawDeparted, FLOWERS, GRAVESTONE } from "~/resources/art/farewell/pieces";
 import { FRAME } from "~/resources/art/farewell/scene";
 import { KEEPER } from "~/resources/art/keeper";
 import { layRoom } from "~/resources/art/layout";
 import { TILE } from "~/resources/art/sketch";
-import { DETAIL, drawGrid } from "~/resources/art/sprite";
+import { DETAIL, showPixels } from "~/resources/art/sprite";
 import { gather } from "~/resources/art/town/pictures";
 
 import type { Play } from "./play";
@@ -133,14 +134,10 @@ function layBelongings({ arms, gear }: FarewellStage): Belonging[] {
 /** Draws everything the scene needs, or null when the browser cannot. */
 export async function drawFarewellPictures(stage: FarewellStage): Promise<FarewellPictures | null> {
 	let { body, spirit } = drawDeparted(stage.look, outfitOf(stage.gear));
-	let pieces: Array<Pick<Drawing, "grid" | "palette">> = [
-		body,
-		spirit,
-		GRAVESTONE,
-		FLOWERS,
-		...CANDLES,
-	];
-	let drawn = await Promise.all(pieces.map(({ grid, palette }) => drawGrid(grid, palette)));
+	let flames = CANDLE.frames.map((moment) => CANDLE.frame(moment));
+	let candle = flames.map((bitmap): Plate => ({ bitmap, detail: 2 }));
+	let pieces: Plate[] = [body, spirit, GRAVESTONE, FLOWERS, ...candle];
+	let drawn = pieces.map((piece) => wrap(() => showPixels(detailedOf(piece).toImage())));
 	let pictures: Picture[] = [];
 	for (let one of drawn) {
 		if (isFailure(one)) return null;

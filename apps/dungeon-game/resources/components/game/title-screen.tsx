@@ -19,19 +19,11 @@ import type { Margins } from "~/resources/art/title";
 import { SCREEN } from "~/app/services/game/floor";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { SAFE } from "~/app/services/play/page";
-import { heroFrames, heroPalette } from "~/resources/art/hero";
+import { heroPoses } from "~/resources/art/hero";
 import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "~/resources/art/item";
 import { KEEPER } from "~/resources/art/keeper";
 import { SPARK } from "~/resources/art/menus/spark";
-import {
-	DETAIL,
-	drawGrid,
-	enlarge,
-	place,
-	showPixels,
-	sizeOf,
-	toPicture,
-} from "~/resources/art/sprite";
+import { DETAIL, place, showPixels, sizeOf, toPicture } from "~/resources/art/sprite";
 import { drawLogo, drawNight, findSparkles, TITLE_SPOTS } from "~/resources/art/title";
 
 import { Choice, Menu } from "./menu";
@@ -61,15 +53,11 @@ const SPARKLES = [
 /** Renders the screen's drawings, with a new character for whoever has no saved game. */
 async function createTitlePictures(): Promise<TitlePictures> {
 	let outfit = { head: null, body: "leather", feet: null } as const;
-	let back = heroFrames(DEFAULT_LOOK, outfit).walk.up[0]!;
+	let back = heroPoses(DEFAULT_LOOK, outfit).walk.up[0]!;
 	let fires = [CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3];
-	let [logo, newcomer] = await Promise.all([
-		toPicture(drawLogo()),
-		drawGrid(enlarge(back), heroPalette(DEFAULT_LOOK, outfit)),
-	]);
 	return {
-		logo: unwrap(logo),
-		newcomer: unwrap(newcomer),
+		logo: unwrap(await toPicture(drawLogo())),
+		newcomer: showPixels(back.scale(DETAIL).toImage()),
 		fires: fires.map(({ bitmap }) => showPixels(bitmap.toImage())),
 	};
 }

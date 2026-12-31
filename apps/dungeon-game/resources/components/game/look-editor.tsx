@@ -7,6 +7,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Handle } from "remix/component";
 
 import { css, on, ref } from "remix/component";
@@ -28,7 +29,7 @@ import {
 } from "~/app/services/game/look";
 import { isSameLook, pickLook } from "~/app/services/play/look-parts";
 import { NARROW, SIDEWAYS } from "~/app/services/play/page";
-import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "~/resources/art/hero";
+import { DYE_TONES, heroPoses, SWATCHES } from "~/resources/art/hero";
 import { KEEPER } from "~/resources/art/keeper";
 import { KEPT } from "~/resources/art/menus/kept";
 
@@ -170,28 +171,35 @@ namespace Head {
 	}
 }
 
+/** The first row of a figure with something in it, which is the top of its hair. */
+function topOf(figure: Bitmap): number {
+	for (let y = 0; y < figure.height; y++) {
+		for (let x = 0; x < figure.width; x++) if (figure.get(x, y) !== null) return y;
+	}
+	return 0;
+}
+
 /** The head of a character, in the colors picked so far. */
 function Head(handle: Handle<Head.Props>) {
 	let canvas: HTMLCanvasElement | null = null;
 	/** The look on the canvas, since drawing it again would only take time from the frame. */
 	let drawn: Look | null = null;
 
-	/** Draws it from the same grid the game walks around with. */
+	/** Draws it from the same bitmap the game walks around with. */
 	function paint(): void {
 		let context = canvas?.getContext("2d");
 		if (context === undefined || context === null) return;
 		let { isLow = false, look } = handle.props;
-		let grid = heroFrames(look, OUTFIT).walk.down[0]!;
-		let palette = heroPalette(look, OUTFIT);
-		let size = HEAD.width / grid[0]!.length;
-		let first = isLow ? LOW : grid.findIndex((row) => /[^.]/.test(row));
+		let figure = heroPoses(look, OUTFIT).walk.down[0]!;
+		let size = HEAD.width / figure.width;
+		let first = isLow ? LOW : topOf(figure);
 		context.clearRect(0, 0, HEAD.width, HEAD.height);
-		for (let [y, row] of grid.slice(first).entries()) {
-			for (let [x, key] of Array.from(row).entries()) {
-				let color = palette[key];
-				if (color === undefined) continue;
-				context.fillStyle = color;
-				context.fillRect(x * size, y * size, size, size);
+		for (let y = first; y < figure.height; y++) {
+			for (let x = 0; x < figure.width; x++) {
+				let color = figure.get(x, y);
+				if (color === null) continue;
+				context.fillStyle = figure.colors[color]!;
+				context.fillRect(x * size, (y - first) * size, size, size);
 			}
 		}
 	}

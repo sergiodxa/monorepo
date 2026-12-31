@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import { describe, expect, test } from "vitest";
 
 import type { Likeness } from "~/app/services/game/look";
@@ -34,7 +36,7 @@ import { ALLY_LOOKS } from "./allies/index";
 import { TALL } from "./attire/attire";
 import { BODIES, FEET, HANDS, HEADS } from "./attire/index";
 import { flatOf } from "./bitmap";
-import { CANDLES, drawDeparted, FLOWERS, GRAVESTONE, shutEyes } from "./farewell/pieces";
+import { CANDLE, drawDeparted, FLOWERS, GRAVESTONE, shutEyes } from "./farewell/pieces";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
@@ -46,7 +48,7 @@ import {
 } from "./foe";
 import { GLOW_GRID, GLOW_ICON, GLOW_PALETTES } from "./glow";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
-import { heroFrames, heroPalette } from "./hero";
+import { heroFrames, heroPalette, heroPoses } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
 import { MOUNT_LOOKS, mountFace, mountGrid, RIDER_LEGS, seated } from "./mounts/index";
@@ -86,6 +88,23 @@ function outlineOf(art: Art): string {
 			"",
 		),
 	).join("\n");
+}
+
+/** Checks that a bitmap has something drawn, and its size. */
+function expectDrawn(
+	bitmap: Bitmap<any, any>,
+	size: { width: number; height: number } = bitmap,
+): void {
+	expect(namesIn(bitmap).size).toBeGreaterThan(1);
+	expect([bitmap.width, bitmap.height]).toEqual([size.width, size.height]);
+}
+
+/** The names of the colors a bitmap has pixels of. */
+function namesIn(bitmap: Bitmap<any, any>): Set<string> {
+	let names = Array.from({ length: bitmap.pixelCount }, (_, at): string | null =>
+		bitmap.get(at % bitmap.width, Math.floor(at / bitmap.width)),
+	);
+	return new Set(names.filter((name) => name !== null));
 }
 
 /** Checks a character in every pose. */
@@ -362,7 +381,8 @@ test("layers keep what is under their dots, and mirroring turns a row around", (
 const FACINGS_DRAWN = ["up", "down", "left", "right"] as const;
 
 test("the last scene of an only life is whole, whoever lies there and whatever they wear", () => {
-	for (let { grid, palette } of [GRAVESTONE, FLOWERS, ...CANDLES]) expectWhole(grid, palette);
+	let candles = CANDLE.frames.map((moment) => CANDLE.frame(moment));
+	for (let bitmap of [GRAVESTONE.bitmap, FLOWERS.bitmap, ...candles]) expectDrawn(bitmap);
 	let bare: Outfit = { head: null, body: null, feet: null };
 	let heads = (Object.keys(HEADS) as HeadLook[]).map((head) => ({ ...bare, head }));
 	let people = [
@@ -371,30 +391,31 @@ test("the last scene of an only life is whole, whoever lies there and whatever t
 	];
 	for (let { look, outfit } of people) {
 		let { body, spirit } = drawDeparted(look, outfit);
-		expectWhole(body.grid, body.palette);
-		expectWhole(spirit.grid, spirit.palette);
-		expect(body.grid[0]!.length, "lying down").toBeGreaterThan(body.grid.length);
-		expect(spirit.grid.length, "standing").toBeGreaterThan(spirit.grid[0]!.length);
+		expectDrawn(body.bitmap);
+		expectDrawn(spirit.bitmap);
+		expect(body.bitmap.width, "lying down").toBeGreaterThan(body.bitmap.height);
+		expect(spirit.bitmap.height, "standing").toBeGreaterThan(spirit.bitmap.width);
 	}
 });
 
 test("whoever lies there has their eyes shut, with every face", () => {
 	for (let face of FACES) {
-		let front = heroFrames({ ...DEFAULT_LOOK, face }, { head: null, body: null, feet: null }).walk
+		let front = heroPoses({ ...DEFAULT_LOOK, face }, { head: null, body: null, feet: null }).walk
 			.down[0]!;
 		let shut = shutEyes(front);
-		expect(shut.join("")).not.toMatch(/[we]/);
-		expect(shut.map((row) => row.length)).toEqual(front.map((row) => row.length));
+		expect(namesIn(shut)).not.toContain("w");
+		expect(namesIn(shut)).not.toContain("e");
+		expect([shut.width, shut.height]).toEqual([front.width, front.height]);
 	}
 });
 
 test("a spirit is paler than the character it leaves, with a line of light around it", () => {
 	let { body, spirit } = drawDeparted(DEFAULT_LOOK, { head: null, body: null, feet: null });
 	let dark = (paint: string) => Number.parseInt(paint.slice(5, 7), 16) < 0x80;
-	expect(Object.values(body.palette).some(dark)).toBe(true);
-	expect(Object.values(spirit.palette).some(dark)).toBe(false);
-	expect(spirit.grid.join("")).toContain("~");
-	expect(body.grid.join("")).not.toContain("~");
+	expect(Object.values<string>(body.bitmap.colors).some(dark)).toBe(true);
+	expect(Object.values<string>(spirit.bitmap.colors).some(dark)).toBe(false);
+	expect(namesIn(spirit.bitmap)).toContain("~");
+	expect(namesIn(body.bitmap)).not.toContain("~");
 });
 
 describe("allies", () => {

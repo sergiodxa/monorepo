@@ -1,5 +1,5 @@
 /**
- * The lamp beside an adventurer who may not come back.
+ * The small lamp beside an adventurer found on the floor of a room, lit while they are alive and out when they are not.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -7,17 +7,15 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-/** Its outline and its light: burning beside somebody hurt, and out in the gray of who did not come back. */
+/** The lamp, by how whoever it belongs to is found. Its outline is the one of the figure beside it. */
 const PALETTES = {
-	default: { rim: "#28222c", core: "#fff8c0", flame: "#f8b030", glow: "#b06820" },
-	remains: { rim: "#1f1d21", core: "#485058", flame: "#303840", glow: "#586068" },
+	default: { o: "#28222c", spark: "#fff8c0", flame: "#f8b030", glow: "#b06820" },
+	lost: { spark: "#fff8c0", flame: "#f8b030", glow: "#b06820" },
+	remains: { spark: "#485058", flame: "#303840", glow: "#586068" },
 };
 
-/** The letter of each color in the rows. */
-const KEYS = { o: "rim", c: "core", f: "flame", g: "glow" } as const;
-
-/** A small lamp on the floor. */
+/** The lamp. */
 export const LAMP = Bitmap.parse(
-	["..oo..", ".oggo.", ".oooo.", "ogffgo", "ofccfo", "ogffgo", ".oooo."],
-	{ palettes: PALETTES, keys: KEYS },
+	["..oo..", ".o33o.", ".oooo.", "o3223o", "o2112o", "o3223o", ".oooo."],
+	{ palettes: PALETTES, keys: { o: "o", 1: "spark", 2: "flame", 3: "glow" } },
 );
