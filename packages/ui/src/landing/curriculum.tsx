@@ -17,6 +17,7 @@ import { when } from "@sdxc/u/state";
 
 import { Badge } from "../components/badge.js";
 import { HeadingScope, resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 /** Container the parts' column step queries. */
 const CONTAINER = "ui-landing-curriculum";
@@ -444,7 +445,7 @@ Curriculum.Row = function CurriculumRow(handle: Handle<Curriculum.RowProps>) {
 		let context = handle.context.get(Curriculum.Lesson) as Curriculum.LessonContext | undefined;
 		let expandable = context?.expandable === true;
 		let chevron = (
-			<span data-slot="curriculum-lesson-chevron" aria-hidden="true">
+			<span data-slot="curriculum-lesson-chevron" aria-hidden="true" mix={[mirrorInRtl()]}>
 				{expandable ? <ChevronRightIcon /> : null}
 			</span>
 		);

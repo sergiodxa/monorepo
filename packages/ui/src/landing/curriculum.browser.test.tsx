@@ -10,6 +10,8 @@
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { Curriculum } from "./curriculum.js";
 
 import "../reset.css";
@@ -236,5 +238,20 @@ describe("Curriculum", () => {
 		expect(left("number")).toBeLessThan(left("title"));
 		expect(left("title")).toBeLessThan(left("meta"));
 		expect(host.querySelector("summary")).toBeNull();
+	});
+});
+
+describe("Curriculum right to left", () => {
+	test("points a closed lesson's chevron left and an open one's down", () => {
+		rightToLeft();
+		let host = mount(1280);
+		let chevron = find<SVGElement>(host, '[data-slot="curriculum-lesson-chevron"] > svg');
+		chevron.style.transition = "none";
+		let lesson = chevron.closest("details")!;
+
+		lesson.open = false;
+		expect(facing(chevron, "right")).toBe("left");
+		lesson.open = true;
+		expect(facing(chevron, "right")).toBe("down");
 	});
 });
