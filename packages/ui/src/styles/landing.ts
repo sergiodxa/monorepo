@@ -307,6 +307,20 @@ const DARK_INVERSE_TOKENS = {
 } as const;
 
 /**
+ * The brand inks for an inverse band, whose ground is dark in both schemes: a brand link, a pill
+ * and their lines take the steps a dark page gives them.
+ */
+const INVERSE_BRAND_TOKENS = {
+	"--ui-brand-fg": "var(--ui-color-brand-400)",
+	"--ui-brand-fg-muted": "var(--ui-color-brand-400)",
+	"--ui-brand-fg-emphasis": "var(--ui-color-brand-100)",
+	"--ui-brand-bg-tint": "var(--ui-color-brand-950)",
+	"--ui-brand-bg-tint-hover": "var(--ui-color-brand-900)",
+	"--ui-brand-bg-tint-pressed": "var(--ui-color-brand-800)",
+	"--ui-brand-border": "var(--ui-color-brand-800)",
+} as const;
+
+/**
  * The brand band's fill: the 700 step, one deeper than a brand button, so white leads and
  * labels on it clear 4.5:1 for any 600 step a palette picks. Override with
  * `--ui-landing-brand-band`.
@@ -368,6 +382,7 @@ export function landingBandTone<Node extends Element = Element>(
 				bg<Node>("neutral.solid"),
 				fg<Node>("neutral.onSolid"),
 				raw<Node>(onSolidTokens("var(--ui-neutral-fg-on-solid)")),
+				raw<Node>(INVERSE_BRAND_TOKENS),
 				dark<Node>(
 					raw<Node>({
 						...DARK_INVERSE_TOKENS,
