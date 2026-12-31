@@ -321,7 +321,7 @@ class StoryPage {
 		});
 	}
 
-	/** The whole page, past the bottom of the window. */
+	/** The page from its top, past the bottom of the window when `height` is taller. */
 	async #capture(width: number, height: number): Promise<Buffer> {
 		let { data } = await this.#view.cdp<{ data: string }>("Page.captureScreenshot", {
 			format: "png",
@@ -361,7 +361,8 @@ async function within<T>(ms: number, promise: Promise<T>): Promise<T> {
 
 /**
  * Runs in the story's page: waits for its islands and marked presses, its images (the ones below
- * the window too) and its fonts, then takes every animation that ends to its end.
+ * the window too) and its fonts, then takes every animation that ends to its end. A modal or a
+ * popover over the whole window hides the rest of the page, so the picture ends with the window.
  */
 const SETTLE = `(async () => {
 	let [navigation] = performance.getEntriesByType("navigation");
@@ -387,5 +388,10 @@ const SETTLE = `(async () => {
 		if (isEnding && animation.timeline === document.timeline) animation.finish();
 	}
 	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	let isCovered = [...document.querySelectorAll(":modal, :popover-open")].some((element) => {
+		let { width, height } = element.getBoundingClientRect();
+		return element.matches(":modal") || (width >= innerWidth && height >= innerHeight);
+	});
+	if (isCovered) return { height: innerHeight };
 	return { height: Math.max(document.documentElement.scrollHeight, innerHeight) };
 })()`;

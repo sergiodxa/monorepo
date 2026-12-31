@@ -209,6 +209,27 @@ describe("screenshot", { timeout: 120_000 }, () => {
 		expect(Math.round((everything - usual) / 1000)).toBe(6);
 	});
 
+	test("ends with the window while a modal covers the page", () => {
+		let root = writeApp({
+			...APP_FILES,
+			"app.css": "#tall { block-size: 3000px; }",
+			"views/modal.stories.tsx": `
+				function Page() {
+					return () => (
+						<div id="tall" data-story-press="button">
+							<button commandfor="ask" command="show-modal">Ask</button>
+							<dialog id="ask">Sure?</dialog>
+						</div>
+					);
+				}
+				export default { open: () => <Page /> };
+			`,
+		});
+		let taken = run(root, "screenshot", "views/modal", "-w", "400", "-o", ".");
+		expect(taken).toMatchObject({ code: 0, stdout: "views/modal/open-400-light.png\n" });
+		expect(pngSize(join(root, "views/modal/open-400-light.png"))).toEqual([400, 800]);
+	});
+
 	test("draws a denser picture of a shorter window", () => {
 		let root = writeApp(APP_FILES);
 		let flags = ["-w", "300", "--height", "500", "--scale", "2", "--dir", "both", "-o", "shots"];

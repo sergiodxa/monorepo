@@ -128,7 +128,7 @@ Writes a PNG of each story and prints its path. A story is named by its path, as
 - `--out`, `-o`: the folder to write to. Defaults to `node_modules/.cache/sdxc-stories`.
 - `--json`: prints the report as JSON.
 
-A picture holds the whole page, with reduced motion, once its islands, images and fonts are ready. The command exits `0` when every story has its picture, `1` when one fails and `2` when a path names no story or there is no browser. Set `BUN_CHROME_PATH` to use another browser.
+A picture holds the whole page, with reduced motion, once its islands, images and fonts are ready. With a modal open it ends with the window, as the page behind it is out of reach. The command exits `0` when every story has its picture, `1` when one fails and `2` when a path names no story or there is no browser. Set `BUN_CHROME_PATH` to use another browser.
 
 ## Pattern: Show a whole page
 
