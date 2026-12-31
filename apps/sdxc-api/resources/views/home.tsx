@@ -37,6 +37,7 @@ import {
 	textDecoration,
 	weight,
 } from "@sdxc/u/typography";
+import { Fragment } from "remix/component";
 
 import type { Operation } from "~/config/catalog";
 
@@ -214,10 +215,10 @@ const SAMPLE_LABEL = [
 	}),
 ];
 
-/** Table header cell. */
+/** Table header cell; each column adds its own space after it. */
 const TH = [
 	raw({
-		padding: "0.75rem 0.85rem 0.75rem 0",
+		paddingBlock: "0.75rem",
 		borderBottom: "1px solid var(--apis-line)",
 		fontSize: "0.8rem",
 		fontWeight: "600",
@@ -227,37 +228,50 @@ const TH = [
 	}),
 ];
 
-/** Table body cell. */
+/** Table body cell; each column adds its own space after it. */
 const TD = [
 	raw({
-		padding: "1rem 0.85rem 1rem 0",
+		paddingBlock: "1rem",
 		borderBottom: "1px solid var(--apis-line)",
 		verticalAlign: "top",
 	}),
 ];
 
+/** Space after the id column, tighter on a phone so the price beside it stays in view. */
+const ID_CELL = raw({
+	paddingInlineEnd: "0.85rem",
+	"@media (width < 40rem)": { paddingInlineEnd: "0.6rem" },
+});
+
+/**
+ * Package column: one line where there is room, and on a phone a long name drops under its
+ * scope so the price beside it stays in view.
+ */
+const PACKAGE_CELL = raw({
+	paddingInlineEnd: "1.25rem",
+	whiteSpace: "nowrap",
+	"@media (width < 40rem)": { paddingInlineEnd: "0.6rem", whiteSpace: "normal" },
+});
+
 /**
  * Price column: physical right alignment and tabular mono figures so amounts
  * share one trailing edge down the column.
  */
-const PRICE_TH = [
-	...TH,
-	nowrap(),
-	textAlign("right"),
-	tabularNums(),
-	font("mono"),
-	raw({ paddingInlineEnd: "0" }),
-];
+const PRICE_TH = [...TH, nowrap(), textAlign("right"), tabularNums(), font("mono")];
 
 /** Body cell companion to {@link PRICE_TH}. */
-const PRICE_TD = [
-	...TD,
-	nowrap(),
-	textAlign("right"),
-	tabularNums(),
-	font("mono"),
-	raw({ paddingInlineEnd: "0" }),
-];
+const PRICE_TD = [...TD, nowrap(), textAlign("right"), tabularNums(), font("mono")];
+
+/** Writes an id or a package name so that on a phone it can break after its `.` or its `/`. */
+function PhoneBreaks(handle: Handle<{ text: string }>) {
+	return () =>
+		handle.props.text.split(/(?<=[./])/u).map((part, index) => (
+			<Fragment key={part}>
+				{index > 0 ? <wbr mix={[raw({ "@media (width >= 40rem)": { display: "none" } })]} /> : null}
+				{part}
+			</Fragment>
+		));
+}
 
 /**
  * Renders the landing composition: bottom-left hero, charging, MCP, catalog, HTTP.
@@ -530,16 +544,18 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 							>
 								<thead>
 									<tr>
-										<th mix={TH}>Id</th>
-										<th mix={[TH, nowrap(), raw({ paddingInlineEnd: "1.25rem" })]}>Package</th>
+										<th mix={[TH, ID_CELL]}>Id</th>
+										<th mix={[TH, PACKAGE_CELL]}>Package</th>
 										<th mix={PRICE_TH}>Price</th>
 									</tr>
 								</thead>
 								<tbody>
 									{operations.map((operation) => (
 										<tr key={operation.id} mix={[mf("h-cite")]}>
-											<td mix={TD}>
-												<code mix={[mf("p-name"), ...INLINE_CODE]}>{operation.id}</code>
+											<td mix={[TD, ID_CELL]}>
+												<code mix={[mf("p-name"), ...INLINE_CODE]}>
+													<PhoneBreaks text={operation.id} />
+												</code>
 												<div
 													mix={[
 														mf("p-summary"),
@@ -553,18 +569,12 @@ export default function HomeView(handle: Handle<HomeView.Props>) {
 													{operation.description}
 												</div>
 											</td>
-											<td mix={[TD, nowrap(), raw({ paddingInlineEnd: "1.25rem" })]}>
+											<td mix={[TD, PACKAGE_CELL]}>
 												<a
 													href={`https://www.npmjs.com/package/${operation.package}`}
-													mix={[
-														mf("u-url"),
-														LINK,
-														nowrap(),
-														font("mono"),
-														raw({ fontSize: "0.9em" }),
-													]}
+													mix={[mf("u-url"), LINK, font("mono"), raw({ fontSize: "0.9em" })]}
 												>
-													{operation.package}
+													<PhoneBreaks text={operation.package} />
 												</a>
 											</td>
 											<td mix={[mf("p-x-price"), ...PRICE_TD]}>{operation.priceUsd}</td>

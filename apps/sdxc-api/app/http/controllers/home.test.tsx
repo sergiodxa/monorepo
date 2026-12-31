@@ -144,6 +144,12 @@ describe("GET /", () => {
 		expect(layers.lastIndexOf("--apis-grid")).toBeLessThan(layers.indexOf("--apis-paper-deep"));
 	});
 
+	test("lets an id and a package name break in two, so a phone has room for the price", async () => {
+		let { html } = await landing(router);
+		expect(html).toMatch(/semver\.<wbr[^>]*>satisfies/u);
+		expect(html).toMatch(/>@sdxc\/<wbr[^>]*>semver</u);
+	});
+
 	test("describes the publisher, the site, the page and the API in JSON-LD", async () => {
 		let { html } = await landing(router);
 		let nodes = jsonLd(html);
