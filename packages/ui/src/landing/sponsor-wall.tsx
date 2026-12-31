@@ -14,6 +14,7 @@ import { container, vstack } from "@sdxc/u/layout";
 import { at, motionSafe } from "@sdxc/u/responsive";
 import { m } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
+import { lineClamp } from "@sdxc/u/typography";
 
 import { CtaGroup } from "../components/cta-group.js";
 import { HeadingScope, resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
@@ -533,8 +534,8 @@ function personCircle(diameter: string) {
 }
 
 /**
- * A named backer's caption: two centred lines at most in the heading ink, so names of any
- * length keep every person in the cloud the same width.
+ * A named backer's caption: centred in the heading ink and no wider than the picture, so names of
+ * any length keep every person in the cloud the same width.
  */
 function personName() {
 	return raw({
@@ -546,10 +547,6 @@ function personName() {
 		color: "var(--ui-neutral-fg-emphasis)",
 		textDecoration: "none",
 		overflowWrap: "anywhere",
-		display: "-webkit-box",
-		WebkitBoxOrient: "vertical",
-		WebkitLineClamp: "2",
-		overflow: "hidden",
 	});
 }
 
@@ -602,7 +599,7 @@ SponsorWall.Person = function SponsorWallPerson(handle: Handle<SponsorWall.Perso
 						tabIndex={-1}
 						aria-hidden="true"
 						data-slot="sponsor-wall-name"
-						mix={[personName()]}
+						mix={[lineClamp(2), personName()]}
 					>
 						{name}
 					</a>
