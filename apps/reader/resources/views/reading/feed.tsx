@@ -28,7 +28,6 @@ import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
 import { block, boxSizing, flex, gap, items, justify, shrink, vstack } from "@sdxc/u/layout";
 import { bs, maxIs, minIs, p, pb } from "@sdxc/u/size";
-import { when } from "@sdxc/u/state";
 import { text, truncate } from "@sdxc/u/typography";
 import { Alert, Badge, Button, Confirm, HeadingScope, LinkButton, Menu, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
@@ -101,11 +100,6 @@ function folderMenuId(feedId: string): string {
 /** The `id` tying the filing menu's own field to the label naming it. */
 function folderFieldId(feedId: string): string {
 	return `folder-name-${feedId}`;
-}
-
-/** Sets the detail of a row's chosen option in the row's own ink, which is made for its fill. */
-function chosenDetail() {
-	return when('[aria-selected="true"] > &', raw({ color: "inherit" }));
 }
 
 /** Keeps the value a row stands at whole on one line, cut short when it is a long name. */
@@ -357,7 +351,7 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 									mix={[justify("between"), gap(4)]}
 								>
 									<span>{intl.t(`feeds.velocity.name.${velocity}` as const)}</span>
-									<span mix={[text("xs"), fg("neutral.muted"), chosenDetail()]}>
+									<span mix={[text("xs"), fg("neutral.muted")]}>
 										{intl.t(`feeds.velocity.window.${velocity}` as const)}
 									</span>
 								</Menu.Item>
