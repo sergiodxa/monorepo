@@ -79,4 +79,24 @@ describe("ComponentPreview", () => {
 		expect(gap).toBeGreaterThan(0);
 		expect(getComputedStyle(bare).marginBlockStart).toBe("0px");
 	});
+
+	test("turns the glyph of its code toggle over once the code is open", async () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let { cleanup } = render(
+			<ComponentPreview code="<Badge>New</Badge>">
+				<span>New</span>
+			</ComponentPreview>,
+			{ container: host },
+		);
+		cleanups.push(cleanup);
+
+		let glyph = host.querySelector('summary [data-slot="icon"]');
+		if (!glyph) throw new Error("the toggle has no glyph");
+		let closed = getComputedStyle(glyph).rotate;
+		host.querySelector("details")!.open = true;
+
+		await expect.poll(() => getComputedStyle(glyph).rotate).toBe("180deg");
+		expect(closed).toBe("none");
+	});
 });

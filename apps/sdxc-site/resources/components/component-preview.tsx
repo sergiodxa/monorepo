@@ -9,10 +9,11 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
+import { ChevronDownIcon } from "@sdxc/icons";
 import { bg, border } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
-import { container, flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { container, flexWrap, grow, hstack, vstack } from "@sdxc/u/layout";
 import { clip, overflowX } from "@sdxc/u/overflow";
 import { at, atMax } from "@sdxc/u/responsive";
 import { is, minBs, p } from "@sdxc/u/size";
@@ -108,7 +109,10 @@ export default function ComponentPreview(handle: Handle<ComponentPreview.Props>)
 
 				{code === undefined ? null : (
 					<Disclosure>
-						<Disclosure.Trigger mix={[text("sm")]}>{label}</Disclosure.Trigger>
+						<Disclosure.Trigger mix={[text("sm")]}>
+							<Disclosure.Header mix={[grow()]}>{label}</Disclosure.Header>
+							<ChevronDownIcon data-slot="icon" size={16} aria-hidden="true" />
+						</Disclosure.Trigger>
 						<Disclosure.Panel>
 							<CodeBlock language="tsx" labels={CODE_LABELS} code={code} />
 						</Disclosure.Panel>
