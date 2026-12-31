@@ -71,6 +71,8 @@ export default function StoriesLayout(handle: Handle<{ children: RemixNode }>) {
 
 TypeScript skips folders whose name starts with a dot, so add `.config/**/*` to the `include` of the app's `tsconfig.json`.
 
+An island may also import a stylesheet of its own, with `import "./map.css"` or `import("./map.css")`.
+
 ## API
 
 The package exports types only, so nothing of it reaches the app.

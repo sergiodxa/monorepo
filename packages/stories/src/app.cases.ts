@@ -26,6 +26,7 @@ export const APP_FILES: Readonly<Record<string, string>> = {
 	`,
 	"views/counter.tsx": `
 		import { clientEntry, on } from "@remix-run/component";
+		import "./counter.css";
 		export let Counter = clientEntry(import.meta.url, function Counter(handle) {
 			let count = handle.props.start;
 			return () => (
@@ -33,6 +34,7 @@ export const APP_FILES: Readonly<Record<string, string>> = {
 			);
 		});
 	`,
+	"views/counter.css": `output { color: teal }`,
 	"views/counter.stories.tsx": `
 		import { Counter } from "./counter";
 		export default { zero: () => <Counter start={0} />, many: () => <Counter start={99} /> };

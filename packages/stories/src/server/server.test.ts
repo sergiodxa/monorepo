@@ -82,6 +82,13 @@ test("keeps the document a full page renders", async () => {
 	expect(body).toContain("/styles.css");
 });
 
+test("serves the stylesheet an island imports", async () => {
+	let { body } = await get("/stories/views/counter/zero");
+	let island = /\/assets\/[^"\\]*counter[^"\\]*/.exec(body)?.[0];
+	let sheet = /\/assets\/[^"]*counter\.css/.exec((await get(island ?? "/missing")).body)?.[0];
+	expect((await get(sheet ?? "/missing")).body).toContain("teal");
+});
+
 test("names the route a frame would load", async () => {
 	expect((await get("/stories/views/frame/framed")).body).toContain("/activity");
 	expect((await get("/frame?src=/activity")).body).toContain("/activity");

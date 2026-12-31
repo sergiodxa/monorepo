@@ -19,9 +19,18 @@ import { createAssetServer } from "@remix-run/assets";
 import { failure, success } from "@sdxc/result";
 
 import { toError } from "./project.js";
+import { linkStyles } from "./style-imports.js";
 
 /** Where compiled scripts are served. */
 const ASSETS_PATH = "/assets";
+
+/** The mount every file is under, by its absolute path. */
+const FILES_MOUNT = "files";
+
+/** The address a stylesheet at an absolute path is served at. */
+function toHref(path: string): string {
+	return encodeURI(`${ASSETS_PATH}/${FILES_MOUNT}${path}`);
+}
 
 /** What `renderToStream` needs to hydrate one island. */
 export interface ClientEntry {
@@ -45,9 +54,19 @@ export class Assets {
 		this.#server = createAssetServer({
 			basePath: ASSETS_PATH,
 			rootDir: root,
-			mounts: { files: relative(root, "/") || "." },
+			mounts: { [FILES_MOUNT]: relative(root, "/") || "." },
 			allowFiles: ["/"],
 			sourceMaps: "inline",
+			scripts: {
+				loaders: [
+					(url, context, nextLoad) => {
+						let result = nextLoad(url, context);
+						let { source = "" } = result;
+						let code = typeof source === "string" ? source : new TextDecoder().decode(source);
+						return { ...result, source: linkStyles(code, url, toHref) };
+					},
+				],
+			},
 		});
 	}
 
