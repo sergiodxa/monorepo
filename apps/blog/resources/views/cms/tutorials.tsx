@@ -394,7 +394,7 @@ export function CMSTutorialsActionView() {
 							) : null}
 						</div>
 					}
-					settingsLabel="Tutorial settings"
+					settingsLabel="Settings"
 					sidebarTitle="Tutorial settings"
 					mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
 				>

@@ -473,7 +473,7 @@ export function CMSShortPostsActionView() {
 							) : null}
 						</div>
 					}
-					settingsLabel={`${POST_KINDS[kind].label} settings`}
+					settingsLabel="Settings"
 					sidebarTitle={`${POST_KINDS[kind].label} settings`}
 					mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
 				>

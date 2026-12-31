@@ -301,7 +301,7 @@ export function CMSReleasesEditView() {
 							</div>
 						</div>
 					}
-					settingsLabel="Release settings"
+					settingsLabel="Settings"
 					sidebarTitle="Release settings"
 					mix={[raw({ margin: "calc(-1 * var(--ui-app-gutter, 1rem))", inlineSize: "auto" })]}
 				>
