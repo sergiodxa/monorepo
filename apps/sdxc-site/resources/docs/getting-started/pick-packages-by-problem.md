@@ -100,8 +100,8 @@ describes, and every package missing here is listed on the [API reference](/pkg)
 | slug titles, format dates, compare versions | [`@sdxc/strings`](/pkg/strings), [`@sdxc/dates`](/pkg/dates), [`@sdxc/semver`](/pkg/semver) | [Dates, text and identifiers](/docs/building-remix-apps/values)                               |
 | draw social card images in a Worker         | [`@sdxc/png`](/pkg/png), [`@sdxc/font`](/pkg/font), [`@sdxc/raster`](/pkg/raster)           | [Draw social card images](/docs/building-remix-apps/social-card-images)                       |
 | draw QR codes                               | [`@sdxc/qr`](/pkg/qr)                                                                       | [Draw QR codes](/docs/building-remix-apps/qr-codes)                                           |
-| draw pixel art in code                      | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Draw pixel art in code](/docs/content-and-feeds/pixel-art)                                   |
-| send game sprites from the server           | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Send game sprites as JSON](/docs/content-and-feeds/game-sprites)                             |
+| draw pixel art in code                      | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Draw pixel art in code](/pkg/pixel-art/guides/drawing)                                       |
+| send game sprites from the server           | [`@sdxc/pixel-art`](/pkg/pixel-art)                                                         | [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites)                               |
 
 ## Store data
 

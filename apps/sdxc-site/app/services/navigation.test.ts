@@ -130,6 +130,17 @@ describe("buildPackageSiteNav", () => {
 		});
 	});
 
+	test("lists each guide of @sdxc/pixel-art, the drawing one first", async () => {
+		let tree = await siteNav("pixel-art");
+		let guides = tree.sections.find((section) => section.title === "Pixel art")?.entries ?? [];
+
+		expect(guides.map((entry) => entry.href)).toEqual([
+			"/pkg/pixel-art/guides/drawing",
+			"/pkg/pixel-art/guides/game-sprites",
+			"/pkg/pixel-art/guides/json-format",
+		]);
+	});
+
 	test("folds the macOS guides into their six families", async () => {
 		let tree = await siteNav("desktop");
 		let macos = tree.sections.find((section) => section.title === "macOS APIs");

@@ -2,9 +2,9 @@
 title: Draw pixel art in code
 description: Draw a slime pixel by pixel with named colors, give it other palettes and an outline, enlarge it with sharp edges, and serve it as a PNG from a Worker.
 section:
-    title: Images & documents
-    order: 8.6
-order: 9
+    title: Pixel art
+    order: 1
+order: 1
 lastUpdated: 2026-12-30
 outcomes:
     - "How to draw with shapes, single pixels and rows of text"
@@ -132,7 +132,7 @@ test("the slime has two eyes and an empty corner", () => {
 
 ## Where to go next
 
-- [Send game sprites as JSON](/docs/content-and-feeds/game-sprites) — animate the slime in the
+- [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites) — animate the slime in the
   browser with art that comes from the server.
 - [Draw charts as PNG images](/docs/content-and-feeds/png-charts) — smooth lines and text.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — every drawing method and transformation.

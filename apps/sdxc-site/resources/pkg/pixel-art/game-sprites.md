@@ -2,9 +2,9 @@
 title: Send game sprites as JSON
 description: Draw animated sprites on the server, answer them as JSON from a route, and play and recolor them on a canvas in the browser, so new art needs no new build of the game.
 section:
-    title: Images & documents
-    order: 8.6
-order: 10
+    title: Pixel art
+    order: 1
+order: 2
 lastUpdated: 2026-12-30
 outcomes:
     - "How to make an animated sprite from several drawings"
@@ -16,7 +16,7 @@ Art built into a game's JavaScript changes only when players load a new build. H
 the sprites and answers them as JSON, and the game loads them when it starts. The JSON holds finished
 pixels, so the browser never downloads the code that drew them.
 
-This guide continues from [Draw pixel art in code](/docs/content-and-feeds/pixel-art) and uses its
+This guide continues from [Draw pixel art in code](/pkg/pixel-art/guides/drawing) and uses its
 `slime()`.
 
 ## Install the packages
@@ -192,7 +192,7 @@ enlarges it with sharp edges.
 
 ## Where to go next
 
-- [Draw pixel art in code](/docs/content-and-feeds/pixel-art) — shapes, palettes and icons as text.
-- [The pixel art JSON format](/docs/content-and-feeds/pixel-art-format) — every field, with a JSON
+- [Draw pixel art in code](/pkg/pixel-art/guides/drawing) — shapes, palettes and icons as text.
+- [The pixel art JSON format](/pkg/pixel-art/guides/json-format) — every field, with a JSON
   Schema, to read or write it in another language.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — tints, outlines and images made of many bitmaps.

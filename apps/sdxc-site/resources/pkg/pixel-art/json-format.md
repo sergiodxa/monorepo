@@ -2,9 +2,9 @@
 title: The pixel art JSON format
 description: Every field of the JSON that @sdxc/pixel-art writes, the rules a reader checks, the JSON Schema, and a small reader in Python to start a library in another language.
 section:
-    title: Images & documents
-    order: 8.6
-order: 11
+    title: Pixel art
+    order: 1
+order: 3
 lastUpdated: 2026-12-30
 outcomes:
     - "What each field of a bitmap and a sprite means"
@@ -177,6 +177,6 @@ It reads hex colors only. Validate the file against the schema first, so that ev
 
 ## Where to go next
 
-- [Send game sprites as JSON](/docs/content-and-feeds/game-sprites) — write this file on a server and
+- [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites) — write this file on a server and
   play it in a browser.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — the library that writes and reads it.

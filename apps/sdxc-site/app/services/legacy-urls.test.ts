@@ -34,6 +34,9 @@ describe("legacyTarget", () => {
 		["/docs/building-remix-apps/visual-novels", "/pkg/novel/guides/first-novel"],
 		["/docs/content-and-feeds/markdown-pipeline", "/pkg/markdown/guides/pipeline"],
 		["/docs/content-and-feeds/youtube-embeds", "/pkg/markdown/guides/youtube-embeds"],
+		["/docs/content-and-feeds/pixel-art", "/pkg/pixel-art/guides/drawing"],
+		["/docs/content-and-feeds/game-sprites", "/pkg/pixel-art/guides/game-sprites"],
+		["/docs/content-and-feeds/pixel-art-format.md", "/pkg/pixel-art/guides/json-format.md"],
 	])("sends %s to %s", (from, to) => {
 		expect(legacyTarget(from, "")).toBe(to);
 	});
