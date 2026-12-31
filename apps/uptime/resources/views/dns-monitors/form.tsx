@@ -88,8 +88,15 @@ export default function DnsMonitorFormFields(handle: Handle<DnsMonitorFormFields
 					label={t("interval.label")}
 					description={t("interval.description")}
 					error={fieldIssue(submission, "interval_seconds")}
+					errorId="dns-monitor-interval-error"
 				>
-					<Select name="interval_seconds">
+					<Select
+						name="interval_seconds"
+						aria-invalid={fieldIssue(submission, "interval_seconds") ? "true" : undefined}
+						aria-describedby={
+							fieldIssue(submission, "interval_seconds") ? "dns-monitor-interval-error" : undefined
+						}
+					>
 						{INTERVAL_OPTIONS.map((option) => (
 							<Select.Option
 								key={option.value}

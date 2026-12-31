@@ -152,8 +152,14 @@ export default function CronJobForm(handle: Handle<CronJobForm.Props>) {
 								label={t("fields.timezone.label")}
 								description={t("fields.timezone.description")}
 								error={timezoneIssue?.message}
+								errorId="cron-job-timezone-error"
 							>
-								<Select name="timezone" required>
+								<Select
+									name="timezone"
+									aria-invalid={timezoneIssue?.message ? "true" : undefined}
+									aria-describedby={timezoneIssue?.message ? "cron-job-timezone-error" : undefined}
+									required
+								>
 									{!isSupportedTimeZone(timezone) && (
 										<Select.Option value={timezone} selected>
 											{timezone}

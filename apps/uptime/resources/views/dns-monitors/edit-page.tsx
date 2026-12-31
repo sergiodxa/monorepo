@@ -197,9 +197,18 @@ export default function EditDnsMonitorPage(handle: Handle<EditDnsMonitorPage.Pro
 													"page.editDnsMonitor.form.fields.zoneFile.description",
 												)}
 												error={fieldIssue(zoneFileSubmission, "zone_file")}
+												errorId="dns-monitor-zone-file-error"
 											>
 												<TextArea
 													name="zone_file"
+													aria-invalid={
+														fieldIssue(zoneFileSubmission, "zone_file") ? "true" : undefined
+													}
+													aria-describedby={
+														fieldIssue(zoneFileSubmission, "zone_file")
+															? "dns-monitor-zone-file-error"
+															: undefined
+													}
 													required
 													placeholder={ctx.intl.t(
 														"page.editDnsMonitor.form.fields.zoneFile.placeholder",

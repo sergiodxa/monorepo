@@ -81,9 +81,12 @@ export default function FlowMonitorFormFields(handle: Handle<FlowMonitorFormFiel
 					label={t("source.label")}
 					description={t("source.description")}
 					error={issueFor("source")}
+					errorId="flow-monitor-source-error"
 				>
 					<TextArea
 						name="source"
+						aria-invalid={issueFor("source") ? "true" : undefined}
+						aria-describedby={issueFor("source") ? "flow-monitor-source-error" : undefined}
 						required
 						rows={16}
 						spellcheck={false}
@@ -103,8 +106,16 @@ export default function FlowMonitorFormFields(handle: Handle<FlowMonitorFormFiel
 					label={t("interval.label")}
 					description={t("interval.description")}
 					error={issueFor("interval_seconds")}
+					errorId="flow-monitor-interval-error"
 				>
-					<Select name="interval_seconds" required>
+					<Select
+						name="interval_seconds"
+						aria-invalid={issueFor("interval_seconds") ? "true" : undefined}
+						aria-describedby={
+							issueFor("interval_seconds") ? "flow-monitor-interval-error" : undefined
+						}
+						required
+					>
 						{FLOW_INTERVALS_SECONDS.map((seconds) => (
 							<Select.Option
 								key={seconds}

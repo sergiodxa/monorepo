@@ -153,9 +153,16 @@ export default function NewDnsMonitorPage(handle: Handle<NewDnsMonitorPage.Props
 											label={t("zoneFile.label")}
 											description={t("zoneFile.description")}
 											error={fieldIssue(submission, "zone_file")}
+											errorId="dns-monitor-zone-file-error"
 										>
 											<TextArea
 												name="zone_file"
+												aria-invalid={fieldIssue(submission, "zone_file") ? "true" : undefined}
+												aria-describedby={
+													fieldIssue(submission, "zone_file")
+														? "dns-monitor-zone-file-error"
+														: undefined
+												}
 												rows={10}
 												spellcheck={false}
 												placeholder={t("zoneFile.placeholder")}
@@ -192,8 +199,19 @@ export default function NewDnsMonitorPage(handle: Handle<NewDnsMonitorPage.Props
 											label={t("interval.label")}
 											description={t("interval.description")}
 											error={fieldIssue(submission, "interval_seconds")}
+											errorId="dns-monitor-interval-error"
 										>
-											<Select name="interval_seconds">
+											<Select
+												name="interval_seconds"
+												aria-invalid={
+													fieldIssue(submission, "interval_seconds") ? "true" : undefined
+												}
+												aria-describedby={
+													fieldIssue(submission, "interval_seconds")
+														? "dns-monitor-interval-error"
+														: undefined
+												}
+											>
 												{INTERVAL_OPTIONS.map((option) => (
 													<Select.Option
 														key={option.value}
