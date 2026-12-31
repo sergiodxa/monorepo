@@ -56,6 +56,41 @@ do in the app.
 Links and forms stay put. A line under the story says where one was going, and opens to show each
 field a form would have sent, which is a quick way to check its names and values.
 
+## Show what a press opens
+
+Add `data-story-press` to the button that opens a menu, a popover or a dialog, and the story opens
+with it pressed:
+
+```tsx
+open: () => (
+	<>
+		<button commandfor="delete" command="show-modal" data-story-press="">
+			Delete
+		</button>
+		<dialog id="delete">Delete this invoice?</dialog>
+	</>
+),
+```
+
+When the component renders the button itself, wrap the component and give the attribute a selector:
+`<div data-story-press="[aria-label=Menu]">`.
+
+## Fill a frame
+
+A `<Frame>` loads a route of your app, so a story shows that route's name in its place. Export
+`frames` from the story file to answer it with a view:
+
+```tsx
+import type { StoryFrames } from "@sdxc/stories";
+
+export const frames = {
+	"/bill": (url) => <Bill hours={Number(url.searchParams.get("hours"))} />,
+} satisfies StoryFrames;
+```
+
+The key is the path of the frame's `src`. The function gets the whole address, also when an island
+reloads the frame.
+
 > [!NOTE]
 > A story shows whatever props you give it, including a state your app never reaches. Keep a
 > controller test for each outcome your app does reach.
