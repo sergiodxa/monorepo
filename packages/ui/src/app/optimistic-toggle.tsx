@@ -12,7 +12,8 @@ import type { EntryComponent, Handle, Props as TagProps, RemixNode } from "@remi
 import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
-import { gap, hidden, inlineFlex, items } from "@sdxc/u/layout";
+import { gap, hidden, inlineFlex, items, shrink } from "@sdxc/u/layout";
+import { maxIs } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
 
@@ -120,6 +121,8 @@ export function OptimisticToggle(handle: Handle<OptimisticToggle.Props>) {
 					 * row while it says nothing, so the control centres on its button alone.
 					 */
 					when("& > [role=status]:empty", raw({ position: "absolute" })),
+					/** An icon counts at its own size, so a crowded row never squeezes the button under it. */
+					when("& [data-toggle-content] > svg", [shrink(), maxIs("none")]),
 				]}
 			>
 				{Object.entries(fields ?? {}).map(([field, value]) => (

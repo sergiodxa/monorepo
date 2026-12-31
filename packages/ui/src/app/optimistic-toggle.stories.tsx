@@ -8,11 +8,10 @@
 
 import type { Stories } from "@sdxc/stories";
 
-import { css } from "@remix-run/component";
 import { CircleCheckIcon, CircleIcon, StarIcon } from "@sdxc/icons";
 import { border, fg } from "@sdxc/u/color";
 import { listStyle } from "@sdxc/u/general";
-import { hstack, vstack } from "@sdxc/u/layout";
+import { grow, hstack, vstack } from "@sdxc/u/layout";
 import { divide } from "@sdxc/u/overflow";
 import { m, minIs, p } from "@sdxc/u/size";
 import { text, truncate, weight } from "@sdxc/u/typography";
@@ -90,14 +89,7 @@ export default {
 							<CircleIcon size={16} aria-hidden="true" />
 						</OptimisticToggle.Off>
 					</OptimisticToggle>
-					<span
-						mix={[
-							vstack({ gap: 0, align: "stretch" }),
-							css({ flex: "1 1 0%" }),
-							minIs(0),
-							text("sm"),
-						]}
-					>
+					<span mix={[vstack({ gap: 0, align: "stretch" }), grow(), minIs(0), text("sm")]}>
 						<span mix={[weight(conversation.read ? "normal" : "semibold"), fg("neutral.emphasis")]}>
 							{conversation.from}
 						</span>

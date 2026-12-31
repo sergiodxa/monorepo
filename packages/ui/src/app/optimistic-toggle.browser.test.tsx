@@ -16,6 +16,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import { OptimisticToggle } from "./optimistic-toggle.js";
 
+import "../reset.css";
+
 const WORKER = setupWorker();
 
 /** Disposes every island the test mounted. */
@@ -371,5 +373,37 @@ describe("OptimisticToggle variant", () => {
 		let form = await mount();
 
 		expect(button(form).dataset.variant).toBe("ghost");
+	});
+});
+
+describe("OptimisticToggle in a crowded row", () => {
+	test("keeps its button and icon whole beside text that wants the whole line", () => {
+		let host = document.createElement("div");
+		host.style.width = "200px";
+		document.body.appendChild(host);
+		let mounted = render(
+			<div style={{ display: "flex" }}>
+				<OptimisticToggle
+					action="/posts/42/star"
+					name="starred"
+					pressed={false}
+					labels={{ label: "Star", failed: "Failed" }}
+				>
+					<OptimisticToggle.Off>
+						<svg width="16" height="16" />
+					</OptimisticToggle.Off>
+					<OptimisticToggle.On>
+						<svg width="16" height="16" />
+					</OptimisticToggle.On>
+				</OptimisticToggle>
+				<p>{"A conversation with a long subject that wraps ".repeat(4)}</p>
+			</div>,
+			{ container: host },
+		);
+		cleanups.push(mounted.cleanup);
+		let icon = [...host.querySelectorAll("svg")].find((svg) => svg.getClientRects().length > 0)!;
+		expect(icon.getBoundingClientRect().width).toBe(16);
+		let submit = host.querySelector('button[type="submit"]')!;
+		expect(submit.scrollWidth).toBeLessThanOrEqual(submit.clientWidth);
 	});
 });
