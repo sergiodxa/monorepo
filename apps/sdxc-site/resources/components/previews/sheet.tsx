@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 
 import { TrashIcon } from "@sdxc/icons";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { bs, is } from "@sdxc/u/size";
+import { is } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 import { Badge, Button, Keyboard, Separator, Sheet, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
@@ -44,9 +44,7 @@ const SHEET_CODE = `<Button commandfor="preview-cart" command="show-modal">
 	id="preview-cart"
 	side="right"
 	aria-labelledby="preview-cart-title"
-	// A docked column fills the edge it is docked to; a dialog's own block size
-	// hugs its content, so the panel states the full height it wants.
-	mix={[hotkey("mod+b"), bs("100%")]}
+	mix={[hotkey("mod+b")]}
 >
 	<Sheet.Header>
 		<Sheet.Title id="preview-cart-title">Your cart</Sheet.Title>
@@ -141,8 +139,7 @@ export const SheetPreview = clientEntry(import.meta.url, function SheetPreview(h
 					id="preview-cart"
 					side="right"
 					aria-labelledby="preview-cart-title"
-
-					mix={[hotkey("mod+b"), bs("100%")]}
+					mix={[hotkey("mod+b")]}
 				>
 					<Sheet.Header>
 						<Sheet.Title id="preview-cart-title">Your cart</Sheet.Title>

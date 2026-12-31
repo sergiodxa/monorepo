@@ -188,8 +188,9 @@ const COMPONENTS: Foundations = {
 				},
 				{
 					name: "--ui-overlay-arrow-offset",
-					default: "0.5rem",
-					controls: "How far an `OverlayArrow` reaches past its surface.",
+					default: "100%",
+					controls:
+						"How far an `OverlayArrow` reaches past its surface; a percentage is of its glyph's height.",
 				},
 				{
 					name: "--ui-surface-padding",
