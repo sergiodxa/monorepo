@@ -26,13 +26,13 @@ const NARROW_NAMES = "var(--ui-free-busy-names-narrow, 7.5rem)";
 /** The tracks column's least width, under which the grid scrolls sideways. */
 const TRACKS = "var(--ui-free-busy-tracks, 36rem)";
 
-/** The corner a slot's label and its band share. */
-const SLOT_RADIUS = "0.375rem";
+/** The corner of a slot's band. */
+const BAND_RADIUS = "0.5rem";
 
-/** The space a slot's label and its band keep from each other and from the grid's frame. */
+/** The space a band keeps from the grid's frame, and its label from the band's edges. */
 const SLOT_GAP = "0.25rem";
 
-/** The height of the row the slots' labels sit in; their bands start under it. */
+/** The height of the row that holds the slots' labels, over the hours. */
 const SLOT_ROW = "2rem";
 
 /** The column granularity when `step` is unset. */
@@ -349,9 +349,9 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 								mix={[
 									raw({
 										position: "absolute",
-										insetBlock: `${SLOT_ROW} ${SLOT_GAP}`,
+										insetBlock: SLOT_GAP,
 										boxSizing: "border-box",
-										borderRadius: SLOT_RADIUS,
+										borderRadius: BAND_RADIUS,
 										backgroundColor:
 											"color-mix(in oklch, var(--ui-brand-bg-solid) 12%, transparent)",
 										"&[data-selected]": {
@@ -409,65 +409,65 @@ function isCrossed(minute: number, slots: FreeBusy.Slot[]): boolean {
 }
 
 /**
- * A slot's label in the top row: a link when it books something, focusable and clickable. It is
- * centered over its band and at least as wide, and grows evenly to show its text whole.
+ * A slot's label in the top row: a link when it books something, focusable and clickable. Its box
+ * is placed as its band is, so both land on the same pixels, and the label fills the box less an
+ * even gap, with concentric corners. Text wider than that grows it evenly to both sides.
  */
 function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: string }>) {
 	return () => {
 		let { slot, left, width } = handle.props;
-		let mix = [
-			raw({
-				position: "absolute",
-				insetBlock: SLOT_GAP,
-				translate: "-50% 0",
-				"&:dir(rtl)": { translate: "50% 0" },
-				boxSizing: "border-box",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				paddingInline: "0.375rem",
-				borderRadius: SLOT_RADIUS,
-				fontSize: "0.6875rem",
-				fontWeight: "600",
-				whiteSpace: "nowrap",
-				color: "var(--ui-brand-fg)",
-				backgroundColor: "color-mix(in oklch, var(--ui-brand-bg-solid) 12%, var(--ui-bg, Canvas))",
-				textDecoration: "none",
-				outline: "none",
-			}),
-			when("&[href]:hover", raw({ backgroundColor: "var(--ui-brand-bg-tint-hover)" })),
-			when(
-				"&[data-selected]",
+		let props = {
+			"data-slot": "free-busy-slot",
+			"data-selected": slot.selected ? "" : undefined,
+			mix: [
 				raw({
-					backgroundColor: "var(--ui-brand-bg-solid)",
-					color: "var(--ui-brand-fg-on-solid, white)",
+					boxSizing: "border-box",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					flexShrink: "0",
+					minInlineSize: "100%",
+					borderRadius: `calc(${BAND_RADIUS} - ${SLOT_GAP})`,
+					fontSize: "0.6875rem",
+					fontWeight: "600",
+					whiteSpace: "nowrap",
+					color: "var(--ui-brand-fg)",
+					textDecoration: "none",
+					outline: "none",
 				}),
-			),
-			when("&:focus-visible", raw({ boxShadow: "0 0 0 2px var(--ui-brand-ring)" })),
-		];
-		let style = `inset-inline-start: calc(${left} + ${width} / 2); min-inline-size: ${width}`;
-		if (slot.href === undefined)
-			return (
-				<span
-					data-slot="free-busy-slot"
-					data-selected={slot.selected ? "" : undefined}
-					style={style}
-					mix={mix}
-				>
-					{slot.label}
-				</span>
-			);
+				when("&[href]:hover", raw({ backgroundColor: "var(--ui-brand-bg-tint-hover)" })),
+				when(
+					"&[data-selected]",
+					raw({
+						backgroundColor: "var(--ui-brand-bg-solid)",
+						color: "var(--ui-brand-fg-on-solid, white)",
+					}),
+				),
+				when("&:focus-visible", raw({ boxShadow: "0 0 0 2px var(--ui-brand-ring)" })),
+			],
+		};
 		return (
-			<a
-				href={slot.href}
-				data-slot="free-busy-slot"
-				data-selected={slot.selected ? "" : undefined}
-				aria-current={slot.selected ? "true" : undefined}
-				style={style}
-				mix={mix}
+			<span
+				style={`inset-inline-start: ${left}; inline-size: ${width}`}
+				mix={[
+					raw({
+						position: "absolute",
+						insetBlock: `calc(2 * ${SLOT_GAP}) 0`,
+						boxSizing: "border-box",
+						display: "flex",
+						justifyContent: "center",
+						paddingInline: SLOT_GAP,
+					}),
+				]}
 			>
-				{slot.label}
-			</a>
+				{slot.href === undefined ? (
+					<span {...props}>{slot.label}</span>
+				) : (
+					<a href={slot.href} aria-current={slot.selected ? "true" : undefined} {...props}>
+						{slot.label}
+					</a>
+				)}
+			</span>
 		);
 	};
 }

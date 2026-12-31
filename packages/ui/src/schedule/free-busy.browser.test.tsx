@@ -134,21 +134,29 @@ describe("FreeBusy", () => {
 		expect(band.left - first.left).toBeCloseTo((first.width * 120) / 660, 0);
 	});
 
-	test.each(["ltr", "rtl"])("sets each slot's label over its band, clear of it, in %s", (dir) => {
+	test.each(["ltr", "rtl"])("holds each slot's label inside its band in %s", (dir) => {
 		if (dir === "rtl") rightToLeft();
 		let grid = mount();
 		let bands = [...grid.querySelectorAll('[data-slot="free-busy-band"]')];
 		let labels = [...grid.querySelectorAll('[data-slot="free-busy-slot"]')];
 		let row = grid.querySelector('[data-slot="free-busy-slots"]')!.getBoundingClientRect();
+		let radius = (element: Element) =>
+			Number.parseFloat(getComputedStyle(element).borderTopLeftRadius);
 		expect(labels).toHaveLength(bands.length);
 		for (let [index, label] of labels.entries()) {
-			let above = label.getBoundingClientRect();
-			let below = bands[index]!.getBoundingClientRect();
-			expect(above.top - row.top).toBeCloseTo(4, 0);
-			expect(below.top - above.bottom).toBeCloseTo(4, 0);
-			expect(above.left - below.left).toBeCloseTo(below.right - above.right, 0);
-			expect(above.width).toBeGreaterThanOrEqual(below.width - 0.5);
+			let band = bands[index]!;
+			let inner = label.getBoundingClientRect();
+			let outer = band.getBoundingClientRect();
+			let box = label.parentElement!.getBoundingClientRect();
+			expect(outer.top - row.top).toBeCloseTo(4, 0);
+			expect(inner.top - outer.top).toBeCloseTo(4, 0);
+			expect([box.left, box.right]).toEqual([outer.left, outer.right]);
+			expect(inner.left).toBeGreaterThanOrEqual(outer.left);
+			expect(inner.right).toBeLessThanOrEqual(outer.right);
+			expect(radius(band) - 4).toBeCloseTo(radius(label), 1);
 		}
+		let [wide, column] = [labels[1]!, bands[1]!].map((element) => element.getBoundingClientRect());
+		expect(wide!.left - column!.left).toBeCloseTo(4, 0);
 	});
 
 	test("leaves out the hours the selected band's outline would strike through", () => {
