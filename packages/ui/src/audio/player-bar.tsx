@@ -429,8 +429,10 @@ function PlayerBarRange(handle: Handle<PlayerBar.RangeProps>) {
 /** The range's track, fill and thumb across engines, with a larger hit area than it draws. */
 function rangeStyles() {
 	let track =
-		"linear-gradient(to right, var(--ui-player-bar-fill, var(--ui-neutral-fg-emphasis)) var(--ui-range-fill, 0%), var(--ui-player-bar-track, color-mix(in oklch, currentColor 22%, transparent)) var(--ui-range-fill, 0%))";
+		"linear-gradient(to var(--player-bar-range-end), var(--ui-player-bar-fill, var(--ui-neutral-fg-emphasis)) var(--ui-range-fill, 0%), var(--ui-player-bar-track, color-mix(in oklch, currentColor 22%, transparent)) var(--ui-range-fill, 0%))";
 	return raw({
+		"--player-bar-range-end": "right",
+		"&:dir(rtl)": { "--player-bar-range-end": "left" },
 		appearance: "none",
 		display: "block",
 		inlineSize: "100%",

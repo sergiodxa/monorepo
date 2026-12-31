@@ -13,6 +13,8 @@ import { raw } from "@sdxc/u/general";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { Equalizer } from "./equalizer.js";
 import { MediaTile } from "./media-tile.js";
 import { PlayerBar } from "./player-bar.js";
@@ -520,5 +522,15 @@ describe("QueueList", () => {
 		let host = mount(360, <QueueList.Title>Salt Glass</QueueList.Title>);
 		expect(host.querySelector("[data-slot=equalizer]")).toBeNull();
 		expect(host.textContent).toBe("Salt Glass");
+	});
+});
+
+describe("PlayerBar right to left", () => {
+	test("fills a range from the right edge, where its thumb starts", () => {
+		rightToLeft();
+		let host = mount(600, <PlayerBar.Range aria-label="Volume" value={70} />);
+		let range = host.querySelector("input")!;
+
+		expect(getComputedStyle(range).getPropertyValue("--player-bar-range-end")).toBe("left");
 	});
 });
