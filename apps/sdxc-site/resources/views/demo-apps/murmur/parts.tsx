@@ -375,6 +375,9 @@ export function Tracks(handle: Handle<Tracks.Props>) {
 	};
 }
 
+/** The space at each side of a screen, which a shelf runs across to the edge and lines up with. */
+const GUTTER = "clamp(1rem, 3vw, 2rem)";
+
 namespace Shelf {
 	export interface Props {
 		id: string;
@@ -391,7 +394,13 @@ export function Shelf(handle: Handle<Shelf.Props>) {
 			id={`murmur-${handle.props.id}`}
 			labels={SHELF_LABELS}
 			size="poster"
-			mix={[raw({ "--ui-video-card-radius": "var(--ui-radius-md)" })]}
+			mix={[
+				raw({
+					"--ui-video-card-radius": "var(--ui-radius-md)",
+					"--ui-video-shelf-inset": GUTTER,
+					marginInline: `calc(-1 * ${GUTTER})`,
+				}),
+			]}
 		>
 			<VideoShelf.Title>{handle.props.title}</VideoShelf.Title>
 			{handle.props.action === undefined ? null : (
@@ -516,7 +525,7 @@ export function Gutter(handle: Handle<{ children: RemixNode }>) {
 				raw({
 					display: "grid",
 					gap: "2rem",
-					paddingInline: "clamp(1rem, 3vw, 2rem)",
+					paddingInline: GUTTER,
 					paddingBlock: "1.5rem 3rem",
 					minInlineSize: "0",
 				}),
@@ -561,7 +570,7 @@ export function CollectionHeader(handle: Handle<CollectionHeader.Props>) {
 						gap: "1.5rem",
 						marginInline: "calc(-1 * clamp(1rem, 3vw, 2rem))",
 						marginBlockStart: "-1.5rem",
-						paddingInline: "clamp(1rem, 3vw, 2rem)",
+						paddingInline: GUTTER,
 						paddingBlock: "2rem 0",
 						backgroundImage: `linear-gradient(to bottom, color-mix(in oklch, ${tint} 70%, transparent), color-mix(in oklch, ${tint} 22%, transparent) 70%, transparent)`,
 					}),
