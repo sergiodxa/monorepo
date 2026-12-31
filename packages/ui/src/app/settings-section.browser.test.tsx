@@ -572,3 +572,39 @@ test("a media row without help centres its label and control on the media", () =
 	expect(centreOf("settings-row-label")).toBeCloseTo(centreOf("settings-row-media"), 0);
 	expect(centreOf("settings-row-control")).toBeCloseTo(centreOf("settings-row-media"), 0);
 });
+
+test("breaks a word longer than an inline switch's label", () => {
+	let host = mount(
+		<Section title="Filters">
+			<Row layout="inline-switch" label={"https://example.com/".padEnd(90, "a")} labelId="long">
+				<Switch name="on" aria-labelledby="long" />
+			</Row>
+		</Section>,
+		320,
+	);
+	let label = document.getElementById("long")!;
+
+	expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+	expect(rowParts(host).text.right).toBeLessThanOrEqual(rowParts(host).control.left);
+});
+
+test.each(["split", "action", "inline-switch"] as const)(
+	"keeps a %s row's help under its label beside a taller control",
+	(layout) => {
+		let host = mount(
+			<Section title="Transfer">
+				<Row layout={layout} label="OPML file" description="A subscription list.">
+					<div style="block-size: 160px">Control</div>
+				</Row>
+			</Section>,
+			720,
+		);
+		let label = host.querySelector('[data-slot="settings-row-label"]')!.getBoundingClientRect();
+		let help = host.querySelector('[data-slot="settings-row-help"]')!.getBoundingClientRect();
+		let { text, control } = rowParts(host);
+
+		expect(help.top - label.bottom).toBeLessThan(4);
+		if (layout === "split") expect(text.top).toBeCloseTo(control.top, 0);
+		else expect(Math.abs(centre(text) - centre(control))).toBeLessThan(1.5);
+	},
+);

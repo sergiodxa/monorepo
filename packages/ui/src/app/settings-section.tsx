@@ -51,6 +51,9 @@ const DEFAULT_ROW_LAYOUT: SettingsSection.RowLayout = "split";
 /** Selects a row's help line by the marker the row owns, so a caller's own `data-slot` keeps the layout. */
 const HELP = '[data-settings-section-part="help"]';
 
+/** Selects a row's label. */
+const LABEL = '[data-settings-section-part="label"]';
+
 /** Selects a row's leading visual. */
 const MEDIA = '[data-settings-section-part="media"]';
 
@@ -511,7 +514,8 @@ SettingsSection.Row = function SettingsSectionRow(
  * control 0.5rem under the text; a second column, from 32rem of card width for a split or
  * action row and always for an inline switch, holds the control beside the text, spanning it.
  * A lone split label centres on its control; with help, the label keeps to the control's top.
- * Media takes a first column of its own; a lone label beside it centres on it.
+ * Media takes a first column of its own; a lone label beside it centres on it. The label and
+ * its help stay together beside something taller: at its top in a split row, else at its middle.
  */
 function rowGrid(layout: SettingsSection.RowLayout) {
 	let beside = {
@@ -519,6 +523,7 @@ function rowGrid(layout: SettingsSection.RowLayout) {
 			layout === "split" ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr) auto",
 		[`& > ${CONTROL}`]: { gridColumn: "2", gridRow: "1", marginBlockStart: "0" },
 		[`&:has(> ${HELP}) > ${CONTROL}`]: { gridRow: "1 / span 2" },
+		...(layout === "split" ? { [`&:has(> ${HELP})`]: { gridTemplateRows: "auto 1fr" } } : {}),
 	};
 	let besideMedia = {
 		[`&:has(> ${MEDIA})`]: { gridTemplateColumns: `auto ${beside.gridTemplateColumns}` },
@@ -537,7 +542,9 @@ function rowGrid(layout: SettingsSection.RowLayout) {
 			gridTemplateColumns: "minmax(0, 1fr)",
 			columnGap: "1.5rem",
 			alignItems: "start",
-			[`& > ${HELP}`]: { marginBlockStart: "0.125rem" },
+			[`& > ${LABEL}`]: { minInlineSize: "0" },
+			[`& > ${HELP}`]: { minInlineSize: "0", marginBlockStart: "0.125rem", alignSelf: "start" },
+			[`&:has(> ${HELP}) > ${LABEL}`]: { alignSelf: "end" },
 			[`& > ${CONTROL}`]: { marginBlockStart: "0.5rem" },
 		}),
 		layout === "split" ? when(`&:not(:has(> ${HELP}))`, raw({ alignItems: "center" })) : [],
@@ -598,7 +605,10 @@ SettingsSection.Media = function SettingsSectionMedia(handle: Handle<SettingsSec
 SettingsSection.Label = function SettingsSectionLabel(handle: Handle<SettingsSection.LabelProps>) {
 	return () => {
 		let { mix, ...rest } = handle.props;
-		let labelMix = mergeMix([text("sm"), weight("medium"), fg("neutral.emphasis")], mix);
+		let labelMix = mergeMix(
+			[text("sm"), weight("medium"), fg("neutral.emphasis"), raw({ overflowWrap: "anywhere" })],
+			mix,
+		);
 		if (rest.for !== undefined) {
 			return (
 				<label
@@ -637,7 +647,10 @@ SettingsSection.Help = function SettingsSectionHelp(handle: Handle<SettingsSecti
 				data-slot="settings-row-help"
 				{...rest}
 				data-settings-section-part="help"
-				mix={mergeMix([m(0), text("sm"), fg("neutral.muted"), pretty()], mix)}
+				mix={mergeMix(
+					[m(0), text("sm"), fg("neutral.muted"), pretty(), raw({ overflowWrap: "anywhere" })],
+					mix,
+				)}
 			/>
 		);
 	};
