@@ -177,7 +177,7 @@ export const READER_CASES: ReaderCase[] = [
 					["2", "z"],
 					["__proto__", "w"],
 					['a"b', "x"],
-					[" ", "y"],
+					["\u2028", "y"],
 					["", "u"],
 					["\\", "t"],
 				],
