@@ -321,9 +321,9 @@ ImagePlaceholder.Badge = function ImagePlaceholderBadge(
 };
 
 /**
- * Renders a row of overlapping placeholders: a flex container that pulls each
- * child back over the previous one and rings each in the neutral tint background,
- * so the overlap reads as stacked cutouts.
+ * Renders a row of overlapping placeholders: each child covers a fifth of the one
+ * before it, so two-letter initials stay readable, and is ringed in the neutral
+ * tint background, so the overlap reads as stacked cutouts.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the group's markup.
@@ -347,7 +347,10 @@ ImagePlaceholder.Group = function ImagePlaceholderGroup(
 				mix={mergeMix(
 					[
 						flex(),
-						when("& > * + *", mis(-3)),
+						/** A fifth of the box before it, which leaves two letters of initials clear of the next. */
+						when("& > * + *", mis(-2)),
+						when('& > [data-size="sm"] + *', mis(-1.5)),
+						when('& > [data-size="lg"] + *', mis(-2.5)),
 						when('& > [data-slot="image-placeholder"]', ringShadow("neutral.tint")),
 					],
 					mix,
@@ -361,8 +364,8 @@ ImagePlaceholder.Group = function ImagePlaceholderGroup(
 
 /**
  * Renders the "+N" overflow indicator trailing {@link ImagePlaceholder.Group}:
- * a medium box matching {@link ImagePlaceholder}'s size, ring and `shape`, its
- * tabular digits keeping a changing count the same width.
+ * a box taking the size of the placeholders before it, medium on its own, with their
+ * ring and `shape`, its tabular digits keeping a changing count the same width.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the overflow indicator's markup.
@@ -398,6 +401,16 @@ ImagePlaceholder.GroupCount = function ImagePlaceholderGroupCount(
 						is("var(--ui-image-placeholder-size-md, 2.5rem)"),
 						bs("var(--ui-image-placeholder-size-md, 2.5rem)"),
 						text("sm"),
+						when(':is([data-size="sm"]) ~ &', [
+							is("var(--ui-image-placeholder-size-sm, 2rem)"),
+							bs("var(--ui-image-placeholder-size-sm, 2rem)"),
+							text("xs"),
+						]),
+						when(':is([data-size="lg"]) ~ &', [
+							is("var(--ui-image-placeholder-size-lg, 3rem)"),
+							bs("var(--ui-image-placeholder-size-lg, 3rem)"),
+							text("base"),
+						]),
 						tabularNums(),
 						ringShadow("neutral.tint"),
 					],

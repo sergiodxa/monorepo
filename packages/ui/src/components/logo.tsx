@@ -124,8 +124,8 @@ Logo.Badge = ImagePlaceholder.Badge;
 
 /**
  * Renders {@link Logo.GroupProps.children} as overlapping logos, pulling
- * every child but the first back over its predecessor and ringing each
- * {@link Logo} child so the overlap reads as stacked cutouts.
+ * every child but the first over a fifth of its predecessor, so two-letter
+ * initials stay readable, and ringing each so they read as stacked cutouts.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the group's markup.
@@ -141,9 +141,9 @@ function LogoGroup(handle: Handle<Logo.GroupProps>) {
 }
 
 /**
- * Renders the "+N" overflow indicator that trails {@link Logo.Group}: a
- * fixed medium-size box matching {@link Logo}'s default dimensions, ringed
- * the same way a grouped logo is and fixed to the same soft square shape.
+ * Renders the "+N" overflow indicator that trails {@link Logo.Group}: a box
+ * taking the size of the logos before it, ringed the same way a grouped logo
+ * is and fixed to the same soft square shape.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the overflow indicator's markup.
