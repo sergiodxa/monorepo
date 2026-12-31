@@ -8,7 +8,7 @@ order: 1
 lastUpdated: 2026-12-31
 outcomes:
     - "How to write stories for a component and a whole page"
-    - "How to browse them at any width and in either color scheme"
+    - "How to browse them at any width, color scheme and direction"
     - "What happens to links and forms inside a story"
 ---
 
@@ -49,7 +49,7 @@ A view that renders its own `<html>` works the same way, so a full page can have
 sdxc pkg stories
 ```
 
-Open `http://localhost:4000` and pick a story. You can change its width and color scheme, and the
+Open `http://localhost:4000` and pick a story. You can change its width, color scheme and direction, and the
 URL follows, so a link shows someone else exactly what you see. Interactive components work as they
 do in the app.
 

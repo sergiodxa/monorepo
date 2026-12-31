@@ -1,3 +1,3 @@
-See any view of your Remix app in any state, without a database, a session or a controller. You write each state once, as a view with sample props in a `*.stories.tsx` file, and `sdxc pkg stories` opens it from a link at any width and in either color scheme.
+See any view of your Remix app in any state, without a database, a session or a controller. You write each state once, as a view with sample props in a `*.stories.tsx` file, and `sdxc pkg stories` opens it from a link at any width, in either color scheme and in either direction.
 
 Start with [writing your first stories](/pkg/stories/guides/write-stories), then [load your app's styles](/pkg/stories/guides/load-styles) around them. The same stories work [in your tests and CI](/pkg/stories/guides/test-with-stories), and a component that calls your server can [get the answer you choose](/pkg/stories/guides/answer-requests).

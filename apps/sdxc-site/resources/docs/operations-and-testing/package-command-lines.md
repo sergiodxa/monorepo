@@ -114,7 +114,7 @@ The step fails when a policy is missing, and the JSON report is there to read.
 | [`@sdxc/security-headers`](/pkg/security-headers) | `sdxc pkg security-headers` | Audit a page's security headers, parse a CSP                            |
 | [`@sdxc/semver`](/pkg/semver)                     | `sdxc pkg semver`           | Validate, compare and sort versions                                     |
 | [`@sdxc/sitemap`](/pkg/sitemap)                   | `sdxc pkg sitemap`          | List and validate a sitemap's URLs                                      |
-| [`@sdxc/stories`](/pkg/stories)                   | `sdxc pkg stories`          | Browse an app's views in every state, check that each renders           |
+| [`@sdxc/stories`](/pkg/stories)                   | `sdxc pkg stories`          | Browse an app's views in every state, check and picture each one        |
 | [`@sdxc/typeid`](/pkg/typeid)                     | `sdxc pkg typeid`           | Generate, parse and encode TypeIDs                                      |
 | [`@sdxc/user-agent`](/pkg/user-agent)             | `sdxc pkg user-agent`       | Parse User-Agent strings, one per line from a log                       |
 | [`@sdxc/uuid`](/pkg/uuid)                         | `sdxc pkg uuid`             | Generate v4 and v7 UUIDs, validate one                                  |
