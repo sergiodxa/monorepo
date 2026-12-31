@@ -693,7 +693,7 @@ export default {
 			title: "título",
 			url: "enlace",
 			summary: "resumen",
-			author: "autoría",
+			author: "autor",
 		},
 		actions: {
 			legend: "Qué le pasa",
