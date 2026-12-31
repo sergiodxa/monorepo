@@ -11,20 +11,14 @@
 import { redirect } from "@sdxc/http/response";
 import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
-import { MicroTime, mf } from "@sdxc/microformats/ui";
 import { isFailure } from "@sdxc/result";
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { when } from "@sdxc/u/state";
-import { Typeset } from "@sdxc/ui";
-import { DocsPageHeader } from "@sdxc/ui/docs";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
 import type { GuideSite } from "~/app/services/docs";
 import type { NavTree } from "~/app/services/navigation";
+import type { Crumb } from "~/resources/views/docs/guide";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
@@ -42,14 +36,12 @@ import {
 import { movedGuide } from "~/app/services/legacy-urls";
 import { buildGuidesNav } from "~/app/services/navigation";
 import { pkgHref } from "~/app/services/package-sites";
-import { AUTHOR_NAME, AUTHOR_URL, absoluteUrl } from "~/config/constants";
+import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
-import { EntrySummary, EntryTitle } from "~/resources/components/entry";
-import GuideOutcomes from "~/resources/components/guide-outcomes";
 import { DOCS_COMPONENTS } from "~/resources/components/markdown-components";
-import PageActions from "~/resources/components/page-actions";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
+import GuideView from "~/resources/views/docs/guide";
 import routes from "~/routes/web";
 
 /** Serves a guide's page, or its own source at `.md`; a moved guide redirects to the same form. */
@@ -65,12 +57,6 @@ export default createAction(routes.docs.show, async (ctx) => {
 	if (format === "md") return await markdownAnswer(ctx.request, await readGuide(null, slug));
 	return await guidePage(ctx, null, slug, await buildGuidesNav());
 });
-
-/** One step of a guide page's trail; only a step with an `href` is somewhere to go. */
-interface Crumb {
-	label: string;
-	href?: string;
-}
 
 /**
  * Renders one guide inside its site: a cross-package guide under `/docs`, or a package's own
@@ -107,8 +93,6 @@ export async function guidePage(ctx: AppContext, site: GuideSite, slug: string, 
 			let markdownHref = guideMarkdownHref(guide);
 			let activePath = guideHref(guide);
 			let canonical = seo.canonical(ctx.url);
-			let updatedAt = new Date(frontmatter.lastUpdated);
-			let dated = !Number.isNaN(updatedAt.getTime());
 
 			/**
 			 * `Documentation / <section> / <title>`, or `Packages / <package> / Guides / <section> /
@@ -160,63 +144,19 @@ export async function guidePage(ctx: AppContext, site: GuideSite, slug: string, 
 						anchors={anchors}
 						feedback={{ sent: isFeedbackSent(ctx.url) }}
 					>
-						<article mix={[mf("h-entry")]}>
-							<header mix={[vstack({ gap: 3 })]}>
-								<DocsPageHeader>
-									<DocsPageHeader.Crumbs>
-										{breadcrumbs.map((crumb, index) => (
-											<DocsPageHeader.Crumb
-												key={crumb.label}
-												href={crumb.href}
-												current={index === breadcrumbs.length - 1}
-											>
-												{crumb.label}
-											</DocsPageHeader.Crumb>
-										))}
-									</DocsPageHeader.Crumbs>
-									<DocsPageHeader.Title>
-										<EntryTitle href={activePath}>{frontmatter.title}</EntryTitle>
-									</DocsPageHeader.Title>
-									<DocsPageHeader.Description>
-										<EntrySummary>{frontmatter.description}</EntrySummary>
-									</DocsPageHeader.Description>
-									<DocsPageHeader.Meta>
-										<p mix={[m(0)]}>
-											Last updated{" "}
-											{dated ? (
-												<MicroTime property="dt-updated" value={updatedAt}>
-													{formatUpdated(frontmatter.lastUpdated)}
-												</MicroTime>
-											) : (
-												formatUpdated(frontmatter.lastUpdated)
-											)}
-											{" by "}
-											<span mix={[mf("p-author", "h-card")]}>
-												<a
-													href={AUTHOR_URL}
-													mix={[mf("p-name", "u-url"), fg("neutral"), when("&:hover", fg("brand"))]}
-												>
-													{AUTHOR_NAME}
-												</a>
-											</span>
-										</p>
-										<PageActions
-											markdownHref={markdownHref}
-											markdownUrl={absoluteUrl(markdownHref)}
-											sourceUrl={guideSourceUrl(guide)}
-										/>
-									</DocsPageHeader.Meta>
-								</DocsPageHeader>
-
-								<GuideOutcomes outcomes={frontmatter.outcomes} />
-							</header>
-
-							<div mix={[mf("e-content")]}>
-								<Typeset preset="docs" mix={[m("2.5rem", 0, 0, 0)]}>
-									{toRemix(document, { components: DOCS_COMPONENTS })}
-								</Typeset>
-							</div>
-						</article>
+						<GuideView
+							crumbs={breadcrumbs}
+							title={frontmatter.title}
+							description={frontmatter.description}
+							lastUpdated={frontmatter.lastUpdated}
+							outcomes={frontmatter.outcomes}
+							href={activePath}
+							markdownHref={markdownHref}
+							markdownUrl={absoluteUrl(markdownHref)}
+							sourceUrl={guideSourceUrl(guide)}
+						>
+							{toRemix(document, { components: DOCS_COMPONENTS })}
+						</GuideView>
 					</DocsLayout>
 				</DocumentLayout>,
 			);
@@ -225,15 +165,4 @@ export async function guidePage(ctx: AppContext, site: GuideSite, slug: string, 
 		},
 		adsDayTag(),
 	);
-}
-
-/**
- * A guide's `lastUpdated` as a reader says it ("Oct 12, 2026"), read in UTC so the day
- * printed is the day written in the frontmatter wherever the Worker runs. A value that is
- * not a date is shown as written.
- */
-function formatUpdated(date: string): string {
-	let parsed = new Date(date);
-	if (Number.isNaN(parsed.getTime())) return date;
-	return parsed.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
 }

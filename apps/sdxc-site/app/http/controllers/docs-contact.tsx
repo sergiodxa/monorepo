@@ -9,18 +9,12 @@
 
 import type { ValidationError } from "@sdxc/validate";
 
-import { HoneypotFields } from "@sdxc/honeypot/ui";
 import { isFailure } from "@sdxc/result";
-import { fg } from "@sdxc/u/color";
-import { raw } from "@sdxc/u/general";
-import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { text, weight } from "@sdxc/u/typography";
-import { Button, FieldError, Label, TextArea, TextField } from "@sdxc/ui";
-import { DocsPageHeader } from "@sdxc/ui/docs";
 import { validate } from "@sdxc/validate";
 import { getContext } from "remix/middleware/async-context";
 import { createController } from "remix/router";
+
+import type { ContactState } from "~/resources/views/docs/contact";
 
 import emails from "~/app/emails";
 import { DocsContactSchema, sameSitePath } from "~/app/http/validators/docs-contact";
@@ -29,34 +23,15 @@ import { buildGuidesNav } from "~/app/services/navigation";
 import { absoluteUrl, CONTACT_INBOX } from "~/config/constants";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
+import ContactView, { FIELD_MESSAGES } from "~/resources/views/docs/contact";
 import routes from "~/routes/web";
 
 /** The query parameter the success redirect sets, which swaps the form for the thank-you. */
 const SENT_PARAM = "sent";
 
-/** The fields a reader may get wrong, each with the message it shows. */
-const FIELD_MESSAGES = {
-	email: "Enter the email address the reply should go to.",
-	message: "Write your question before sending.",
-} as const;
-
-/** What the page shows: the reader's own words back, and which fields need another look. */
-interface ContactView {
-	values: { name: string; email: string; message: string; page: string };
-	errors: Partial<Record<keyof typeof FIELD_MESSAGES, string>>;
-	/** `sent` thanks the reader; `expired` and `failed` keep the form with a notice above it. */
-	state: "form" | "sent" | "expired" | "failed";
-}
-
-/** The notice each refused-but-kept state opens the form with. */
-const NOTICES = {
-	expired: "This form was open too long to send. Check your message and send it again.",
-	failed: `Your message couldn’t be sent right now. Try again in a moment, or email ${CONTACT_INBOX} directly.`,
-} as const;
-
 /** The fields a validation failure names, each mapped to the message it shows. */
-function errorsOf(error: ValidationError): ContactView["errors"] {
-	let errors: ContactView["errors"] = {};
+function errorsOf(error: ValidationError): ContactState["errors"] {
+	let errors: ContactState["errors"] = {};
 	for (let issue of error.issues) {
 		let key = issue.path?.[0];
 		let name = typeof key === "object" && key !== null ? key.key : key;
@@ -75,12 +50,10 @@ function field(form: FormData, name: string): string {
  * Renders the page inside the guides' shell: the form, or the thank-you once sent. The page is
  * left out of search results, since it answers no question of its own.
  */
-async function renderContactPage(view: ContactView, init?: ResponseInit) {
+async function renderContactPage(view: ContactState, init?: ResponseInit) {
 	let ctx = getContext();
 	let tree = await buildGuidesNav();
-	let { values, errors, state } = view;
-	let sent = state === "sent";
-	let fields = sent ? null : await ctx.honeypot.issue();
+	let fields = view.state === "sent" ? null : await ctx.honeypot.issue();
 	if (fields !== null && isFailure(fields))
 		ctx.log.fail(fields.error, { docs_contact: "honeypot" });
 
@@ -97,85 +70,10 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 				filterQuery={ctx.url.searchParams.get("filter")}
 				activePath={routes.docs.contact.index.href()}
 			>
-				<DocsPageHeader>
-					<DocsPageHeader.Crumbs>
-						<DocsPageHeader.Crumb href={routes.docs.index.href()}>
-							Documentation
-						</DocsPageHeader.Crumb>
-						<DocsPageHeader.Crumb current>Contact</DocsPageHeader.Crumb>
-					</DocsPageHeader.Crumbs>
-					<DocsPageHeader.Title>
-						{sent ? "Thanks, your message is on its way" : "Contact"}
-					</DocsPageHeader.Title>
-					<DocsPageHeader.Description>
-						{sent
-							? "The reply comes from a person, to the address you gave, usually within a few days."
-							: "Still stuck after reading the guides? Ask here and the reply goes to your inbox."}
-					</DocsPageHeader.Description>
-				</DocsPageHeader>
-
-				{sent ? (
-					<p mix={[m("2rem", 0, 0, 0), text("base")]}>
-						<a href={values.page || routes.docs.index.href()} mix={[fg("brand"), weight("medium")]}>
-							{values.page ? "Back to the page you were reading" : "Back to the documentation"}
-						</a>
-					</p>
-				) : (
-					<form
-						method="post"
-						action={routes.docs.contact.action.href()}
-						noValidate
-						mix={[
-							vstack({ gap: 5, align: "stretch" }),
-							m("2rem", 0, 0, 0),
-							raw({ maxInlineSize: "36rem" }),
-						]}
-					>
-						{fields !== null && !isFailure(fields) ? <HoneypotFields {...fields.data} /> : null}
-						<input type="hidden" name="page" value={values.page} />
-						{state === "expired" || state === "failed" ? (
-							<p role="alert" mix={[m(0), text("sm"), fg("warning")]}>
-								{NOTICES[state]}
-							</p>
-						) : null}
-						<TextField name="name" defaultValue={values.name} autoComplete="name">
-							<TextField.Label>Name (optional)</TextField.Label>
-						</TextField>
-						<TextField
-							type="email"
-							name="email"
-							defaultValue={values.email}
-							autoComplete="email"
-							required
-							color={errors.email ? "danger" : undefined}
-						>
-							<TextField.Label>Email</TextField.Label>
-							<TextField.Description>Where the reply should go.</TextField.Description>
-							<TextField.Error>{errors.email}</TextField.Error>
-						</TextField>
-						<div mix={[vstack({ gap: 1.5, align: "stretch" })]}>
-							<Label htmlFor="docs-contact-message">Message</Label>
-							<TextArea
-								id="docs-contact-message"
-								name="message"
-								rows={6}
-								required
-								defaultValue={values.message}
-								color={errors.message ? "danger" : undefined}
-								aria-invalid={errors.message ? "true" : undefined}
-								aria-describedby={errors.message ? "docs-contact-message-error" : undefined}
-							/>
-							{errors.message ? (
-								<FieldError id="docs-contact-message-error">{errors.message}</FieldError>
-							) : null}
-						</div>
-						<div>
-							<Button type="submit" variant="solid" color="brand">
-								Send message
-							</Button>
-						</div>
-					</form>
-				)}
+				<ContactView
+					contact={view}
+					trap={fields === null || isFailure(fields) ? undefined : fields.data}
+				/>
 			</DocsLayout>
 		</DocumentLayout>,
 		init,
