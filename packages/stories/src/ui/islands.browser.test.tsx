@@ -132,19 +132,31 @@ test("opens the same view with the grid typed, or without one when emptied", () 
 	]);
 });
 
-test("keeps a new story invisible over the last one's background until it loads", async () => {
+test("covers a new story with the last one's background until it loads", async () => {
 	let { root, container, act } = mount(<StoryFrame story="a/one" scheme="dark" />);
-	let opacity = () => getComputedStyle(container.querySelector("iframe")!).opacity;
-	expect(opacity()).toBe("0");
-	await expect.poll(opacity).toBe("1");
+	let cover = () => container.querySelector("[data-cover]");
+	expect(cover()).not.toBeNull();
+	expect(getComputedStyle(container.querySelector("iframe")!).opacity).toBe("1");
+	await expect.poll(cover).toBeNull();
 
 	let page = container.querySelector("iframe")!.contentDocument!;
 	page.documentElement.style.background = "rgb(1, 2, 3)";
 	await act(() => root.render(<StoryFrame story="a/two" scheme="dark" />));
 
-	let backdrop = container.querySelector("iframe")!.parentElement!;
-	expect(getComputedStyle(backdrop).backgroundColor).toBe("rgb(1, 2, 3)");
-	await expect.poll(opacity).toBe("1");
+	expect(getComputedStyle(cover()!).backgroundColor).toBe("rgb(1, 2, 3)");
+	await expect.poll(cover).toBeNull();
+});
+
+test("uncovers a story whose load event never comes", async () => {
+	let stopLoad = (event: Event) => event.stopImmediatePropagation();
+	document.addEventListener("load", stopLoad, true);
+	cleanups.push(() => document.removeEventListener("load", stopLoad, true));
+
+	let { root, container, act } = mount(<StoryFrame story="a/one" />);
+	await act(() => root.render(<StoryFrame story="a/two" />));
+	let visibility = () => getComputedStyle(container.querySelector("[data-cover]")!).visibility;
+	expect(visibility()).toBe("visible");
+	await expect.poll(visibility, { timeout: 3000 }).toBe("hidden");
 });
 
 test("says what was stopped, on one line, until the story changes", async () => {

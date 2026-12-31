@@ -37,11 +37,13 @@ export type StoryFrameProps = {
 /** The background of a fully transparent element. */
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 
+/** Uncovers a story whose `load` event never comes: Safari drops it when a navigation interrupts. */
+const COVER_LIMIT_MS = 1000;
+
 /**
  * Shows one story, keeping what the reader did in it while its width or scheme changes; another
- * direction starts it again, as scripts read it when they start. A new
- * iframe paints white until its page arrives, so it stays invisible until then, over the
- * background of the story before it. It is a list of one because a key replaces only siblings.
+ * direction starts it again. A new iframe paints white until its page arrives, so a cover in the
+ * last story's background hides it: Safari paints a page late when its iframe itself was invisible.
  */
 export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 	import.meta.url,
@@ -93,13 +95,28 @@ export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 							id={STORY_FRAME_ID}
 							title={story}
 							src={src}
-							style={{ colorScheme: scheme ?? "light dark", opacity: isLoaded ? "1" : "0" }}
+							style={{ colorScheme: scheme ?? "light dark" }}
 							mix={[
 								css({ display: "block", inlineSize: "100%", blockSize: "100%", border: 0 }),
 								on("load", reveal),
 							]}
 						></iframe>
 					))}
+					{!isLoaded &&
+						[href].map((src) => (
+							<div
+								key={`cover:${src}`}
+								data-cover
+								style={{ background: backdrop }}
+								mix={css({
+									position: "absolute",
+									inset: 0,
+									pointerEvents: "none",
+									animation: `story-uncover 0s ${COVER_LIMIT_MS}ms forwards`,
+									"@keyframes story-uncover": { to: { visibility: "hidden" } },
+								})}
+							/>
+						))}
 					{grid !== undefined && (
 						<div
 							data-grid={grid}
