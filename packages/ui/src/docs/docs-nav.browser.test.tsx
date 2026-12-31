@@ -12,6 +12,8 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import type { DocsTree } from "./utils/docs-tree.js";
 
 import { DocsNav } from "./docs-nav.js";
@@ -258,5 +260,20 @@ describe("DocsNav", () => {
 		let footer = document.querySelector<HTMLElement>("[data-docs-nav-footer] a")!;
 		let row = document.querySelector<HTMLElement>('[data-docs-nav] nav a[href="/docs/guide-1"]')!;
 		expect(footer.getBoundingClientRect().left).toBeCloseTo(row.getBoundingClientRect().left, 0);
+	});
+});
+
+describe("DocsNav right to left", () => {
+	test("points a closed group's chevron left and an open one's down", () => {
+		rightToLeft();
+		mountNav();
+		let chevron = document.querySelector<SVGElement>("[data-docs-nav] summary svg")!;
+		chevron.style.transition = "none";
+		let group = chevron.closest("details")!;
+
+		group.open = false;
+		expect(facing(chevron, "right")).toBe("left");
+		group.open = true;
+		expect(facing(chevron, "right")).toBe("down");
 	});
 });

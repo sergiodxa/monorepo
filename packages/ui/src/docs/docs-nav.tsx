@@ -22,6 +22,7 @@ import { rotate } from "@sdxc/u/transform";
 import { text, weight } from "@sdxc/u/typography";
 
 import { Sidebar } from "../components/sidebar.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import type { DocsTreeMatches } from "./utils/docs-filter.js";
 import type { DocsTree } from "./utils/docs-tree.js";
@@ -402,6 +403,7 @@ function NavItem(handle: Handle<NavItem.Props>) {
 							mix={[
 								shrink(0),
 								mis("auto"),
+								mirrorInRtl(),
 								transition("transform"),
 								media("(prefers-reduced-motion: reduce)", transitionDuration("0s")),
 								when("[open] > summary > &", rotate(90)),
