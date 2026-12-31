@@ -19,6 +19,7 @@ import type { Moment } from "./creature";
 import type { Figure, Point, Tones } from "./figure";
 
 import { ball, limb, pixels, rod } from "./figure";
+import { DARK_SKULL, SKULL } from "./human/skull";
 
 /** The rows of the character's drawing that hold the head. */
 const HEAD_ROWS = 14;
@@ -63,56 +64,10 @@ export function drawHead(figure: Figure, [x, y]: Point, moment: Moment, hair: Ha
 	else figure.stamp(shut, left + 4, top + 10).stamp(shut, left + 10, top + 10);
 }
 
-const SKULL_FRONT: Grid = [
-	"....oooooo....",
-	"..oossssssoo..",
-	".ossssssssssSo",
-	".ossssssssssSo",
-	"osssssssssssSo",
-	"ossooossooosSo",
-	"ossoxossoxosSo",
-	"ossooossooosSo",
-	".oSsssoosssSo.",
-	"..oSsssssSSo..",
-	"..osososoSSo..",
-	"...oooooooo...",
-];
-
-const SKULL_SIDE: Grid = [
-	"....oooooo....",
-	"..oossssssoo..",
-	".ossssssssssoo",
-	"osssssssssssso",
-	"oSssssssssssso",
-	"oSssssssooosso",
-	"oSssssssoxosso",
-	"oSSsssssooosso",
-	".oSSsssssssoo.",
-	"..ooSSsssssso.",
-	"....oSsososo..",
-	".....ooooooo..",
-];
-
-const SKULL_BACK: Grid = [
-	"....oooooo....",
-	"..oossssssoo..",
-	".osssssssssSo.",
-	"ossssssssssSSo",
-	"ossssssssssSSo",
-	"ossssssssssSSo",
-	"ossssssssssSSo",
-	"osssssssssSSSo",
-	".oSssssssSSSo.",
-	"..oSSSSSSSSo..",
-	"...oSSooSSo...",
-	"....oo..oo....",
-];
-
 /** Draws a skull around its middle, whose eyes go out when it hurts. */
 export function drawSkull(figure: Figure, [x, y]: Point, { isHurt, view }: Moment): void {
-	let grid = { down: SKULL_FRONT, side: SKULL_SIDE, up: SKULL_BACK }[view];
-	if (isHurt) grid = grid.map((row) => row.replaceAll("x", "o"));
-	figure.stamp(grid, Math.round(x - 7), Math.round(y - 6));
+	let skull = (isHurt ? DARK_SKULL : SKULL).frame(view);
+	figure.stamp(skull, Math.round(x - 7), Math.round(y - 6));
 }
 
 /** Draws a sword from the hand that holds it. */

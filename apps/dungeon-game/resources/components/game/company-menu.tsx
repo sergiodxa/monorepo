@@ -134,7 +134,7 @@ function Likeness(handle: Handle<Likeness.Props>) {
 			let above = PERSON_SIZE.height * FIGURE - PORTRAIT_SIZE;
 			return (
 				<div mix={css({ paddingBlockStart: px(above) })}>
-					<PixelIcon {...drawPortrait("forerunner", "rest")} />
+					<PixelIcon bitmap={drawPortrait("forerunner", "rest")} />
 				</div>
 			);
 		}

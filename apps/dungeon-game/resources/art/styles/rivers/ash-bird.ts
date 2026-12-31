@@ -12,7 +12,7 @@ import type { StyleCreature } from "../look";
 
 import { coatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb } from "../../creatures/figure";
-import { drawFlame } from "../../creatures/forge";
+import { drawFlame } from "../../creatures/forge/draw-flame";
 
 /** A long feather that narrows to its end, which is still burning. */
 function drawPlume(

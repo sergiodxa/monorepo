@@ -13,7 +13,7 @@ import { coatsOf, HEAVY } from "../creature";
 import { ball, choose, curve, Figure, flat, limb, pixels } from "../figure";
 import { drawEyes } from "../human";
 
-import { drawSweat } from "./giants";
+import { drawSweat } from "./minotaur";
 
 /** Locks of fur that stand out of a line, each toward its own point. */
 function locks(

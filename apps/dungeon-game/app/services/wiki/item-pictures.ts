@@ -55,7 +55,7 @@ const DRAWINGS: ReadonlyMap<string, Art> = new Map<string, Art>([
 	["open-chest", CHESTS.open],
 	["chest", CHESTS.closed],
 	...PERSON_IDS.map((id) => [`person-${id}`, { bitmap: personFrames(id).down[0]! }] as const),
-	["forerunner", drawPortrait("forerunner", "rest")],
+	["forerunner", { bitmap: drawPortrait("forerunner", "rest") }],
 ]);
 
 /** The names of every picture. */

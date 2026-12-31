@@ -13,24 +13,9 @@ import type { Point, Shape } from "./figure";
 
 import { coatsOf } from "./creature";
 import { ball, Figure, limb, pixels } from "./figure";
-import { drawSpiderLegs } from "./forest";
-
-/** The figure woven in gold on its back: a web of eight threads around a small sun. */
-const WEB: Grid = [
-	"......g......",
-	"..g...g...g..",
-	"...ggggggg...",
-	"..gg..g..gg..",
-	"..g.g.g.g.g..",
-	"..g..ghg..g..",
-	"gggggh.hggggh",
-	"..g..ghg..h..",
-	"..g.g.g.h.h..",
-	"..gg..g..hh..",
-	"...hhhhhhh...",
-	"..h...h...h..",
-	"......h......",
-];
+import { drawSpiderLegs } from "./forest/spider";
+import { COLORS } from "./giant-spider/colors";
+import { WEB } from "./giant-spider/web";
 
 /** The body, white with a web of gold, and the small spindle its thread comes out of. */
 function drawBody(figure: Figure, [x, y]: Point, tip: Point): void {
@@ -109,15 +94,5 @@ export const giantSpider: CreatureDrawing = {
 	shadow: 1.6,
 	rest: "back",
 	draw: drawGiantSpider,
-	palettes: coatsOf({
-		o: "#3c2c38",
-		w: "#ffffff",
-		a: "#fffcf0",
-		b: "#e4dcd8",
-		c: "#b0a4b4",
-		g: "#ffd050",
-		h: "#c88828",
-		x: "#2c4478",
-		y: "#6c9ce0",
-	}),
+	palettes: coatsOf(COLORS),
 };

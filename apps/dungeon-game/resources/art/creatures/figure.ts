@@ -13,6 +13,8 @@ import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import type { Grid, Palette } from "../sprite";
 
+import { rowsOf } from "../bitmap";
+
 /** A place on a drawing, in pixels, where whole numbers are the edges between them. */
 export type Point = readonly [x: number, y: number];
 
@@ -191,8 +193,23 @@ export function flat(corners: ReadonlyArray<Point>, key: string): Shape {
 	});
 }
 
-/** A small grid of keys, by its upper left corner. */
-export function pixels(grid: Grid, x: number, y: number): Shape {
+/** The rows of the bitmaps that figures wear, read once. */
+const STAMPED = new WeakMap<Bitmap<any, any>, Grid>();
+
+/** A small drawing as rows, where a bitmap names its colors by the keys of the figure that wears it. */
+function rowsIn(art: Grid | Bitmap<any, any>): Grid {
+	if (!(art instanceof Bitmap)) return art;
+	let known = STAMPED.get(art);
+	if (known === undefined) {
+		known = rowsOf(art, Object.fromEntries(Object.keys(art.colors).map((key) => [key, key])));
+		STAMPED.set(art, known);
+	}
+	return known;
+}
+
+/** A small drawing by its upper left corner, in the colors the figure gives to its keys. */
+export function pixels(art: Grid | Bitmap<any, any>, x: number, y: number): Shape {
+	let grid = rowsIn(art);
 	let corners: Point[] = [
 		[x, y],
 		[x + (grid[0]?.length ?? 0), y + grid.length],
@@ -281,8 +298,8 @@ export class Figure {
 		return this.#add(shapes, null);
 	}
 
-	/** Writes a grid with an outline of its own. */
-	stamp(grid: Grid, x: number, y: number): this {
+	/** Writes a drawing with an outline of its own. */
+	stamp(grid: Grid | Bitmap<any, any>, x: number, y: number): this {
 		return this.mark(pixels(grid, x, y));
 	}
 

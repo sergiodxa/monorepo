@@ -13,8 +13,8 @@ import type { Room, Variant, Within } from "../../styles/slimes/slime";
 import type { Moment } from "../creature";
 import type { Figure } from "../figure";
 
-import { VARIANT_OF } from "../../styles/slimes/by-species";
 import { drawSlime, PLAIN, roomOf } from "../../styles/slimes/slime";
+import { VARIANTS } from "../../styles/slimes/variants";
 import { ball, flat } from "../figure";
 
 /** How many times a common slime each of its drawings is, from the largest to the smallest. */
@@ -99,7 +99,7 @@ const CROWNED = new Map<SlimeSpecies, Variant>();
 
 /** A variant as a king. */
 function kingOf(id: SlimeSpecies): Variant {
-	let known = CROWNED.get(id) ?? crowned(id === "slime" ? PLAIN : VARIANT_OF[id]);
+	let known = CROWNED.get(id) ?? crowned(id === "slime" ? PLAIN : VARIANTS[id]);
 	CROWNED.set(id, known);
 	return known;
 }

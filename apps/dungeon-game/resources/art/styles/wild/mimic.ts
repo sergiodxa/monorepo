@@ -8,46 +8,20 @@
 
 import type { Moment } from "../../creatures/creature";
 import type { Point, Shape } from "../../creatures/figure";
-import type { Grid } from "../../sprite";
 import type { StyleCreature } from "../look";
 
 import { coatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb, pixels } from "../../creatures/figure";
 
+import { BOX } from "./mimic/box";
+import { COLORS } from "./mimic/colors";
+import { HINGE } from "./mimic/hinge";
+import { LID, LID_FOOT, LID_TOP, LID_WOOD } from "./mimic/lid";
+import { LOCK } from "./mimic/lock";
+
 /** The room it is drawn in, and its place on the floor. */
 const FRAME = { width: 48, height: 46 } as const;
 const FEET: Point = [24, 42];
-
-/** The lid of a chest shut, from the front. */
-const LID: Grid = [
-	".oooooooooooooooo.",
-	"olmMaaaaaaaaaalmMo",
-	"olmMaaaaaaaaaalmMo",
-	"olmMbbbbbbbbbblmMo",
-	"olmMDDDDDDDDDDlmMo",
-	"olmMaaaaaaaaaalmMo",
-	"olmMccccccccccmmMo",
-	"olmMccccccccccmmMo",
-	"oooooooooooooooooo",
-];
-
-/** The box of a chest, from the front. */
-const BOX: Grid = [
-	"olmMaaaaaaaaaalmMo",
-	"olmMbbbbbbbbbblmMo",
-	"olmMDDDDDDDDDDlmMo",
-	"olmMbbbbbbbbbblmMo",
-	"olmMDDDDDDDDDDlmMo",
-	"olmMbbbbbbbbbblmMo",
-	"olmMccccccccccmmMo",
-	"oooooooooooooooooo",
-];
-
-/** The lock, whose upper half stays with the lid. */
-const LOCK: Grid = ["oooo", "oyYo", "oYYo", "oooo"];
-
-/** The plates of the hinges, seen from behind. */
-const HINGE: Grid = ["oooo", "olMo", "omMo", "oooo"];
 
 /** How its body is placed now: its foot, how open its mouth is, and whether its legs are out. */
 interface Stance {
@@ -266,8 +240,11 @@ function drawUp(figure: Figure, moment: Moment, stance: Stance): void {
 			]);
 			figure.draw(...teeth([left + 2, top + 1], [left + 16, top + 1], 5, -3));
 		}
-		let wood = Array.from({ length: rise }, () => LID[3]!);
-		figure.mark(pixels([...LID.slice(0, 4), ...wood, ...LID.slice(4)], left, top));
+		figure.mark(
+			pixels(LID_TOP, left, top),
+			...Array.from({ length: rise }, (_, row) => pixels(LID_WOOD, left, top + 4 + row)),
+			pixels(LID_FOOT, left, top + 4 + rise),
+		);
 	});
 	figure.mark(pixels(BOX, left, mouth));
 	for (let side of [-1, 1]) figure.mark(pixels(HINGE, x - 2 + side * 3, mouth - 3));
@@ -293,20 +270,6 @@ export const MIMIC: StyleCreature = {
 		shadow: 1.4,
 		rest: "back",
 		draw: drawMimic,
-		palettes: coatsOf({
-			a: "#d89850",
-			b: "#a86830",
-			c: "#784420",
-			d: "#f07890",
-			e: "#c04468",
-			f: "#701f38",
-			D: "#4c2818",
-			l: "#d4dae4",
-			m: "#8890a4",
-			M: "#545c70",
-			y: "#ffe080",
-			Y: "#d89830",
-			x: "#ffe860",
-		}),
+		palettes: coatsOf(COLORS),
 	},
 };

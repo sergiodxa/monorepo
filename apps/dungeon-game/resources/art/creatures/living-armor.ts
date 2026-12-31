@@ -13,7 +13,7 @@ import type { Point, Shape } from "./figure";
 import { drawBiped } from "./biped";
 import { coatsOf } from "./creature";
 import { ball, choose, Figure, flat, limb, pixels, reach, rod } from "./figure";
-import { drawFlame } from "./forge";
+import { drawFlame } from "./forge/draw-flame";
 
 /** A plate from its corners, lit on the side the light comes from. */
 function plate(corners: ReadonlyArray<Point>, lit: ReadonlyArray<Point>): Shape[] {

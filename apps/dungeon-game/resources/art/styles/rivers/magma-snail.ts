@@ -12,7 +12,7 @@ import type { StyleCreature } from "../look";
 
 import { coatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb } from "../../creatures/figure";
-import { drawFlame } from "../../creatures/forge";
+import { drawFlame } from "../../creatures/forge/draw-flame";
 
 /** The size of the shell, half of its width and of its height. */
 const SHELL = { wide: 14.5, tall: 13 } as const;

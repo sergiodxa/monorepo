@@ -11,7 +11,7 @@ import type { Figure as FigureOf, Point, Shape } from "../figure";
 
 import { coatsOf } from "../creature";
 import { ball, curve, Figure, limb, pixels } from "../figure";
-import { drawFlame } from "../forge";
+import { drawFlame } from "../forge/draw-flame";
 import { drawEyes } from "../human";
 
 import { handOf } from "./gesture";
