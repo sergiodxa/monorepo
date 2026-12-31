@@ -300,8 +300,8 @@ function MothsArt() {
 					text-anchor="middle"
 					fill="oklch(0.45 0.04 55)"
 					font-family={SERIF}
-					font-size="9"
-					letter-spacing="3"
+					font-size="8"
+					letter-spacing="2"
 				>
 					HESPER VANE · LETTERS
 				</text>

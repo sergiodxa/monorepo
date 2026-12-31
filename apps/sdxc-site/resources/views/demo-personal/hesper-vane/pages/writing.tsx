@@ -283,14 +283,19 @@ export function EssaysPage(handle: Handle<EssaysPage.Props>) {
 									}),
 									media(
 										"(min-width: 40rem)",
-										raw({ gridTemplateColumns: "7rem minmax(0, 1fr)", gap: "2rem" }),
+										raw({ gridTemplateColumns: "8rem minmax(0, 1fr)", gap: "2rem" }),
 									),
 								]}
 							>
 								<p
 									mix={[
 										smallCaps(),
-										raw({ margin: "0", color: "var(--hv-soft)", paddingBlockStart: "0.375rem" }),
+										raw({
+											margin: "0",
+											color: "var(--hv-soft)",
+											paddingBlockStart: "0.375rem",
+											whiteSpace: "nowrap",
+										}),
 									]}
 								>
 									{formatDate(essay.published, "short")}

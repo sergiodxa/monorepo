@@ -101,6 +101,7 @@ export function LibraryPage(handle: Handle<LibraryPage.Props>) {
 							vstack({ gap: 3, align: "center" }),
 							raw({
 								marginBlockEnd: "3rem",
+								"& ul": { justifyContent: "center" },
 								"--ui-filter-links-link-font-family": "inherit",
 								"--ui-filter-links-link-font-size": "1rem",
 								"--ui-filter-links-link-font-weight": "400",
