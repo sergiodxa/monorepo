@@ -50,6 +50,12 @@ const DEFAULT_HANDLE_ROLE = "separator";
 const DEFAULT_HANDLE_TAB_INDEX = 0;
 
 /**
+ * `aria-orientation` of the bar between two panels, which runs across the axis they lay out
+ * along: panels side by side are split by a vertical separator.
+ */
+const SEPARATOR_ORIENTATION = { horizontal: "vertical", vertical: "horizontal" } as const;
+
+/**
  * Prop types for {@link Resizable} and its compound parts.
  */
 export namespace Resizable {
@@ -219,8 +225,8 @@ Resizable.Panel = function ResizablePanel(handle: Handle<Resizable.PanelProps>) 
 
 /**
  * Renders a draggable divider between two adjacent panels: a
- * `role="separator"` `<div>` reachable in Tab order, its bar darkening on
- * hover and ready for `&[data-resizing]` to color it during a drag. Its accessible name comes entirely from `aria-label`/`aria-labelledby`, paired with `aria-controls` naming the panels it resizes.
+ * `role="separator"` `<div>` reachable in Tab order. `resizeHandle()` in its `mix` moves it by
+ * drag and arrow keys and writes its `aria-value*`; `aria-label` or `aria-labelledby` names it.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the handle's markup.
@@ -243,7 +249,7 @@ Resizable.Handle = function ResizableHandle(handle: Handle<Resizable.HandleProps
 		return (
 			<div
 				data-orientation={context.orientation}
-				aria-orientation={context.orientation}
+				aria-orientation={SEPARATOR_ORIENTATION[context.orientation]}
 				{...rest}
 				mix={mergeMix(
 					[

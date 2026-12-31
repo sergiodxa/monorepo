@@ -1,7 +1,7 @@
 /**
- * Pointer-driven resize for one handle of a Resizable panel group: turns a
- * pointer press into a `ResizeSession`, feeds it pointer position along the
- * group's axis, and mirrors solved panel sizes back as CSS custom properties.
+ * Pointer and arrow-key resize for one handle of a Resizable panel group: turns
+ * a press into a `ResizeSession`, feeds it movement along the group's axis, and
+ * mirrors solved panel sizes back as CSS custom properties and ARIA values.
  *
  * Why JS: redistributing space between flexible panels — honoring min/max
  * constraints and cascading a shrink once a neighbor bottoms out — has no
@@ -70,7 +70,16 @@ export const RESIZABLE_PANEL_MAX_ATTRIBUTE = "data-resizable-max";
  */
 export const RESIZABLE_PANEL_SIZE_PROPERTY = "--ui-resizable-panel-size";
 
-/** DOM event type dispatched by {@link resizeHandle} on the panel group once a drag settles a new layout. */
+/** How far one arrow press moves a handle, as a percentage of the group's main-axis size. */
+const KEY_STEP = 2;
+
+/** The arrow keys that move a handle along each axis, with the direction each one moves it. */
+const ARROW_DIRECTIONS: Record<ResizableAxis, Record<string, number>> = {
+	horizontal: { ArrowLeft: -1, ArrowRight: 1 },
+	vertical: { ArrowUp: -1, ArrowDown: 1 },
+};
+
+/** DOM event type dispatched by {@link resizeHandle} on the panel group once a drag or key press settles a new layout. */
 const RESIZABLE_LAYOUT_CHANGE_EVENT = "ui:resizable-layout-change" as const;
 
 declare global {
@@ -81,15 +90,15 @@ declare global {
 
 /**
  * Dispatched on a Resizable group's host by {@link resizeHandle} once a
- * drag ends by releasing over the handle, carrying every panel's settled
- * size; a cancelled drag reverts the panels instead of dispatching this.
+ * drag is released or an arrow key moves the handle, carrying every panel's
+ * settled size; a cancelled drag reverts the panels instead of dispatching this.
  */
 export class ResizableLayoutChangeEvent extends Event {
 	/** Every panel's settled size, min, and max, in group order. */
 	readonly panels: readonly ResizeSession.Panel[];
 
 	/**
-	 * @param panels Every panel's settled state at the moment the drag ended.
+	 * @param panels Every panel's settled state at the moment the layout settled.
 	 */
 	constructor(panels: readonly ResizeSession.Panel[]) {
 		super(RESIZABLE_LAYOUT_CHANGE_EVENT, { bubbles: true });
@@ -122,19 +131,34 @@ function queryGroupChildren(groupNode: HTMLElement, attribute: string): HTMLElem
 }
 
 /**
- * Reads a panel's current resolved size off {@link RESIZABLE_PANEL_SIZE_PROPERTY},
- * falling back to `fallback` when the property is unset or holds a
- * value that doesn't resolve to a finite number.
+ * Reads a panel's current resolved size off {@link RESIZABLE_PANEL_SIZE_PROPERTY}.
  *
  * @param node Panel element to read.
- * @param fallback Size to use when the property is unset or unparsable.
+ * @returns The size, or `undefined` when the property is unset or holds no finite number.
  */
-function readPanelSize(node: HTMLElement, fallback: number): number {
+function readPanelSize(node: HTMLElement): number | undefined {
 	let raw = getComputedStyle(node).getPropertyValue(RESIZABLE_PANEL_SIZE_PROPERTY).trim();
-	if (raw === "") return fallback;
+	if (raw === "") return undefined;
 
 	let value = Number(raw.replace(/%$/, ""));
-	return Number.isFinite(value) ? value : fallback;
+	return Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * Reads every panel's size as a percentage. A group with a panel that declares no size is
+ * measured as laid out, so a session starts from what the reader sees; one with no layout yet
+ * splits evenly.
+ *
+ * @param panelNodes A group's panel elements, in document order.
+ * @param axis Axis the group resizes along.
+ */
+function readPanelSizes(panelNodes: readonly HTMLElement[], axis: ResizableAxis): number[] {
+	let declared = panelNodes.map((node) => readPanelSize(node));
+	if (declared.every((size) => size !== undefined)) return declared;
+
+	let measured = panelNodes.map((node) => measureSize(node, axis));
+	let total = measured.reduce((sum, size) => sum + size, 0);
+	return measured.map((size) => (total > 0 ? (size / total) * 100 : 100 / panelNodes.length));
 }
 
 /**
@@ -155,18 +179,22 @@ function readPanelConstraint(node: HTMLElement, attribute: string): number | und
 
 /**
  * Builds the `ResizeSession.PanelInput` snapshot `start()` needs from a
- * group's panel elements: id, size, and min/max each fall back to a
- * default — a positional id, an even split, and `start()`'s own limits.
+ * group's panel elements: id and min/max each fall back to a default — a
+ * positional id and `start()`'s own limits.
  *
  * @param panelNodes A group's panel elements, in document order.
+ * @param axis Axis the group resizes along.
  * @returns The matching panel snapshot, in the same order.
  */
-function readPanelInputs(panelNodes: readonly HTMLElement[]): ResizeSession.PanelInput[] {
-	let evenSize = panelNodes.length > 0 ? 100 / panelNodes.length : 0;
+function readPanelInputs(
+	panelNodes: readonly HTMLElement[],
+	axis: ResizableAxis,
+): ResizeSession.PanelInput[] {
+	let sizes = readPanelSizes(panelNodes, axis);
 
 	return panelNodes.map((node, index) => ({
 		id: node.id || `panel-${index}`,
-		size: readPanelSize(node, evenSize),
+		size: sizes[index] ?? 0,
 		min: readPanelConstraint(node, RESIZABLE_PANEL_MIN_ATTRIBUTE),
 		max: readPanelConstraint(node, RESIZABLE_PANEL_MAX_ATTRIBUTE),
 	}));
@@ -185,16 +213,48 @@ function axisPointerPosition(event: PointerEvent, axis: ResizableAxis): number {
 }
 
 /**
- * Measures `groupNode`'s size along `axis`, in pixels — the unit
+ * Measures `node`'s size along `axis`, in pixels. For a group, that is the unit
  * `ResizeSession` converts pixel pointer deltas against to solve percentage
  * sizes.
  *
- * @param groupNode Panel group element to measure.
+ * @param node Panel or panel group element to measure.
  * @param axis Axis the group resizes along.
  */
-function measureGroupSize(groupNode: HTMLElement, axis: ResizableAxis): number {
-	let rect = groupNode.getBoundingClientRect();
+function measureSize(node: HTMLElement, axis: ResizableAxis): number {
+	let rect = node.getBoundingClientRect();
 	return axis === "horizontal" ? rect.width : rect.height;
+}
+
+/**
+ * Resolves the group a handle belongs to, its panels, and the handle's place among its
+ * siblings.
+ *
+ * @param node Handle element.
+ * @returns The parts, or `undefined` when the handle has no panel pair to resize.
+ */
+function readGroup(
+	node: HTMLElement,
+): { groupNode: HTMLElement; panelNodes: HTMLElement[]; handleIndex: number } | undefined {
+	let groupNode = findGroup(node);
+	if (!groupNode) return undefined;
+
+	let panelNodes = queryGroupChildren(groupNode, RESIZABLE_PANEL_ATTRIBUTE);
+	let handleIndex = queryGroupChildren(groupNode, RESIZABLE_HANDLE_ATTRIBUTE).indexOf(node);
+	if (handleIndex === -1 || panelNodes.length < 2) return undefined;
+	return { groupNode, panelNodes, handleIndex };
+}
+
+/**
+ * Writes the size and limits of the panel before a handle onto the handle, the values a
+ * focusable separator announces.
+ *
+ * @param node Handle element.
+ * @param panel The panel before it, its limits defaulting to the whole group.
+ */
+function writeHandleValue(node: HTMLElement, panel: ResizeSession.PanelInput): void {
+	node.setAttribute("aria-valuenow", String(Math.round(panel.size)));
+	node.setAttribute("aria-valuemin", String(Math.round(panel.min ?? 0)));
+	node.setAttribute("aria-valuemax", String(Math.round(panel.max ?? 100)));
 }
 
 /**
@@ -209,9 +269,9 @@ function roundPercent(value: number): number {
 }
 
 /**
- * Adds pointer-driven resizing to one handle of a Resizable panel group,
- * sharing `session` with every other handle in the group; unmounting only
- * cancels a handle's own in-progress drag, leaving a sibling's drag alone.
+ * Adds drag and arrow-key resizing to one handle of a Resizable panel group, sharing
+ * `session` with the group's other handles, and keeps its `aria-value*` on the panel before it.
+ * A mixin placed earlier can claim a key by calling `preventDefault()`.
  *
  * @param axis Axis the enclosing group resizes along.
  * @param session Resize session shared by every handle in the same panel group.
@@ -234,6 +294,15 @@ export const resizeHandle = createMixin<HTMLElement, [axis: ResizableAxis, sessi
 	(handle) => {
 		let getHostNode = trackHostNode(handle);
 		let activePointerId: number | undefined;
+		let currentAxis: ResizableAxis | undefined;
+
+		handle.addEventListener("insert", (event) => {
+			let group = readGroup(event.node);
+			if (!group || !currentAxis) return;
+			let panel = readPanelInputs(group.panelNodes, currentAxis)[group.handleIndex];
+			if (panel) writeHandleValue(event.node, panel);
+		});
+
 		let follow = whileLive(handle, (session: ResizeSession, signal) => {
 			session.addEventListener("change", () => syncLayout(session), { signal });
 			signal.addEventListener("abort", () => {
@@ -266,15 +335,12 @@ export const resizeHandle = createMixin<HTMLElement, [axis: ResizableAxis, sessi
 			let handleNodes = queryGroupChildren(groupNode, RESIZABLE_HANDLE_ATTRIBUTE);
 			let handleIndex = handleNodes.indexOf(hostNode);
 			let adjacentPanel = handleIndex === -1 ? undefined : panels[handleIndex];
-			if (!adjacentPanel) return;
-
-			hostNode.setAttribute("aria-valuenow", String(Math.round(adjacentPanel.size)));
-			hostNode.setAttribute("aria-valuemin", String(Math.round(adjacentPanel.min)));
-			hostNode.setAttribute("aria-valuemax", String(Math.round(adjacentPanel.max)));
+			if (adjacentPanel) writeHandleValue(hostNode, adjacentPanel);
 		}
 
 		return (axis, session) => {
 			follow(session);
+			currentAxis = axis;
 
 			return createElement(handle.element, {
 				mix: [
@@ -284,22 +350,18 @@ export const resizeHandle = createMixin<HTMLElement, [axis: ResizableAxis, sessi
 						let hostNode = getHostNode();
 						if (!hostNode || session.isActive) return;
 
-						let groupNode = findGroup(hostNode);
-						if (!groupNode) return;
-
-						let panelNodes = queryGroupChildren(groupNode, RESIZABLE_PANEL_ATTRIBUTE);
-						let handleNodes = queryGroupChildren(groupNode, RESIZABLE_HANDLE_ATTRIBUTE);
-						let handleIndex = handleNodes.indexOf(hostNode);
-						if (handleIndex === -1 || panelNodes.length < 2) return;
+						let group = readGroup(hostNode);
+						if (!group) return;
+						let { groupNode, panelNodes, handleIndex } = group;
 
 						activePointerId = event.pointerId;
 						hostNode.setPointerCapture(event.pointerId);
 
 						session.start({
 							handleIndex,
-							panels: readPanelInputs(panelNodes),
+							panels: readPanelInputs(panelNodes, axis),
 							pointerPosition: axisPointerPosition(event, axis),
-							groupSize: measureGroupSize(groupNode, axis),
+							groupSize: measureSize(groupNode, axis),
 						});
 					}),
 					on<HTMLElement, "pointermove">("pointermove", (event) => {
@@ -320,9 +382,31 @@ export const resizeHandle = createMixin<HTMLElement, [axis: ResizableAxis, sessi
 						session.cancel();
 					}),
 					on<HTMLElement, "keydown">("keydown", (event) => {
-						if (event.key !== "Escape" || activePointerId === undefined) return;
-						activePointerId = undefined;
-						session.cancel();
+						if (event.key === "Escape" && activePointerId !== undefined) {
+							activePointerId = undefined;
+							session.cancel();
+							return;
+						}
+
+						let direction = ARROW_DIRECTIONS[axis][event.key];
+						if (direction === undefined || event.defaultPrevented || session.isActive) return;
+						if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+						let node = event.currentTarget;
+						let group = readGroup(node);
+						if (!group || node.getAttribute("aria-disabled") === "true") return;
+
+						event.preventDefault();
+						let panels = readPanelInputs(group.panelNodes, axis);
+						session.start({
+							handleIndex: group.handleIndex,
+							panels,
+							pointerPosition: 0,
+							groupSize: 100,
+						});
+						session.move(direction * KEY_STEP);
+						session.end();
+						group.groupNode.dispatchEvent(new ResizableLayoutChangeEvent(session.panels));
 					}),
 				],
 			});

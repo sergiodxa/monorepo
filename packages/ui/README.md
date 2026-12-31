@@ -464,7 +464,7 @@ Dashboard and workspace components.
 | `dropZone(session)`           | `DropZone`            | File drag-and-drop through a `DragSession`.                        |
 | `gridListKeys(model)`         | `GridList`            | The ARIA grid keyboard pattern over a `SelectionModel`.            |
 | `menubarKeys(options?)`       | `Menubar`             | The ARIA menubar pattern, handing off into each open `Menu`.       |
-| `resizeHandle(axis, session)` | `Resizable.Handle`    | Pointer resizing through a `ResizeSession`.                        |
+| `resizeHandle(axis, session)` | `Resizable.Handle`    | Pointer and arrow-key resizing through a `ResizeSession`.          |
 | `treeKeys(model)`             | `Tree`                | The ARIA tree pattern over a `SelectionModel`.                     |
 
 ### Video (`@sdxc/ui/video`)
