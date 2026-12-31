@@ -91,6 +91,15 @@ function pngSize(path: string): [number, number] {
 }
 
 describe("screenshot", { timeout: 120_000 }, () => {
+	test("writes to a folder outside the app and prints where", () => {
+		let root = writeApp(APP_FILES);
+		let out = join(writeApp({}), "shots");
+		let taken = run(root, "screenshot", "views/counter/zero", "--out", out);
+		let path = join(out, "views/counter/zero-1280-light.png");
+		expect(taken).toEqual({ code: 0, stdout: `${path}\n`, stderr: "" });
+		expect(pngSize(path)).toEqual([1280, 800]);
+	});
+
 	test("writes each story it is given, at every width and scheme", () => {
 		let root = writeApp(APP_FILES);
 		let taken = run(

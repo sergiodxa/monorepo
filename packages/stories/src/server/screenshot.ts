@@ -9,7 +9,7 @@
 
 import { mkdir } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import type { Result } from "@sdxc/result";
 
@@ -250,7 +250,7 @@ class StoryPage {
 			let { height, error } = await within(LOAD_TIMEOUT_MS, this.#view.evaluate<Settled>(SETTLE));
 			if (error !== undefined) return failure(new Error(error));
 
-			let target = join(root, path);
+			let target = resolve(root, path);
 			await mkdir(dirname(target), { recursive: true });
 			await Bun.write(target, await this.#capture(width, height));
 			let console = [...new Set(this.#console)];
@@ -259,7 +259,7 @@ class StoryPage {
 				width,
 				scheme,
 				...(dir && { dir }),
-				path: relative(root, target),
+				path: isAbsolute(path) ? path : relative(root, target),
 				console,
 			});
 		} catch (thrown) {
