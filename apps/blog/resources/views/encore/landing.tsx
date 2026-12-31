@@ -40,6 +40,7 @@ import { PathAutoplay } from "~/resources/components/path-autoplay";
 import { ENCORE_COPY } from "~/resources/content/encore";
 import { EncoreLayout } from "~/resources/layouts/encore";
 import { GuidedTour } from "~/resources/views/app-pages/guided-tour";
+import { nearView } from "~/resources/views/app-pages/near-view";
 import { PlayingCard, sparklePath } from "~/resources/views/encore/card";
 import {
 	AppStoreCall,
@@ -62,14 +63,6 @@ export namespace EncoreLandingView {
 		/** The social card's language, from `?lang=` alone. English by default. */
 		share?: EncoreLocale;
 	}
-}
-
-/**
- * Lays a band's heavy content out only as it nears the viewport, holding its place with an
- * estimated height so the scrollbar stays still.
- */
-function nearView(height: number) {
-	return raw({ contentVisibility: "auto", containIntrinsicSize: `auto ${height}px` });
 }
 
 /**

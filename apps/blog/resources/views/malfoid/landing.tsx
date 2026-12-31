@@ -39,6 +39,7 @@ import { StickerPreload } from "~/resources/components/sticker-preload";
 import { LANDING_COPY, MOOD_COVERS } from "~/resources/content/malfoid/landing";
 import { STICKER_GROUPS, STICKERS } from "~/resources/content/malfoid/stickers";
 import { MalfoidLayout } from "~/resources/layouts/malfoid";
+import { nearView } from "~/resources/views/app-pages/near-view";
 import { AppStoreCall, inLocale, StickerImage } from "~/resources/views/malfoid/parts";
 import routes from "~/routes/web";
 
@@ -57,14 +58,6 @@ export namespace MalfoidLandingView {
 /** Props every band receives: the page's words. */
 interface BandProps {
 	t: LandingCopy;
-}
-
-/**
- * Lays a band's heavy content out only as it nears the viewport, holding its place with an
- * estimated height so the scrollbar stays still.
- */
-function nearView(height: number) {
-	return raw({ contentVisibility: "auto", containIntrinsicSize: `auto ${height}px` });
 }
 
 /**

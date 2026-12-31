@@ -49,6 +49,7 @@ import type { MascotPose } from "~/resources/views/wakaba/parts";
 
 import { inLanguage } from "~/resources/content/wakaba/pages";
 import { WakabaLayout } from "~/resources/layouts/wakaba";
+import { nearView } from "~/resources/views/app-pages/near-view";
 import { Swipeable } from "~/resources/views/app-pages/swipeable";
 import { BonsaiBand } from "~/resources/views/wakaba/bonsai";
 import {
@@ -70,14 +71,6 @@ export namespace WakabaLandingView {
 		/** The language the page is written in. */
 		locale: PageLocale;
 	}
-}
-
-/**
- * Lays a band's heavy content out only as it nears the viewport, holding its place with an
- * estimated height so the scrollbar stays still.
- */
-function nearView(height: number) {
-	return raw({ contentVisibility: "auto", containIntrinsicSize: `auto ${height}px` });
 }
 
 /**

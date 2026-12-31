@@ -35,6 +35,7 @@ import type { PuzzleArtwork, PuzzleCopy, PuzzleLevel } from "~/resources/content
 import { puzzleAppStoreUrl } from "~/config/malfoid-puzzle";
 import { PUZZLE_COPY } from "~/resources/content/malfoid/puzzle";
 import { MalfoidPuzzleLayout } from "~/resources/layouts/malfoid-puzzle";
+import { nearView } from "~/resources/views/app-pages/near-view";
 import { inLocale } from "~/resources/views/malfoid/parts";
 import {
 	PUZZLE_ASSETS,
@@ -66,14 +67,6 @@ const SCENES: ReadonlyArray<PuzzleArtwork> = [
 	"new-year-midnight-wish",
 	"christmas-gift",
 ];
-
-/**
- * Lays a band's heavy content out only as it nears the viewport, holding its place with an
- * estimated height so the scrollbar stays still.
- */
-function nearView(height: number) {
-	return raw({ contentVisibility: "auto", containIntrinsicSize: `auto ${height}px` });
-}
 
 /**
  * The page, band by band, in the reader's language.
