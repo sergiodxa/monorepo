@@ -16,6 +16,8 @@ import { hidden } from "@sdxc/u/layout";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 import { READY_ATTRIBUTE, STEP_ATTRIBUTE, videoShelfSteps } from "./mixins/video-shelf-steps.js";
 
 /** Prop types for {@link VideoShelf} and its parts. */
@@ -288,6 +290,11 @@ VideoShelf.Item = function VideoShelfItem(handle: Handle<VideoShelf.ItemProps>) 
 	};
 };
 
+/** The page's background fading out toward `side`, so a paging button blends into its edge. */
+function fade(side: "right" | "left"): string {
+	return `linear-gradient(to ${side}, color-mix(in oklch, var(--ui-bg, Canvas) 90%, transparent) 40%, transparent)`;
+}
+
 /**
  * A paging button over one edge of the shelf, tall enough to cover the art, that fades the
  * cards into the page's own background. It renders hidden: the island reveals it where a pointer can hover, and keeps it
@@ -317,12 +324,13 @@ function ShelfStep(handle: Handle<{ direction: -1 | 1; label: string }>) {
 						border: "0",
 						cursor: "pointer",
 						color: "var(--ui-neutral-fg-emphasis)",
-						background: `linear-gradient(${start ? "to right" : "to left"}, color-mix(in oklch, var(--ui-bg, Canvas) 90%, transparent) 40%, transparent)`,
+						background: fade(start ? "right" : "left"),
 						opacity: "0",
 						transition: "opacity 160ms ease",
 						"& > svg": { inlineSize: "1.75rem", blockSize: "1.75rem" },
 						"@media (hover: none)": { display: "none" },
 					}),
+					when("&:dir(rtl)", raw({ background: fade(start ? "left" : "right") })),
 					when("&[hidden]", hidden()),
 					when("&[disabled]", raw({ opacity: "0", pointerEvents: "none" })),
 					when(
@@ -332,7 +340,11 @@ function ShelfStep(handle: Handle<{ direction: -1 | 1; label: string }>) {
 					motionReduce(raw({ transition: "none" })),
 				]}
 			>
-				{start ? <ChevronLeftIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
+				{start ? (
+					<ChevronLeftIcon aria-hidden="true" mix={[mirrorInRtl()]} />
+				) : (
+					<ChevronRightIcon aria-hidden="true" mix={[mirrorInRtl()]} />
+				)}
 			</button>
 		);
 	};

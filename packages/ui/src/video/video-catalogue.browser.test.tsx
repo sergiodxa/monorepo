@@ -13,6 +13,8 @@ import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { EpisodeList } from "./episode-list.js";
 import { VideoCard, clampProgress } from "./video-card.js";
 import { VideoShelf } from "./video-shelf.js";
@@ -335,5 +337,19 @@ describe("EpisodeList", () => {
 	test("draws a title alone with no number", () => {
 		let host = mount(300, <EpisodeList.Title>Low Tide</EpisodeList.Title>);
 		expect(host.textContent).toBe("Low Tide");
+	});
+});
+
+describe("VideoShelf right to left", () => {
+	test("points its paging buttons outward and fades each from its own edge", () => {
+		rightToLeft();
+		let host = mount(800, <Shelf count={10} />);
+		let previous = host.querySelector("[aria-label='Previous titles']")!;
+		let next = host.querySelector("[aria-label='Next titles']")!;
+
+		expect(facing(previous.querySelector("svg")!, "left")).toBe("right");
+		expect(facing(next.querySelector("svg")!, "right")).toBe("left");
+		expect(getComputedStyle(previous).backgroundImage).toContain("to left");
+		expect(getComputedStyle(next).backgroundImage).toContain("to right");
 	});
 });
