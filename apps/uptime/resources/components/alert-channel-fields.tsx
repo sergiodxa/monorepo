@@ -13,7 +13,7 @@ import type { getContext } from "remix/middleware/async-context";
 import { Trans } from "@sdxc/i18n/ui";
 import { fg } from "@sdxc/u/color";
 import { hidden, vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
+import { m, mbe } from "@sdxc/u/size";
 import { has, when } from "@sdxc/u/state";
 import { fontSize } from "@sdxc/u/typography";
 import { Select, TextField } from "@sdxc/ui";
@@ -30,7 +30,7 @@ import { SETTINGS_FIELD_GAP } from "~/resources/components/settings-section";
 
 const CHANNELS = ["email", "webhook", "slack", "discord", "pagerduty"] as const;
 
-namespace AlertChannelFields {
+export namespace AlertChannelFields {
 	export interface Props {
 		/** The alert's saved channel config when editing; omitted when creating. */
 		config?: AlertConfig | null;
@@ -107,7 +107,7 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 				</Field>
 
 				<fieldset data-channel="email">
-					<legend>{t("legends.email")}</legend>
+					<legend mix={mbe(4)}>{t("legends.email")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
 							type="email"
@@ -134,7 +134,7 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 				</fieldset>
 
 				<fieldset data-channel="webhook">
-					<legend>{t("legends.webhook")}</legend>
+					<legend mix={mbe(4)}>{t("legends.webhook")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
 							type="url"
@@ -187,7 +187,7 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 				</fieldset>
 
 				<fieldset data-channel="slack">
-					<legend>{t("legends.slack")}</legend>
+					<legend mix={mbe(4)}>{t("legends.slack")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
 							type="url"
@@ -204,7 +204,7 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 				</fieldset>
 
 				<fieldset data-channel="discord">
-					<legend>{t("legends.discord")}</legend>
+					<legend mix={mbe(4)}>{t("legends.discord")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
 							type="url"
@@ -221,7 +221,7 @@ export default function AlertChannelFields(handle: Handle<AlertChannelFields.Pro
 				</fieldset>
 
 				<fieldset data-channel="pagerduty">
-					<legend>{t("legends.pagerduty")}</legend>
+					<legend mix={mbe(4)}>{t("legends.pagerduty")}</legend>
 					<div mix={[vstack({ gap: SETTINGS_FIELD_GAP })]}>
 						<TextField
 							name="pagerduty_routing_key"
