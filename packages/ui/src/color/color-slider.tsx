@@ -12,7 +12,7 @@ import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { bg, border, outlineStyle } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { cursor, pseudoContent, mergeMix } from "@sdxc/u/general";
+import { cursor, pseudoContent, mergeMix, raw } from "@sdxc/u/general";
 import { absolute, appearance, insBe, insBs, inset, relative, vstack } from "@sdxc/u/layout";
 import { bs, is, m, minIs } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
@@ -68,6 +68,14 @@ const DEFAULT_STEP_BY_CHANNEL: Record<ColorSlider.Channel, number> = {
  */
 const THUMB_HIT_INSET =
 	"min(0px, calc((100% - max(var(--ui-color-slider-thumb-size, 1.25rem), var(--ui-target-size, 1.5rem))) / 2))";
+
+/**
+ * How far WebKit's thumb moves down its input to sit on the track's centre line: WebKit draws it
+ * at the start of an input that {@link THUMB_HIT_INSET} grew past the thumb, so it takes half
+ * the growth as margin. Firefox centres its thumb on its own.
+ */
+const THUMB_CENTER_OFFSET =
+	"calc((max(var(--ui-color-slider-thumb-size, 1.25rem), var(--ui-target-size, 1.5rem)) - var(--ui-color-slider-thumb-size, 1.25rem)) / 2)";
 
 /**
  * Builds one {@link ColorSlider.Track} gradient string from its color stops,
@@ -328,6 +336,7 @@ ColorSlider.Thumb = function ColorSliderThumb(handle: Handle<ColorSlider.ThumbPr
 							bg("transparent"),
 							appearance("none", { moz: false }),
 						]),
+						when("&::-webkit-slider-thumb", raw({ marginBlockStart: THUMB_CENTER_OFFSET })),
 						when("&::-moz-range-track", [
 							bs("full"),
 							bg("transparent"),
