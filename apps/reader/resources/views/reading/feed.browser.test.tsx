@@ -26,6 +26,9 @@ vi.doMock("~/app/services/support/visited-viewer", () => ({
 	offers: () => true,
 }));
 
+/** The document reads the same request context, and nothing here draws one. */
+vi.doMock("~/resources/layouts/document", () => ({ default: () => () => null }));
+
 let { FeedActions } = await import("~/resources/views/reading/feed");
 
 /** English copy, built here because the app's translator also wires the server logger. */
