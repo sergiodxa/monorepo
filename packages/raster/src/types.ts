@@ -67,6 +67,13 @@ export namespace Raster {
 		image: Image;
 		/** @default [1, 0, 0, 1, 0, 0] */
 		transform?: Matrix;
+		/**
+		 * `"nearest"` gives each canvas pixel one whole pixel of the image, at any size, so enlarged
+		 * pixel art keeps its hard edges.
+		 *
+		 * @default "smooth"
+		 */
+		sampling?: "smooth" | "nearest";
 	}
 
 	/** What a fill paints with: one colour, a colour that varies with position, or an image. */

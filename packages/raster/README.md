@@ -248,7 +248,7 @@ interpolated in premultiplied sRGB and padded with the end colours past both end
 A gradient outward from `center`, reaching offset 1 at `radius`; a `[rx, ry]` radius makes it
 elliptical, as CSS `radial-gradient(rx ry at x y)` does.
 
-### `imagePattern(options: { image, transform? }): Raster.ImagePattern`
+### `imagePattern(options: { image, transform?, sampling? }): Raster.ImagePattern`
 
 A paint from an `@sdxc/image` `Image`, as any codec's `decode(bytes).image()` resolves to it,
 placed on the canvas by a `matrix(a b c d e f)` transform (default identity).
@@ -256,6 +256,7 @@ placed on the canvas by a `matrix(a b c d e f)` transform (default identity).
 - Drawn at its size or larger, the image is sampled bilinearly.
 - Drawn smaller, such as a 1200 px photo in a 420 px slot, each canvas pixel averages the area it
   covers, so fine detail turns into its average tone instead of moiré.
+- `sampling: "nearest"` takes whole image pixels at any size, which keeps enlarged pixel art sharp.
 - Edges clamp, so a slightly larger shape shows no seam.
 
 The canvas reads an image's pixels when it renders, once per `Image` object however many fills

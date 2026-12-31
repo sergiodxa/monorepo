@@ -166,6 +166,45 @@ describe("minified image patterns", () => {
 	});
 });
 
+describe("nearest sampling", () => {
+	/** Two rows of two hard-edged colors, one of them half transparent. */
+	let art: Image = {
+		width: 2,
+		height: 2,
+		data: Uint8ClampedArray.from([255, 0, 0, 255, 0, 0, 255, 128, 0, 0, 0, 0, 0, 255, 0, 255]),
+	};
+
+	test.each([false, true])(
+		"enlarges each pixel into a whole square, thread: %s",
+		async (thread) => {
+			let canvas = new Canvas(8, 8);
+			let transform: [number, number, number, number, number, number] = [4, 0, 0, 4, 0, 0];
+			canvas.fillRect(0, 0, 8, 8, imagePattern({ image: art, transform, sampling: "nearest" }));
+			let { data } = unwrap(await canvas.render({ thread }));
+			for (let y = 0; y < 8; y++) {
+				for (let x = 0; x < 8; x++) {
+					let from = ((y >> 2) * 2 + (x >> 2)) * 4;
+					let at = (y * 8 + x) * 4;
+					expect([...data.subarray(at, at + 4)]).toEqual([...art.data.subarray(from, from + 4)]);
+				}
+			}
+		},
+	);
+
+	test("takes whole pixels when it shrinks, where smooth averages", async () => {
+		let image = stripes(64, 64);
+		let transform: [number, number, number, number, number, number] = [0.25, 0, 0, 0.25, 0, 0];
+		let reds = async (sampling: "smooth" | "nearest") => {
+			let canvas = new Canvas(16, 16);
+			canvas.fillRect(0, 0, 16, 16, imagePattern({ image, transform, sampling }));
+			let { data } = await rendered(canvas);
+			return new Set(data.filter((_, index) => index % 4 === 0));
+		};
+		expect([...(await reds("nearest"))].every((red) => red === 0 || red === 255)).toBe(true);
+		expect([...(await reds("smooth"))].every((red) => red > 100 && red < 160)).toBe(true);
+	});
+});
+
 describe("image reuse", () => {
 	test("filling the same image again draws the same pixels", async () => {
 		let image = stripes(200, 100);

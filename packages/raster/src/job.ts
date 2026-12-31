@@ -58,6 +58,7 @@ export function encodePaint(
 	}
 	if (paint.kind === "image") {
 		out.push(PAINT.IMAGE, imageIndex(paint.image), ...(paint.transform ?? IDENTITY));
+		out.push(paint.sampling === "nearest" ? 1 : 0);
 		return;
 	}
 	if (paint.kind === "linear") {
@@ -171,7 +172,8 @@ class CommandReader {
 		if (kind === PAINT.IMAGE) {
 			let image = this.#job.images[this.next()] as Image;
 			let transform = this.#numbers(6) as Raster.Matrix;
-			return { kind: "image", image, transform };
+			let sampling = this.next() === 1 ? ("nearest" as const) : ("smooth" as const);
+			return { kind: "image", image, transform, sampling };
 		}
 		if (kind === PAINT.LINEAR) {
 			let [x0, y0, x1, y1] = this.#numbers(4) as [number, number, number, number];

@@ -40,6 +40,8 @@ const BYTE_SQUARED = 1 / (255 * 255);
 /** An image placed on the canvas, ready to shade spans from. */
 export interface ImageShader {
 	kind: "image";
+	/** Whether each canvas pixel takes one image pixel whole, whatever the scale. */
+	nearest: boolean;
 	/** Every alpha byte of the image is 255, so every shaded pixel has alpha exactly 1. */
 	opaque: boolean;
 	image: Image;
@@ -84,10 +86,12 @@ export function compileImage(paint: Raster.ImagePattern): ImageShader | null {
 	let detail = Math.log2(footprint);
 	let axisAligned = b === 0 && c === 0;
 	let depth = axisAligned ? areaLevel(footprint) : Math.floor(detail) + 1;
-	let pyramid = detail > 0 ? pyramidOf(paint.image, depth) : PYRAMIDS.get(paint.image);
+	let nearest = paint.sampling === "nearest";
+	let pyramid = detail > 0 && !nearest ? pyramidOf(paint.image, depth) : PYRAMIDS.get(paint.image);
 	return {
 		kind: "image",
-		opaque: detail > 0 ? opacityOf(paint.image) : (pyramid?.opaque ?? false),
+		nearest,
+		opaque: detail > 0 || nearest ? opacityOf(paint.image) : (pyramid?.opaque ?? false),
 		image: paint.image,
 		inverse,
 		detail,
@@ -113,6 +117,10 @@ export function shadeImage(
 	at: number,
 ): void {
 	let { detail, image } = shader;
+	if (shader.nearest) {
+		shadeNearest(shader, y, x0, count, out, at);
+		return;
+	}
 	if (detail <= 0) {
 		shadeBytes(shader, y, x0, count, out, at);
 		return;
@@ -323,6 +331,34 @@ function shadeBytes(
 				(data[p11 + 2] as number) * w11) *
 			BYTE_SQUARED;
 		out[index + 3] = opaque ? 1 : (w00 + w10 + w01 + w11) / 255;
+	}
+}
+
+/**
+ * Reads the image pixel under the middle of each canvas pixel, premultiplied. Edges clamp, so a
+ * shape that overruns the image repeats its border.
+ */
+function shadeNearest(
+	shader: ImageShader,
+	y: number,
+	x0: number,
+	count: number,
+	out: Float32Array,
+	at: number,
+): void {
+	let { data, height, width } = shader.image;
+	let [a, b, c, d, e, f] = shader.inverse;
+	let rowU = a * 0.5 + c * (y + 0.5) + e;
+	let rowV = b * 0.5 + d * (y + 0.5) + f;
+	for (let index = at, x = x0; index < at + count * 4; index += 4, x++) {
+		let column = Math.min(width - 1, Math.max(0, Math.floor(rowU + a * x)));
+		let row = Math.min(height - 1, Math.max(0, Math.floor(rowV + b * x)));
+		let texel = (row * width + column) * 4;
+		let alpha = data[texel + 3] as number;
+		out[index] = (data[texel] as number) * alpha * BYTE_SQUARED;
+		out[index + 1] = (data[texel + 1] as number) * alpha * BYTE_SQUARED;
+		out[index + 2] = (data[texel + 2] as number) * alpha * BYTE_SQUARED;
+		out[index + 3] = alpha / 255;
 	}
 }
 
