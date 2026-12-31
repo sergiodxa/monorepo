@@ -12,6 +12,10 @@ import { Sketch } from "../../sketch";
 import { familyOf } from "../../tileset";
 import { TOWN_PALETTE } from "../../town/palette";
 
+import { LEFT_FLAME } from "./candle/left-flame";
+import { RIGHT_FLAME } from "./candle/right-flame";
+import { STRAIGHT_FLAME } from "./candle/straight-flame";
+
 /** A candle of wax by its foot. */
 export function wax(sketch: Sketch, x: number, foot: number, height: number): Sketch {
 	return sketch
@@ -26,11 +30,7 @@ export const CANDLE_FRAMES = 3;
 
 /** The flame of a candle, by its foot in the middle of the lower side of a small grid. */
 function drawCandleFlame(frame: number): Grid {
-	let flames = [
-		["..x..", "..u..", ".xux.", ".ugu.", ".xgx.", "..x.."],
-		[".x...", ".xx..", ".uux.", ".ugu.", ".xgx.", "..x.."],
-		["...x.", "..xx.", ".xuu.", ".ugu.", ".xgx.", "..x.."],
-	];
+	let flames = [STRAIGHT_FLAME, LEFT_FLAME, RIGHT_FLAME];
 	return new Sketch().stamp(flames[frame]!, 0, 0).tile();
 }
 

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { SlabShape } from "../../strata/texture";
 import type { Skin } from "../../strata/walls";
@@ -22,12 +22,17 @@ import {
 	nameMarks,
 	nameSlabs,
 	rekey,
-	SHADES,
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { EMBER } from "./marks/ember";
+import { RUNE } from "./marks/rune";
+import { SHARD } from "./marks/shard";
+import { TOOTH } from "./marks/tooth";
+import { PALETTE } from "./palette";
 
 /** Whether a pixel is under the pointed arch of a wall, and how far in from its edge. */
 function insideArch(x: number, y: number): number {
@@ -203,19 +208,8 @@ function drawCarpet(isTurned: boolean): Grid {
 
 /** Runes that burn on the wall, by where each one is. */
 function drawRunes(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
-	let rune: Grid = [
-		"..r33r..",
-		".r3223r.",
-		"r32..23r",
-		"r3....3r",
-		"r322223r",
-		".r3223r.",
-		"..r22r..",
-		"..r33r..",
-		"...rr...",
-	];
 	let sketch = new Sketch();
-	for (let [x, y] of places) sketch.stamp(rune, x, y);
+	for (let [x, y] of places) sketch.stamp(RUNE, x, y);
 	return sketch.tile();
 }
 
@@ -272,9 +266,6 @@ function drawGlyph(isLit: boolean): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let tooth: Grid = [".00..", "0TU0.", ".0TU0", "..00."];
-	let shard: Grid = ["..0..", ".0A0.", "0ABD0", ".000."];
-	let ember: Grid = [".00.", "0r30", ".00."];
 	return {
 		...nameSlabs(drawSlab),
 		"step-v": drawCarpet(false),
@@ -285,25 +276,25 @@ function drawTiles(): TileSet {
 		),
 		...nameMarks("moss", [
 			drawScatter([
-				[ember, 5, 6],
-				[ember, 11, 12],
+				[EMBER, 5, 6],
+				[EMBER, 11, 12],
 			]),
 			drawScatter([
-				[tooth, 18, 18],
-				[ember, 12, 24],
+				[TOOTH, 18, 18],
+				[EMBER, 12, 24],
 			]),
 			drawScatter([
-				[ember, 7, 25],
-				[shard, 21, 22],
+				[EMBER, 7, 25],
+				[SHARD, 21, 22],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[shard, 8, 9],
-				[tooth, 21, 18],
+				[SHARD, 8, 9],
+				[TOOTH, 21, 18],
 			]),
-			drawScatter([[shard, 18, 9]]),
-			drawScatter([[tooth, 11, 16]]),
+			drawScatter([[SHARD, 18, 9]]),
+			drawScatter([[TOOTH, 11, 16]]),
 		]),
 		...SHADOWS,
 		...drawWalls(SKIN),
@@ -331,42 +322,6 @@ function drawTiles(): TileSet {
 		"glyph-lit": drawGlyph(true),
 	};
 }
-
-/** Its colors: red marble, slabs the gray of cold ash, old bone and a fire that leans to pink. */
-const PALETTE: Palette = {
-	...SHADES,
-	0: "#180810",
-	1: "#fff0c0",
-	2: "#ffa058",
-	3: "#f04038",
-	r: "#a82030",
-	a: "#46404e",
-	b: "#504a5a",
-	c: "#3a3444",
-	d: "#241e2c",
-	e: "#3e3846",
-	f: "#6c6476",
-	p: "#a89ca0",
-	q: "#8a7c84",
-	u: "#685c68",
-	A: "#d85058",
-	B: "#b83a4c",
-	C: "#902840",
-	D: "#64182c",
-	E: "#401020",
-	G: "#b03c4c",
-	H: "#802438",
-	I: "#581a2c",
-	J: "#3c1222",
-	R: "#6c1830",
-	W: "#481024",
-	T: "#f4e4c4",
-	U: "#c0a48c",
-	V: "#846c64",
-	X: "#14080e",
-	Y: "#2c1018",
-	Z: "#300c18",
-};
 
 /** Its doors: two leaves of dark marble, each with half of a great eye of bone. */
 const DOOR: DoorLook = {

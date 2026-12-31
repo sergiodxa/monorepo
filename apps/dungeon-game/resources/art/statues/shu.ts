@@ -6,9 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { FACE } from "./face";
+import { COLLAR } from "./shu/collar";
+import { FEATHER } from "./shu/feather";
+import { SIGN } from "./shu/sign";
 import { statueOf } from "./statue";
 
 /** Carves Shu. */
@@ -51,7 +55,7 @@ function carveShu(): Sketch {
 		.fill(15, 30, 8, 1, "z")
 		.fill(20, 32, 3, 10, "o")
 		.fill(21, 32, 2, 9, "y")
-		.stamp([".yyyyyyyyy.", "yYyYyYyYyYy", ".yyyyyyyyy.", "...yyyyy..."], 16, 20);
+		.stamp(COLLAR, 16, 20);
 	limb(sketch, [21.5, 14, 4.8], [21.5, 15, 4.4]);
 	sketch
 		.fill(15, 12, 3, 9, "o")
@@ -61,19 +65,8 @@ function carveShu(): Sketch {
 		.stamp(FACE, 18, 13)
 		.fill(16, 11, 11, 2, "o")
 		.fill(17, 11, 9, 1, "y")
-		.stamp(
-			["..ooo.", ".occbo", "occcbo", "ocbcbo", "occcao", ".ocbao", ".ocbo.", "..obo.", "..obo."],
-			18,
-			2,
-		);
-	return engrave(sketch, [
-		".....yyyy.",
-		"...yyzzyy.",
-		"..yzzYzy..",
-		".yzYzzy...",
-		".yYyyy....",
-		"yy........",
-	]);
+		.stamp(FEATHER, 18, 2);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Shu. */

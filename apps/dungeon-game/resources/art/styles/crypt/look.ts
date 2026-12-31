@@ -6,26 +6,26 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	edgesOf,
-	nameMarks,
-	nameSlabs,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, edgesOf, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 
+import { CANDLE } from "./marks/candle";
+import { CHIP } from "./marks/chip";
+import { COIN } from "./marks/coin";
+import { CROWN } from "./marks/crown";
+import { DEEP_CROWN } from "./marks/deep-crown";
+import { KING } from "./marks/king";
+import { WAX } from "./marks/wax";
+import { PALETTE } from "./palette";
 import { drawPatchTiles } from "./patches";
 
 /** Blocks of dressed stone in even rows, each with a lit edge and a shaded one. */
@@ -69,19 +69,6 @@ function drawFace(salt = 0): Sketch {
 	});
 }
 
-/** A flame that burns blue over its candle, by its foot. */
-const CANDLE: Grid = [
-	"..1..",
-	".121.",
-	".121.",
-	".232.",
-	"..3..",
-	".www.",
-	".wSS.",
-	".wSS.",
-	".wSS.",
-];
-
 /** A half column against the wall, with a shelf of candles. */
 function drawPost(): Sketch {
 	return drawFace()
@@ -111,30 +98,6 @@ function drawPost(): Sketch {
 		.fill(14, 40, 3, 2, "w")
 		.stamp(CANDLE, 21, 33);
 }
-
-/** A king in his niche behind a sheet of ice: his crown, his beard and his hands over a sword. */
-const KING: Grid = [
-	"...y.yy.y...",
-	"...yyyyyy...",
-	"...VyyyyV...",
-	"..0ssssss0..",
-	"..0s0ss0s0..",
-	"..0ssssss0..",
-	"..0wwwwww0..",
-	".00wwwwww00.",
-	"0rr0wwww0rr0",
-	"0rrr0ww0rrr0",
-	"0rrrr00rrrR0",
-	"0rrryssyrrR0",
-	"0rrr0ss0rrR0",
-	".0rr0NN0rR0.",
-	".0rr0NN0rR0.",
-	".0rr0NN0rR0.",
-	".0rr0NN0rR0.",
-	".0rR0NN0RR0.",
-	".0rR0NN0RR0.",
-	"..0000000...",
-];
 
 /** A niche with a king who stands in ice. */
 function drawNiche(): Sketch {
@@ -249,7 +212,7 @@ function drawTomb(): Sketch {
 		.fill(11, 34, 10, 2, "y")
 		.fill(11, 36, 10, 1, "E")
 		.fill(15, 36, 2, 6, "V")
-		.stamp(["y.yy.y", "yyyyyy", "VyyyyV"], 13, 11)
+		.stamp(CROWN, 13, 11)
 		.stamp(CANDLE, 5, 49)
 		.stamp(CANDLE, 22, 49);
 }
@@ -294,7 +257,7 @@ function drawDeepKing(): Sketch {
 			if (Math.hypot((x - 15.5) / 5, (y - 22) / 6) >= 1) return null;
 			return y > 24 ? "i" : "h";
 		})
-		.stamp(["Q.QQ.Q", "QQQQQQ", "qQQQQq"], 13, 13)
+		.stamp(DEEP_CROWN, 13, 13)
 		.fill(13, 21, 2, 1, "l")
 		.fill(17, 21, 2, 1, "l")
 		.each((x, y) => ((x * 2 + y * 3) % 32 < 2 && y > 10 && y < 58 && x > 7 && x < 25 ? "i" : null));
@@ -302,9 +265,6 @@ function drawDeepKing(): Sketch {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let wax: Grid = [".ww.", "wSSw", ".SS."];
-	let chip: Grid = [".B0", "BD0", "00."];
-	let coin: Grid = ["yy.", "yV0", ".00"];
 	return {
 		...nameSlabs(drawSlab),
 		"step-v": drawStep(false),
@@ -312,30 +272,30 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[wax, 5, 6],
-				[coin, 11, 9],
+				[WAX, 5, 6],
+				[COIN, 11, 9],
 			]),
 			drawScatter([
-				[coin, 18, 19],
-				[chip, 14, 24],
+				[COIN, 18, 19],
+				[CHIP, 14, 24],
 			]),
 			drawScatter([
-				[wax, 24, 25],
-				[wax, 20, 27],
+				[WAX, 24, 25],
+				[WAX, 20, 27],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[chip, 7, 9],
-				[chip, 21, 17],
+				[CHIP, 7, 9],
+				[CHIP, 21, 17],
 			]),
 			drawScatter([
-				[chip, 19, 21],
-				[coin, 8, 14],
+				[CHIP, 19, 21],
+				[COIN, 8, 14],
 			]),
 			drawScatter([
-				[coin, 11, 10],
-				[chip, 16, 24],
+				[COIN, 11, 10],
+				[CHIP, 16, 24],
 			]),
 		]),
 		...SHADOWS,
@@ -365,53 +325,6 @@ function drawTiles(): TileSet {
 		...halves("ice-king", drawDeepKing()),
 	};
 }
-
-/** Its colors: dusk on the stone, silver on its edges, and a blue that no warm fire gives. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#f0fcff",
-	2: "#70c8ff",
-	3: "#3c64e8",
-	a: "#2c2a48",
-	b: "#54547c",
-	c: "#242240",
-	d: "#14122a",
-	e: "#34325a",
-	f: "#46446c",
-	A: "#c0bcd8",
-	B: "#9490b8",
-	C: "#807ca8",
-	D: "#686490",
-	E: "#4a4670",
-	G: "#8884b0",
-	H: "#605c88",
-	I: "#504c78",
-	J: "#383458",
-	T: "#dce4f4",
-	U: "#9ca4c4",
-	V: "#606890",
-	W: "#443c6c",
-	X: "#0e0c1c",
-	Y: "#1c1a34",
-	Z: "#1c2c58",
-	K: "#6cb4e8",
-	N: "#dce8f8",
-	w: "#f4f0e8",
-	S: "#b8b0c4",
-	s: "#a8c4d8",
-	r: "#8c3c64",
-	R: "#5c2850",
-	y: "#e8c060",
-	g: "#f0fcff",
-	h: "#b0e4f8",
-	i: "#74bce4",
-	j: "#33709f",
-	k: "#2a618f",
-	l: "#1c4880",
-	m: "#54508c",
-	q: "#a08860",
-	Q: "#d8cc90",
-};
 
 /** The look of the crypt. */
 export const CRYPT_LOOK: StyleLook = {

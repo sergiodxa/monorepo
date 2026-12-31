@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { SlabShape } from "../../strata/texture";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -21,12 +21,16 @@ import {
 	nameMarks,
 	nameSlabs,
 	rekey,
-	SHADES,
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { BUST } from "./marks/bust";
+import { COG } from "./marks/cog";
+import { SCREW } from "./marks/screw";
+import { PALETTE } from "./palette";
 
 /** The frames a belt goes through before it looks as it did. */
 export const BELT_FRAMES = 4;
@@ -159,26 +163,7 @@ function drawNiche(): Sketch {
 			if (y < 23 || y > 54 || across > half) return null;
 			return across > half - 1 || y === 23 || y === 54 ? "0" : "Z";
 		})
-		.stamp(
-			[
-				".0..0.....",
-				"0L00L0....",
-				"0LLLM00...",
-				"0L0LMMM0..",
-				".0LLMMM0..",
-				"..0LMM0...",
-				"..0LMN0...",
-				".0LLMMN0..",
-				".0LMMMN00.",
-				".0LMMMNN0.",
-				".0LM0MNN0.",
-				".0LM0MMNN0",
-				"0LLM0LMMN0",
-				"0000000000",
-			],
-			11,
-			33,
-		)
+		.stamp(BUST, 11, 33)
 		.fill(8, 47, 16, 1, "T")
 		.fill(8, 48, 16, 5, "C")
 		.fill(8, 47, 1, 6, "0")
@@ -362,8 +347,6 @@ function drawBelts(): TileSet {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let cog: Grid = [".0.0.", "0TB00", ".B0B.", "00BD0", ".0.0."];
-	let screw: Grid = ["00..", "TA0.", "0AB0", ".0D0"];
 	return {
 		...nameSlabs(drawPlate),
 		"step-v": drawStep(false),
@@ -379,8 +362,8 @@ function drawTiles(): TileSet {
 				224,
 			),
 			drawScatter([
-				[cog, 7, 19],
-				[screw, 17, 22],
+				[COG, 7, 19],
+				[SCREW, 17, 22],
 			]),
 			drawPatch(
 				[
@@ -393,16 +376,16 @@ function drawTiles(): TileSet {
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[cog, 8, 9],
-				[screw, 21, 18],
+				[COG, 8, 9],
+				[SCREW, 21, 18],
 			]),
 			drawScatter([
-				[screw, 17, 9],
-				[cog, 7, 22],
+				[SCREW, 17, 9],
+				[COG, 7, 22],
 			]),
 			drawScatter([
-				[screw, 22, 7],
-				[screw, 11, 17],
+				[SCREW, 22, 7],
+				[SCREW, 11, 17],
 			]),
 		]),
 		...SHADOWS,
@@ -430,46 +413,6 @@ function drawTiles(): TileSet {
 		...drawBelts(),
 	};
 }
-
-/** Its colors: bronze that somebody still polishes, and the green of all the rest. */
-const PALETTE: Palette = {
-	...SHADES,
-	0: "#10141c",
-	1: "#fff8d0",
-	2: "#ffd458",
-	3: "#e88830",
-	a: "#24484c",
-	b: "#3c6c6c",
-	c: "#1c383e",
-	d: "#122428",
-	e: "#2c5658",
-	f: "#54908a",
-	p: "#a87c48",
-	q: "#745434",
-	r: "#4c3828",
-	g: "#8c8078",
-	h: "#544c50",
-	i: "#3a343c",
-	A: "#f0c070",
-	B: "#d09848",
-	C: "#ac7438",
-	D: "#7c4e2c",
-	E: "#4c3024",
-	G: "#c89048",
-	H: "#a06c38",
-	I: "#744a2c",
-	J: "#4a3020",
-	L: "#98e4c4",
-	M: "#54a894",
-	N: "#2c6864",
-	T: "#ffe8a8",
-	U: "#dca050",
-	V: "#9c6834",
-	X: "#0e1a1e",
-	Y: "#1c3438",
-	Z: "#0a1216",
-	u: "#fff0d0",
-};
 
 /** The look of the City of Bronze. */
 export const BRONZE_LOOK: StyleLook = {

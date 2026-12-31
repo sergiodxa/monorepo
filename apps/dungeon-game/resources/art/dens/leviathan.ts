@@ -12,6 +12,8 @@ import type { DenPaper, Spot } from "./brush";
 
 import { SIZE, curve } from "./brush";
 import { LEVIATHAN_PILLAR } from "./pillars/leviathan";
+import { SHELL } from "./things/shell";
+import { STAR } from "./things/star";
 
 import type { DenLook } from "./index";
 
@@ -20,33 +22,6 @@ const BONE = { light: "#ece0d0", body: "#b8a4a8", shadow: "#786888", edge: "#201
 
 /** The colors of the wood of the wreck. */
 const WOOD = { light: "#9a7468", body: "#6c4a54", shadow: "#442e44", edge: "#1a1028" } as const;
-
-/** What the sea left on the sand: a shell and a star, by keys of their colors. */
-const SHELL = [
-	"....000....",
-	"..00aba00..",
-	".0ababab b0".replace(" ", ""),
-	"0abababab0.",
-	"0bababab0..",
-	".0bbabb0...",
-	"..0bbb0....",
-	"...000.....",
-];
-
-const STAR = [
-	".....00.....",
-	"....0cc0....",
-	"....0cd0....",
-	"00000cd00000",
-	"0cccccdcccd0",
-	".00ccccdd00.",
-	"..0cccddd0..",
-	"..0ccd0cd0..",
-	".0cd00.0cd0.",
-	".000....000.",
-];
-
-const LEFT = { 0: "#241640", a: "#f0c8b8", b: "#b87c94", c: "#e08c6c", d: "#a4506c" };
 
 /** Where each of them lies. */
 const THINGS: ReadonlyArray<readonly [Spot, "shell" | "star"]> = [
@@ -190,7 +165,7 @@ export const LEVIATHAN_DEN: DenLook = {
 		spreadSand(paper.onFloor());
 		layWhale(paper);
 		layAnchor(paper, [838, 226]);
-		for (let [at, thing] of THINGS) paper.stamp(thing === "star" ? STAR : SHELL, LEFT, at);
+		for (let [at, thing] of THINGS) paper.stamp(thing === "star" ? STAR : SHELL, at);
 		leanWreck(paper.onWall());
 	},
 	pillar: LEVIATHAN_PILLAR,

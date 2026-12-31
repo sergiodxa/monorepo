@@ -6,8 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Grid, Palette } from "../sprite";
 
+import { keysOf } from "../bitmap";
 import { grain, Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
 
@@ -87,7 +90,7 @@ export function drawPatch(blobs: ReadonlyArray<Blob>, keys: string, salt: number
 
 /** Small drawings left on a tile, each by its upper left corner. */
 export function drawScatter(
-	pieces: ReadonlyArray<readonly [piece: Grid, x: number, y: number]>,
+	pieces: ReadonlyArray<readonly [piece: Grid | Bitmap, x: number, y: number]>,
 ): Grid {
 	let sketch = new Sketch();
 	for (let [piece, x, y] of pieces) sketch.stamp(piece, x, y);
@@ -95,7 +98,8 @@ export function drawScatter(
 }
 
 /** Writes some keys of a grid as others. */
-export function rekey(grid: Grid, keys: Readonly<Record<string, string>>): string[] {
+export function rekey(piece: Grid | Bitmap, keys: Readonly<Record<string, string>>): string[] {
+	let grid = piece instanceof Bitmap ? keysOf(piece) : piece;
 	return grid.map((row) =>
 		Array.from(row)
 			.map((key) => keys[key] ?? key)

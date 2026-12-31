@@ -12,6 +12,7 @@ import { drawn } from "../../tileset";
 import { outline } from "../../town/shapes";
 
 import { FLOOR_COLORS } from "./colors";
+import { CAP } from "./mushrooms/cap";
 
 /** A brown mushroom of a size, by the middle of its foot. */
 function mushroom(sketch: Sketch, x: number, y: number, size: number): void {
@@ -35,20 +36,7 @@ export function drawMushrooms(): Bitmap {
 	] as const) {
 		mushroom(sketch, x, y, size);
 	}
-	sketch.stamp(
-		[
-			"..mmmmmmm...",
-			".mOOOOOOOm..",
-			".mmmmmmmmMmm",
-			".mbmbmbmbM.m",
-			".mmmmmmmmMmm",
-			"..mmmmmmM...",
-			"MmmmmmmmmmM.",
-			".MMMMMMMMM..",
-		],
-		28,
-		20,
-	);
+	sketch.stamp(CAP, 28, 20);
 	outline(sketch);
 	let steam = [
 		[32, 16],

@@ -5,70 +5,36 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Fullness } from "../home";
-import type { Palette } from "../sprite";
 import type { Family } from "../tileset";
 
 import { FULLNESS } from "../home";
 import { Sketch } from "../sketch";
 import { familyOf } from "../tileset";
 
-/** The wood, the gold, the velvet behind the glass and what stands before it. */
-const COLORS: Palette = {
-	o: "#1e1624",
-	h: "#a8644c",
-	k: "#7c4038",
-	K: "#5c2c30",
-	D: "#401e28",
-	Y: "#ffe9a0",
-	y: "#e8b840",
-	z: "#a87428",
-	v: "#3c3c78",
-	V: "#2c2c5c",
-	U: "#20204a",
-	l: "#6c78b4",
-	w: "#ffffff",
-	s: "#c8d4e4",
-	S: "#8494b0",
-	r: "#e0584c",
-	R: "#983040",
-	c: "#8cecf0",
-	C: "#3a9cc0",
-	p: "#c890e8",
-	P: "#7c4ca4",
-};
+import { AMULET } from "./showcase/amulet";
+import { ARMOR } from "./showcase/armor";
+import { BOOTS } from "./showcase/boots";
+import { SHOWCASE_COLORS } from "./showcase/colors";
+import { CROWN } from "./showcase/crown";
+import { HELM } from "./showcase/helm";
+import { SHIELD } from "./showcase/shield";
+import { STAFF } from "./showcase/staff";
+import { SWORD } from "./showcase/sword";
 
 /** What can be on show, each standing on the last row of its grid. */
 const PIECES = {
-	crown: ["y..Y..y", "yy.Y.yy", "yYyryyz", "yYYyyzz", ".zzzzz."],
-	sword: [
-		"...w...",
-		"...ws..",
-		"...ws..",
-		"...ws..",
-		"...ws..",
-		"...ws..",
-		".zyyyz.",
-		"...K...",
-		"...y...",
-	],
-	shield: ["rrryrrR", "rwryrRR", "rrryrRR", "yyyYyyz", "rrryrRR", ".rryRR.", "..ryR..", "...z..."],
-	helm: ["..sss..", ".swssS.", ".wssSS.", ".ssSSS.", ".yyyyz.", ".sU.US.", ".sU.US."],
-	amulet: [".y...y.", ".y...y.", "..y.y..", "..yyy..", "..ccC..", "..cCC..", "...C..."],
-	armor: ["s.....S", "sswsSSS", ".wssSS.", ".wssSS.", ".yyyzz.", ".ssSSS.", "ssS.SSS"],
-	staff: [
-		"..ppP..",
-		"..pPP..",
-		"...y...",
-		"...h...",
-		"...h...",
-		"...h...",
-		"...h...",
-		"...h...",
-		"..zzz..",
-	],
-	boots: [".s..s..", ".s..s..", ".sS.sS.", ".ssSssS", ".zzzzzz"],
-} as const satisfies Record<string, ReadonlyArray<string>>;
+	crown: CROWN,
+	sword: SWORD,
+	shield: SHIELD,
+	helm: HELM,
+	amulet: AMULET,
+	armor: ARMOR,
+	staff: STAFF,
+	boots: BOOTS,
+} as const satisfies Record<string, Bitmap>;
 
 /** A piece on show: its left edge, the row it stands on, and how full the case is when it comes. */
 type Shown = readonly [piece: keyof typeof PIECES, x: number, foot: number, from: Fullness];
@@ -100,7 +66,7 @@ function drawPane(
 /** Stands the pieces already there on their shelves. */
 function fill(sketch: Sketch, fullness: Fullness, shown: ReadonlyArray<Shown>): void {
 	for (let [piece, x, foot, from] of shown) {
-		if (fullness >= from) sketch.stamp(PIECES[piece], x, foot - PIECES[piece].length);
+		if (fullness >= from) sketch.stamp(PIECES[piece], x, foot - PIECES[piece].height);
 	}
 }
 
@@ -159,5 +125,5 @@ function drawShowcase(fullness: Fullness): Sketch {
 /** The case at each fullness, from empty to full. */
 export const SHOWCASES: Family = familyOf(
 	Object.fromEntries(FULLNESS.map((fullness) => [fullness, drawShowcase(fullness)])),
-	COLORS,
+	SHOWCASE_COLORS,
 );

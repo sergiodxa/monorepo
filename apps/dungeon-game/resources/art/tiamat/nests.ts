@@ -14,9 +14,10 @@ import { grain, TILE } from "../sketch";
 import { DETAIL } from "../sprite";
 
 import { HOLLOW, mix, TONES } from "./colors";
+import { LAIR_PALETTE } from "./lair-palette";
 import { Paper } from "./paper";
 import { sealAt } from "./seals";
-import { LAIR_PALETTE, saltKey } from "./stone";
+import { saltKey } from "./stone";
 
 /** The middle of each nest across the lair, in pixels. */
 const NESTS = [200, 420, 640, 860, 1080] as const;

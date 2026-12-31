@@ -5,7 +5,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Palette } from "../sprite";
 import type { Family } from "../tileset";
 
 import { Sketch } from "../sketch";
@@ -14,7 +13,9 @@ import { familyOf } from "../tileset";
 import type { Fullness } from "./fullness";
 
 import { FULLNESS } from "./fullness";
-import { WOOD } from "./wood";
+import { BOTTLE } from "./shelf/bottle";
+import { SHELF_COLORS } from "./shelf/colors";
+import { SCROLL } from "./shelf/scroll";
 
 /** A book on a shelf: its color, how wide it is, how far under the shelf above it starts and how full the shelf is when it comes. */
 type Book = readonly [
@@ -81,41 +82,17 @@ function drawShelf(fullness: Fullness): Sketch {
 		["b", 2, 0, 4],
 		["r", 3, 1, 3],
 	]);
-	sketch.stamp(
-		["..oo..", "..Ww..", "..Ww..", ".Wccw.", "WcqqCw", "WqqqCw", "WqqCCw", ".wwww."],
-		15,
-		20,
-	);
+	sketch.stamp(BOTTLE, 15, 20);
 	drawBooks(sketch, 5, 30, fullness, [
 		["b", 3, 0, 2],
 		["r", 3, 1, 3],
 		["r", 2, 1, 4],
 		["y", 4, 2, 4],
 	]);
-	if (fullness > 1) sketch.stamp([".gggggggg", "gwwwwwwwG", "ggggggggG"], 19, 37);
+	if (fullness > 1) sketch.stamp(SCROLL, 19, 37);
 	if (fullness > 2) sketch.stamp([".rrrrrrr.", "rwwwwwwwR"], 19, 35);
 	return sketch;
 }
-
-/** The colors of the shelf and its books. */
-const SHELF_COLORS: Palette = {
-	...WOOD,
-	r: "#cc5442",
-	R: "#8c3034",
-	b: "#4f7cc8",
-	B: "#34508c",
-	g: "#5a9c58",
-	G: "#386a40",
-	y: "#e4b850",
-	Y: "#a87a30",
-	p: "#9a68b0",
-	P: "#664080",
-	w: "#f2e6cc",
-	W: "#ffffff",
-	c: "#c8e8f4",
-	q: "#6ad0e8",
-	C: "#3a90c0",
-};
 
 /** The shelf at each fullness, from empty to full. */
 export const SHELVES: Family = familyOf(

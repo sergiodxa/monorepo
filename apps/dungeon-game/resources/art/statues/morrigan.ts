@@ -6,9 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { FACE } from "./face";
+import { BLADE } from "./morrigan/blade";
+import { CROW } from "./morrigan/crow";
+import { HOOD } from "./morrigan/hood";
+import { SIGN } from "./morrigan/sign";
 import { statueOf } from "./statue";
 
 /** Carves Morrigan. */
@@ -43,31 +48,10 @@ function carveMorrigan(): Sketch {
 		.fill(21, 30, 2, 2, "Y");
 	limb(sketch, [14, 23, 2.8], [10, 31, 2.4]);
 	limb(sketch, [10, 31, 2.3], [11, 35, 2.2]);
-	sketch.stamp(
-		["oooooo", "oyzyYo", "oocbAo", ".ocbAo", ".ocbAo", ".ocbAo", ".ocbo.", "..oco.", "..oo.."],
-		8,
-		37,
-	);
+	sketch.stamp(BLADE, 8, 37);
 	limb(sketch, [29, 23, 2.8], [34, 27, 2.4]);
 	limb(sketch, [34, 27, 2.3], [36.5, 21.5, 2.2]);
-	sketch.stamp(
-		[
-			"o..........",
-			"oDoo.....oo",
-			"oADDo..ooDo",
-			".oADDooDDo.",
-			"..oADooADo.",
-			"...oooADDo.",
-			"..oDDoADo..",
-			"yyDzDDDDo..",
-			"..oDDADDDo.",
-			"...oDADDDDo",
-			"....oooDDo.",
-			".....y.yo..",
-		],
-		31,
-		7,
-	);
+	sketch.stamp(CROW, 31, 7);
 	sketch.each((x, y) => {
 		let far = Math.hypot(x - 21.5, (y - 14.5) * 0.82);
 		if (far > 7.6 || y > 23) return null;
@@ -75,19 +59,8 @@ function carveMorrigan(): Sketch {
 		if (x + y < 31) return "a";
 		return x + y < 37 ? "A" : "D";
 	});
-	sketch
-		.stamp(["...oooooo...", "..oDDDDDDo..", ".oDDooooDDo.", ".oDooyyooDo.", ".oDobbbaoDo."], 16, 8)
-		.stamp(FACE, 18, 13)
-		.fill(20, 21, 4, 3, "y")
-		.fill(21, 21, 1, 1, "z");
-	return engrave(sketch, [
-		"yy......yy",
-		".yyy..yyy.",
-		"..yyyyyy..",
-		"yyyoyyyy..",
-		"...yyyyyy.",
-		"....yy.yyy",
-	]);
+	sketch.stamp(HOOD, 16, 8).stamp(FACE, 18, 13).fill(20, 21, 4, 3, "y").fill(21, 21, 1, 1, "z");
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Morrigan. */

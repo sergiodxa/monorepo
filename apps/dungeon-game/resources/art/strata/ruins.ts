@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../sprite";
+import type { Grid } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
@@ -17,20 +17,14 @@ import type { Stratum } from "./stratum";
 import type { SlabShape } from "./texture";
 import type { Skin } from "./walls";
 
-import { drawPatch, drawScatter, edgesOf, nameMarks, nameSlabs, SHADES, SHADOWS } from "./texture";
+import { PALETTE } from "./ruins/palette";
+import { SHARD } from "./ruins/shard";
+import { SHELL } from "./ruins/shell";
+import { URN } from "./ruins/urn";
+import { WAVE } from "./ruins/wave";
+import { WEED } from "./ruins/weed";
+import { drawPatch, drawScatter, edgesOf, nameMarks, nameSlabs, SHADOWS } from "./texture";
 import { drawWalls, halves } from "./walls";
-
-/** The wave carved along the top of the walls, sixteen pixels wide. */
-const WAVE: Grid = [
-	"....EEEEE.......",
-	"..EEBBBBDE......",
-	".EBBEEEEBDE.....",
-	".EBEDCCDEBD.....",
-	"EBBEDCEBEBDE....",
-	"EBE.DDEBEBDE...E",
-	"BBE..EEEBDEBEEEB",
-	"BE....EBBEEBBBBB",
-];
 
 /** Large blocks laid without mortar, two rows of them, each one smooth with a worn corner. */
 function blockAt(x: number, y: number, salt: number): string {
@@ -120,21 +114,6 @@ function drawPost(): Sketch {
 
 /** An arched niche with an urn in it. */
 function drawNiche(): Sketch {
-	let urn = [
-		"...00000...",
-		"..0TAABD0..",
-		"...0BCD0...",
-		"..00BCD00..",
-		".0TABBCCD0.",
-		"0TAoooooDD0",
-		"0TABBBCCDD0",
-		"0ABoooooDD0",
-		".0ABBCCDD0.",
-		"..0ABCDD0..",
-		"...0BCD0...",
-		"..0TABBD0..",
-		"..0000000..",
-	];
 	return drawFace()
 		.each((x, y) => {
 			if (y < 21 || y > 53) return null;
@@ -145,7 +124,7 @@ function drawNiche(): Sketch {
 			if (far >= 9.6) return x < 16 ? "T" : "D";
 			return x < 10 || y < 31 ? "0" : "Z";
 		})
-		.stamp(urn, 10, 38);
+		.stamp(URN, 10, 38);
 }
 
 const SKIN: Skin = {
@@ -226,18 +205,6 @@ function drawStep(isTurned: boolean): Grid {
 		})
 		.tile();
 }
-
-const SHELL: Grid = ["..oo..", ".oABo.", "oABABo", "oBABDo", ".oooo."];
-const SHARD: Grid = ["oo...", "oABo.", ".oBDo", "..oo."];
-const WEED: Grid = [
-	"..n......n..",
-	".nm..n...mn.",
-	"..mn.m..nm..",
-	"n..m.mn.m..n",
-	"mn.mmm.mm.nm",
-	".mMmMmmMmMm.",
-	"..MMmMMmMM..",
-];
 
 /** A pearl in its shell, by its center, with its half size. */
 function drawPearls(pieces: ReadonlyArray<readonly [x: number, y: number, half: number]>): Grid {
@@ -408,45 +375,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: sand on the walls, deep teal on the floor. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fffaf6",
-	2: "#ffc8dc",
-	3: "#c87c9c",
-	a: "#2f5660",
-	b: "#477880",
-	c: "#25444f",
-	d: "#182d38",
-	e: "#294b57",
-	f: "#69a09c",
-	p: "#a08a60",
-	q: "#3c7484",
-	r: "#234452",
-	A: "#f0dcb4",
-	B: "#d0b48c",
-	C: "#b0926f",
-	D: "#8a6e58",
-	E: "#5c4840",
-	G: "#c4a67e",
-	H: "#9c7f62",
-	I: "#74594a",
-	J: "#483832",
-	T: "#fff2d0",
-	U: "#dcc298",
-	V: "#9c7f62",
-	X: "#14212a",
-	Y: "#20333d",
-	Z: "#0e171e",
-	m: "#3f8f6c",
-	n: "#7ccc8c",
-	M: "#28604f",
-	o: "#1b2630",
-	u: "#e4fbff",
-	v: "#7cc8dc",
-	w: "#4a94b4",
-};
 
 /** The flooded ruins. */
 export function createRuins(): Stratum {

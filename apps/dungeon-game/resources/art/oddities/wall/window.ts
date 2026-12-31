@@ -12,6 +12,7 @@ import { drawn } from "../../tileset";
 import { outline } from "../../town/shapes";
 
 import { WALL_COLORS } from "./colors";
+import { PLANT } from "./window/plant";
 
 /** What is seen through the window: a hill with a house on it, a cloud and the sun. */
 function morningAt(x: number, y: number): string {
@@ -52,7 +53,7 @@ export function drawWindow(): Bitmap {
 	sketch.fill(12, 7, 40, 2, "Y").fill(10, 6, 3, 4, "y").fill(51, 6, 3, 4, "y");
 	sketch.fill(8, 47, 48, 3, "h").fill(8, 50, 48, 2, "W");
 	sketch.fill(20, 41, 7, 6, "W").fill(20, 41, 5, 6, "w").fill(19, 40, 9, 2, "h");
-	sketch.stamp([".g.r.g.", "gr.g.rg", ".gggGg.", "..gGg.."], 20, 36);
+	sketch.stamp(PLANT, 20, 36);
 	outline(sketch);
 	return drawn(
 		sketch.each((x, y) => (y > 52 && y < 56 && x > 10 && x < 54 ? "_" : null)),

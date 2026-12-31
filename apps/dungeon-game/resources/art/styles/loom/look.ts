@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -14,18 +14,17 @@ import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	nameMarks,
-	nameSlabs,
-	rekey,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, nameMarks, nameSlabs, rekey, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { BALL } from "./marks/ball";
+import { BUNDLE } from "./marks/bundle";
+import { LEAF } from "./marks/leaf";
+import { TUFT } from "./marks/tuft";
+import { WING } from "./marks/wing";
+import { PALETTE } from "./palette";
 
 /** A cocoon hanging from a thread: its middle, where it starts, half its width and its length. */
 interface Cocoon {
@@ -276,11 +275,6 @@ function drawBeyond(index: number): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let ball: Grid = [".00..", "0AB0.", "0BC0.", ".00..", "...B."];
-	let bundle: Grid = [".000..", "0ABC0.", "0CBB0.", "0ABC0.", ".000..", "....BB"];
-	let tuft: Grid = ["A..B.A", ".A.B.B", "..BAB.", ".BCCB."];
-	let wing: Grid = [".kk..", "klk..", ".kkk.", "...k."];
-	let leaf: Grid = [".i.", "ij.", "j.."];
 	return {
 		...nameSlabs((_sides, _tone, salt) => drawSlate(salt)),
 		"step-v": drawStep(false),
@@ -291,31 +285,31 @@ function drawTiles(): TileSet {
 		),
 		...nameMarks("moss", [
 			drawScatter([
-				[tuft, 4, 5],
-				[ball, 18, 8],
+				[TUFT, 4, 5],
+				[BALL, 18, 8],
 			]),
 			drawScatter([
-				[bundle, 7, 17],
-				[tuft, 18, 21],
+				[BUNDLE, 7, 17],
+				[TUFT, 18, 21],
 			]),
 			drawScatter([
-				[tuft, 5, 22],
-				[ball, 18, 21],
-				[leaf, 25, 14],
+				[TUFT, 5, 22],
+				[BALL, 18, 21],
+				[LEAF, 25, 14],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[wing, 7, 8],
-				[leaf, 22, 19],
+				[WING, 7, 8],
+				[LEAF, 22, 19],
 			]),
 			drawScatter([
-				[leaf, 6, 20],
-				[wing, 20, 9],
+				[LEAF, 6, 20],
+				[WING, 20, 9],
 			]),
 			drawScatter([
-				[leaf, 11, 11],
-				[wing, 20, 22],
+				[LEAF, 11, 11],
+				[WING, 20, 22],
 			]),
 		]),
 		...SHADOWS,
@@ -342,38 +336,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: silk between white and lilac, over slate as blue as the night. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff8d8",
-	2: "#ffcc68",
-	3: "#d07830",
-	a: "#2c3850",
-	b: "#50607c",
-	c: "#222c42",
-	d: "#161c2e",
-	e: "#36445e",
-	f: "#7888a4",
-	i: "#94603c",
-	j: "#603c34",
-	k: "#64749a",
-	l: "#a0b0cc",
-	p: "#b0b4d0",
-	q: "#8488ac",
-	r: "#585c84",
-	A: "#f4f4ff",
-	B: "#bcc0e0",
-	C: "#8488b4",
-	D: "#545884",
-	E: "#2c3050",
-	F: "#30365a",
-	I: "#54443c",
-	J: "#3c3034",
-	T: "#ffffff",
-	X: "#11142a",
-	Z: "#0a0c18",
-};
 
 /** Its doors: sheets of silk drawn tight, with the thread running to the middle. */
 const DOOR: DoorLook = {

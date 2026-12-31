@@ -12,6 +12,8 @@ import type { DenPaper, Spot } from "./brush";
 
 import { MIDDLE, SIZE, curve } from "./brush";
 import { NIDHOGG_PILLAR } from "./pillars/nidhogg";
+import { LONG_BONE } from "./things/long-bone";
+import { SKULL } from "./things/skull";
 
 import type { DenLook } from "./index";
 
@@ -91,31 +93,6 @@ const ROOTS: ReadonlyArray<readonly [bends: readonly [Spot, Spot, Spot, Spot], t
 	],
 ];
 
-/** A skull and a bone, by keys of their colors. */
-const SKULL = [
-	"...000000...",
-	"..0aaaaab0..",
-	".0aaaaaabb0.",
-	".0a00aa00b0.",
-	".0a00aa00b0.",
-	".0aaa00abb0.",
-	"..0aaaabb0..",
-	"...0a0a00...",
-	"...000000...",
-];
-
-const LONG_BONE = [
-	".00.........00..",
-	"0aa0.......0aa0.",
-	"0aaa0000000aaab0",
-	".0aaaaaaaaaaabb0",
-	"0abb0000000abb0.",
-	"0bb0.......0bb0.",
-	".00.........00..",
-];
-
-const BONES = { 0: "#1c1220", a: "#e0d0b4", b: "#a08c84" };
-
 /** Where they lie. */
 const LEFT: ReadonlyArray<readonly [Spot, "skull" | "bone", boolean]> = [
 	[[108, 478], "skull", false],
@@ -189,7 +166,7 @@ export const NIDHOGG_DEN: DenLook = {
 		digHollow(paper.onFloor());
 		for (let [bends, thick] of ROOTS) layRoot(paper, curve(bends), thick);
 		for (let [at, kind, isTurned] of LEFT) {
-			paper.stamp(kind === "skull" ? SKULL : LONG_BONE, BONES, at, isTurned);
+			paper.stamp(kind === "skull" ? SKULL : LONG_BONE, at, isTurned);
 		}
 		for (let index = 0; index < 130; index++) {
 			let x = 40 + grain(index, 1, 8) * (SIZE.width - 80);

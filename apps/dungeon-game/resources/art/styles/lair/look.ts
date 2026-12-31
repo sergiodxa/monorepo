@@ -6,18 +6,35 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
+import type { Grid } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
+import { drawScatter, drift, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 import { drawPatchTiles } from "../crypt/patches";
+
+import { ARROW_RUNE } from "./marks/arrow-rune";
+import { BARRED_RUNE } from "./marks/barred-rune";
+import { BLOOD } from "./marks/blood";
+import { BONE } from "./marks/bone";
+import { BROKEN_LINK } from "./marks/broken-link";
+import { DROPS } from "./marks/drops";
+import { FRONT_LINK } from "./marks/front-link";
+import { LOW_RUNE } from "./marks/low-rune";
+import { OPEN_LINK } from "./marks/open-link";
+import { RING } from "./marks/ring";
+import { SIDE_LINK } from "./marks/side-link";
+import { SKULL } from "./marks/skull";
+import { SNOW } from "./marks/snow";
+import { PALETTE } from "./palette";
 
 /** The middle of each boulder of the wall, in pixels; they go on from one tile to the next. */
 const BOULDERS = [
@@ -100,21 +117,14 @@ function drawFace(salt = 0): Sketch {
 }
 
 /** One link of a chain from its front, and one from its side. */
-const LINKS: readonly [Grid, Grid] = [
-	["0MMMM0", "MN00Mn", "M0..0n", "M0..0n", "Mn00nn", "0nnnn0"],
-	[".0M0.", ".0M0.", ".0N0.", ".0n0.", ".0n0."],
-];
+const LINKS: readonly [Bitmap, Bitmap] = [FRONT_LINK, SIDE_LINK];
 
 /** A ring in the rock with what is left of a chain, whose last link was pulled open. */
 function drawChain(): Sketch {
-	let sketch = drawFace(1).stamp(
-		["..0000..", ".0MMMM0.", "0MN00Mn0", "0M0..0n0", "0Mn00nn0", ".0nnnn0.", "..0000.."],
-		12,
-		12,
-	);
+	let sketch = drawFace(1).stamp(RING, 12, 12);
 	for (let [index, y] of [17, 21, 26, 30, 35].entries())
 		sketch.stamp(LINKS[index % 2 === 0 ? 1 : 0], index % 2 === 0 ? 14 : 13, y);
-	return sketch.stamp(["0MM..M0", "M0...0n", "M0...00", "Mn0....", "0nnn0.."], 12, 40);
+	return sketch.stamp(OPEN_LINK, 12, 40);
 }
 
 /** A hole in the rock where something slept, with the bones it left in front. */
@@ -126,20 +136,7 @@ function drawDen(): Sketch {
 			if (far > 1) return "0";
 			return far > 0.88 ? "E" : "Z";
 		})
-		.stamp(
-			[
-				"..0000000...",
-				".0qqqqqqq0..",
-				"0qqqqqqqqq0.",
-				"0q00qq00qp0.",
-				"0q00qq00qpp0",
-				".0qqq0qqqp0.",
-				"..0q0q0q0p0.",
-				"...0000000..",
-			],
-			4,
-			49,
-		)
+		.stamp(SKULL, 4, 49)
 		.stamp([".00.....00.", "0qq000000qq0", "0qqqqqqqqqp0", ".00000000p0.", "........00.."], 17, 53);
 }
 
@@ -220,30 +217,26 @@ function drawStep(isTurned: boolean): Grid {
 }
 
 /** Runes cut in the rock, still lit: the words that held the wolf. */
-function drawRunes(places: ReadonlyArray<readonly [rune: Grid, x: number, y: number]>): Grid {
+function drawRunes(places: ReadonlyArray<readonly [rune: Bitmap, x: number, y: number]>): Grid {
 	let sketch = new Sketch();
 	for (let [rune, left, top] of places)
 		sketch.each((x, y) => {
-			let at = (column: number, row: number): string | undefined =>
-				rune[row - top]?.[column - left];
-			if (at(x, y) === "x") return at(x - 1, y) === "x" || at(x, y - 1) === "x" ? "2" : "1";
+			let isCut = (column: number, row: number): boolean =>
+				rune.get(column - left, row - top) !== null;
+			if (isCut(x, y)) return isCut(x - 1, y) || isCut(x, y - 1) ? "2" : "1";
 			let isNear = [
 				[1, 0],
 				[-1, 0],
 				[0, 1],
 				[0, -1],
-			].some(([right, down]) => at(x + right!, y + down!) === "x");
+			].some(([right, down]) => isCut(x + right!, y + down!));
 			return isNear ? "3" : null;
 		});
 	return sketch.tile();
 }
 
 /** Three runes: strokes of two pixels, as an axe would cut them. */
-const RUNES: readonly [Grid, Grid, Grid] = [
-	["xx....", "xxxx..", "xx.xx.", "xx..xx", "xxxx..", "xx.xx.", "xx..xx", "xx....", "xx...."],
-	["..xx..", ".xxxx.", "xxxxxx", "xxxxxx", "x.xx.x", "..xx..", "..xx..", "..xx..", "..xx.."],
-	["xx..xx", "xxx.xx", "xxxxxx", "xx.xxx", "xx..xx", "xx..xx", "xxx.xx", "xxxxxx", "xx.xxx"],
-];
+const RUNES: readonly [Bitmap, Bitmap, Bitmap] = [LOW_RUNE, ARROW_RUNE, BARRED_RUNE];
 
 /** A rock of ice in the middle of a room, scored by the same claws. */
 function drawIceRock(): Sketch {
@@ -304,11 +297,6 @@ function drawStain(salt: number): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let blood: Grid = [".rr..", "rrRr.", ".RRrr", "...r."];
-	let drops: Grid = ["r..", "...", ".rr"];
-	let bone: Grid = ["q....q", "qqqqqq", "p....p"];
-	let link: Grid = ["0MM0", "M00n", "0nn0"];
-	let snow: Grid = [".gg.", "ghhg", ".hh."];
 	return {
 		...nameSlabs(drawEarth),
 		"step-v": drawStep(false),
@@ -316,30 +304,30 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[blood, 5, 6],
-				[drops, 12, 9],
+				[BLOOD, 5, 6],
+				[DROPS, 12, 9],
 			]),
 			drawScatter([
-				[snow, 18, 19],
-				[snow, 13, 23],
+				[SNOW, 18, 19],
+				[SNOW, 13, 23],
 			]),
 			drawScatter([
-				[drops, 6, 26],
-				[blood, 22, 24],
+				[DROPS, 6, 26],
+				[BLOOD, 22, 24],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[bone, 7, 9],
-				[snow, 21, 17],
+				[BONE, 7, 9],
+				[SNOW, 21, 17],
 			]),
 			drawScatter([
-				[link, 19, 21],
-				[link, 22, 22],
+				[BROKEN_LINK, 19, 21],
+				[BROKEN_LINK, 22, 22],
 			]),
 			drawScatter([
-				[snow, 9, 11],
-				[bone, 16, 24],
+				[SNOW, 9, 11],
+				[BONE, 16, 24],
 			]),
 		]),
 		...SHADOWS,
@@ -370,50 +358,6 @@ function drawTiles(): TileSet {
 		"snow-stain-1": drawStain(60),
 	};
 }
-
-/** Its colors: gray rock with a little fur in it, frozen earth, dirty snow, and red. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff0d8",
-	2: "#ff6c50",
-	3: "#8c1c30",
-	a: "#383038",
-	b: "#6c6068",
-	c: "#312a33",
-	d: "#241d26",
-	e: "#3f363e",
-	f: "#4a4048",
-	A: "#ccc0b8",
-	B: "#a09490",
-	C: "#847878",
-	D: "#686064",
-	E: "#484248",
-	P: "#d8ccc4",
-	T: "#ece4dc",
-	G: "#8c8280",
-	H: "#686064",
-	I: "#544c52",
-	J: "#383238",
-	g: "#f0f2fa",
-	h: "#c8d0e4",
-	U: "#94a0c4",
-	w: "#ffffff",
-	v: "#4c5680",
-	r: "#a82838",
-	R: "#d87880",
-	M: "#c0b4ac",
-	N: "#f0e8e0",
-	n: "#645c60",
-	q: "#e8dcc4",
-	p: "#a89484",
-	t: "#b4e0f0",
-	u: "#84b8d8",
-	V: "#5c90bc",
-	W: "#3c6490",
-	X: "#121014",
-	Y: "#282228",
-	Z: "#0c0a0e",
-};
 
 /** The look of the lair. */
 export const LAIR_LOOK: StyleLook = {

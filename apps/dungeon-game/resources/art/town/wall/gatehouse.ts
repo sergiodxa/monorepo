@@ -12,6 +12,7 @@ import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
 import { bottomAt } from "./bottom";
+import { SKULL_BANNER } from "./gatehouse/skull-banner";
 import { stone } from "./stone";
 
 /** The size of the gatehouse, and where its battlements are over the ones of the wall. */
@@ -107,11 +108,7 @@ function drawBanner(sketch: Sketch, left: number, top: number): void {
 			"δ",
 		);
 	});
-	sketch.stamp(
-		["u.uu.u", "uuuuuv", ".uuuv.", ".u00v.", ".uuuv.", ".uuuv.", ".u00v.", "uu00vv", "uuuuvv"],
-		left + 6,
-		top + 22,
-	);
+	sketch.stamp(SKULL_BANNER, left + 6, top + 22);
 }
 
 /** The arms of the town over the arch. */

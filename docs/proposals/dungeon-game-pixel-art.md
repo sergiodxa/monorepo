@@ -52,8 +52,9 @@ of Tiamat, and SVG icons that take the color of the text.
 
 ## What stays as rows
 
-Eyes, mouths and brows inside a figure, the pieces statues and hair are put together from, letters, and the legs of whoever rides: they are strokes that
-take the colors of what they join, and end in its bitmap.
+Eyes, mouths and brows inside a figure, letters and runes, strokes of two or three rows, the shades of a stair, the meander of the labyrinth and the legs of
+whoever rides: they are strokes or patterns that take the colors of what they join, and end in its bitmap. The pieces set on floors, walls, statues, furniture,
+dens and signs are bitmaps with a file each.
 
 ## Order of the work
 

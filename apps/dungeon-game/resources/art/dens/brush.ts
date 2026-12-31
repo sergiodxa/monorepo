@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import { DEN } from "~/app/services/game/world/balance";
 
-import type { Grid, Palette, Pixels } from "../sprite";
+import type { Pixels } from "../sprite";
 
 import { TILE } from "../sketch";
 import { Paper } from "../tiamat/paper";
@@ -115,12 +117,13 @@ export class DenPaper {
 		return this;
 	}
 
-	/** Leaves a small drawing with its upper left corner on a spot, turned around when it is asked to. */
-	stamp(grid: Grid, palette: Palette, [x, y]: Spot, isTurned = false): this {
-		for (let [row, line] of grid.entries()) {
-			for (let column = 0; column < line.length; column++) {
-				let color = palette[line[isTurned ? line.length - 1 - column : column]!];
-				if (color !== undefined) this.put(x + column, y + row, [color, 1]);
+	/** Leaves a thing with its upper left corner on a spot, turned around when it is asked to, in its own colors or in others. */
+	stamp(thing: Bitmap<any, any>, [x, y]: Spot, isTurned = false, colors = thing.colors): this {
+		let turned = isTurned ? thing.flipX() : thing;
+		for (let row = 0; row < turned.height; row++) {
+			for (let column = 0; column < turned.width; column++) {
+				let color = turned.get(column, row);
+				if (color !== null) this.put(x + column, y + row, [colors[color]!, 1]);
 			}
 		}
 		return this;

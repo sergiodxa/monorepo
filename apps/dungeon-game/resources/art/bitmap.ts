@@ -9,7 +9,7 @@
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import type { Drawing } from "./item";
-import type { Palette } from "./sprite";
+import type { Grid, Palette } from "./sprite";
 
 import { DETAIL } from "./sprite";
 
@@ -65,6 +65,23 @@ export function readerOf(palette: Palette): Reader {
 /** A drawing written as rows as a bitmap of the same size, with its colors named after their keys. */
 export function bitmapOf({ grid, palette }: Pick<Drawing, "grid" | "palette">): Bitmap {
 	return Bitmap.parse(grid, readerOf(palette)) as unknown as Bitmap;
+}
+
+/** The rows of each piece set in a larger drawing, by their keys and worked out once. */
+const KEYED = new WeakMap<Bitmap<any, any>, Grid>();
+
+/** The rows of a bitmap with the key each color was read by, to set it in a drawing that uses the same keys. */
+export function keysOf(bitmap: Bitmap<any, any>): Grid {
+	let known = KEYED.get(bitmap);
+	if (known === undefined) {
+		let names = Object.keys(bitmap.colors);
+		known = rowsOf(
+			bitmap,
+			Object.fromEntries(names.map((name) => [Array.from(name).at(-1)!, name])),
+		);
+		KEYED.set(bitmap, known);
+	}
+	return known;
 }
 
 /** The rows of each bitmap that something still reads key by key, worked out once. */

@@ -11,6 +11,8 @@ import { Sketch, TILE, band } from "../../sketch";
 import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
+import { SWORD } from "./banner/sword";
+
 /** A long banner of the Guild, one tile wide and two high: a sword on blue. */
 export function drawBanner(): Sketch {
 	let sketch = new Sketch(TILE * 2, TILE);
@@ -23,30 +25,7 @@ export function drawBanner(): Sketch {
 		return band((x + 2) % 7, [[2, "δ"]], "γ");
 	});
 	sketch.fill(3, 4, 26, 4, "0").fill(4, 5, 24, 2, "v").fill(4, 5, 24, 1, "u");
-	sketch.stamp(
-		[
-			"...00...",
-			"..0gg0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"..0gV0..",
-			"00000000",
-			"0uuuuvv0",
-			"00000000",
-			"..0ww0..",
-			"..0ww0..",
-			"..0uv0..",
-			"...00...",
-		],
-		12,
-		20,
-	);
+	sketch.stamp(SWORD, 12, 20);
 	return sketch;
 }
 

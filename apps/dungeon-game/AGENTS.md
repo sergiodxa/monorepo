@@ -163,7 +163,8 @@ ones say how the game does it today, which playtesting may still change.
   `balance.ts` with their unit.
 - MUST draw with the `Bitmap` and `Sprite` of `@sdxc/pixel-art`, with near-black outlines at 16 by 24 pixels for a figure, in
   the style of A Link to the Past. A drawing by hand is `Bitmap.parse(rows, { palettes })`, which throws on a row of another length or a key without
-  a color; the same shape in other colors is one more palette, picked with `recolor`. A shape worked out by a rule (`Figure`, `Effect`, `Sketch`) builds rows and ends in a bitmap.
+  a color; the same shape in other colors is one more palette, picked with `recolor`. A shape worked out by a rule (`Figure`, `Effect`, `Sketch`) builds rows and ends in a bitmap. A piece set in one of them with `Sketch.stamp`
+  is `drawn(rows, PALETTE)` with the palette of the place, which has a module of its own.
 - MUST give each sprite, with its bitmaps, a file of its own, and so each bitmap that belongs to no sprite, named after what it shows. The modules that used to hold
   many only list them. What one rule draws in series, such as the slabs of a floor, is one family in one file.
 - MUST show a drawing as a `Plate` (`{ bitmap, detail? }`), and hand whatever draws it often the same bitmap each time, since its runs, its paths and its pixels are kept by bitmap: `recolor` once and keep the result.

@@ -10,6 +10,7 @@ import { carveBase, SIZE } from "../carving";
 import { band, grain, Sketch } from "../sketch";
 
 import { statueOf } from "./statue";
+import { SCRATCH } from "./uncarved/scratch";
 
 /** Carves the block. */
 function carveBlock(): Sketch {
@@ -42,7 +43,7 @@ function carveBlock(): Sketch {
 		[27, 31],
 		[14, 38],
 	] as const)
-		sketch.stamp(["..D", ".Dc", "Dc."], x, y);
+		sketch.stamp(SCRATCH, x, y);
 	return sketch;
 }
 

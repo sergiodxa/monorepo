@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -14,10 +14,17 @@ import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import { drawScatter, edgesOf, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
+import { drawScatter, edgesOf, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { BRAZIER } from "./marks/brazier";
+import { COBRA } from "./marks/cobra";
+import { EGG } from "./marks/egg";
+import { LEAF } from "./marks/leaf";
+import { SKIN_SHED } from "./marks/skin-shed";
+import { PALETTE } from "./palette";
 
 /** The scale of a wall at a pixel: rows of round plates, each over the one below, lit at its upper edge. */
 function scaleAt(x: number, y: number, salt: number): string {
@@ -65,23 +72,6 @@ function drawFace(salt = 0): Sketch {
 		);
 	});
 }
-
-/** The head of a cobra with its hood open, from the front. */
-const COBRA: Grid = [
-	"...000000...",
-	"..0TTTTTU0..",
-	".0TTUUUUVV0.",
-	"0TTRUUUURVV0",
-	"0TURUUUURUV0",
-	"0TUUUUUUUUV0",
-	"0TUTUUUUUUV0",
-	".0TUTTUUUV0.",
-	".0TUTTUUVV0.",
-	"..0TUTUVV0..",
-	"..0TTTUVV0..",
-	"...0TTUV0...",
-	"...0TTUV0...",
-];
 
 /** A half column that ends in the head of a cobra. */
 function drawPost(): Sketch {
@@ -220,20 +210,8 @@ function drawStep(isTurned: boolean): Grid {
 
 /** A brazier held by the wall, with a fire of red coals. */
 function drawBraziers(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
-	let brazier: Grid = [
-		"....2....",
-		"...212...",
-		"..32123..",
-		".3221223.",
-		".3211123.",
-		"000000000",
-		"0TTTTUUV0",
-		".0TTUUV0.",
-		"..0TUV0..",
-		"...000...",
-	];
 	let sketch = new Sketch();
-	for (let [x, y] of places) sketch.stamp(brazier, x, y);
+	for (let [x, y] of places) sketch.stamp(BRAZIER, x, y);
 	return sketch.tile();
 }
 
@@ -277,10 +255,6 @@ function drawBeyond(index: number): Grid {
 		})
 		.tile();
 }
-
-const SKIN_SHED: Grid = [".PP....PP.", "PQQP..PQQP", "P..PQQP..P", "....PP...."];
-const EGG: Grid = [".00.", "0TU0", "0TU0", "0UV0", ".00."];
-const LEAF: Grid = ["A...", "BA.A", ".BAB", "..B."];
 
 /** Its tiles. */
 function drawTiles(): TileSet {
@@ -338,39 +312,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: jade, ivory, a floor of dark wine and the red of its fires. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff4c0",
-	2: "#ff9448",
-	3: "#e0403c",
-	a: "#4c3440",
-	b: "#583c48",
-	c: "#3c2834",
-	d: "#281c28",
-	e: "#7c5458",
-	f: "#745060",
-	A: "#8ce0a8",
-	B: "#44a47c",
-	C: "#2c7864",
-	D: "#1c5450",
-	E: "#183c40",
-	G: "#58a880",
-	H: "#347060",
-	I: "#24504c",
-	J: "#183838",
-	P: "#ffb070",
-	Q: "#d86048",
-	R: "#7c2c3c",
-	T: "#fff0d0",
-	U: "#d4bc98",
-	V: "#947c6c",
-	W: "#e0c070",
-	X: "#140c14",
-	Y: "#2c2028",
-	Z: "#1c1420",
-};
 
 /** Its doors: two leaves of scales with a snake down the edge of each. */
 const DOOR: DoorLook = {

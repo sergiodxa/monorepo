@@ -7,33 +7,12 @@
 
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
+import { keysOf } from "../../bitmap";
 import { Sketch, TILE, grain } from "../../sketch";
+import { rekey } from "../../strata/texture";
 import { drawn } from "../../tileset";
-
-/** An apple of gold, by keys of its colors. */
-export const APPLE = [
-	".....00.....",
-	"....0s0gg...",
-	"..000s0gg0..",
-	".0aab0bbb0..",
-	"0aaabbbbbc0.",
-	"0ahabbbbcc0.",
-	"0aabbbbbcc0.",
-	"0abbbbbccc0.",
-	".0bbbbccc0..",
-	"..0bccc00...",
-	"...0000.....",
-];
-
-export const GOLD = {
-	0: "#2c1810",
-	a: "#fff0a0",
-	b: "#f4bc3c",
-	c: "#b06c20",
-	h: "#ffffff",
-	s: "#6c4828",
-	g: "#68b04c",
-};
+import { APPLE } from "../things/apple";
+import { APPLE_COLORS } from "../things/colors";
 
 /** The pillar of the den: a young tree with an apple of gold. */
 function drawTree(): string[] {
@@ -52,13 +31,13 @@ function drawTree(): string[] {
 		if (Math.abs(across) > half - 1 || y === 61) return "0";
 		return across < 0 ? "t" : "u";
 	});
-	let small = APPLE.slice(2).map((row) => row.replaceAll("s", "0").replaceAll("g", "l"));
+	let small = rekey(keysOf(APPLE).slice(2), { s: "0", g: "l" });
 	return sketch.stamp(small, 4, 18).stamp(small, 17, 9).grid();
 }
 
 /** The pillar, a tile wide and two tall. */
 export const LADON_PILLAR: Bitmap = drawn(drawTree(), {
-	...GOLD,
+	...APPLE_COLORS,
 	0: "#10201a",
 	l: "#7cc05c",
 	m: "#3c8444",

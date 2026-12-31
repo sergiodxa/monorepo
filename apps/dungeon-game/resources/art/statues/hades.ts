@@ -6,22 +6,20 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../sprite";
-
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { HEAD } from "./hades/head";
+import { HOUND } from "./hades/hound";
+import { PRONGS } from "./hades/prongs";
+import { SIGN } from "./hades/sign";
 import { statueOf } from "./statue";
 
 /** Carves Hades. */
 function carveHades(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch.fill(35, 8, 3, 39, "o").fill(36, 8, 1, 38, "y");
-	sketch.stamp(
-		["oo.....oo", "ozo...oyo", "oyo...oyo", "oyo...oyo", "ozyo.oyYo", ".oyyyyYo.", "..ooooo.."],
-		32,
-		1,
-	);
+	sketch.stamp(PRONGS, 32, 1);
 	robe(
 		sketch,
 		21.5,
@@ -42,55 +40,18 @@ function carveHades(): Sketch {
 	limb(sketch, [30, 23, 3.2], [34, 29, 2.6]);
 	limb(sketch, [34, 29, 2.5], [36.5, 26, 2.4]);
 	limb(sketch, [12.5, 23, 3.2], [11, 30, 2.8]);
-	let hound: Grid = [
-		"oo...oo",
-		"oAo.oAo",
-		"oAAAAAo",
-		"oAzAzDo",
-		"oaAAADo",
-		".oaADo.",
-		".ooDoo.",
-		"..ooo..",
-	];
 	sketch
 		.fill(6, 40, 19, 7, "o")
 		.fill(7, 41, 17, 5, "D")
 		.fill(8, 42, 3, 5, "A")
 		.fill(19, 42, 3, 5, "A")
-		.stamp(hound, 3, 34)
-		.stamp(hound, 19, 34)
-		.stamp(hound, 11, 32)
+		.stamp(HOUND, 3, 34)
+		.stamp(HOUND, 19, 34)
+		.stamp(HOUND, 11, 32)
 		.fill(12, 40, 5, 1, "y");
 	limb(sketch, [21.5, 13, 4.8], [21.5, 14, 4.4]);
-	sketch.stamp(
-		[
-			"..o..oo..o..",
-			".oyooyyooyo.",
-			".oyyoyyoyyo.",
-			".oyyyzzyyyo.",
-			".oyyyyyyyYo.",
-			"oDoooooooDDo",
-			"oAbccbbbaaDo",
-			"oAcoobbooaDo",
-			"oAbbbcbbaADo",
-			"oADbDDDDaDDo",
-			".oDabaaaADo.",
-			".oDDaAaADDo.",
-			"..oDaAaADo..",
-			"...oDADDo...",
-			"....oooo....",
-		],
-		16,
-		5,
-	);
-	return engrave(sketch, [
-		"yy......yy",
-		".yy....yy.",
-		".yyyyyyyy.",
-		"...yyyy...",
-		"....yy....",
-		"....yy....",
-	]);
+	sketch.stamp(HEAD, 16, 5);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Hades. */

@@ -5,14 +5,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { KeepsakeId } from "~/app/services/game/neighborhood/state";
 
 import type { Grid } from "../../sprite";
 import type { Family } from "../../tileset";
 
 import { Sketch, TILE } from "../../sketch";
+import { rekey } from "../../strata/texture";
 import { familyOf } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
+
+import { BELL } from "./bell";
+import { LAMP } from "./lamp";
+import { PLATE } from "./plate";
 
 /** The light, the body and the shade of each thing of a set, from the first one found to the last. */
 export const HUES: Readonly<Record<KeepsakeId, ReadonlyArray<readonly [string, string, string]>>> =
@@ -38,57 +45,10 @@ export const HUES: Readonly<Record<KeepsakeId, ReadonlyArray<readonly [string, s
 	};
 
 /** The shape of each kind, whose `1`, `2` and `3` take the hues of each one. */
-const SHAPES: Readonly<Record<KeepsakeId, Grid>> = {
-	bells: [
-		".......00.......",
-		".......0F.......",
-		".......0F.......",
-		"......0000......",
-		".....012230.....",
-		"....01222230....",
-		"....01222230....",
-		"....01222230....",
-		"...0122222330...",
-		"...0122222330...",
-		"..012222223330..",
-		"..000000000000..",
-		"......0vw0......",
-		".......00.......",
-	],
-	plates: [
-		".....00000000.....",
-		"...001111111200...",
-		"..01122222222230..",
-		".0112RRRRRRRR2230.",
-		".012RRRRRRRRRR230.",
-		"012RRRR1221RRRR230",
-		"012RRR122221RRR230",
-		"012RRR222222RRR230",
-		"012RRR222222RRV230",
-		"012RRRR2222RRRV230",
-		"012RRRRR33RRRRV230",
-		".012RRRR33RRRV230.",
-		".0122RRRRRRVV2230.",
-		"..01222222222330..",
-		"...003333333300...",
-		".....00000000.....",
-	],
-	lamps: [
-		".......00.......",
-		".......0........",
-		".....000000.....",
-		"....01222230....",
-		"...0122222230...",
-		"...0000000000...",
-		"...0NNOOOOPP0...",
-		"...0NOOOOOOP0...",
-		"...0NOOOOOOP0...",
-		"...0NOOOOOOP0...",
-		"...0NNOOOOPP0...",
-		"...0000000000...",
-		"....01222230....",
-		".....000000.....",
-	],
+const SHAPES: Readonly<Record<KeepsakeId, Bitmap>> = {
+	bells: BELL,
+	plates: PLATE,
+	lamps: LAMP,
 };
 
 /** What each kind is called among the tiles; a lamp is named so that it lights up at dusk. */
@@ -101,8 +61,7 @@ export const NAMES: Readonly<Record<KeepsakeId, string>> = {
 /** The rows of one thing of a set, by its place in the set. */
 function rowsOf(set: KeepsakeId, index: number): Grid {
 	let [light = "", body = "", shade = ""] = HUES[set][index] ?? [];
-	let hues: Record<string, string> = { 1: light, 2: body, 3: shade };
-	return SHAPES[set].map((row) => row.replace(/[123]/g, (key) => hues[key]!));
+	return rekey(SHAPES[set], { 1: light, 2: body, 3: shade });
 }
 
 /** One thing of a set on a tile. */

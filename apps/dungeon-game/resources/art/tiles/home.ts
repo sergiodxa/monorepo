@@ -5,7 +5,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../sprite";
 import type { Family } from "../tileset";
 
 import { Sketch, TILE, band, grain } from "../sketch";
@@ -13,6 +12,8 @@ import { familyOf } from "../tileset";
 
 import type { Skin } from "./walls";
 
+import { KNOT } from "./home/knot";
+import { PEG } from "./home/peg";
 import { FLOOR_DECALS } from "./marks";
 import { HOME_PALETTE } from "./palettes";
 import { CAPS, drawJamb, drawTurn, drawWalls, pair } from "./walls";
@@ -70,7 +71,7 @@ function drawBeam(): Sketch {
 			let isGrain = key === "U" && grain(x, y >> 3, 6) < 0.24;
 			return isGrain ? "V" : key;
 		})
-		.stamp([".VV.", "V00V", "V0VV", ".VV."], 14, 26)
+		.stamp(PEG, 14, 26)
 		.stamp(["00", "TV"], 11, 10)
 		.stamp(["00", "TV"], 19, 10);
 }
@@ -106,8 +107,6 @@ function drawJoint(sketch: Sketch, top: number): Sketch {
 		.stamp(["d", "b"], 20, top + 4)
 		.stamp(["d", "b"], 20, top + 9);
 }
-
-const KNOT: Grid = ["..cccc..", ".cbaabc.", "cbaddabc", "cbadddbc", ".cbaabc.", "..cccc.."];
 
 /** The home's tiles. */
 export const HOME: Family = familyOf(

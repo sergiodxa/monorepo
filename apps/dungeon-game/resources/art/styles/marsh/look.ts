@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -14,18 +14,18 @@ import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	nameMarks,
-	nameSlabs,
-	rekey,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, nameMarks, nameSlabs, rekey, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { BUBBLE } from "./marks/bubble";
+import { BUTTON } from "./marks/button";
+import { HOLLOW_CAP } from "./marks/hollow-cap";
+import { PAIR } from "./marks/pair";
+import { REED } from "./marks/reed";
+import { SPORE } from "./marks/spore";
+import { PALETTE } from "./palette";
 
 /** The measures of a mushroom of the wall: its middle, the line of its rim, and half its width and its height. */
 interface Cap {
@@ -164,11 +164,7 @@ function drawHollow(): Sketch {
 			if (far > 1) return x < 15 ? "V" : "T";
 			return far > 0.88 ? "0" : "Z";
 		})
-		.stamp(
-			[".222..", "22112.", "33333.", "..1...", "..1.2.", "..1222", "..1.1.", "..1.1."],
-			12,
-			43,
-		);
+		.stamp(HOLLOW_CAP, 12, 43);
 }
 
 /** What the walls are made of: seen from the side, the caps of the row stand one behind the other. */
@@ -307,11 +303,6 @@ function drawBeyond(index: number): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let button: Grid = [".00..", "0GH0.", "0HI0.", ".TV..", ".00.."];
-	let pair: Grid = ["...00..", ".00GH0.", "0GH0I0.", "0HI0V..", ".TV.0..", ".00...."];
-	let reed: Grid = ["n..n", "n.n.", ".nn.", ".mm.", ".M.."];
-	let bubble: Grid = [".l.", "lkl", ".l."];
-	let spore: Grid = [".4.", "454", ".4."];
 	return {
 		...nameSlabs((_sides, _tone, salt) => drawMud(salt)),
 		"step-v": drawStep(false),
@@ -322,35 +313,35 @@ function drawTiles(): TileSet {
 		),
 		...nameMarks("moss", [
 			drawScatter([
-				[reed, 5, 4],
-				[reed, 10, 6],
-				[button, 18, 7],
+				[REED, 5, 4],
+				[REED, 10, 6],
+				[BUTTON, 18, 7],
 			]),
 			drawScatter([
-				[pair, 6, 17],
-				[button, 16, 21],
-				[reed, 23, 15],
+				[PAIR, 6, 17],
+				[BUTTON, 16, 21],
+				[REED, 23, 15],
 			]),
 			drawScatter([
-				[reed, 4, 22],
-				[reed, 9, 24],
-				[pair, 17, 22],
+				[REED, 4, 22],
+				[REED, 9, 24],
+				[PAIR, 17, 22],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[bubble, 7, 8],
-				[bubble, 12, 11],
-				[spore, 23, 20],
+				[BUBBLE, 7, 8],
+				[BUBBLE, 12, 11],
+				[SPORE, 23, 20],
 			]),
 			drawScatter([
-				[spore, 6, 21],
-				[bubble, 20, 9],
+				[SPORE, 6, 21],
+				[BUBBLE, 20, 9],
 			]),
 			drawScatter([
-				[spore, 11, 12],
-				[spore, 22, 24],
-				[bubble, 16, 19],
+				[SPORE, 11, 12],
+				[SPORE, 22, 24],
+				[BUBBLE, 16, 19],
 			]),
 		]),
 		...SHADOWS,
@@ -383,47 +374,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: violet and blue caps on pale stems, over mud the color of wine. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff0ff",
-	2: "#ff9cf0",
-	3: "#c850c8",
-	4: "#58b8b0",
-	5: "#c8fff0",
-	a: "#46364a",
-	b: "#6c5468",
-	c: "#3a2c40",
-	d: "#241c2c",
-	e: "#50405a",
-	f: "#8c7088",
-	k: "#2c4c60",
-	l: "#78b0b8",
-	p: "#a08468",
-	q: "#786050",
-	r: "#5c4844",
-	A: "#c890e0",
-	B: "#9860bc",
-	C: "#6c4090",
-	D: "#4c3068",
-	E: "#302048",
-	F: "#342848",
-	G: "#80c0e0",
-	H: "#5088b8",
-	I: "#385c90",
-	J: "#283c68",
-	T: "#fff0d8",
-	U: "#d8c0b0",
-	V: "#947c88",
-	X: "#18121f",
-	Y: "#ffe8f8",
-	y: "#d0a8d8",
-	Z: "#100c18",
-	m: "#5c7058",
-	n: "#8ca070",
-	M: "#3c5048",
-};
 
 /** Its doors: caps laid over each other like shingles, each with its spot. */
 const DOOR: DoorLook = {

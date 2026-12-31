@@ -10,7 +10,8 @@ import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { Sketch, band, grain } from "../sketch";
 import { drawn } from "../tileset";
 
-import { WOOD } from "./wood";
+import { CLASP } from "./chest/clasp";
+import { CHEST_COLORS } from "./chest/colors";
 
 /** The chest where crystals are kept: a rounded lid of boards held by golden bands. */
 function drawChest(): Sketch {
@@ -55,26 +56,8 @@ function drawChest(): Sketch {
 		.fill(1, 11, 34, 1, "y")
 		.fill(1, 25, 34, 1, "y")
 		.fill(1, 26, 34, 1, "z");
-	return sketch.stamp(
-		[
-			"oooooooo",
-			"oYYyyyzo",
-			"oYyyyyzo",
-			"oyyooyzo",
-			"oyyooyzo",
-			"oyyyoyzo",
-			"oyzzzzzo",
-			".oooooo.",
-		],
-		14,
-		9,
-	);
+	return sketch.stamp(CLASP, 14, 9);
 }
 
 /** The chest. */
-export const CHEST: Bitmap = drawn(drawChest(), {
-	...WOOD,
-	Y: "#ffe9a0",
-	y: "#e8b840",
-	z: "#a87428",
-});
+export const CHEST: Bitmap = drawn(drawChest(), CHEST_COLORS);

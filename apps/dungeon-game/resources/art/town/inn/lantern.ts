@@ -7,36 +7,17 @@
 
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import type { Grid } from "../../sprite";
 import type { Family } from "../../tileset";
 
 import { Sketch, TILE } from "../../sketch";
 import { drawn, familyOf } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
-/** A lantern on an iron arm, for a wall. */
-const LANTERN: Grid = [
-	"..00000000000...",
-	".0777777777780..",
-	"..0000000007800.",
-	".........00780..",
-	"........0uvvw0..",
-	".......0uvvvvw0.",
-	"......0000000000",
-	"......0NNO00OP0.",
-	"......0NOO0OOP0.",
-	"......0NOO0OPP0.",
-	"......0NOO0OPP0.",
-	"......0NOO0OPP0.",
-	"......0OOP0PPP0.",
-	"......0000000000",
-	".......0vwwwwG0.",
-	"........000000..",
-];
+import { ARM_LANTERN } from "./lantern/arm-lantern";
 
 /** The lantern on its tile, which a wall holds from its right side or from its left one. */
 export function drawLantern(isFlipped: boolean): string[] {
-	let grid = isFlipped ? LANTERN.map((row) => Array.from(row).reverse().join("")) : LANTERN;
+	let grid = isFlipped ? ARM_LANTERN.flipX() : ARM_LANTERN;
 	return new Sketch().stamp(grid, 8, 6).tile();
 }
 

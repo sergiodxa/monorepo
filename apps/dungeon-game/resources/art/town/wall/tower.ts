@@ -12,6 +12,7 @@ import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
 import { blockAt, carveSlit, stone } from "./stone";
+import { PENNANT } from "./tower/pennant";
 
 /** What makes a round tower: its width at the body, and where its head, its eaves and its tip are. */
 interface TowerShape {
@@ -117,19 +118,7 @@ export function drawTower(shape: TowerShape = TOWER): Sketch {
 		.fill(middle - 1, tip - 22, 2, 26, "0")
 		.fill(middle - 2, tip - 24, 4, 4, "0")
 		.fill(middle - 1, tip - 23, 2, 2, "u");
-	sketch.stamp(
-		[
-			"0000.......",
-			"0δγγ000000.",
-			"0δγβββββγ0.",
-			"0δγβββγγ0..",
-			"0δγββββγγ0.",
-			"0δγγ000000.",
-			"0000.......",
-		],
-		middle + 1,
-		tip - 18,
-	);
+	sketch.stamp(PENNANT, middle + 1, tip - 18);
 	for (let [x, y] of [
 		[-14, head + 24],
 		[16, head + 72],

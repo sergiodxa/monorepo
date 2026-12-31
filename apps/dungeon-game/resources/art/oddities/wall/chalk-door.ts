@@ -7,33 +7,12 @@
 
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import type { Grid } from "../../sprite";
-
 import { Sketch, TILE, grain } from "../../sketch";
 import { drawn } from "../../tileset";
 
 import { loop, scrawl } from "./chalk";
+import { CHALK_FLOWER } from "./chalk-door/chalk-flower";
 import { WALL_COLORS } from "./colors";
-
-/** A flower in a pot, in chalk. */
-const CHALK_FLOWER: Grid = [
-	"...cc...",
-	".cc..cc.",
-	".c.cc.c.",
-	".cc..cc.",
-	"...cc...",
-	"...c....",
-	"...c.cc.",
-	"...cc...",
-	".cc.c...",
-	"...c....",
-	"cccccccc",
-	"cc....cc",
-	".c....c.",
-	".c....c.",
-	".c....c.",
-	".cccccc.",
-];
 
 /** A door in chalk with its panels, its knob and a flower in a pot, and on the floor what was left of the chalk. */
 export function drawChalkDoor(): Bitmap {

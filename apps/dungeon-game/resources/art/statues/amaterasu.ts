@@ -6,9 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { CROWN } from "./amaterasu/crown";
+import { SIGN } from "./amaterasu/sign";
+import { FACE } from "./face";
 import { statueOf } from "./statue";
 
 /** Carves Amaterasu. */
@@ -72,15 +75,8 @@ function carveAmaterasu(): Sketch {
 		.fill(16, 10, 12, 3, "o")
 		.fill(17, 10, 10, 2, "A")
 		.fill(17, 10, 4, 1, "a")
-		.stamp(["..o..oo..o..", ".oyooyyooyo.", ".oyyyzzyyyo.", ".oyyyyyyyyo.", "..oooooooo.."], 16, 6);
-	return engrave(sketch, [
-		"y..y..y..y",
-		".y......y.",
-		"...yyyy...",
-		"yy.yzzy.yy",
-		"..yzzzzy..",
-		"yyyyyyyyyy",
-	]);
+		.stamp(CROWN, 16, 6);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Amaterasu. */

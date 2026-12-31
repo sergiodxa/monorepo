@@ -13,6 +13,7 @@ import { TOWN_PALETTE } from "../../town/palette";
 import { ground, outline } from "../../town/shapes";
 
 import { beam } from "./beam";
+import { QUILL } from "./desk/quill";
 
 /** A desk three tiles wide with an open book, a candle, an inkwell with its quill, and rolls of paper. */
 function drawDesk(): Sketch {
@@ -43,7 +44,7 @@ function drawDesk(): Sketch {
 		.fill(74, 18, 8, 8, "0")
 		.fill(75, 19, 6, 6, "ε")
 		.fill(75, 19, 2, 5, "γ")
-		.stamp([".....gg", "....gg.", "...gU..", "..gU...", "..U....", ".W.....", ".W....."], 77, 9);
+		.stamp(QUILL, 77, 9);
 	sketch
 		.fill(10, 23, 11, 4, "w")
 		.fill(10, 23, 11, 2, "v")

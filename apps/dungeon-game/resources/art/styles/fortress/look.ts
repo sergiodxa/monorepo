@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { SlabShape } from "../../strata/texture";
 import type { Skin } from "../../strata/walls";
@@ -22,12 +22,16 @@ import {
 	nameMarks,
 	nameSlabs,
 	rekey,
-	SHADES,
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { NAIL } from "./marks/nail";
+import { STONE } from "./marks/stone";
+import { STRAW } from "./marks/straw";
+import { PALETTE } from "./palette";
 
 /** How tall the point of each log of the palisade stands under the top of the wall, in pixels. */
 const POINTS = [5, 9, 6, 11] as const;
@@ -256,9 +260,6 @@ function drawBeyond(index: number): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let stone: Grid = [".00.", "0pq0", "0qu0", ".00."];
-	let straw: Grid = ["f...f.", ".f.f..", "..ff.f", ".f..f."];
-	let nail: Grid = ["00..", "0m0.", ".0n0", "..00"];
 	return {
 		...nameSlabs(drawEarth),
 		"step-v": drawPlanks(false),
@@ -269,27 +270,27 @@ function drawTiles(): TileSet {
 		),
 		...nameMarks("moss", [
 			drawScatter([
-				[straw, 5, 6],
-				[straw, 12, 13],
+				[STRAW, 5, 6],
+				[STRAW, 12, 13],
 			]),
 			drawScatter([
-				[straw, 18, 18],
-				[stone, 11, 23],
+				[STRAW, 18, 18],
+				[STONE, 11, 23],
 			]),
 			drawScatter([
-				[straw, 6, 24],
-				[straw, 20, 22],
+				[STRAW, 6, 24],
+				[STRAW, 20, 22],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[stone, 8, 9],
-				[nail, 21, 18],
+				[STONE, 8, 9],
+				[NAIL, 21, 18],
 			]),
-			drawScatter([[stone, 18, 9]]),
+			drawScatter([[STONE, 18, 9]]),
 			drawScatter([
-				[nail, 11, 16],
-				[stone, 22, 7],
+				[NAIL, 11, 16],
+				[STONE, 22, 7],
 			]),
 		]),
 		...SHADOWS,
@@ -316,43 +317,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawStakes()),
 	};
 }
-
-/** Its colors: wood the sun never saw, beaten earth, dull iron and the red of the banners. */
-const PALETTE: Palette = {
-	...SHADES,
-	0: "#160e10",
-	1: "#fff4b8",
-	2: "#ffb840",
-	3: "#e06828",
-	a: "#48392c",
-	b: "#524232",
-	c: "#392c20",
-	d: "#281d17",
-	e: "#423327",
-	f: "#c0a058",
-	m: "#a8a4ac",
-	n: "#68646e",
-	w: "#f0e4cc",
-	p: "#a09484",
-	q: "#7a6e64",
-	u: "#5a504c",
-	A: "#cc9456",
-	B: "#a87240",
-	C: "#885a32",
-	D: "#744a2c",
-	E: "#50301f",
-	G: "#a87442",
-	H: "#805430",
-	I: "#5c3a26",
-	J: "#40291e",
-	P: "#c03c30",
-	Q: "#8c2828",
-	R: "#5c1820",
-	Z: "#341f16",
-	T: "#e4b878",
-	X: "#140e0e",
-	Y: "#241a18",
-};
 
 /** Its doors: thick stakes side by side, crossed by a beam and studded with iron. */
 const DOOR: DoorLook = {

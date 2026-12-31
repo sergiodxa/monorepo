@@ -14,6 +14,9 @@ import { Sketch, TILE, grain } from "../sketch";
 import type { Opening } from "./names";
 
 import { cornerName, wallName } from "./names";
+import { LOW_CRACK } from "./walls/low-crack";
+import { STEEP_CRACK } from "./walls/steep-crack";
+import { WIDE_CRACK } from "./walls/wide-crack";
 
 /** How wide the face of a side wall is, from the floor to its trim. */
 const SIDE_FACE = 18;
@@ -158,17 +161,17 @@ export const CAPS: TileSet = {
 	"cap-0": new Sketch().each((x, y) => (grain(x, y, 40) > 0.994 ? "Y" : "X")).tile(),
 	"cap-1": new Sketch()
 		.fill(0, 0, TILE, TILE, "X")
-		.stamp(["..YYYYYY....", ".Y......YY..", "ZZZ.....ZZZZ", "...ZZZZZ...."], 5, 8)
+		.stamp(WIDE_CRACK, 5, 8)
 		.stamp([".YYY.", "ZZZZZ"], 21, 22)
 		.tile(),
 	"cap-2": new Sketch()
 		.fill(0, 0, TILE, TILE, "X")
-		.stamp([".....YYYY", "..YYY....", ".YZZZZZZZ", "ZZ......."], 11, 18)
+		.stamp(LOW_CRACK, 11, 18)
 		.stamp(["YY.", "ZZZ"], 6, 6)
 		.tile(),
 	"cap-3": new Sketch()
 		.fill(0, 0, TILE, TILE, "X")
-		.stamp(["Z......", "YZ.....", ".YZZ...", "...YZ..", "....YZ.", "....YZ.", ".....YZ"], 8, 11)
+		.stamp(STEEP_CRACK, 8, 11)
 		.stamp(["YYY.", ".ZZZ"], 20, 6)
 		.tile(),
 };

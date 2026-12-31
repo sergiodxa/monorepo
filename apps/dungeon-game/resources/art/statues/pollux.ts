@@ -9,6 +9,9 @@
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { HEAD } from "./pollux/head";
+import { SIGN } from "./pollux/sign";
+import { STAR } from "./pollux/star";
 import { statueOf } from "./statue";
 
 /** Carves Pollux. */
@@ -42,22 +45,7 @@ function carvePollux(): Sketch {
 	);
 	sketch.fill(14, 30, 15, 3, "o").fill(14, 31, 15, 1, "y").fill(14, 31, 7, 1, "z");
 	limb(sketch, [21.5, 11.5, 4.9], [21.5, 12.5, 4.5]);
-	sketch.stamp(
-		[
-			"..oooooo..",
-			".obabaaAo.",
-			"obacbabaAo",
-			"oabbabaaDo",
-			"obccbbbaao",
-			"ocoobbooao",
-			"obbbcbbaAo",
-			".obbDDaAo.",
-			"..obaaAo..",
-			"...oooo...",
-		],
-		17,
-		6,
-	);
+	sketch.stamp(HEAD, 17, 6);
 	for (let side of [-1, 1]) {
 		let at = (across: number) => 21.5 + across * side;
 		limb(sketch, [at(10.5), 21, 3.9], [at(14.5), 29, 3.1]);
@@ -70,15 +58,8 @@ function carvePollux(): Sketch {
 		let left = Math.round(at(5.5)) - 2;
 		sketch.fill(left, 18, 5, 2, "y").fill(left, 18, 3, 1, "z").fill(left, 21, 5, 1, "Y");
 	}
-	sketch.stamp(["...oo...", "...zz...", "oozzzzoo", ".ozzzyo.", "..yzzy..", ".oy..yo."], 18, 0);
-	return engrave(sketch, [
-		"..yyyyyy..",
-		".yoyoyoyy.",
-		"yyyyyyyyyy",
-		"yyyyyyyyy.",
-		".yyyyyyyy.",
-		"..yyyyyy..",
-	]);
+	sketch.stamp(STAR, 18, 0);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Pollux. */

@@ -10,15 +10,14 @@ import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { Sketch } from "../sketch";
 import { drawn } from "../tileset";
 
-import { WOOD } from "./wood";
+import { WINDOW_COLORS } from "./window/colors";
+import { HIGH_CLOUDS } from "./window/high-clouds";
+import { LEFT_ROOFS } from "./window/left-roofs";
+import { LOW_CLOUD } from "./window/low-cloud";
+import { RIGHT_ROOFS } from "./window/right-roofs";
 
 /** The sky over the city's roofs through one side of the window. */
-function drawView(
-	sketch: Sketch,
-	left: number,
-	clouds: readonly string[],
-	roofs: readonly string[],
-): void {
+function drawView(sketch: Sketch, left: number, clouds: Bitmap, roofs: Bitmap): void {
 	sketch.fill(left, 4, 15, 22, "s").fill(left, 4, 15, 4, "S").fill(left, 14, 15, 5, "t");
 	sketch.stamp(clouds, left, 6).stamp(roofs, left, 17);
 	sketch.fill(left, 4, 15, 1, "Q").fill(left, 4, 1, 22, "Q");
@@ -34,38 +33,8 @@ function drawWindow(): Sketch {
 		.fill(1, 1, 1, 25, "h")
 		.fill(38, 2, 1, 24, "D")
 		.fill(3, 3, 34, 24, "o");
-	drawView(
-		sketch,
-		4,
-		["...............", "......www......", "....wwwwww.....", "..wwwwwwwww....", "...ccccccc....."],
-		[
-			"....y..........",
-			"....R.....y....",
-			"...rrR...rRR...",
-			"..rrrRR.rrRRR..",
-			".rrrrRRRrrrRRR.",
-			"pppyppRpppyppRP",
-			"pppppPPppppPPPP",
-			"pypppPPpyppPPPP",
-			"pppppPPppppPPPP",
-		],
-	);
-	drawView(
-		sketch,
-		21,
-		["..........ww...", ".........wwwww.", "..ww....wwwwwww", ".wwwww....ccccc", "..ccc.........."],
-		[
-			"...........y...",
-			"...........R...",
-			"....R.....rrR..",
-			"...rrR...rrrRR.",
-			"..rrrRR.rrrrRRR",
-			".rrrrRRRppyppPP",
-			"ppyppPPPpppppPP",
-			"pppppPPPpyppyPP",
-			"ppyppPPPpppppPP",
-		],
-	);
+	drawView(sketch, 4, LOW_CLOUD, LEFT_ROOFS);
+	drawView(sketch, 21, HIGH_CLOUDS, RIGHT_ROOFS);
 	sketch
 		.fill(19, 3, 2, 24, "k")
 		.fill(19, 3, 1, 24, "h")
@@ -81,18 +50,4 @@ function drawWindow(): Sketch {
 }
 
 /** The window. */
-export const WINDOW: Bitmap = drawn(drawWindow(), {
-	...WOOD,
-	S: "#74bce8",
-	s: "#8ed0f2",
-	t: "#b8e4f4",
-	Q: "#4f86b4",
-	v: "#c4ecfa",
-	w: "#ffffff",
-	c: "#d2e6f4",
-	y: "#ffe08a",
-	r: "#d8745a",
-	R: "#a84c40",
-	p: "#c8a88c",
-	P: "#94765f",
-});
+export const WINDOW: Bitmap = drawn(drawWindow(), WINDOW_COLORS);

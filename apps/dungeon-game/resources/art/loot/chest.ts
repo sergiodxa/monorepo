@@ -8,28 +8,10 @@
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { Sprite } from "@sdxc/pixel-art/sprite";
 
-import type { Grid } from "../sprite";
-
 import { Sketch } from "../sketch";
 
-/** Its colors: wood, iron, gold and the red lining. */
-const PALETTES = {
-	default: {
-		o: "#1d1626",
-		n: "#d89850",
-		k: "#a86830",
-		K: "#784420",
-		D: "#4c2818",
-		l: "#d4dae4",
-		a: "#8890a4",
-		A: "#545c70",
-		y: "#ffe080",
-		Y: "#d89830",
-		i: "#241420",
-		c: "#a03048",
-		C: "#701f38",
-	},
-};
+import { CHEST_COLORS } from "./chest/colors";
+import { LOCK } from "./chest/lock";
 
 /** The size of every frame, in pixels, and the row where its front begins. */
 const CHEST = { width: 36, height: 38, front: 21 } as const;
@@ -51,18 +33,6 @@ function chestFront(sketch: Sketch): Sketch {
 	}
 	return sketch;
 }
-
-/** The lock, over the edge of the lid. */
-const LOCK: Grid = [
-	".oooooo.",
-	"oyyyyyYo",
-	"oyYYYYYo",
-	"oyYooYYo",
-	"oyYooYYo",
-	"oyYYoYYo",
-	"oYYYYYYo",
-	".oooooo.",
-];
 
 /** The straps that go over the lid. */
 function strap(sketch: Sketch, from: number, to: number): void {
@@ -123,8 +93,8 @@ function openChest(isEmpty: boolean): string[] {
 /** A chest: shut, open with what it holds, and open once it is empty, with two pixels for each unit. */
 export const CHEST_SPRITE = new Sprite({
 	frames: {
-		closed: Bitmap.parse(closedChest(), { palettes: PALETTES }),
-		open: Bitmap.parse(openChest(false), { palettes: PALETTES }),
-		empty: Bitmap.parse(openChest(true), { palettes: PALETTES }),
+		closed: Bitmap.parse(closedChest(), { palettes: { default: CHEST_COLORS } }),
+		open: Bitmap.parse(openChest(false), { palettes: { default: CHEST_COLORS } }),
+		empty: Bitmap.parse(openChest(true), { palettes: { default: CHEST_COLORS } }),
 	},
 });

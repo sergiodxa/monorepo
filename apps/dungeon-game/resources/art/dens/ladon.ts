@@ -11,7 +11,8 @@ import { grain } from "../sketch";
 import type { DenPaper, Spot } from "./brush";
 
 import { MIDDLE, SIZE } from "./brush";
-import { APPLE, GOLD, LADON_PILLAR } from "./pillars/ladon";
+import { LADON_PILLAR } from "./pillars/ladon";
+import { APPLE } from "./things/apple";
 
 import type { DenLook } from "./index";
 
@@ -115,7 +116,7 @@ function growTree(paper: DenPaper, middle: number, half: number): void {
 	}
 	for (let index = 0; index < Math.round(half / 9); index++) {
 		let x = middle - half * 0.86 + ((index + grain(index, 5, 24) * 0.5) * half * 1.72) / (half / 9);
-		paper.stamp(APPLE, GOLD, [Math.round(x), Math.round(26 + grain(index, 6, 24) * 34)]);
+		paper.stamp(APPLE, [Math.round(x), Math.round(26 + grain(index, 6, 24) * 34)]);
 	}
 }
 
@@ -131,7 +132,7 @@ export const LADON_DEN: DenLook = {
 				across === Math.round(down * 0.5) || across === -down - 1 ? ["#6cac54", 0.6] : null,
 			);
 		}
-		for (let at of FALLEN) paper.stamp(APPLE, GOLD, at);
+		for (let at of FALLEN) paper.stamp(APPLE, at);
 		growTree(paper.onWall(), 358, 56);
 		growTree(paper, 676, 104);
 	},

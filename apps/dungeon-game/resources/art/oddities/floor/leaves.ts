@@ -8,9 +8,14 @@
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import { Sketch, TILE } from "../../sketch";
+import { rekey } from "../../strata/texture";
 import { drawn } from "../../tileset";
 
 import { FLOOR_COLORS } from "./colors";
+import { LARGE_LEAF } from "./leaves/large-leaf";
+import { LONG_LEAF } from "./leaves/long-leaf";
+import { SHORT_LEAF } from "./leaves/short-leaf";
+import { SMALL_LEAF } from "./leaves/small-leaf";
 
 /** The colors a leaf goes through, from the branch to the floor, each with its darker half. */
 const AUTUMN = [
@@ -20,22 +25,7 @@ const AUTUMN = [
 ] as const;
 
 /** A leaf of each size, lit half and dark half, with its stem down. */
-const LEAVES = [
-	[
-		"....l..",
-		"...ll..",
-		"..llld.",
-		".llldd.",
-		".lllddd",
-		".llddd.",
-		"..ddd..",
-		".d.....",
-		"d......",
-	],
-	["....l.", "...ll.", "..lld.", ".llldd", ".lldd.", "..dd..", ".d....", "d....."],
-	["...l.", "..ll.", ".lldd", ".ldd.", "..d..", ".d..."],
-	["..l.", ".ld.", ".ldd", "..d.", ".d.."],
-] as const;
+const LEAVES = [LARGE_LEAF, LONG_LEAF, SHORT_LEAF, SMALL_LEAF] as const;
 
 /** Three rows of fallen leaves, one for each color, and in each from the largest to the smallest. */
 export function drawLeaves(): Bitmap {
@@ -44,9 +34,8 @@ export function drawLeaves(): Bitmap {
 		let x = 4;
 		for (let index = 0; index < 7; index++) {
 			let leaf = LEAVES[Math.min(LEAVES.length - 1, index >> 1)]!;
-			let rows = leaf.map((line) => line.replaceAll("l", light).replaceAll("d", dark));
-			sketch.stamp(rows, x, 10 + row * 10 - leaf.length);
-			x += leaf[0].length + 2;
+			sketch.stamp(rekey(leaf, { g: light, G: dark }), x, 10 + row * 10 - leaf.height);
+			x += leaf.width + 2;
 		}
 	}
 	return drawn(sketch, FLOOR_COLORS);

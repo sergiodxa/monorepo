@@ -7,21 +7,20 @@
 
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import type { Grid } from "../../sprite";
-
 import { Sketch, TILE, band, grain } from "../../sketch";
 import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
+
+import { FIRST_RUNE } from "./entrance/first-rune";
+import { SECOND_RUNE } from "./entrance/second-rune";
+import { SKULL } from "./entrance/skull";
+import { THIRD_RUNE } from "./entrance/third-rune";
 
 /** Where the arch turns from its pillars, and how far its stones and its opening go. */
 const ARCH = { middle: 79.5, spring: 78, outer: 77, inner: 50 } as const;
 
 /** Marks cut in the stones of the arch, which still glow. */
-const RUNES: ReadonlyArray<Grid> = [
-	["!..!", "!!!!", "..!.", "..!.", ".!!."],
-	[".!!.", "!..!", ".!!.", ".!..", ".!!!"],
-	["!.!.", "!.!!", "!!!.", "!...", "!..."],
-];
+const RUNES: ReadonlyArray<Bitmap> = [FIRST_RUNE, SECOND_RUNE, THIRD_RUNE];
 
 /** The stones of the arch, cut long ago: uneven, chipped and with moss in their joints. */
 function stoneAt(x: number, y: number): string | null {
@@ -123,26 +122,7 @@ export function drawEntrance(): Sketch {
 		.fill(66, 1, 28, 3, "U")
 		.fill(89, 4, 5, 27, "X")
 		.fill(66, 28, 28, 3, "X");
-	return sketch.stamp(
-		[
-			".....0000.....",
-			"...00gggg00...",
-			"..0gNNNNNNO0..",
-			"..0N!NNNN!O0..",
-			".0gNNNNNNNNO0.",
-			".0N000NN000O0.",
-			".0N0?0NN0?0O0.",
-			".0N000NN000O0.",
-			".0NNNN00NNNO0.",
-			"..0NNN00NNO0..",
-			"...0NNNNNO0...",
-			"...0N0N0NO0...",
-			"...0N0N0NO0...",
-			"....000000....",
-		],
-		73,
-		8,
-	);
+	return sketch.stamp(SKULL, 73, 8);
 }
 
 /** The entrance, open, with the steps that go down. */

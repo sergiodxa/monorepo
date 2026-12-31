@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
@@ -19,26 +19,18 @@ import {
 	edgesOf,
 	nameMarks,
 	nameSlabs,
-	SHADES,
+	rekey,
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 
-/** A skull that looks out of the wall. */
-const SKULL: Grid = [
-	"..000000..",
-	".0AAAAAB0.",
-	"0AAAAAABB0",
-	"0AAAABBBC0",
-	"0A00BB00C0",
-	"0A00BB00C0",
-	"0AABB0BCC0",
-	".0ABBBBC0.",
-	"..0A0B0C0.",
-	"..000000..",
-];
+import { CANDLE } from "./marks/candle";
+import { RIB } from "./marks/rib";
+import { SKULL } from "./marks/skull";
+import { WAX } from "./marks/wax";
+import { PALETTE } from "./palette";
 
 /** The ends of long bones laid one on another, as small rounds with a dark middle. */
 function boneEndAt(x: number, y: number, salt: number): string {
@@ -104,7 +96,7 @@ function drawShelf(): Sketch {
 			if (far > 0.84) return "0";
 			return (x + y) % 5 === 0 ? "D" : band(y, [[44, "A"]], "B");
 		})
-		.stamp(SKULL.slice(0, 8), 4, 40);
+		.stamp(SKULL.crop({ x: 0, y: 0, width: SKULL.width, height: 8 }), 4, 40);
 }
 
 /** What the walls are made of. */
@@ -164,9 +156,6 @@ function drawStep(isTurned: boolean): Grid {
 		.tile();
 }
 
-/** A candle and its flame. */
-const CANDLE: Grid = [".1.", "121", "121", "232", ".3.", "www", "wwS", "wwS"];
-
 /** Skulls on the wall with a candle on each, by where the candle stands. */
 function drawCandles(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
 	let sketch = new Sketch();
@@ -193,15 +182,13 @@ function drawPillar(): Sketch {
 function drawBeyond(index: number): Grid {
 	let sketch = new Sketch().fill(0, 0, TILE, TILE, "X");
 	if (index === 0) return sketch.tile();
-	let faint = SKULL.map((row) => row.replaceAll("0", ".").replaceAll(/[A-C]/g, "Y"));
+	let faint = rekey(SKULL, { 0: ".", A: "Y", B: "Y", C: "Y" });
 	return sketch.stamp(faint, index * 7, index * 6).tile();
 }
 
 /** A slab with a skull carved on it, waiting, or with its eyes lit as it wakes. */
 function drawCarved(isAwake: boolean): Grid {
-	let carved = SKULL.map((row) =>
-		row.replaceAll("0", "d").replaceAll("A", "f").replaceAll("B", "e").replaceAll("C", "e"),
-	);
+	let carved = rekey(SKULL, { 0: "d", A: "f", B: "e", C: "e" });
 	let sketch = new Sketch()
 		.each((x, y) => {
 			let far =
@@ -223,9 +210,7 @@ function drawCarved(isAwake: boolean): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let rib: Grid = ["AA...", ".AAB.", "...BB"];
 	let knob: Grid = ["AB", "BC"];
-	let wax: Grid = [".ww.", "wSSw", ".SS."];
 	return {
 		...nameSlabs(drawSlab),
 		"step-v": drawStep(false),
@@ -233,29 +218,29 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[rib, 5, 6],
+				[RIB, 5, 6],
 				[knob, 11, 9],
 			]),
 			drawScatter([
-				[wax, 18, 19],
-				[rib, 14, 24],
+				[WAX, 18, 19],
+				[RIB, 14, 24],
 			]),
 			drawScatter([
-				[rib, 22, 25],
-				[rib, 20, 21],
+				[RIB, 22, 25],
+				[RIB, 20, 21],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
 				[knob, 7, 9],
-				[rib, 21, 17],
+				[RIB, 21, 17],
 			]),
 			drawScatter([
-				[rib, 19, 21],
+				[RIB, 19, 21],
 				[knob, 8, 14],
 			]),
 			drawScatter([
-				[wax, 11, 10],
+				[WAX, 11, 10],
 				[knob, 16, 24],
 			]),
 		]),
@@ -286,38 +271,6 @@ function drawTiles(): TileSet {
 		"bone-slab-awake": drawCarved(true),
 	};
 }
-
-/** Its colors: ivory, old green stone and the warm light of candles. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fffbd8",
-	2: "#ffc04c",
-	3: "#e8703c",
-	a: "#38483f",
-	b: "#42544a",
-	c: "#2c3a38",
-	d: "#18221f",
-	e: "#50655a",
-	f: "#6c8070",
-	A: "#f4e8c4",
-	B: "#d0bc90",
-	C: "#a8906c",
-	D: "#846c54",
-	E: "#483c3c",
-	G: "#a89878",
-	H: "#8c7c64",
-	I: "#6c6050",
-	J: "#403a38",
-	T: "#94a890",
-	U: "#647866",
-	V: "#40504a",
-	X: "#0a1010",
-	Y: "#1a2624",
-	Z: "#1c1a20",
-	S: "#c8b48c",
-	w: "#fff4dc",
-	y: "#ffc04c",
-};
 
 /** The look of the style. */
 export const CATACOMBS_LOOK: StyleLook = {

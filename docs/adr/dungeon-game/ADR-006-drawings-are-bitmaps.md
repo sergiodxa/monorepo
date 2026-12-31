@@ -19,8 +19,10 @@ dozens of drawings each. The art had to stay the same to the last pixel, and not
 - Every drawing is a `Bitmap`, or a `Sprite` when it has frames, sides or poses. Whatever shows one takes a `Plate`.
 - Each sprite has a file with its bitmaps, and so does each bitmap that belongs to no sprite.
 - The builders of shapes keep working on rows and end in a bitmap: setting pixels one by one takes three times as long.
-- Rows stay where they are strokes and not drawings: eyes and mouths inside a figure, pieces a statue is put together
-  from, letters, and the legs of whoever rides, which wear the palette of the character.
+- A piece set in a larger drawing, such as the crown of a statue or a leaf on a floor, is a bitmap in the palette of that
+  drawing. `Sketch.stamp` sets it by the keys it was read by, so the pieces of one place share its palette module.
+- Rows stay where they are strokes or patterns and not drawings: eyes and mouths inside a figure, letters and runes, the
+  order of the shades of a stair, and the legs of whoever rides, which wear the palette of the character.
 - What is read from a bitmap to draw it (runs of a color, paths) is kept by bitmap, so whoever draws often holds on to
   one instead of making it again.
 

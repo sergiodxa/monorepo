@@ -9,6 +9,9 @@
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { CROWN } from "./neith/crown";
+import { FACE } from "./neith/face";
+import { SIGN } from "./neith/sign";
 import { statueOf } from "./statue";
 
 /** Carves Neith. */
@@ -55,34 +58,9 @@ function carveNeith(): Sketch {
 		.fill(15, 18, 2, 1, "y")
 		.fill(26, 14, 2, 1, "y")
 		.fill(26, 18, 2, 1, "y");
-	sketch.stamp(["bccbbbaa", "coobboaa", "bbbcbaaa", ".bbDDaA.", "..baaA.."], 18, 13);
-	sketch.stamp(
-		[
-			"..........oo..",
-			".........obAo.",
-			".........obAo.",
-			".........obAo.",
-			".........obAo.",
-			"........oobAo.",
-			".......oobbAo.",
-			"oooooooobbbAo.",
-			"obccccbbbbAAo.",
-			".obcccbbbbAAo.",
-			".obbccbbbaAo..",
-			"..oyzzzyyyYo..",
-			"..oooooooooo..",
-		],
-		15,
-		0,
-	);
-	return engrave(sketch, [
-		"y........y",
-		".yy....yy.",
-		"...yyyy...",
-		"...yyyy...",
-		".yy....yy.",
-		"y........y",
-	]);
+	sketch.stamp(FACE, 18, 13);
+	sketch.stamp(CROWN, 15, 0);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Neith. */

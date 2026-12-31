@@ -9,6 +9,8 @@
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { HEAD } from "./ogun/head";
+import { SIGN } from "./ogun/sign";
 import { statueOf } from "./statue";
 
 /** Carves Ogún. */
@@ -54,32 +56,8 @@ function carveOgun(): Sketch {
 	limb(sketch, [33.5, 28, 3.2], [24.4, 23, 2.6]);
 	sketch.fill(12, 25, 2, 4, "y").fill(29, 24, 2, 4, "y");
 	limb(sketch, [21.5, 12, 4.9], [21.5, 13, 4.6]);
-	sketch.stamp(
-		[
-			"...oooooo...",
-			"..obcbbaAo..",
-			".obccbbaaAo.",
-			".obcbbbaaAo.",
-			".oyzzyyyyYo.",
-			".ooooooooooo",
-			"oDbccbbbaaDo",
-			"oDcoobbooaDo",
-			".obbbcbbaao.",
-			".oDbDDDDaDo.",
-			"..oDDaADDo..",
-			"...ooDDoo...",
-		],
-		16,
-		5,
-	);
-	return engrave(sketch, [
-		"yyyyyyyyy.",
-		".yzzzzyyyy",
-		"...yyyy...",
-		"...yyyy...",
-		"..yyyyyy..",
-		".yyyyyyyy.",
-	]);
+	sketch.stamp(HEAD, 16, 5);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Ogun. */

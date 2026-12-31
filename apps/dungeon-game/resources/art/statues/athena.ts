@@ -6,16 +6,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE, toneOf } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE, toneOf } from "../carving";
 import { Sketch } from "../sketch";
 
+import { COLLAR } from "./athena/collar";
+import { HELMET } from "./athena/helmet";
+import { OWL } from "./athena/owl";
+import { SIGN } from "./athena/sign";
+import { SPEAR } from "./athena/spear";
+import { FACE } from "./face";
 import { statueOf } from "./statue";
 
 /** Carves Athena. */
 function carveAthena(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch.fill(34, 4, 3, 43, "o").fill(35, 4, 1, 42, "b");
-	sketch.stamp(["..o..", ".oyo.", "ozyYo", "ozyYo", "ozyYo", ".oyo."], 33, 0);
+	sketch.stamp(SPEAR, 33, 0);
 	robe(
 		sketch,
 		21.5,
@@ -29,10 +35,7 @@ function carveAthena(): Sketch {
 		],
 		6,
 	);
-	sketch
-		.fill(15, 30, 13, 2, "y")
-		.fill(15, 30, 8, 1, "z")
-		.stamp(["yDyDyDyDyDy", ".yDyDyDyDy.", "..yDyzyDy..", "....yyy...."], 16, 20);
+	sketch.fill(15, 30, 13, 2, "y").fill(15, 30, 8, 1, "z").stamp(COLLAR, 16, 20);
 	limb(sketch, [28.5, 22, 2.8], [33, 28, 2.4]);
 	limb(sketch, [33, 28, 2.3], [35.5, 24, 2.2]);
 	sketch.each((x, y) => {
@@ -42,7 +45,7 @@ function carveAthena(): Sketch {
 		if (far >= 7.4) return x + y < 44 ? "z" : "y";
 		return toneOf((10.5 - x + 34 - y) / 9);
 	});
-	sketch.stamp([".yo.oy.", "yyyyyyy", "yoyyyoy", "yyyYyyy", ".yyyyy.", "..yYy.."], 7, 31);
+	sketch.stamp(OWL, 7, 31);
 	limb(sketch, [21.5, 14, 4.8], [21.5, 15, 4.4]);
 	sketch
 		.fill(15, 13, 3, 8, "o")
@@ -50,26 +53,7 @@ function carveAthena(): Sketch {
 		.fill(25, 13, 3, 8, "o")
 		.fill(26, 13, 1, 7, "D");
 	sketch.stamp(FACE, 18, 13);
-	return engrave(
-		sketch.stamp(
-			[
-				"......ooooo.....",
-				"....oozzyyyoo...",
-				"...ozzyoooyyYo..",
-				"..ozyoobbboyyYo.",
-				"..ozobccbbaoyYo.",
-				"..oyobcbbbaAoyYo",
-				"...oobcbbbaAooYo",
-				"...obccbbbaaAooo",
-				"...obooobooooAo.",
-				"...obo.ooo..oAo.",
-				"...ooo......ooo.",
-			],
-			13,
-			3,
-		),
-		["yy......yy", "yyyy..yyyy", "yo.yyyy.oy", "yyyyzzyyyy", ".yyyyyyyy.", "...yyyy..."],
-	);
+	return engrave(sketch.stamp(HELMET, 13, 3), SIGN);
 }
 
 /** The statue of Athena. */

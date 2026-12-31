@@ -10,6 +10,9 @@ import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
 import { statueOf } from "./statue";
+import { HEAD } from "./thor/head";
+import { SIGN } from "./thor/sign";
+import { SPARK } from "./thor/spark";
 
 /** Carves Thor. */
 function carveThor(): Sketch {
@@ -62,37 +65,8 @@ function carveThor(): Sketch {
 		.fill(32, 1, 1, 7, "D")
 		.fill(37, 1, 1, 7, "D")
 		.stamp(["zy", "yz"], 34, 4);
-	sketch.stamp(
-		[
-			"...ooooooo...",
-			"..obbbaaaAo..",
-			".obcbbbaaaAo.",
-			".obooooooaAo.",
-			".obccbbbaaAo.",
-			"obDcoobooaDAo",
-			"obDcccbbaaDAo",
-			"obbDDbbaDDaAo",
-			"oabbDDDDDaaAo",
-			".obabaabaaAo.",
-			".obbaDbaDaAo.",
-			"..obabaabAo..",
-			"..oyyyYyyYo..",
-			"...obbaaAo...",
-			"...oyyyyYo...",
-			"....obaAo....",
-			".....ooo.....",
-		],
-		14,
-		7,
-	);
-	return engrave(sketch.stamp(["...LL", "..Ll.", ".Lll.", "..LlL", ".Ll..", ".L..."], 20, 0), [
-		".yyyyyyyy.",
-		".yyyyyyyy.",
-		".yyyyyyyy.",
-		"....yy....",
-		"....yy....",
-		"....yy....",
-	]);
+	sketch.stamp(HEAD, 14, 7);
+	return engrave(sketch.stamp(SPARK, 20, 0), SIGN);
 }
 
 /** The statue of Thor. */

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -14,41 +14,18 @@ import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	edgesOf,
-	nameMarks,
-	nameSlabs,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, edgesOf, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 
-/** A rose, lit from the upper left. */
-const ROSE: Grid = [
-	"..0000..",
-	".0PPQQ0.",
-	"0PPQRQQ0",
-	"0PQRRPQ0",
-	"0QQPPQR0",
-	".0QQQR0.",
-	"..0000..",
-];
-
-/** A bud of the same rose. */
-const BUD: Grid = [".00.", "0PQ0", "0QR0", ".00."];
-
-/** A small daisy of the lawn. */
-const DAISY: Grid = [".w.w.", "wwyww", ".yyy.", "wwyww", ".w.w."];
-
-/** Petals the wind left on the lawn. */
-const PETAL: Grid = ["PP.", "PQQ", ".Q."];
-
-/** Blades of grass that caught the light. */
-const BLADES: Grid = ["f...f", ".f.f.", ".bfb."];
+import { BLADES } from "./marks/blades";
+import { BUD } from "./marks/bud";
+import { DAISY } from "./marks/daisy";
+import { LANTERN } from "./marks/lantern";
+import { PETAL } from "./marks/petal";
+import { ROSE } from "./marks/rose";
+import { PALETTE } from "./palette";
 
 /** How wide and how tall a clump of leaves is, in pixels. */
 const CLUMP = { wide: 16, tall: 9, half: 9 } as const;
@@ -185,23 +162,6 @@ function drawStep(isTurned: boolean): Grid {
 		.tile();
 }
 
-/** A lantern flower on its stem, whose cup holds the light. */
-const LANTERN: Grid = [
-	"..00..",
-	".0220.",
-	"021120",
-	"021120",
-	"022220",
-	".0330.",
-	"..M0..",
-	"..M...",
-	"..Mm..",
-	".mM...",
-	"..M...",
-	"..Mm..",
-	"..M...",
-];
-
 /** Lantern flowers at the foot of the wall, by where each cup is. */
 function drawLanterns(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
 	let sketch = new Sketch();
@@ -305,44 +265,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawTopiary()),
 	};
 }
-
-/** Its colors: a warm lawn, hedges of a fresh green, stone the color of honey and pink roses. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fffaf0",
-	2: "#ffb0d4",
-	3: "#e06ca4",
-	a: "#4a6434",
-	b: "#567238",
-	c: "#3d562f",
-	d: "#26371f",
-	e: "#63803e",
-	f: "#8cac52",
-	A: "#dcc090",
-	B: "#b4946c",
-	C: "#8c7058",
-	D: "#64504a",
-	E: "#42343a",
-	G: "#74a848",
-	H: "#4c8440",
-	I: "#336236",
-	J: "#1e3c2a",
-	k: "#1b3a28",
-	M: "#2f6a38",
-	m: "#4c9444",
-	n: "#8ccc5c",
-	P: "#ffd0dc",
-	Q: "#f07c9c",
-	R: "#b03c68",
-	T: "#f4dcac",
-	U: "#c8a878",
-	V: "#8c7058",
-	X: "#0e1a14",
-	Y: "#182c1e",
-	Z: "#12201a",
-	w: "#fff8f0",
-	y: "#ffd050",
-};
 
 /** A white lattice with roses that climb it, in two leaves. */
 const DOOR: DoorLook = {

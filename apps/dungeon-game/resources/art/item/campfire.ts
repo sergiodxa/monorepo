@@ -8,45 +8,10 @@
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { Sprite } from "@sdxc/pixel-art/sprite";
 
-/** Its colors. */
-const FIRE = {
-	default: {
-		o: "#24161c",
-		E: "#8c2c24",
-		F: "#e8602c",
-		f: "#ffb034",
-		y: "#fff2a8",
-		h: "#ffc04c",
-		n: "#b07848",
-		k: "#8a5a38",
-		K: "#573524",
-		p: "#f0c488",
-		e: "#c88c54",
-		c: "#c6c2d6",
-		s: "#9a96b0",
-		t: "#7a7592",
-		S: "#4e4866",
-		a: "#3c2c34",
-		G: "#2c2028",
-	},
-};
+import { keysOf } from "../bitmap";
 
-/** The logs and the stones around it, under the flames of every frame. */
-const HEARTH = [
-	"...osssaaaFFFfffyyyyyyyyyyffffFFaaaaattto...",
-	"...ossaaaaaoooKKKkkkkkkkknnnnooooaaaaGSSo...",
-	"...ooooaooonnoKhFKKhFkhFkkhFhFnnnoooGoooo...",
-	"..occssooonkkkoooKKKKKKKKKKKKkkkkooooccsso..",
-	".ocsssssoeokkkkKKooooKKKKKKKKkkkoppocssssso.",
-	"osssssSttooKKKKKKKKKoooooKKKKKKKoposssssstto",
-	"ossssStttoooooooooooGGGGGooooooooposssstttto",
-	".osstStSoooccssooGGooooooGGooccssooosstttSo.",
-	"..ottSSooccssssstoocccsssooccsssSstoottSSo..",
-	"...oooo.ossssstttocsssssstossssSttto.oooo...",
-	"........ossstttSSosssstttSossstStSSo........",
-	".........oottSSoo.otttSSSo.oottSSoo.........",
-	"...........oooo....oooooo....oooo...........",
-];
+import { CAMPFIRE_COLORS } from "./campfire/colors";
+import { HEARTH } from "./campfire/hearth";
 
 /** A camp's fire: its flames up, leaning right and opening, with two pixels for each unit. */
 export const CAMPFIRE = new Sprite({
@@ -78,9 +43,9 @@ export const CAMPFIRE = new Sprite({
 				"....ooccEFFFffffyyyyyyyyyyyffffFFFEccsoo....",
 				"...occssEFFFffffyyyyyyyyyyyffffFFFEssssso...",
 				"...ossssaFFFFfffyyyyyyyyyyfffffFFaaasstto...",
-				...HEARTH,
+				...keysOf(HEARTH),
 			],
-			{ palettes: FIRE },
+			{ palettes: { default: CAMPFIRE_COLORS } },
 		),
 		right: Bitmap.parse(
 			[
@@ -109,9 +74,9 @@ export const CAMPFIRE = new Sprite({
 				"....ooccEFFFfffffyyyyyyyyyyffffFFFEccsoo....",
 				"...occssEFFFffffyyyyyyyyyyyffffFFEassssso...",
 				"...ossssaFFFFfffyyyyyyyyyyffffFFFaaasstto...",
-				...HEARTH,
+				...keysOf(HEARTH),
 			],
-			{ palettes: FIRE },
+			{ palettes: { default: CAMPFIRE_COLORS } },
 		),
 		open: Bitmap.parse(
 			[
@@ -140,9 +105,9 @@ export const CAMPFIRE = new Sprite({
 				"....ooccEFFFffffyyyyyyyyyyyffffFFFEccsoo....",
 				"...occssEFFFffffyyyyyyyyyyyffffFFEassssso...",
 				"...ossssaaFFFfffyyyyyyyyyyfffffFFaaasstto...",
-				...HEARTH,
+				...keysOf(HEARTH),
 			],
-			{ palettes: FIRE },
+			{ palettes: { default: CAMPFIRE_COLORS } },
 		),
 	},
 });

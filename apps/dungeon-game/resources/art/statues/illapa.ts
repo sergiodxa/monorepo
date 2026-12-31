@@ -6,9 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { FACE } from "./face";
+import { COLLAR } from "./illapa/collar";
+import { FEATHERS } from "./illapa/feathers";
+import { LIGHTNING } from "./illapa/lightning";
+import { SIGN } from "./illapa/sign";
+import { SPARK } from "./illapa/spark";
 import { statueOf } from "./statue";
 
 /** Carves Illapa. */
@@ -32,28 +38,12 @@ function carveIllapa(): Sketch {
 		}
 	}
 	sketch.fill(11, 30, 21, 1, "o").fill(11, 39, 21, 1, "o");
-	sketch.stamp(["yyyyyyyyyyy", ".yYyYyYyYy.", "..yyzzzyy..", "...yzLzy...", "....yyy...."], 16, 20);
+	sketch.stamp(COLLAR, 16, 20);
 	limb(sketch, [30, 22, 3], [36, 21, 2.6]);
 	limb(sketch, [36, 21, 2.5], [36, 14, 2.4]);
 	limb(sketch, [13, 22, 3], [8, 28, 2.6]);
 	limb(sketch, [8, 28, 2.5], [8, 32, 2.4]);
-	sketch.stamp(
-		[
-			"....ooo",
-			"...olLo",
-			"..olLo.",
-			".olLo..",
-			"olllooo",
-			"ooollLo",
-			"..olLo.",
-			".olLo..",
-			"olLo...",
-			"oLo....",
-			"oo.....",
-		],
-		5,
-		31,
-	);
+	sketch.stamp(LIGHTNING, 5, 31);
 	sketch.each((x, y) => {
 		let far = Math.abs(Math.hypot((x - 27) / 1.6, y - 6) - 6);
 		if (y > 13 || (x < 24 && y > 5)) return null;
@@ -66,31 +56,9 @@ function carveIllapa(): Sketch {
 		.fill(25, 13, 3, 8, "o")
 		.fill(26, 13, 1, 7, "D");
 	sketch.stamp(FACE, 18, 13);
-	sketch.stamp(
-		[
-			"...o..oo..o...",
-			"..obooccooao..",
-			".oobobccbobAo.",
-			".obbobcbboaAo.",
-			"oobbobcbboaAoo",
-			"obobobcbboaoAo",
-			"obbooyyyyooaAo",
-			".oyyyzLLzyyyo.",
-			".oYyyzLLzyyYo.",
-			"..oooyyyyooo..",
-		],
-		15,
-		3,
-	);
-	sketch.stamp(["....oo", "..oolo", ".olllo", "olllo.", ".oollo", "..olo.", "..oo.."], 36, 0);
-	return engrave(sketch, [
-		".....yyy..",
-		"....yyy...",
-		"...yyyyy..",
-		"....zzy...",
-		"...yy.....",
-		"..yy......",
-	]);
+	sketch.stamp(FEATHERS, 15, 3);
+	sketch.stamp(SPARK, 36, 0);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Illapa. */

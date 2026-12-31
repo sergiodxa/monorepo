@@ -6,52 +6,36 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
 
+import { keysOf } from "../../bitmap";
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	edgesOf,
-	nameMarks,
-	nameSlabs,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, edgesOf, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 
-/** A figure of the paper on the walls, half a tile wide. */
-const FIGURE: Grid = [
-	".......bb.......",
-	"......baab......",
-	"...b..baab..b...",
-	"..bab.baab.bab..",
-	"..baabbaabbaab..",
-	"...baaaaaaaab...",
-	"....bbaaaabb....",
-	"..bb..baab..bb..",
-	".baab.baab.baab.",
-	".bab..baab..bab.",
-	"..b....bb....b..",
-	".......bb.......",
-];
+import { CANDLE } from "./marks/candle";
+import { DISH } from "./marks/dish";
+import { FIGURE } from "./marks/figure";
+import { RAG } from "./marks/rag";
+import { WAX } from "./marks/wax";
+import { PALETTE } from "./palette";
 
-/** The keys the figure of the paper is painted with. */
-const PRINTED: Readonly<Record<string, string>> = { a: "B", b: "C" };
+/** The figure of the paper by its keys. */
+const PRINTED = keysOf(FIGURE);
 
 /** The paper of the wall, whose figures go on from one tile to the next and are half gone where it is damp. */
 function paperAt(x: number, y: number, salt: number): string {
 	let row = Math.floor(y / 15);
-	let key = FIGURE[y % 15]?.[(x + (row % 2) * 8) % 16];
+	let key = PRINTED[y % 15]?.[(x + (row % 2) * 8) % 16];
 	if (salt > 0 && drift(x, y, salt + 70) > 0.8) return "E";
-	return key === undefined || key === "." ? "D" : PRINTED[key]!;
+	return key === undefined || key === "." ? "D" : key;
 }
 
 /** The dark panels under the rail: a frame with a lit edge around a sunken board. */
@@ -167,14 +151,10 @@ function drawStep(isTurned: boolean): Grid {
 		.tile();
 }
 
-/** A candle and its flame. */
-const CANDLE: Grid = [".1.", "121", "121", "232", ".3.", "www", "wwS", "wwS"];
-
 /** Brackets of gold on the wall with a candle on each. */
 function drawBrackets(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
 	let sketch = new Sketch();
-	for (let [x, y] of places)
-		sketch.stamp(["0UTTU0", ".0UU0.", "..00.."], x - 1, y + 8).stamp(CANDLE, x, y);
+	for (let [x, y] of places) sketch.stamp(DISH, x - 1, y + 8).stamp(CANDLE, x, y);
 	return sketch.tile();
 }
 
@@ -202,8 +182,6 @@ function drawBeyond(index: number): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let wax: Grid = [".ww.", "wSSw", ".SS."];
-	let rag: Grid = ["PP..", "PQPP", ".PQ."];
 	let chip: Grid = ["ff", "fe", ".d"];
 	return {
 		...nameSlabs(drawChecks),
@@ -212,22 +190,22 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[rag, 5, 6],
+				[RAG, 5, 6],
 				[chip, 12, 10],
 			]),
-			drawScatter([[wax, 18, 19]]),
+			drawScatter([[WAX, 18, 19]]),
 			drawScatter([
-				[rag, 22, 25],
-				[wax, 9, 22],
+				[RAG, 22, 25],
+				[WAX, 9, 22],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([[chip, 7, 9]]),
 			drawScatter([
 				[chip, 19, 21],
-				[wax, 8, 14],
+				[WAX, 8, 14],
 			]),
-			drawScatter([[rag, 11, 10]]),
+			drawScatter([[RAG, 11, 10]]),
 		]),
 		...SHADOWS,
 		...drawWalls(SKIN),
@@ -253,40 +231,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: wine and old gold over dark wood, and marble the color of ash. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fffbd8",
-	2: "#ffc04c",
-	3: "#e8703c",
-	a: "#2c2830",
-	b: "#46404a",
-	c: "#221e28",
-	d: "#1a161e",
-	e: "#38323c",
-	f: "#625a64",
-	A: "#c46470",
-	B: "#a43c50",
-	C: "#8a2c44",
-	D: "#702038",
-	E: "#54182c",
-	G: "#7c5444",
-	H: "#583830",
-	I: "#3c2628",
-	M: "#5c80b8",
-	N: "#8cb4dc",
-	P: "#b42840",
-	Q: "#7c1834",
-	S: "#d0b890",
-	T: "#f0c868",
-	U: "#b88440",
-	V: "#744c30",
-	X: "#0e080c",
-	Y: "#20121a",
-	Z: "#301420",
-	w: "#fff4dc",
-};
 
 /** The double doors: dark boards with a gold frame and a ring on each leaf. */
 const DOOR: DoorLook = {

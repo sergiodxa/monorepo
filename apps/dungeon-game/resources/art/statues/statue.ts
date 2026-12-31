@@ -10,7 +10,7 @@ import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import type { Sketch } from "../sketch";
 
-import { STATUE_COLORS } from "../carving";
+import { STATUE_COLORS } from "./colors";
 
 /** Pale stone, which the ones at home change for something better. */
 const PALETTES = { default: STATUE_COLORS };

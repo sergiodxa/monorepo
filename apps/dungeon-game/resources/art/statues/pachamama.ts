@@ -6,9 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { FACE } from "./face";
+import { CORN } from "./pachamama/corn";
+import { HAT } from "./pachamama/hat";
+import { SIGN } from "./pachamama/sign";
 import { statueOf } from "./statue";
 
 /** Carves Pachamama. */
@@ -43,22 +47,7 @@ function carvePachamama(): Sketch {
 	}
 	limb(sketch, [11.5, 25, 3], [14.5, 31, 2.5]);
 	limb(sketch, [31.5, 25, 3], [28.5, 31, 2.5]);
-	sketch.stamp(
-		[
-			"...ooo...",
-			"..ozzyo..",
-			"..ozyzyo.",
-			"..oyzyYo.",
-			"..ozyzYo.",
-			"..oyzyYo.",
-			"oboyyyoao",
-			"obbooobao",
-			".obbbaao.",
-			"..ooooo..",
-		],
-		17,
-		24,
-	);
+	sketch.stamp(CORN, 17, 24);
 	limb(sketch, [15.5, 31.5, 2.2], [17, 32, 2.2]);
 	limb(sketch, [27.5, 31.5, 2.2], [26, 32, 2.2]);
 	limb(sketch, [21.5, 12.5, 4.8], [21.5, 13.5, 4.4]);
@@ -67,30 +56,8 @@ function carvePachamama(): Sketch {
 		for (let y = 12; y < 24; y++) sketch.fill(x + 1, y, 1, 1, y % 3 === 0 ? "D" : "A");
 		sketch.fill(x + 1, 23, 1, 1, "y");
 	}
-	sketch
-		.stamp(FACE, 18, 12)
-		.stamp(
-			[
-				"......ooooooo......",
-				".....obccbbaAo.....",
-				".....obcbbbaAo.....",
-				".....oyzyyzyYo.....",
-				"..oooobbbbbaAoooo..",
-				".obcccccbbbbbaaaAo.",
-				"obbbbbbbaaaaaaAAADo",
-				".ooooooooooooooooo.",
-			],
-			12,
-			4,
-		);
-	return engrave(sketch, [
-		"....yy....",
-		"...yzzy...",
-		"..yyyyyy..",
-		"..yzYYzy..",
-		"yyyyyyyyyy",
-		"yzYzzzzYzy",
-	]);
+	sketch.stamp(FACE, 18, 12).stamp(HAT, 12, 4);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Pachamama. */

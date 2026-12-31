@@ -6,9 +6,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { FACE } from "./face";
+import { ANVIL } from "./hephaestus/anvil";
+import { APRON } from "./hephaestus/apron";
+import { BEARD } from "./hephaestus/beard";
+import { BUCKLES } from "./hephaestus/buckles";
+import { CAP } from "./hephaestus/cap";
+import { HAMMER } from "./hephaestus/hammer";
+import { SIGN } from "./hephaestus/sign";
 import { statueOf } from "./statue";
 
 /** Carves Hephaestus. */
@@ -22,72 +30,15 @@ function carveHephaestus(): Sketch {
 		[31, 9],
 		[39, 9.5],
 	]);
-	sketch
-		.stamp(
-			[
-				"..oooooooo..",
-				".oDDDDDDDDo.",
-				".oDAAAAAADo.",
-				".oDAAAAAADo.",
-				".oDAAAAAADo.",
-				"oyyyyyyyyyYo",
-				"oDAADAAADAAo",
-				"oDAADAAADAAo",
-				"oDAADAAADAAo",
-				"oDAADAAADAAo",
-				".oDADAAADAo.",
-				"..oooooooo..",
-			],
-			15,
-			28,
-		)
-		.stamp(["oyo.oyo", "oyyyyYo", "oyo.oyo", "oyyyyYo", "oyo.oyo"], 23, 40)
-		.stamp(
-			[
-				"oooooooooooo",
-				".ozyyyyyyyYo",
-				"oooooooooooo",
-				"oabbbaaaaDDo",
-				".ooDDDDDDoo.",
-				"...oDDDo....",
-				"...oDDDo....",
-				"..oDDDDDo...",
-				".oDDDDDDDo..",
-				".ooooooooo..",
-			],
-			31,
-			37,
-		);
+	sketch.stamp(APRON, 15, 28).stamp(BUCKLES, 23, 40).stamp(ANVIL, 31, 37);
 	limb(sketch, [32, 26, 3.8], [36, 32, 3.1]);
 	limb(sketch, [36, 32, 2.8], [36, 35, 2.5]);
 	limb(sketch, [11, 26, 3.8], [6, 23, 3.1]);
 	sketch.fill(5, 8, 3, 13, "o").fill(6, 8, 1, 12, "y");
-	sketch.stamp(["ooooooooooo", "oaccbbbbaDo", "oabbbbbaaDo", "oaabbaaaDDo", "ooooooooooo"], 1, 5);
+	sketch.stamp(HAMMER, 1, 5);
 	limb(sketch, [6, 23, 2.8], [6.5, 17, 2.6]);
 	limb(sketch, [21.5, 15, 4.8], [21.5, 17, 4.6]);
-	return engrave(
-		sketch
-			.stamp(FACE, 18, 13)
-			.stamp(
-				[
-					"....ooo....",
-					"...obbao...",
-					"..obcbaao..",
-					".obccbaaDo.",
-					".obcbbaaDo.",
-					"oyyyyyyyyYo",
-					"ooooooooooo",
-				],
-				16,
-				6,
-			)
-			.stamp(
-				["oDbDDDbDo", "oADAADADo", "oDADDADDo", ".oDADADo.", "..oDADo..", "...ooo..."],
-				17,
-				17,
-			),
-		[".yyyyyy...", ".yyyyyy...", "...yy.....", "...yy.....", "yyyyyyyyyy", "..yyyyyy.."],
-	);
+	return engrave(sketch.stamp(FACE, 18, 13).stamp(CAP, 16, 6).stamp(BEARD, 17, 17), SIGN);
 }
 
 /** The statue of Hephaestus. */

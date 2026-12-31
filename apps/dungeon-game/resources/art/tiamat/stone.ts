@@ -6,38 +6,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../sprite";
+import type { Grid } from "../sprite";
 import type { Skin } from "../strata/walls";
 import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
-import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../strata/texture";
+import { drawScatter, drift, nameMarks, nameSlabs, SHADOWS } from "../strata/texture";
 import { drawWalls, halves } from "../strata/walls";
 import { CRACKS } from "../tiles/marks";
 
-/** The colors of the lair. */
-export const LAIR_PALETTE: Palette = {
-	...SHADES,
-	a: "#332c4a",
-	b: "#37304f",
-	c: "#2b2540",
-	d: "#1a1529",
-	e: "#3f3759",
-	f: "#4a4268",
-	k: "#75689c",
-	A: "#8a7cb0",
-	B: "#65588c",
-	C: "#4a3f6c",
-	D: "#352c52",
-	E: "#282040",
-	g: "#f2ecff",
-	h: "#c4b4e0",
-	u: "#8c7ab4",
-	v: "#5c4c84",
-	X: "#0d0a16",
-	Y: "#5c4a88",
-};
+import { CUBE } from "./salt/cube";
+import { HEAP } from "./salt/heap";
+import { SHARD } from "./salt/shard";
 
 /** How wide each column of the stone of the walls is, and where its two kinds are split. */
 const COLUMN = 16;
@@ -274,10 +255,6 @@ function drawBeyond(sparks: number): Grid {
 		.tile();
 }
 
-/** Bits of salt on the floor. */
-const CUBE = [".gg.", "ghhu", "hhuv", ".uv."];
-const HEAP = [".gh..", "ghhhu", ".uuv."];
-const SHARD = ["..g.", ".gh.", ".ghu", "ghhu", "0uv0"];
 const CRUMB = [".g", "hu"];
 
 /** Every tile of the lair, by the names any room of the dungeon asks for. */

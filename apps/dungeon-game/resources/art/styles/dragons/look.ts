@@ -6,17 +6,24 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
+import { drawScatter, drift, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { COIN } from "./marks/coin";
+import { FLAT_COIN } from "./marks/flat-coin";
+import { GEM } from "./marks/gem";
+import { SCALE } from "./marks/scale";
+import { SHIELD } from "./marks/shield";
+import { PALETTE } from "./palette";
 
 /** The width of a column of stone, in pixels; four of them fill a tile. */
 const COLUMN = 8;
@@ -108,24 +115,7 @@ function drawNest(): Sketch {
 
 /** A shield hung by whoever came for the gold, split by a claw. */
 function drawShield(): Sketch {
-	return drawFace(1).stamp(
-		[
-			".0000000000.",
-			"0MMMMnMMMMM0",
-			"0MrrrnrrrrN0",
-			"0MrrrrnrrrN0",
-			"0MrrPPnPrrN0",
-			"0MrrPPPnrrN0",
-			"0NrrPPPnrrN0",
-			".0NrrrrrnN0.",
-			".0NrrrrrNn0.",
-			"..0NrrrN00..",
-			"...0NNN0....",
-			"....000.....",
-		],
-		10,
-		18,
-	);
+	return drawFace(1).stamp(SHIELD, 10, 18);
 }
 
 /** What the walls are made of. */
@@ -270,10 +260,6 @@ function drawVent(): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let coin: Grid = [".gg.", "ghhu", "ghhu", ".uu."];
-	let flat: Grid = [".ghh.", "hhhhu", ".uuu."];
-	let gem: Grid = [".P.", "PrP", "rrp", ".p."];
-	let scale: Grid = ["rr.", "rrp", "pp.", ".p."];
 	return {
 		...nameSlabs(drawStone),
 		"step-v": drawStep(false),
@@ -281,31 +267,31 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[coin, 5, 6],
-				[flat, 10, 9],
+				[COIN, 5, 6],
+				[FLAT_COIN, 10, 9],
 			]),
 			drawScatter([
-				[flat, 18, 19],
-				[coin, 13, 23],
-				[flat, 21, 24],
+				[FLAT_COIN, 18, 19],
+				[COIN, 13, 23],
+				[FLAT_COIN, 21, 24],
 			]),
 			drawScatter([
-				[coin, 6, 25],
-				[gem, 22, 23],
+				[COIN, 6, 25],
+				[GEM, 22, 23],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[scale, 7, 9],
-				[coin, 21, 17],
+				[SCALE, 7, 9],
+				[COIN, 21, 17],
 			]),
 			drawScatter([
-				[flat, 19, 21],
-				[coin, 23, 24],
+				[FLAT_COIN, 19, 21],
+				[COIN, 23, 24],
 			]),
 			drawScatter([
-				[coin, 9, 11],
-				[scale, 17, 24],
+				[COIN, 9, 11],
+				[SCALE, 17, 24],
 			]),
 		]),
 		...SHADOWS,
@@ -330,39 +316,6 @@ function drawTiles(): TileSet {
 		vent: drawVent(),
 	};
 }
-
-/** Its colors: stone between brown and violet, and gold. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff4b0",
-	2: "#ffc040",
-	3: "#8c4c28",
-	a: "#40343c",
-	b: "#46383f",
-	c: "#382d36",
-	d: "#241c26",
-	e: "#4e4046",
-	f: "#5e4e50",
-	A: "#a08c8c",
-	B: "#7c686c",
-	C: "#5c4c56",
-	D: "#443844",
-	E: "#342a36",
-	T: "#b8a49c",
-	g: "#fff0a0",
-	h: "#ecb440",
-	u: "#985c28",
-	M: "#d0c8c8",
-	N: "#8c8490",
-	n: "#2c2430",
-	P: "#f8b890",
-	r: "#a83c40",
-	p: "#742838",
-	q: "#d87858",
-	X: "#120e14",
-	Y: "#2c222c",
-	Z: "#0c080c",
-};
 
 /** The look of the lair of the dragons. */
 export const DRAGONS_LOOK: StyleLook = {

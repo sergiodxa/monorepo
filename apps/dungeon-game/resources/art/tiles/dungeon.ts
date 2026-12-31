@@ -12,6 +12,10 @@ import { familyOf } from "../tileset";
 
 import type { Skin } from "./walls";
 
+import { CRACK } from "./dungeon/crack";
+import { LONG_CRACK } from "./dungeon/long-crack";
+import { MOSS } from "./dungeon/moss";
+import { SKULL } from "./dungeon/skull";
 import { FLOOR_DECALS, mirrorMarks } from "./marks";
 import { DUNGEON_PALETTES } from "./palettes";
 import { VEINS } from "./veins";
@@ -148,21 +152,6 @@ function drawPost(): Sketch {
 
 /** An arched niche with a skull somebody left in it, between a ring of cut stones. */
 function drawNiche(): Sketch {
-	let skull = [
-		"....00000....",
-		"..00TTTAA00..",
-		".0TTTTAAAAB0.",
-		"0TTTAAAAAABB0",
-		"0TAAAAAAAABB0",
-		"0A000AA000BB0",
-		"0A000AA000BC0",
-		"0AA0AAAA0BBC0",
-		".0AAA00ABBC0.",
-		"..0AAAABBC0..",
-		"..0A0A0B0C0..",
-		"..0A0A0B0C0..",
-		"...0000000...",
-	];
 	let edge = (y: number) => (y < 24 ? Math.sqrt(Math.max(0, 1 - ((24 - y) / 13) ** 2)) * 9 : 9);
 	return drawFace()
 		.each((x, y) => {
@@ -190,7 +179,7 @@ function drawNiche(): Sketch {
 			let [outer, inner] = x < 15 ? ["T", "A"] : ["D", "C"];
 			return away > ring - 2 ? outer! : inner!;
 		})
-		.stamp(skull, 9, 28);
+		.stamp(SKULL, 9, 28);
 }
 
 /** The face of a side wall, by the distance from the floor and the place along the wall. */
@@ -258,27 +247,9 @@ export const DUNGEON: Family = familyOf(
 		...FLOOR_DECALS,
 		...mirrorMarks(),
 		...pair("face-0", drawFace()),
-		...pair("face-1", drawFace({ 0: "B" }).stamp(["DE...", "BDE..", "..DEE", "...BD"], 9, 37)),
-		...pair(
-			"face-2",
-			drawFace({ 2: "D" }).stamp(["0...", "E0..", "BE0.", ".E0.", "..E0", "..B0", "...0"], 19, 17),
-		),
-		...pair(
-			"face-3",
-			drawFace().stamp(
-				[
-					"..nn.m.nm.",
-					"nnmmmmmmmm",
-					"mnmmMmmMmM",
-					".mmM.mM.M.",
-					".mM..mM...",
-					"..m...M...",
-					"..M.......",
-				],
-				4,
-				48,
-			),
-		),
+		...pair("face-1", drawFace({ 0: "B" }).stamp(CRACK, 9, 37)),
+		...pair("face-2", drawFace({ 2: "D" }).stamp(LONG_CRACK, 19, 17)),
+		...pair("face-3", drawFace().stamp(MOSS, 4, 48)),
 		...pair("post", drawPost()),
 		...pair("niche", drawNiche()),
 		...pair("turn-w", drawTurn(STONE, false)),

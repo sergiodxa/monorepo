@@ -12,19 +12,10 @@ import { drawn } from "../../tileset";
 import { ground, outline } from "../../town/shapes";
 
 import { STANDING_COLORS } from "./colors";
-
-/** A bowl of soup with its spoon. */
-const BOWL = [
-	"..eeeeeee...",
-	".eoooggooe.M",
-	"eooyoooooe.M",
-	".eooogooe..M",
-	"..EEEEEEE...",
-	"...EEEEE....",
-] as const;
-
-/** The steam of a bowl, which says somebody was here a moment ago. */
-const STEAM = ["..V..V", ".V..V.", ".v..v.", "..v..v", "..v..v", ".v..v."] as const;
+import { BOWL } from "./table/bowl";
+import { BREAD } from "./table/bread";
+import { FLAME } from "./table/flame";
+import { STEAM } from "./table/steam";
 
 /** A table with a checked cloth, two bowls, bread and a candle, and a stool on each side. */
 export function drawTable(): Bitmap {
@@ -45,9 +36,9 @@ export function drawTable(): Bitmap {
 		return isTop ? "e" : "E";
 	});
 	sketch.stamp(BOWL, 11, 33).stamp(BOWL, 41, 33);
-	sketch.stamp(["..hhhh..", ".hYhYhh.", "hhhhhhhw", ".wwwwww."], 28, 40);
+	sketch.stamp(BREAD, 28, 40);
 	sketch.fill(31, 27, 3, 9, "m").fill(33, 27, 1, 9, "s").fill(29, 36, 7, 2, "Y");
-	sketch.stamp([".y.", "yyY", "yoY", ".o."], 31, 22);
+	sketch.stamp(FLAME, 31, 22);
 	outline(sketch);
 	sketch.stamp(STEAM, 13, 21).stamp(STEAM, 43, 21);
 	return drawn(ground(sketch, 31.5, 60, 31, 4), STANDING_COLORS);

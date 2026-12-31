@@ -6,25 +6,25 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	edgesOf,
-	nameMarks,
-	nameSlabs,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, edgesOf, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { COAL } from "./marks/coal";
+import { HELMET } from "./marks/helmet";
+import { NUGGET } from "./marks/nugget";
+import { PICK } from "./marks/pick";
+import { ROPE } from "./marks/rope";
+import { SPLINTERS } from "./marks/splinters";
+import { PALETTE } from "./palette";
 
 /** The keys across a beam as thick as a hand, from its lit edge to its shaded one. */
 const BEAM = "0TUUUUVUV0";
@@ -108,35 +108,8 @@ function drawShelf(): Sketch {
 		.fill(3, 44, 26, 1, "T")
 		.fill(3, 45, 26, 2, "U")
 		.fill(3, 47, 26, 1, "0")
-		.stamp(
-			[
-				"....0000....",
-				"..00TTyy00..",
-				".0TTTTyyyy0.",
-				".0T11yyyyV0.",
-				"0TT11yyyyVV0",
-				"000000000000",
-			],
-			5,
-			38,
-		)
-		.stamp(
-			[
-				".000.....",
-				"0ABB00...",
-				".00CDD0..",
-				"...0UD0..",
-				"...0U0D0.",
-				"..0U0.0D0",
-				"..0U0..00",
-				".0U0.....",
-				".0U0.....",
-				"0U0......",
-				"000......",
-			],
-			18,
-			33,
-		);
+		.stamp(HELMET, 5, 38)
+		.stamp(PICK, 18, 33);
 }
 
 /** What the walls are made of. A prop stands out of a side wall once on every tile. */
@@ -306,7 +279,7 @@ function drawProp(): Sketch {
 			return y < 55 ? "A" : band(far, [[0.5, "C"]], "D");
 		})
 		.stamp(["V0", "V0", "V0"], 14, 25)
-		.stamp(["yyyyyyyyyy", "VyVyVyVyVy", "yyyyyyyyyy"], 11, 36);
+		.stamp(ROPE, 11, 36);
 }
 
 /** The dark past the walls, with some ore too far to dig. */
@@ -363,9 +336,6 @@ function drawSideMouth(): Grid {
 /** Its tiles. */
 function drawTiles(): TileSet {
 	let sideMouth = drawSideMouth();
-	let splinters: Grid = ["pq....", ".pqqr.", "...rr0"];
-	let coal: Grid = [".0E0.", "0DE00", "0E000", ".000."];
-	let nugget: Grid = [".2.", "213", ".3d"];
 	return {
 		...nameSlabs(drawDirt),
 		"step-v": drawStep(false),
@@ -373,32 +343,32 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[coal, 5, 6],
-				[coal, 9, 9],
-				[coal, 4, 11],
+				[COAL, 5, 6],
+				[COAL, 9, 9],
+				[COAL, 4, 11],
 			]),
 			drawScatter([
-				[coal, 18, 19],
-				[nugget, 14, 23],
+				[COAL, 18, 19],
+				[NUGGET, 14, 23],
 			]),
 			drawScatter([
-				[coal, 6, 26],
-				[coal, 12, 27],
-				[coal, 24, 25],
+				[COAL, 6, 26],
+				[COAL, 12, 27],
+				[COAL, 24, 25],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[splinters, 7, 9],
-				[nugget, 21, 17],
+				[SPLINTERS, 7, 9],
+				[NUGGET, 21, 17],
 			]),
 			drawScatter([
-				[splinters, 19, 21],
-				[coal, 8, 14],
+				[SPLINTERS, 19, 21],
+				[COAL, 8, 14],
 			]),
 			drawScatter([
-				[nugget, 11, 10],
-				[splinters, 16, 24],
+				[NUGGET, 11, 10],
+				[SPLINTERS, 16, 24],
 			]),
 		]),
 		...SHADOWS,
@@ -455,42 +425,6 @@ function drawTiles(): TileSet {
 		"rail-mouth-right": flip(sideMouth),
 	};
 }
-
-/** Its colors: rust on the stone, old wood, and dirt that has seen no sun. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff8d0",
-	2: "#ffc848",
-	3: "#c8762c",
-	a: "#4a3c3a",
-	b: "#665248",
-	c: "#3c3032",
-	d: "#241c22",
-	e: "#524240",
-	f: "#80685a",
-	p: "#9c7a54",
-	q: "#745640",
-	r: "#5a4236",
-	A: "#d8a486",
-	B: "#b47c64",
-	C: "#94604e",
-	D: "#704640",
-	E: "#4a2e30",
-	G: "#a87460",
-	H: "#80544a",
-	I: "#5e3e3c",
-	J: "#402a2e",
-	T: "#e4bc84",
-	U: "#a87c50",
-	V: "#745038",
-	X: "#1c1418",
-	Y: "#33242a",
-	Z: "#120c12",
-	i: "#e8f0f8",
-	N: "#a8a8bc",
-	K: "#686478",
-	y: "#e8b848",
-};
 
 /** The look of the mine. */
 export const MINE_LOOK: StyleLook = {

@@ -6,9 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { BEARD } from "./cernunnos/beard";
+import { COLLAR } from "./cernunnos/collar";
+import { HAIR } from "./cernunnos/hair";
+import { SIGN } from "./cernunnos/sign";
+import { SNAKE } from "./cernunnos/snake";
+import { TORC } from "./cernunnos/torc";
+import { FACE } from "./face";
 import { statueOf } from "./statue";
 
 /** Carves Cernunnos. */
@@ -39,47 +46,11 @@ function carveCernunnos(): Sketch {
 	limb(sketch, [8, 32, 2.5], [6.5, 26, 2.2]);
 	limb(sketch, [30, 26, 3.2], [35, 33, 2.6]);
 	limb(sketch, [35, 33, 2.5], [32, 37, 2.2]);
-	sketch
-		.stamp(
-			[
-				"..oooo..",
-				".ozyyYo.",
-				"ozo..oYo",
-				"oyo..oYo",
-				"oyo..oYo",
-				"oyyooYYo",
-				".oyyYYo.",
-				"..oooo..",
-			],
-			2,
-			17,
-		)
-		.stamp(
-			[
-				"....ooooo",
-				"..oozyyYo",
-				".ozyyYYoo",
-				".oyyYoo..",
-				"ozyYo....",
-				"oyYo.....",
-				"oyYo.....",
-				".oo......",
-			],
-			30,
-			31,
-		);
+	sketch.stamp(TORC, 2, 17).stamp(SNAKE, 30, 31);
 	limb(sketch, [21.5, 16, 4.8], [21.5, 18, 4.4]);
 	return engrave(
-		sketch
-			.stamp(
-				["..oooooo..", ".oDAAAADo.", "oDADDDDADo", "oAD....DAo", "oD......Do", "oD......Do"],
-				17,
-				10,
-			)
-			.stamp(FACE, 18, 14)
-			.stamp(["oDbDDDbDo", "oADAADADo", ".oDADADo.", "..oDDDo..", "...ooo..."], 17, 18)
-			.stamp(["ozyyoooooyyYo", ".ozyyyyyyyYo.", "..ooooooooo.."], 15, 22),
-		["y..y..y..y", "yy.y..y.yy", ".yyy..yyy.", "...yyyy...", "....yy....", "....yy...."],
+		sketch.stamp(HAIR, 17, 10).stamp(FACE, 18, 14).stamp(BEARD, 17, 18).stamp(COLLAR, 15, 22),
+		SIGN,
 	);
 }
 

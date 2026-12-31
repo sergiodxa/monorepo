@@ -8,12 +8,14 @@
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import type { Plate } from "../bitmap";
-import type { Grid } from "../sprite";
 
+import { keysOf } from "../bitmap";
 import { EDGE } from "../icon-lines";
 
 import type { Rarity } from "./rarities";
 
+import { HORNS } from "./frames/horns";
+import { RINGS } from "./frames/rings";
 import { RARITIES, RARITY_COLORS } from "./rarities";
 
 /** The width and height of a frame, and where the icon goes in it from its corner. */
@@ -26,24 +28,7 @@ const MARK_ROW = 16;
  * The marks of the two ranks that luck alone never finds, so each is told apart without its color: a pair of horns for
  * what a boss leaves, and three rings linked together for what goes with others.
  */
-const MARKS: Readonly<Partial<Record<Rarity, Grid>>> = {
-	trophy: [
-		"oo.......oo",
-		"owo.....owo",
-		"owwooooowwo",
-		"olwwwowwwlo",
-		".olllolllo.",
-		"..oolmloo..",
-	],
-	set: [
-		"...............",
-		"...............",
-		"..ooo.ooo.ooo..",
-		".owwwowwwowwwo.",
-		"owooowooowooowo",
-		".olllolllolllo.",
-	],
-};
+const MARKS: Readonly<Partial<Record<Rarity, Bitmap>>> = { trophy: HORNS, set: RINGS };
 
 /**
  * Draws the frame of a rank, with a gem on its lower edge for each rank over the common one, or the mark of the ones
@@ -51,13 +36,14 @@ const MARKS: Readonly<Partial<Record<Rarity, Grid>>> = {
  */
 function frame(rarity: Rarity): Plate {
 	let mark = MARKS[rarity];
+	let rows = mark && keysOf(mark);
 	let rank = mark === undefined ? RARITIES.indexOf(rarity) : 0;
 	let isHeavy = rank >= 4 || mark !== undefined;
 	let last = FRAME.size - 1;
 	let start = Math.floor((FRAME.size - rank * 3 + 1) / 2);
 	let grid = Array.from({ length: FRAME.size }, (_row, y) =>
 		Array.from({ length: FRAME.size }, (_key, x) => {
-			let over = mark?.[y - MARK_ROW]?.[x - Math.floor((FRAME.size - mark[0]!.length) / 2)] ?? ".";
+			let over = rows?.[y - MARK_ROW]?.[x - Math.floor((FRAME.size - rows[0]!.length) / 2)] ?? ".";
 			if (over !== ".") return over;
 			let along = x - start;
 			let isGem = along >= 0 && along < rank * 3 - 1 && along % 3 < 2;

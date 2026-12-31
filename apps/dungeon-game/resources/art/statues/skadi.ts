@@ -9,6 +9,9 @@
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { grain, Sketch } from "../sketch";
 
+import { HOOD } from "./skadi/hood";
+import { SIGN } from "./skadi/sign";
+import { SNOWFLAKE } from "./skadi/snowflake";
 import { statueOf } from "./statue";
 
 /** Carves Skadi. */
@@ -56,31 +59,9 @@ function carveSkadi(): Sketch {
 	});
 	limb(sketch, [12, 27, 3], [17, 33, 2.4]);
 	limb(sketch, [31, 27, 3], [26, 33, 2.4]);
-	sketch.stamp(
-		["...oo...", "..oiio..", ".oicIio.", "oiciIIio", ".oicIio.", "..oiIo..", "...oo..."],
-		18,
-		29,
-	);
+	sketch.stamp(SNOWFLAKE, 18, 29);
 	limb(sketch, [21.5, 13, 5.6], [21.5, 14.5, 5.2]);
-	sketch.stamp(
-		[
-			".....oooo.....",
-			"...oocbcboo...",
-			"..ocbccbcbao..",
-			".ocbbooooabao.",
-			".obcobbaaobao.",
-			"ocbobbbaaaobAo",
-			"obcobccbbaoaAo",
-			"ocbocoobooobAo",
-			"obcobbcbaaoaAo",
-			"ocbbobDDaobaAo",
-			".obcbooooabAo.",
-			"..obbcbabaAo..",
-			"...oooooooo...",
-		],
-		15,
-		6,
-	);
+	sketch.stamp(HOOD, 15, 6);
 	for (let [x, height] of [
 		[3, 8],
 		[7, 12],
@@ -96,14 +77,7 @@ function carveSkadi(): Sketch {
 			return column < x ? "c" : "I";
 		});
 	}
-	return engrave(sketch, [
-		"y..yyyy..y",
-		".yy.yy.yy.",
-		"yyyyzzyyyy",
-		"yyyyzzyyyy",
-		".yy.yy.yy.",
-		"y..yyyy..y",
-	]);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Skadi. */

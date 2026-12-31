@@ -10,6 +10,8 @@ import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
 import { statueOf } from "./statue";
+import { HEAD } from "./tyr/head";
+import { SIGN } from "./tyr/sign";
 
 /** Carves Tyr. */
 function carveTyr(): Sketch {
@@ -62,38 +64,8 @@ function carveTyr(): Sketch {
 		.fill(35, 28, 5, 4, "o")
 		.fill(36, 28, 3, 3, "y");
 	limb(sketch, [37.3, 25, 2.4], [37.3, 25.5, 2.4]);
-	sketch.stamp(
-		[
-			".....oo.oooo....",
-			"...ooaDobaDboo..",
-			"..obDbbDabDaDAo.",
-			".obDbcDbbDaADDo.",
-			".oyyyyzzyyyyyYo.",
-			"obDAbcccbbbaADAo",
-			"oaDAoobbbooaDADo",
-			"obDAcobbaocaDADo",
-			"oaDabbccaaaADDAo",
-			"obaDaDDDDDaDDADo",
-			"oaDDbDaaADaADDoo",
-			".ooDaboooaAADo..",
-			"..oobbbaaaAAoo..",
-			"...obabaaAaAo...",
-			"...obabaAaAAo...",
-			"....obabaAAo....",
-			".....obaAAo.....",
-			"......oooo......",
-		],
-		14,
-		3,
-	);
-	return engrave(sketch, [
-		"....yy....",
-		"..yyyyyy..",
-		".yy.yy.yy.",
-		"....yy....",
-		"....yy....",
-		"....yy....",
-	]);
+	sketch.stamp(HEAD, 14, 3);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Tyr. */

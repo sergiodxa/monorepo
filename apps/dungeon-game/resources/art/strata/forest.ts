@@ -6,7 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../sprite";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
+import type { Grid } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
@@ -17,16 +19,14 @@ import { familyOf, join } from "../tileset";
 import type { Stratum } from "./stratum";
 import type { Skin } from "./walls";
 
-import {
-	drawPatch,
-	drawScatter,
-	drift,
-	nameMarks,
-	nameSlabs,
-	rekey,
-	SHADES,
-	SHADOWS,
-} from "./texture";
+import { DRY_STALK } from "./forest/dry-stalk";
+import { FERN } from "./forest/fern";
+import { PALETTE } from "./forest/palette";
+import { PEBBLE } from "./forest/pebble";
+import { ROUND_LEAF } from "./forest/round-leaf";
+import { TOADSTOOL } from "./forest/toadstool";
+import { WIDE_LEAF } from "./forest/wide-leaf";
+import { drawPatch, drawScatter, drift, nameMarks, nameSlabs, rekey, SHADOWS } from "./texture";
 import { drawWalls, halves } from "./walls";
 
 /** The keys across a trunk, from its lit side to its shaded one. */
@@ -168,7 +168,7 @@ function drawEarth(salt: number): Grid {
 	for (let index = 0; index < 3; index++) {
 		let x = 4 + Math.floor(grain(index, salt, 71) * 22);
 		let y = 4 + Math.floor(grain(index, salt, 72) * 22);
-		sketch.stamp(index % 2 === 0 ? ["f...f", ".b.b.", ".bbb."] : [".f.", "b.b"], x, y);
+		sketch.stamp(index % 2 === 0 ? DRY_STALK : [".f.", "b.b"], x, y);
 	}
 	return sketch.tile();
 }
@@ -186,22 +186,7 @@ function drawStep(isTurned: boolean): Grid {
 		.tile();
 }
 
-const LEAVES: ReadonlyArray<Grid> = [
-	[".lo", "loo", "ok."],
-	["ol..", "kool", ".ko."],
-	["y.", "yo", ".k"],
-];
-const TOADSTOOL: Grid = [".xxx.", "xgxxx", "zxxgz", ".wwz.", ".wz..", ".dd.."];
-const FERN: Grid = [
-	"..n....n..",
-	"n.m.nn.m.n",
-	".mm.mm.mm.",
-	"n.mmmmmm.n",
-	".mmMmmMmm.",
-	"..MMmmMM..",
-	"...dMMd...",
-];
-
+const LEAVES: ReadonlyArray<Grid | Bitmap> = [ROUND_LEAF, WIDE_LEAF, ["y.", "yo", ".k"]];
 /** The keys of a crack in stone turned into a thin root that lies on the earth. */
 const AS_ROOT = { d: "q", b: "d" };
 
@@ -294,7 +279,7 @@ function drawTiles(): TileSet {
 			]),
 			drawScatter([
 				[TOADSTOOL, 7, 17],
-				[TOADSTOOL.slice(0, 5), 14, 20],
+				[TOADSTOOL.crop({ x: 0, y: 0, width: TOADSTOOL.width, height: 5 }), 14, 20],
 				[FERN, 18, 14],
 			]),
 			drawPatch(
@@ -328,7 +313,7 @@ function drawTiles(): TileSet {
 		...halves("face-0", drawFace(0)),
 		...halves("face-1", drawFace(1)),
 		...halves("face-2", drawFace(2).stamp(FERN, 3, 54).stamp(FERN, 17, 55)),
-		...halves("face-3", drawFace(3).stamp([".00.", "0AB0", "0BE0", "0EC0", ".00."], 5, 28)),
+		...halves("face-3", drawFace(3).stamp(PEBBLE, 5, 28)),
 		...halves("post", drawPost()),
 		...halves("niche", drawHollow()),
 		"cap-0": drawBeyond(0),
@@ -353,49 +338,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", trunk),
 	};
 }
-
-/** Its colors: warm bark, moss on top of the walls, and a cold green floor. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#f2fff0",
-	2: "#7af0c0",
-	3: "#2fa890",
-	a: "#34463f",
-	b: "#4b6350",
-	c: "#2f403a",
-	d: "#1e2b2a",
-	e: "#374b42",
-	f: "#6b875a",
-	p: "#8a6c50",
-	q: "#6b5040",
-	r: "#4b3832",
-	A: "#d0a478",
-	B: "#a87c58",
-	C: "#875f47",
-	D: "#64443a",
-	E: "#42292c",
-	G: "#a07656",
-	H: "#7c5844",
-	I: "#573c36",
-	J: "#38262a",
-	T: "#ecc898",
-	U: "#b08662",
-	V: "#74523f",
-	X: "#141d1c",
-	Y: "#233029",
-	Z: "#0c1213",
-	m: "#5c8f48",
-	n: "#a2cc62",
-	M: "#33603f",
-	l: "#e2a04c",
-	o: "#b8683a",
-	k: "#6e3a30",
-	y: "#d8c860",
-	x: "#c8504c",
-	z: "#8c2f40",
-	g: "#ffe8d0",
-	w: "#e8d8b8",
-};
 
 /** The buried forest. */
 export function createForest(): Stratum {

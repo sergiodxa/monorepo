@@ -6,9 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { FACE } from "./face";
+import { DAGGER } from "./loki/dagger";
+import { HAIR } from "./loki/hair";
+import { MASK } from "./loki/mask";
+import { SIGN } from "./loki/sign";
+import { SNAKE } from "./loki/snake";
 import { statueOf } from "./statue";
 
 /** Carves Loki. */
@@ -23,66 +29,17 @@ function carveLoki(): Sketch {
 		[38, 8.5],
 	]);
 	sketch.fill(15, 31, 14, 3, "o").fill(16, 32, 12, 1, "y").fill(16, 32, 5, 1, "z");
-	sketch.stamp(
-		[
-			"......ooo..",
-			".oooooAAAo.",
-			"oAzAAAAAao.",
-			".oooooooAao",
-			".....ooAAao",
-			"..ooAAAaoo.",
-			".oAAaaoo...",
-			".oAaooooo..",
-			"..oAAAAAAo.",
-			"...ooooaAAo",
-			".......oooo",
-		],
-		21,
-		36,
-	);
+	sketch.stamp(SNAKE, 21, 36);
 	limb(sketch, [13.5, 25, 3], [8.5, 30, 2.4]);
 	limb(sketch, [8.5, 30, 2.3], [8.5, 25, 2.1]);
-	sketch.stamp(
-		[
-			"..oooooo..",
-			".ozyyyyYo.",
-			"ozyyyyyyYo",
-			"ozooyyooYo",
-			"oyyyyyyyYo",
-			"oyyyzyyyYo",
-			"oyoyyyyoYo",
-			".oyooooYo.",
-			"..oyyYYo..",
-			"...oooo...",
-		],
-		3,
-		14,
-	);
+	sketch.stamp(MASK, 3, 14);
 	limb(sketch, [29.5, 25, 3], [35, 31, 2.4]);
 	limb(sketch, [35, 31, 2.3], [33, 35, 2.1]);
-	sketch.stamp(["..o..", ".ozo.", ".oyo.", ".oyo.", ".oyo.", "ozyYo", ".oDo.", ".ooo."], 34, 27);
+	sketch.stamp(DAGGER, 34, 27);
 	limb(sketch, [21.5, 14, 4.8], [21.5, 17, 4.2]);
 	return engrave(
-		sketch
-			.stamp(
-				[
-					"......oo....",
-					"..ooooAAoo..",
-					".oDAAAADAAo.",
-					"oDAADAAADAAo",
-					"oDADooooDDAo",
-					"oAD......DAo",
-					"oAo......oAo",
-					"oDo......oDo",
-					"oAo......oAo",
-					".oo......oo.",
-				],
-				16,
-				7,
-			)
-			.stamp(FACE, 18, 12)
-			.stamp(["o.o..o.o", ".o.oo.o."], 18, 18),
-		["yyyyyyyyyy", "y..y..y..y", "y........y", ".y.y..y.y.", "..y.yy.y..", "...yyyy..."],
+		sketch.stamp(HAIR, 16, 7).stamp(FACE, 18, 12).stamp(["o.o..o.o", ".o.oo.o."], 18, 18),
+		SIGN,
 	);
 }
 

@@ -10,6 +10,8 @@ import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { burn } from "../fire";
 import { Sketch } from "../sketch";
 
+import { HEAD } from "./kagutsuchi/head";
+import { SIGN } from "./kagutsuchi/sign";
 import { statueOf } from "./statue";
 
 /** Carves Kagutsuchi. */
@@ -55,28 +57,8 @@ function carveKagutsuchi(): Sketch {
 		.fill(15, 31, 9, 1, "r")
 		.fill(20, 30, 4, 4, "y");
 	limb(sketch, [21.5, 13.5, 5], [21.5, 14.5, 4.6]);
-	sketch.stamp(
-		[
-			"f.rf.fr.f",
-			"rfrffrfrr",
-			"bbrbbrbaa",
-			"bccbbbbaA",
-			"coobbooaA",
-			"bbbcbbaaA",
-			".bbDDDaA.",
-			"..bbaaA..",
-		],
-		17,
-		9,
-	);
-	return engrave(sketch, [
-		"....y.....",
-		"...yy.y...",
-		"..yyyyy...",
-		".yyyzyyy..",
-		".yyzzzyy..",
-		"..yyyyy...",
-	]);
+	sketch.stamp(HEAD, 17, 9);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Kagutsuchi. */

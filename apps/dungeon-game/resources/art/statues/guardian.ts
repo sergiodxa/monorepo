@@ -6,11 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../sprite";
-
 import { carveBase, engrave, limb, robe, SIZE, toneOf } from "../carving";
 import { Sketch } from "../sketch";
 
+import { GLOW } from "./guardian/glow";
+import { HEAD } from "./guardian/head";
+import { SIGN } from "./guardian/sign";
 import { statueOf } from "./statue";
 
 /** The line down the middle of the figure, which its wings mirror. */
@@ -53,31 +54,6 @@ const EDGE: ReadonlyArray<Feather> = [
 	[11, 5.5, 14, 4.2, 1.4],
 	[14, 4.2, 16.4, 5.6, 1.3],
 ];
-
-/** The head, with hair that falls in waves on both sides of a face at rest. */
-const HEAD: Grid = [
-	".....oooooo.....",
-	"...oobbbaaaoo...",
-	"..obccbDbbaaAo..",
-	".oabccbDbbbaaAo.",
-	".obccbaoDbbbaAo.",
-	"oabcbDobboDbaaAo",
-	"oabbDbccbbbDbaAo",
-	"oaaDbcccbbbaDaAo",
-	"obaobbbbbbbaoaAo",
-	"oabaooobbooaoaAo",
-	"oaaobbbbbbbaoAAo",
-	".oabcbbbbbbaoAo.",
-	"oabaobbDDbaoaAAo",
-	"oaacaobbbaooAaAo",
-	"oabaoooooooaaAAo",
-	".oaaao....oaAAo.",
-	"..oao......oAo..",
-	"...o........o...",
-];
-
-/** The light, round and brighter towards its middle. */
-const GLOW: Grid = ["..oooo..", ".oyzzyo.", "oyzcczyo", "oyzcczyo", ".oyzzyo.", "..oooo.."];
 
 /** Spreads both wings behind the figure: soft lines between the feathers, and one dark edge around them all. */
 function spread(sketch: Sketch): void {
@@ -144,14 +120,7 @@ function carveGuardian(): Sketch {
 		.stamp(["obbo", "oaAo"], 25, 26)
 		.stamp(["obbaaaAo", ".oooooo."], 18, 28)
 		.stamp(HEAD, 14, 5);
-	return engrave(sketch, [
-		"....yy....",
-		"y..yzzy..y",
-		"yy.yzzy.yy",
-		".yy.yy.yy.",
-		"..yy..yy..",
-		"...yyyy...",
-	]);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of the guardian. */

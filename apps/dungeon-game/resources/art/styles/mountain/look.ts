@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -14,18 +14,18 @@ import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import {
-	drawScatter,
-	drift,
-	edgesOf,
-	nameMarks,
-	nameSlabs,
-	SHADES,
-	SHADOWS,
-} from "../../strata/texture";
+import { drawScatter, drift, edgesOf, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { LANTERN } from "./marks/lantern";
+import { LEAF } from "./marks/leaf";
+import { MASK } from "./marks/mask";
+import { MOSS } from "./marks/moss";
+import { ROPE } from "./marks/rope";
+import { SNOW } from "./marks/snow";
+import { PALETTE } from "./palette";
 
 /** The middle of each stone of the wall, in pixels; they go on from one tile to the next. */
 const STONES = [
@@ -99,8 +99,8 @@ function drawPost(): Sketch {
 		.fill(7, 28, 18, 1, "0")
 		.fill(7, 29, 18, 3, "w")
 		.fill(7, 32, 18, 1, "0")
-		.stamp(["ww..", "0ww.", ".0ww", ".ww0", "ww0.", "0ww.", ".00."], 9, 33)
-		.stamp(["ww..", "0ww.", ".0ww", ".ww0", "ww0.", "0ww.", ".00."], 18, 33);
+		.stamp(ROPE, 9, 33)
+		.stamp(ROPE, 18, 33);
 }
 
 /** A hollow in the rock with a mask left as an offering. */
@@ -112,23 +112,7 @@ function drawShrine(): Sketch {
 			if (far > 0.9 || y === 22) return "0";
 			return y > 52 ? "I" : "Z";
 		})
-		.stamp(
-			[
-				"0w0......0w0",
-				"0ww0....0ww0",
-				".0ww0000ww0.",
-				".0RRRRRRRR0.",
-				"0RR0RRRR0RQ0",
-				"0RT00RR00TQ0",
-				"0RRRRRRRRQQ0",
-				"0PR000000PQ0",
-				".0Pw0000wQ0.",
-				".0PP0PP0QQ0.",
-				"..00000000..",
-			],
-			10,
-			35,
-		);
+		.stamp(MASK, 10, 35);
 }
 
 /** What the walls are made of. */
@@ -184,21 +168,6 @@ function drawStep(isTurned: boolean): Grid {
 		.tile();
 }
 
-/** A paper lantern, lit, by its upper left corner. */
-const LANTERN: Grid = [
-	"..0000..",
-	".032230.",
-	"03211230",
-	"02311320",
-	"03211230",
-	"02311320",
-	"03211230",
-	".032230.",
-	"..0000..",
-	"...TT...",
-	"...VV...",
-];
-
 /** Lanterns that hang from the beam, by where each one is. */
 function drawLanterns(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
 	let sketch = new Sketch();
@@ -239,9 +208,6 @@ function drawBeyond(index: number): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let snow: Grid = [".ggg.", "ghggg", ".hhh."];
-	let moss: Grid = [".mm.", "mnmm", ".mn."];
-	let leaf: Grid = [".P.", "PRP", ".Q."];
 	return {
 		...nameSlabs(drawPaving),
 		"step-v": drawStep(false),
@@ -249,27 +215,27 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[moss, 5, 6],
-				[moss, 9, 9],
+				[MOSS, 5, 6],
+				[MOSS, 9, 9],
 			]),
 			drawScatter([
-				[snow, 18, 19],
-				[snow, 14, 23],
+				[SNOW, 18, 19],
+				[SNOW, 14, 23],
 			]),
 			drawScatter([
-				[moss, 22, 25],
-				[leaf, 17, 20],
+				[MOSS, 22, 25],
+				[LEAF, 17, 20],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[leaf, 7, 9],
-				[leaf, 21, 17],
+				[LEAF, 7, 9],
+				[LEAF, 21, 17],
 			]),
-			drawScatter([[snow, 19, 21]]),
+			drawScatter([[SNOW, 19, 21]]),
 			drawScatter([
-				[moss, 11, 10],
-				[leaf, 16, 24],
+				[MOSS, 11, 10],
+				[LEAF, 16, 24],
 			]),
 		]),
 		...SHADOWS,
@@ -296,43 +262,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: rock the green of deep water, red lacquer, clean snow and warm paper. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fff8d0",
-	2: "#ffc860",
-	3: "#e87840",
-	a: "#2e4448",
-	b: "#365054",
-	c: "#243638",
-	d: "#182628",
-	e: "#3e5a5c",
-	f: "#507072",
-	m: "#4c7448",
-	n: "#6c9858",
-	A: "#8cb0b0",
-	B: "#64888c",
-	C: "#48686c",
-	D: "#34504c",
-	E: "#1c2e30",
-	G: "#58787c",
-	H: "#3e5c60",
-	I: "#a87c54",
-	J: "#74503c",
-	P: "#c83c38",
-	Q: "#882838",
-	R: "#f07858",
-	T: "#f0c060",
-	U: "#8cacbc",
-	V: "#8c5c34",
-	X: "#081214",
-	Y: "#34504c",
-	Z: "#142022",
-	g: "#f4fcff",
-	h: "#c0dcec",
-	w: "#fff8ec",
-};
 
 /** The sliding doors: paper squares on a frame of red lacquer. */
 const DOOR: DoorLook = {

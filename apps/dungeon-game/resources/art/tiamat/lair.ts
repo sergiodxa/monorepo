@@ -17,8 +17,9 @@ import { drawWays } from "../strata/ways";
 import { DUNGEON_PALETTES } from "../tiles/palettes";
 import { familyOf, join } from "../tileset";
 
+import { LAIR_PALETTE } from "./lair-palette";
 import { NEST_LIGHTS } from "./nests";
-import { drawLairTiles, LAIR_PALETTE } from "./stone";
+import { drawLairTiles } from "./stone";
 
 /** The light of the lair: a violet dark, and the glow of its salt. */
 const LIGHT: StratumLight = {

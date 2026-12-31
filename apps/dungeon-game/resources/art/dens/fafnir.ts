@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Palette } from "../sprite";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import { grain } from "../sketch";
 
@@ -14,6 +14,10 @@ import type { DenPaper, Spot } from "./brush";
 
 import { MIDDLE } from "./brush";
 import { FAFNIR_PILLAR, GOLD } from "./pillars/fafnir";
+import { CROWN } from "./things/crown";
+import { CUP } from "./things/cup";
+import { GEM } from "./things/gem";
+import { SWORD } from "./things/sword";
 
 import type { DenLook } from "./index";
 
@@ -60,62 +64,11 @@ const HEAPS: ReadonlyArray<Heap> = [
 	],
 ];
 
-/** What else is in the treasure, by keys of its colors. */
-const CROWN = [
-	"0....00....0",
-	"b0..0ab0..0b",
-	"ab00abb000bb",
-	"abbaabbabbbc",
-	"0abrbbgbbrc0",
-	"0abbbbbbbcc0",
-	".0000000000.",
-];
-
-const CUP = [
-	".00000000.",
-	"0aabbbbcc0",
-	"0abbbbbcc0",
-	".0abbbbc0.",
-	"..0abbc0..",
-	"...0bc0...",
-	"...0bc0...",
-	"..0abcc0..",
-	".00000000.",
-];
-
-const SWORD = [
-	"............00..........",
-	"...........0bb0.........",
-	"0000000000000b0000......",
-	"0wwwwwwwwwww0b0rrr00000.",
-	"0vvvvvvvvvvv0b0rrr0abb0.",
-	"0000000000000b000000000.",
-	"...........0bb0.........",
-	"............00..........",
-];
-
-const GEM = ["..000..", ".0xyy0.", "0xxyyz0", "0xyyzz0", ".0yzz0.", "..0z0..", "...0..."];
-
-const COLORS: Palette = {
-	0: GOLD.edge,
-	a: GOLD.shine,
-	b: GOLD.light,
-	c: GOLD.shadow,
-	r: "#c83c50",
-	g: "#4cb470",
-	w: "#e8ecf8",
-	v: "#8c94b4",
-};
-
-/** The three kinds of gem. */
-const GEMS: ReadonlyArray<Palette> = [
-	{ 0: "#200c24", x: "#ffb0c0", y: "#dc3c5c", z: "#801c44" },
-	{ 0: "#0c1c24", x: "#b8ffd8", y: "#34b478", z: "#14604c" },
-	{ 0: "#0c1034", x: "#c0e0ff", y: "#4084e0", z: "#1c3c94" },
-];
+/** The colors of each kind of gem. */
+const GEMS = Object.values(GEM.palettes);
 
 /** Where the best of it lies. */
-const PIECES: ReadonlyArray<readonly [grid: ReadonlyArray<string>, at: Spot, isTurned: boolean]> = [
+const PIECES: ReadonlyArray<readonly [thing: Bitmap, at: Spot, isTurned: boolean]> = [
 	[CROWN, [84, 486], false],
 	[CUP, [130, 516], false],
 	[SWORD, [36, 470], true],
@@ -218,14 +171,14 @@ export const FAFNIR_DEN: DenLook = {
 				0.4,
 			);
 		}
-		for (let [grid, at, isTurned] of PIECES) paper.stamp(grid, COLORS, at, isTurned);
+		for (let [thing, at, isTurned] of PIECES) paper.stamp(thing, at, isTurned);
 		for (let index = 0; index < 22; index++) {
 			let [[x, y], [wide, tall]] = HEAPS[index % HEAPS.length]!;
 			let spot: Spot = [
 				Math.round(x + (grain(index, 3, 91) - 0.5) * wide * 1.3),
 				Math.round(y + (grain(index, 4, 91) - 0.5) * tall * 1.2),
 			];
-			paper.stamp(GEM, GEMS[index % GEMS.length]!, spot);
+			paper.stamp(GEM, spot, false, GEMS[index % GEMS.length]);
 		}
 		paper.onWall();
 		for (let middle of [598, 652, 706, 760]) hang(paper, middle);

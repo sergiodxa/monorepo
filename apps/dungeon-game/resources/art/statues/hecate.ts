@@ -6,10 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { carveBase, HECATE_CROWN, engrave, limb, robe, SIZE } from "../carving";
+import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { burn } from "../fire";
 import { Sketch } from "../sketch";
 
+import { CROWN } from "./hecate/crown";
+import { FRONT_FACE } from "./hecate/front-face";
+import { KEY } from "./hecate/key";
+import { LEFT_FACE } from "./hecate/left-face";
+import { RIGHT_FACE } from "./hecate/right-face";
+import { SIGN } from "./hecate/sign";
 import { statueOf } from "./statue";
 
 /** Carves Hecate. */
@@ -46,80 +52,13 @@ function carveHecate(): Sketch {
 		],
 		7,
 	);
+	sketch.fill(15, 30, 14, 2, "y").fill(15, 30, 7, 1, "z").stamp(KEY, 18, 32);
 	sketch
-		.fill(15, 30, 14, 2, "y")
-		.fill(15, 30, 7, 1, "z")
-		.stamp(
-			[
-				"..oooo..",
-				".ozyyYo.",
-				".oyooyo.",
-				".oyooyo.",
-				"..oyYo..",
-				"..oyo...",
-				"..oyyyo.",
-				"..oyo...",
-				"..oyyyo.",
-				"...ooo..",
-			],
-			18,
-			32,
-		);
-	sketch
-		.stamp(
-			[
-				"...ooo.",
-				"..obbbb",
-				".obccbb",
-				".oboobb",
-				"obbbbbb",
-				"oobbbbb",
-				".oDDbb.",
-				".obbba.",
-				"..oooo.",
-			],
-			11,
-			10,
-		)
-		.stamp(
-			[
-				"ooo....",
-				"aaaao..",
-				"abbbao.",
-				"AbooAo.",
-				"AbbbbAo",
-				"AbbbAoo",
-				".ADDAo.",
-				".AAAAo.",
-				".oooo..",
-			],
-			26,
-			10,
-		)
-		.stamp(
-			[
-				"..ooooo..",
-				".obccbao.",
-				"obccbbbAo",
-				"oboobooAo",
-				"obbbcbbAo",
-				"obbbcbbAo",
-				".obDDDAo.",
-				"..obbAo..",
-				"...ooo...",
-			],
-			17,
-			11,
-		)
-		.stamp(HECATE_CROWN, 12, 2);
-	return engrave(sketch, [
-		"yy......yy",
-		".yy....yy.",
-		"..yyyyyy..",
-		"....yy....",
-		"....yy....",
-		"....yy....",
-	]);
+		.stamp(LEFT_FACE, 11, 10)
+		.stamp(RIGHT_FACE, 26, 10)
+		.stamp(FRONT_FACE, 17, 11)
+		.stamp(CROWN, 12, 2);
+	return engrave(sketch, SIGN);
 }
 
 /** The statue of Hecate. */

@@ -6,31 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "./sprite";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import { FIRE_COLORS } from "./fire";
 import { band, grain, Sketch } from "./sketch";
 
 /** The size of a statue with its base, in pixels of the drawing. */
 export const SIZE = { width: 44, height: 66 } as const;
-
-/** Pale stone from light to dark, gold, and what only some have: fire, the ice of Skadi and lightning. */
-export const STATUE_COLORS: Palette = {
-	o: "#241f2c",
-	c: "#f4f6f8",
-	b: "#d2d7e0",
-	a: "#a4abbc",
-	A: "#767e96",
-	D: "#525a72",
-	z: "#ffe48c",
-	y: "#e8b444",
-	Y: "#a8702c",
-	...FIRE_COLORS,
-	i: "#a8e4ff",
-	I: "#4f9fd8",
-	l: "#fff6a8",
-	L: "#ffd23c",
-};
 
 /** A point of a statue, with how thick the stone is there. */
 export type Joint = readonly [x: number, y: number, radius: number];
@@ -128,22 +109,6 @@ export function carveBase(sketch: Sketch): Sketch {
 }
 
 /** Gilds a sign cut in the front of the base. */
-export function engrave(sketch: Sketch, sign: Grid): Sketch {
-	return sketch.stamp(sign, 22 - Math.floor(sign[0]!.length / 2), 53);
+export function engrave(sketch: Sketch, sign: Bitmap): Sketch {
+	return sketch.stamp(sign, 22 - Math.floor(sign.width / 2), 53);
 }
-
-/** The crown that Hecate's three faces share, open towards its top, with the moon over it. */
-export const HECATE_CROWN: Grid = [
-	"......yy....yy......",
-	"......zy....zy......",
-	"......ozy..zyo......",
-	".......ozzzyo.......",
-	".ooooooooooooooooo..",
-	"oczccbzbbbbzbaazaAo.",
-	".occcbbbbbbbbaaaAo..",
-	".oyzzzyyyyyyyyyYYo..",
-	"..ooooooooooooooo...",
-];
-
-/** A face seen from the front, with its hair or helmet left to whoever carves it. */
-export const FACE: Grid = ["bccbbbaa", "coobbooa", "bbbcbbaa", ".bbDDaA.", "..baaA.."];

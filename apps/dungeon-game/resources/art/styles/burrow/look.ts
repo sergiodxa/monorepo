@@ -6,18 +6,25 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
+import { drawScatter, drift, nameMarks, nameSlabs, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 import { drawPatchTiles } from "../crypt/patches";
+
+import { BONE } from "./marks/bone";
+import { CLOD } from "./marks/clod";
+import { JAR } from "./marks/jar";
+import { KNOT } from "./marks/knot";
+import { STRAW } from "./marks/straw";
+import { PALETTE } from "./palette";
 
 /** Clay in soft bulges, each lit on top, with the marks of claws across it. */
 function clayAt(x: number, y: number, salt: number): string {
@@ -145,19 +152,6 @@ function drawStep(isTurned: boolean): Grid {
 		.tile();
 }
 
-/** A jar with fireflies on a peg of the wall. */
-const JAR: Grid = [
-	"..000..",
-	".0TTT0.",
-	"..000..",
-	".03330.",
-	"0321230",
-	"0211120",
-	"0321230",
-	"0233320",
-	".00000.",
-];
-
 /** Jars on the wall, by the corner of each. */
 function drawJars(places: ReadonlyArray<readonly [x: number, y: number]>): Grid {
 	let sketch = new Sketch();
@@ -178,7 +172,7 @@ function drawRoot(): Sketch {
 			if (twist < 1) return "V";
 			return across < -half * 0.35 ? "T" : band(across, [[half * 0.4, "U"]], "V");
 		})
-		.stamp([".00.", "0ZZ0", "0ZZ0", ".00."], 15, 26);
+		.stamp(KNOT, 15, 26);
 }
 
 /** The dark past the walls, with the lines of far tunnels. */
@@ -258,9 +252,6 @@ function drawPit(): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let straw: Grid = ["y......", ".yyy...", "....yyT", "..yy...", "yy....."];
-	let bone: Grid = ["ww...", ".www.", "...ww"];
-	let clod: Grid = [".gg.", "giih", ".hh."];
 	return {
 		...nameSlabs(drawEarth),
 		"step-v": drawStep(false),
@@ -268,30 +259,30 @@ function drawTiles(): TileSet {
 		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
-				[straw, 5, 6],
-				[straw, 14, 15],
+				[STRAW, 5, 6],
+				[STRAW, 14, 15],
 			]),
 			drawScatter([
-				[straw, 18, 19],
-				[clod, 8, 22],
+				[STRAW, 18, 19],
+				[CLOD, 8, 22],
 			]),
 			drawScatter([
-				[straw, 20, 8],
-				[bone, 9, 18],
+				[STRAW, 20, 8],
+				[BONE, 9, 18],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[clod, 7, 9],
-				[bone, 21, 17],
+				[CLOD, 7, 9],
+				[BONE, 21, 17],
 			]),
 			drawScatter([
-				[clod, 19, 21],
-				[clod, 8, 14],
+				[CLOD, 19, 21],
+				[CLOD, 8, 14],
 			]),
 			drawScatter([
-				[bone, 11, 10],
-				[clod, 16, 24],
+				[BONE, 11, 10],
+				[CLOD, 16, 24],
 			]),
 		]),
 		...SHADOWS,
@@ -323,40 +314,6 @@ function drawTiles(): TileSet {
 		"soft-pit": drawPit(),
 	};
 }
-
-/** Its colors: red clay, pale roots and the green light of the fireflies. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fbffd0",
-	2: "#c8f060",
-	3: "#5c8c44",
-	a: "#5c3c3c",
-	b: "#6c4844",
-	c: "#4c3036",
-	d: "#30202c",
-	e: "#8c7470",
-	f: "#b09890",
-	g: "#c89870",
-	h: "#6c4440",
-	i: "#a07058",
-	A: "#dc8c64",
-	B: "#b86850",
-	C: "#a05848",
-	D: "#7c4040",
-	E: "#583038",
-	G: "#a86450",
-	H: "#7c4844",
-	I: "#643a3c",
-	J: "#442834",
-	T: "#ecc890",
-	U: "#b88c60",
-	V: "#7c5848",
-	X: "#140c14",
-	Y: "#2c1c24",
-	Z: "#1c1018",
-	w: "#f0e8d0",
-	y: "#f0cc60",
-};
 
 /** The look of the style. */
 export const BURROW_LOOK: StyleLook = {

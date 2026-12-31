@@ -5,16 +5,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
 import type { Family } from "../../tileset";
 
 import { Sketch } from "../../sketch";
 import { familyOf } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
+import { SMALL_CRYSTAL } from "./sprout/small-crystal";
+
 /** A crystal in a crack of the terrace. */
 function drawSprout(variant: number): string[] {
-	let small: Grid = ["...0..", "..0g0.", "..0!0.", ".0g!?0", ".0!?0.", "00!?00", ".0000."];
 	let [x, y] = [
 		[5, 6],
 		[18, 14],
@@ -25,7 +25,7 @@ function drawSprout(variant: number): string[] {
 		return crack === 0 && Math.abs(across - x! - 3) < 13 ? "?" : null;
 	});
 	return sketch
-		.stamp(small, x!, y!)
+		.stamp(SMALL_CRYSTAL, x!, y!)
 		.stamp(["0.", "!0", "?0"], x! + 7, y! + 4)
 		.tile();
 }

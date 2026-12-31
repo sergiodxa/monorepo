@@ -11,6 +11,8 @@ import { Sketch } from "../../sketch";
 import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
+import { FLAME } from "./torch/flame";
+
 /** A torch in its iron ring, and apart from it the flame it has at night. */
 export function drawTorch(): string[] {
 	return new Sketch()
@@ -24,18 +26,7 @@ export function drawTorch(): string[] {
 
 /** The flame of a torch. */
 export function drawFlame(): string[] {
-	let flame = [
-		"....0....",
-		"...0y0...",
-		"..0yx0...",
-		"..0xux0..",
-		".0yxuxy0.",
-		".0xuuux0.",
-		".0xuAux0.",
-		"..0xuu0..",
-		"...000...",
-	];
-	return new Sketch().stamp(flame, 12, 5).tile();
+	return new Sketch().stamp(FLAME, 12, 5).tile();
 }
 
 /** The torch in its ring, out. */

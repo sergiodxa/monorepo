@@ -6,38 +6,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../sprite";
-
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { HEAD } from "./odin/head";
+import { RAVEN } from "./odin/raven";
+import { SIGN } from "./odin/sign";
+import { SPEAR } from "./odin/spear";
 import { statueOf } from "./statue";
-
-/** A raven that looks to the left. */
-const RAVEN: Grid = [
-	"...oooo..",
-	".ooAAAAo.",
-	"oDDAzAAo.",
-	".oooAAAo.",
-	"...oAAAAo",
-	"...oAaAAo",
-	"....oAaAo",
-	".....oAAo",
-	"......oAo",
-	".......o.",
-];
 
 /** Carves Odin. */
 function carveOdin(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
-	sketch
-		.fill(7, 10, 3, 37, "o")
-		.fill(8, 10, 1, 36, "y")
-		.stamp(
-			["...o...", "..ozo..", ".ozyYo.", ".ozyYo.", "ozyyYYo", ".ozyYo.", ".ooyoo.", "..oyo.."],
-			5,
-			2,
-		);
+	sketch.fill(7, 10, 3, 37, "o").fill(8, 10, 1, 36, "y").stamp(SPEAR, 5, 2);
 	robe(
 		sketch,
 		21.5,
@@ -55,40 +36,8 @@ function carveOdin(): Sketch {
 	limb(sketch, [12.5, 25, 3.4], [9.5, 31, 2.7]);
 	limb(sketch, [9.5, 31, 2.4], [8.5, 27, 2.3]);
 	limb(sketch, [21.5, 15, 4.8], [21.5, 18, 4.4]);
-	sketch.stamp(
-		[
-			".......oooo.......",
-			"......oaaDDo......",
-			".....oabaaDDo.....",
-			".....obbaaDDo.....",
-			".....oyyyyyYo.....",
-			"..oooobbbaaDoooo..",
-			"obccbbbbbaaaaaDDDo",
-			".oooooooooooooooo.",
-			"....oDcbbbboDo....",
-			"....oAoobbooDo....",
-			"....oAbbcbooDo....",
-			"....oDbDDDDADo....",
-			"....oDDaooaDDo....",
-			"....oDcDaaDADo....",
-			".....oDcDaADo.....",
-			".....oDaDDADo.....",
-			"......oDaADo......",
-			"......oDaADo......",
-			".......oDDo.......",
-			"........oo........",
-		],
-		13,
-		7,
-	);
-	return engrave(sketch.stamp(RAVEN, 29, 14), [
-		"..y....y..",
-		"...y..y...",
-		"....yy....",
-		"...y..y...",
-		"..yy..yy..",
-		"..y.yy.y..",
-	]);
+	sketch.stamp(HEAD, 13, 7);
+	return engrave(sketch.stamp(RAVEN, 29, 14), SIGN);
 }
 
 /** The statue of Odin. */

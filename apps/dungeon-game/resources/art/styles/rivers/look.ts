@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { SlabShape } from "../../strata/texture";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -21,12 +21,15 @@ import {
 	nameMarks,
 	nameSlabs,
 	rekey,
-	SHADES,
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { CINDER } from "./marks/cinder";
+import { SHARD } from "./marks/shard";
+import { PALETTE } from "./palette";
 
 /** Where each column of basalt begins across a tile, and where the last one ends. */
 const COLUMNS = [0, 7, 16, 24, 32] as const;
@@ -284,8 +287,6 @@ function drawVent(): Grid {
 
 /** Its tiles. */
 function drawTiles(): TileSet {
-	let cinder: Grid = [".00.", "0cb0", "0r30", ".00."];
-	let shard: Grid = ["..0..", ".0A0.", "0ABE0", "0BE0.", ".00.."];
 	return {
 		...nameSlabs(drawCrust),
 		"step-v": drawBridge(false),
@@ -296,32 +297,32 @@ function drawTiles(): TileSet {
 		),
 		...nameMarks("moss", [
 			drawScatter([
-				[cinder, 5, 6],
-				[cinder, 10, 11],
-				[shard, 4, 14],
+				[CINDER, 5, 6],
+				[CINDER, 10, 11],
+				[SHARD, 4, 14],
 			]),
 			drawScatter([
-				[shard, 18, 18],
-				[cinder, 13, 23],
+				[SHARD, 18, 18],
+				[CINDER, 13, 23],
 			]),
 			drawScatter([
-				[cinder, 7, 25],
-				[shard, 13, 25],
-				[cinder, 23, 24],
+				[CINDER, 7, 25],
+				[SHARD, 13, 25],
+				[CINDER, 23, 24],
 			]),
 		]),
 		...nameMarks("chips", [
 			drawScatter([
-				[shard, 8, 9],
-				[cinder, 21, 18],
+				[SHARD, 8, 9],
+				[CINDER, 21, 18],
 			]),
 			drawScatter([
-				[cinder, 18, 9],
-				[shard, 7, 21],
+				[CINDER, 18, 9],
+				[SHARD, 7, 21],
 			]),
 			drawScatter([
-				[cinder, 11, 16],
-				[cinder, 22, 7],
+				[CINDER, 11, 16],
+				[CINDER, 22, 7],
 			]),
 		]),
 		...SHADOWS,
@@ -352,39 +353,6 @@ function drawTiles(): TileSet {
 		vent: drawVent(),
 	};
 }
-
-/** Its colors: basalt between gray and violet, a crust almost black, and every tone of fire. */
-const PALETTE: Palette = {
-	...SHADES,
-	0: "#0e0a12",
-	1: "#fff8c8",
-	2: "#ffc040",
-	3: "#f8702c",
-	r: "#c03820",
-	R: "#6c2018",
-	a: "#28222e",
-	b: "#3c3444",
-	c: "#1e1924",
-	d: "#100c14",
-	e: "#302836",
-	f: "#4c4254",
-	p: "#9c8c94",
-	q: "#70626e",
-	u: "#5a4e5c",
-	A: "#b0a0b0",
-	B: "#8c7c90",
-	C: "#6e6076",
-	D: "#54485e",
-	E: "#3c3246",
-	G: "#847488",
-	H: "#605268",
-	I: "#463a50",
-	J: "#302838",
-	T: "#d8c8d0",
-	X: "#140e16",
-	Y: "#2c2030",
-	Z: "#2a1218",
-};
 
 /** The look of the Rivers of Lava. */
 export const RIVERS_LOOK: StyleLook = {

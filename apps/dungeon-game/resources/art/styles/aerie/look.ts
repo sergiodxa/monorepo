@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -20,7 +20,6 @@ import {
 	edgesOf,
 	nameMarks,
 	nameSlabs,
-	SHADES,
 	SHADOWS,
 	swell,
 } from "../../strata/texture";
@@ -28,38 +27,11 @@ import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
 
-/** A feather caught between the sticks. */
-const FEATHER: Grid = [
-	".....00.",
-	"...00W0.",
-	"..0WWw0.",
-	".0WWwv0.",
-	".0Wwv0..",
-	"0Wwv0...",
-	"0wv0....",
-	"0v0.....",
-	"00......",
-];
-
-/** A small feather on the floor. */
-const DOWN: Grid = ["...WW", ".WWwv", "Wwvv.", "v...."];
-
-/** Loose straw. */
-const STRAW: Grid = ["f......", ".ff....", "...ff..", ".....ff"];
-
-/** An egg, lit from the upper left. */
-const EGG: Grid = [
-	"..0000..",
-	".011120.",
-	"01111220",
-	"01122320",
-	"01122220",
-	"01232220",
-	"02222230",
-	"02222330",
-	".023330.",
-	"..0000..",
-];
+import { DOWN } from "./marks/down";
+import { EGG } from "./marks/egg";
+import { FEATHER } from "./marks/feather";
+import { STRAW } from "./marks/straw";
+import { PALETTE } from "./palette";
 
 /** The length and the thickness of each stick of the wall, in pixels. */
 const STICK = { long: 16, thick: 8 } as const;
@@ -331,38 +303,6 @@ function drawTiles(): TileSet {
 		...nameCombed(),
 	};
 }
-
-/** Its colors: golden straw and pale sticks under a blue night. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#f4ffff",
-	2: "#a8dcf8",
-	3: "#6498d0",
-	a: "#645840",
-	b: "#6e6046",
-	c: "#564a38",
-	d: "#3e3529",
-	e: "#7e6c4a",
-	f: "#c8a860",
-	A: "#c49c70",
-	B: "#98744f",
-	C: "#6c4e3c",
-	D: "#4e3a34",
-	E: "#362a2c",
-	G: "#b08c68",
-	H: "#846650",
-	I: "#5e483e",
-	J: "#382c2c",
-	T: "#ecd0a0",
-	r: "#8c6c40",
-	u: "#e0c078",
-	W: "#ffffff",
-	w: "#c8dcf4",
-	v: "#7c9ccc",
-	X: "#152444",
-	Y: "#20365c",
-	Z: "#171620",
-};
 
 /** A curtain of long feathers in rows, hung from a stick. */
 const DOOR: DoorLook = {

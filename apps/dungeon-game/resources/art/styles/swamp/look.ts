@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Palette } from "../../sprite";
+import type { Grid } from "../../sprite";
 import type { DoorLook } from "../../strata/doors";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
@@ -21,13 +21,18 @@ import {
 	edgesOf,
 	nameMarks,
 	nameSlabs,
-	SHADES,
 	SHADOWS,
 	swell,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
 import { CRACKS } from "../../tiles/marks";
 import { familyOf, join } from "../../tileset";
+
+import { BLOOM } from "./marks/bloom";
+import { PAD } from "./marks/pad";
+import { REED } from "./marks/reed";
+import { TWIG } from "./marks/twig";
+import { PALETTE } from "./palette";
 
 /** The creepers that hang from the top of a wall: the column of each, how far down it comes and how wide it is. */
 const CREEPERS = [
@@ -278,11 +283,6 @@ function drawBeyond(index: number): Grid {
 		.tile();
 }
 
-const REED: Grid = ["..H..", "..H..", ".LH..", ".L..L", "..L.L", "..LL.", "..M.."];
-const PAD: Grid = ["..LLLL..", ".LLLLLM.", "LLLLMNMM", ".MLLMMM.", "..MMMM.."];
-const BLOOM: Grid = [".pp.pp.", "ppqqqpp", ".pqqqp.", "..ppp.."];
-const TWIG: Grid = ["G.....", ".GH...", "..HGG.", "...I.H"];
-
 /** Its tiles. */
 function drawTiles(): TileSet {
 	return {
@@ -345,41 +345,6 @@ function drawTiles(): TileSet {
 		...halves("pillar", drawPillar()),
 	};
 }
-
-/** Its colors: brown mud, the green of what grows on it and the amber of the fireflies. */
-const PALETTE: Palette = {
-	...SHADES,
-	1: "#fffcc8",
-	2: "#ffd858",
-	3: "#d88c30",
-	a: "#483a36",
-	b: "#50413a",
-	c: "#3c3032",
-	d: "#2c2428",
-	e: "#56683a",
-	f: "#705a48",
-	k: "#3c482e",
-	A: "#b0bca8",
-	B: "#94a494",
-	C: "#647874",
-	D: "#3a484c",
-	E: "#283438",
-	G: "#a08058",
-	H: "#745840",
-	I: "#503c34",
-	J: "#34282c",
-	L: "#98b458",
-	M: "#5c803c",
-	N: "#385434",
-	T: "#c4d0b8",
-	U: "#94a494",
-	V: "#647874",
-	X: "#0c1210",
-	Y: "#18241c",
-	Z: "#141c1c",
-	p: "#ffd0e0",
-	q: "#f090a8",
-};
 
 /** Its doors: trunks side by side, tied across with creepers. */
 const DOOR: DoorLook = {

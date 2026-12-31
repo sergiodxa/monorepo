@@ -12,42 +12,14 @@ import { drawn } from "../../tileset";
 import { outline } from "../../town/shapes";
 
 import { FLOOR_COLORS } from "./colors";
+import { CAN } from "./flower/can";
+import { DAISY } from "./flower/daisy";
 
 /** A flower that found its way between two slabs, and a small can to water it. */
 export function drawFlower(): Bitmap {
 	let sketch = new Sketch();
-	sketch.stamp(
-		[
-			"...mm...",
-			".mmMmmm.",
-			".mMyyMm.",
-			"mmyyYymm",
-			".mMyYMm.",
-			".mmmMmm.",
-			"...gm...",
-			"...g..g.",
-			".g.gGgg.",
-			".gggGg..",
-			"..ggG...",
-			"...gG...",
-		],
-		5,
-		10,
-	);
-	sketch.stamp(
-		[
-			"...bbbb.....",
-			"..b....b....",
-			".bSbbbbb..bb",
-			".bSbbbbB.bb.",
-			".bSbbbbBbb..",
-			".bbbbbbBb...",
-			".bbbbbBB....",
-			".BBBBBBB....",
-		],
-		17,
-		17,
-	);
+	sketch.stamp(DAISY, 5, 10);
+	sketch.stamp(CAN, 17, 17);
 	outline(sketch);
 	return drawn(
 		sketch.each((x, y) => {

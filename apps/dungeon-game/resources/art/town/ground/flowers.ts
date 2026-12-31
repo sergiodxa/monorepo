@@ -8,9 +8,11 @@
 import type { Family } from "../../tileset";
 
 import { Sketch, grain } from "../../sketch";
+import { rekey } from "../../strata/texture";
 import { familyOf } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
+import { FLOWER } from "./flowers/flower";
 import { TOWN_VARIANTS } from "./variants";
 
 /** Flowers in a patch of grass, of one color each time. */
@@ -20,13 +22,7 @@ function drawFlowers(variant: number): string[] {
 	for (let flower = 0; flower < 7; flower++) {
 		let x = Math.floor(grain(flower, variant, 51) * 25) + 1;
 		let y = Math.floor(grain(flower, variant, 52) * 23) + 1;
-		sketch.stamp(
-			[".*.", "*o*", ".*.", ".K.", "KdK"].map((row) =>
-				row.replaceAll("*", petal).replace("o", petal === "u" ? "v" : "u"),
-			),
-			x,
-			y,
-		);
+		sketch.stamp(rekey(FLOWER, { R: petal, u: petal === "u" ? "v" : "u" }), x, y);
 	}
 	return sketch.tile();
 }

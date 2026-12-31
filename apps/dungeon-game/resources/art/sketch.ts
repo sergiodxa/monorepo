@@ -7,10 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import { TILE as UNITS } from "~/app/services/game/floor";
 
 import type { Grid } from "./sprite";
 
+import { keysOf } from "./bitmap";
 import { DETAIL } from "./sprite";
 
 /** The width of a tile, in pixels of the drawing. */
@@ -65,8 +68,9 @@ export class Sketch {
 		return this;
 	}
 
-	/** Writes a small grid over the drawing, keeping what is under its dots. */
-	stamp(grid: Grid, x: number, y: number): this {
+	/** Sets a piece over the drawing, keeping what is under its empty pixels. A bitmap keeps the keys it was read by. */
+	stamp(piece: Grid | Bitmap, x: number, y: number): this {
+		let grid = piece instanceof Bitmap ? keysOf(piece) : piece;
 		grid.forEach((row, line) => {
 			Array.from(row).forEach((key, column) => {
 				if (key !== ".") this.fill(x + column, y + line, 1, 1, key);
