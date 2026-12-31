@@ -24,6 +24,12 @@ const DEFAULT_HEIGHT = 360;
 /** A node's radius in the drawing's units; its focus ring sits 8 units outside it. */
 const NODE_RADIUS = 18;
 
+/** Colour that hides a link where a label or a faded node sits over it. */
+const HALO_COLOR = "var(--ui-link-graph-label-halo, var(--ui-bg))";
+
+/** How strongly a faded node's parts draw. */
+const FADED_OPACITY = "var(--ui-link-graph-faded-opacity, 0.3)";
+
 /** Space the layout keeps between a node's centre and the drawing's sides, for its label. */
 const SIDE_PAD = 72;
 
@@ -83,7 +89,7 @@ export namespace LinkGraph {
 		"--ui-link-graph-label-font-family"?: string;
 		/** A label's size in the drawing's units; 15px, or 22px on a narrow graph. */
 		"--ui-link-graph-label-font-size"?: string;
-		/** The halo behind a label, which keeps it legible over a link; the page colour. */
+		/** What hides a link behind a label or a faded node; the page colour. */
 		"--ui-link-graph-label-halo"?: string;
 		/** A faded node's opacity. */
 		"--ui-link-graph-faded-opacity"?: string;
@@ -250,7 +256,12 @@ LinkGraph.Node = function LinkGraphNode(handle: Handle<LinkGraph.NodeProps>) {
 						raw({
 							outline: "none",
 							cursor: "pointer",
-							"&[data-faded]": { opacity: "var(--ui-link-graph-faded-opacity, 0.3)" },
+							/**
+							 * A veil of the page colour over the opaque node, and letters fading inside a solid
+							 * halo, keep the links behind a faded node hidden.
+							 */
+							"&[data-faded] > [data-link-graph-part=ring]": { strokeOpacity: FADED_OPACITY },
+							"&[data-faded] > [data-link-graph-part=label]": { fillOpacity: FADED_OPACITY },
 							"& [data-slot='link-graph-ring']": { opacity: "0" },
 							"&:is(:hover, :focus-visible, [aria-current]:not([aria-current='false'])) [data-slot='link-graph-ring']":
 								{ opacity: "1" },
@@ -262,6 +273,7 @@ LinkGraph.Node = function LinkGraphNode(handle: Handle<LinkGraph.NodeProps>) {
 			>
 				<circle
 					data-slot="link-graph-ring"
+					data-link-graph-part="ring"
 					r={String(NODE_RADIUS + 8)}
 					fill="none"
 					stroke-width="3"
@@ -280,6 +292,19 @@ LinkGraph.Node = function LinkGraphNode(handle: Handle<LinkGraph.NodeProps>) {
 					]}
 				/>
 				{children}
+				{faded ? (
+					<circle
+						data-link-graph-part="veil"
+						r={String(NODE_RADIUS + 1)}
+						mix={[
+							raw({
+								fill: HALO_COLOR,
+								opacity: `calc(1 - ${FADED_OPACITY})`,
+								pointerEvents: "none",
+							}),
+						]}
+					/>
+				) : null}
 			</a>
 		);
 	};
@@ -340,6 +365,7 @@ LinkGraph.Label = function LinkGraphLabel(handle: Handle<LinkGraph.LabelProps>) 
 				y={String(NODE_RADIUS + 18)}
 				text-anchor="middle"
 				{...rest}
+				data-link-graph-part="label"
 				mix={mergeMix(
 					[
 						raw({
@@ -349,7 +375,7 @@ LinkGraph.Label = function LinkGraphLabel(handle: Handle<LinkGraph.LabelProps>) 
 								"var(--ui-link-graph-label-font-size, var(--ui-link-graph-default-label-size, 15px))",
 							fontWeight: "500",
 							paintOrder: "stroke",
-							stroke: "var(--ui-link-graph-label-halo, var(--ui-bg))",
+							stroke: HALO_COLOR,
 							strokeWidth: "5px",
 							strokeLinejoin: "round",
 						}),

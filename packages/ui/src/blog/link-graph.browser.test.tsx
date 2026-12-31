@@ -150,3 +150,46 @@ describe("LinkGraph", () => {
 		expect(parseFloat(getComputedStyle(narrow).fontSize)).toBeGreaterThan(wideSize);
 	});
 });
+
+describe("LinkGraph faded nodes", () => {
+	/** Mounts two linked notes, the second one faded, and returns the second's link. */
+	function mountFaded(): SVGAElement {
+		let host = document.createElement("div");
+		host.style.width = "600px";
+		host.style.setProperty("--ui-link-graph-label-halo", "rgb(250, 240, 230)");
+		document.body.appendChild(host);
+		render(
+			<LinkGraph
+				items={NOTES.slice(0, 2)}
+				links={LINKS}
+				idOf={(note) => note.slug}
+				aria-label="Notes"
+			>
+				{(note) => (
+					<LinkGraph.Node href={`/garden/${note.slug}`} faded={note.slug === "spaced-practice"}>
+						<LinkGraph.Label>{note.title}</LinkGraph.Label>
+					</LinkGraph.Node>
+				)}
+			</LinkGraph>,
+			{ container: host },
+		);
+		return host.querySelector<SVGAElement>("[data-faded]")!;
+	}
+
+	test("veils its node with the page colour and leaves the node itself opaque", () => {
+		let node = mountFaded();
+		let dot = node.querySelector("[data-slot=link-graph-dot]")!;
+		let veil = node.lastElementChild!;
+		expect([getComputedStyle(node).opacity, getComputedStyle(dot).opacity]).toEqual(["1", "1"]);
+		expect(getComputedStyle(veil).fill).toBe("rgb(250, 240, 230)");
+		expect(Number(getComputedStyle(veil).opacity)).toBeCloseTo(0.7);
+		expect(veil.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+			dot.getBoundingClientRect().width,
+		);
+	});
+
+	test("fades a label's letters and keeps their halo solid", () => {
+		let label = getComputedStyle(mountFaded().querySelector("[data-slot=link-graph-label]")!);
+		expect([label.opacity, label.fillOpacity, label.strokeOpacity]).toEqual(["1", "0.3", "1"]);
+	});
+});
