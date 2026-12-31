@@ -12,7 +12,8 @@ import type { AppRuntime } from "remix/component";
 import { createTranslator } from "@sdxc/i18n";
 import { run } from "remix/component";
 import { renderToStream } from "remix/component/server";
-import { afterEach, describe, expect, test } from "vitest";
+import { render } from "remix/component/test";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
 
 import { estimateFromQuery } from "~/app/services/pricing-estimate";
 import en from "~/resources/locales/en";
@@ -128,6 +129,24 @@ describe("PricingEstimateView", () => {
 
 		expect(total()).toBe("$8");
 		expect(document.body.textContent).toContain("20,960 over → 3 blocks × $1");
+	});
+
+	test("lines the billing rules up with the heading over them", () => {
+		let { t } = translate("en");
+		let { $, cleanup } = render(
+			<PricingEstimateView
+				estimate={estimateFromQuery(new URLSearchParams("m=5"))}
+				t={t}
+				values={VALUES}
+				action="#pricing"
+			/>,
+		);
+		onTestFinished(cleanup);
+		let list = $("ol")!;
+
+		expect(list.firstElementChild!.getBoundingClientRect().left).toBe(
+			list.previousElementSibling!.getBoundingClientRect().left,
+		);
 	});
 
 	test("submits every monitor's interval by GET to the pricing section without script", async () => {

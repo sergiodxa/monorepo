@@ -162,7 +162,7 @@ export default function PricingEstimateView(handle: Handle<PricingEstimateView.P
 							grid(),
 							raw({ gridTemplateColumns: "repeat(auto-fit, minmax(13rem, 1fr))", gap: "1.25rem" }),
 							m(0),
-							pis(5),
+							p(0),
 						]}
 					>
 						{STEPS.map((step) => (
