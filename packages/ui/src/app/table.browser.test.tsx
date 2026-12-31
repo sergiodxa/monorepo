@@ -560,6 +560,34 @@ describe("Table row actions", () => {
 		for (let item of items) expect(lineBoxes(item)).toBe(1);
 	});
 
+	test("keeps the menu button in reach at the end of a row wider than its container", () => {
+		let host = mount(
+			<div style={{ inlineSize: "300px" }}>
+				<Table.Container>
+					<Table aria-label="Mentions">
+						<Table.Body>
+							<Table.Row>
+								<Table.Cell>
+									<div style={{ inlineSize: "320px" }}>A mention</div>
+								</Table.Cell>
+								<Table.Actions overflowLabel="More">
+									<Table.Action href="/mentions/1">Open</Table.Action>
+								</Table.Actions>
+							</Table.Row>
+						</Table.Body>
+					</Table>
+				</Table.Container>
+			</div>,
+		);
+		let container = host.querySelector('[data-slot="container"]')!;
+		let button = host.querySelector('[data-slot="row-actions-overflow"] button')!;
+		let edge = container.getBoundingClientRect().right;
+
+		expect(container.scrollWidth).toBeGreaterThan(container.clientWidth);
+		expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(edge);
+		expect(getComputedStyle(button.closest("td")!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+	});
+
 	test("gives every row its own menu", () => {
 		let host = mount(posts(), 480);
 		let targets = [...host.querySelectorAll('button[aria-label="More actions"]')].map((more) =>

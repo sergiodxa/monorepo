@@ -122,6 +122,15 @@ const ACTIONS_OVERFLOW_QUERY = "@container ui-table (max-width: 40rem)";
  */
 const FINE_HOVER_QUERY = "@media (hover: hover) and (pointer: fine)";
 
+/** Keeps the ⋯ button in reach at the end of a table wider than its container, over the row. */
+const PINNED_MENU_CELL = {
+	position: "sticky",
+	insetInlineEnd: 0,
+	zIndex: 1,
+	backgroundColor: TABLE_BG,
+	backgroundImage: ROW_TINT_IMAGE,
+};
+
 /** Size of the ⋯ button, a fingertip's target under a coarse pointer. */
 const MENU_BUTTON_SIZE = {
 	minInlineSize: "var(--ui-target-size, 1.5rem)",
@@ -1030,7 +1039,11 @@ Table.Actions = function TableActions(handle: Handle<Table.ActionsProps>) {
 								':is(tr:hover, tr:focus-within, tr[aria-selected="true"], tr:has(:popover-open)) > &':
 									{ opacity: 1 },
 							},
-							[ACTIONS_OVERFLOW_QUERY]: { paddingInline: "0.5rem", opacity: 1 },
+							[ACTIONS_OVERFLOW_QUERY]: {
+								paddingInline: "0.5rem",
+								opacity: 1,
+								...(folds ? PINNED_MENU_CELL : {}),
+							},
 							"@media (prefers-reduced-motion: reduce)": { transition: "none" },
 						}),
 					],
