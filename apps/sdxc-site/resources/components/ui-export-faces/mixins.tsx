@@ -2017,6 +2017,9 @@ export default function MixinFace(handle: Handle<MixinFace.Props>) {
 			case "comboboxFilter":
 				body = <FilterFace label="Filter…" />;
 				break;
+			case "comboboxToggle":
+				body = <FilterFace label="Pick one ⌄" />;
+				break;
 			case "commandFilter":
 				body = <FilterFace label="Command…" />;
 				break;

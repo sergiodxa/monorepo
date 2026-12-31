@@ -18,7 +18,7 @@ import { overflowY } from "@sdxc/u/overflow";
 import { is, maxBs, maxIs } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { ComboBox, Description, Item, Label } from "@sdxc/ui";
-import { comboboxFilter } from "@sdxc/ui/mixins";
+import { comboboxFilter, comboboxToggle } from "@sdxc/ui/mixins";
 import { floatingSurface, surfaceInset } from "@sdxc/ui/styles";
 import { clientEntry } from "remix/component";
 
@@ -96,32 +96,34 @@ const CODE = `let committed: string | null = null;
 				placeholder="Search a city, country or offset"
 				mix={[comboboxFilter()]}
 			/>
-			<ComboBox.Button aria-label="Show every time zone" />
+			<ComboBox.Button aria-label="Show every time zone" mix={[comboboxToggle()]} />
 		</ComboBox.Group>
 
-		<div mix={[floatingSurface(), surfaceInset(), combobox.popover(), maxBs("13rem"), overflowY("auto")]}>
-			<div mix={[vstack({ gap: 0, align: "stretch" }), combobox.list()]}>
-				{ZONES.map((zone) => (
-					<Item
-						key={zone.value}
-						mix={[
-							rounded("md"),
-							cursor("pointer"),
-							combobox.option({
-								label: zone.label,
-								value: zone.value,
-								searchValue: zone.search,
-							}),
-						]}
-					>
-						<Item.Content>
-							<Item.Title>{zone.label}</Item.Title>
-							<Item.Description>{zone.detail}</Item.Description>
-						</Item.Content>
-					</Item>
-				))}
+		<combobox.PopoverContext>
+			<div mix={[floatingSurface(), surfaceInset(), combobox.popover(), maxBs("13rem"), overflowY("auto")]}>
+				<div mix={[vstack({ gap: 0, align: "stretch" }), combobox.list()]}>
+					{ZONES.map((zone) => (
+						<Item
+							key={zone.value}
+							mix={[
+								rounded("md"),
+								cursor("pointer"),
+								combobox.option({
+									label: zone.label,
+									value: zone.value,
+									searchValue: zone.search,
+								}),
+							]}
+						>
+							<Item.Content>
+								<Item.Title>{zone.label}</Item.Title>
+								<Item.Description>{zone.detail}</Item.Description>
+							</Item.Content>
+						</Item>
+					))}
+				</div>
 			</div>
-		</div>
+		</combobox.PopoverContext>
 
 		<input type="hidden" mix={[combobox.hiddenInput()]} />
 
@@ -157,40 +159,42 @@ export const ComboBoxPreview = clientEntry(
 							placeholder="Search a city, country or offset"
 							mix={[comboboxFilter()]}
 						/>
-						<ComboBox.Button aria-label="Show every time zone" />
+						<ComboBox.Button aria-label="Show every time zone" mix={[comboboxToggle()]} />
 					</ComboBox.Group>
 
-					<div
-						mix={[
-							floatingSurface(),
-							surfaceInset(),
-							combobox.popover(),
-							maxBs("13rem"),
-							overflowY("auto"),
-						]}
-					>
-						<div mix={[vstack({ gap: 0, align: "stretch" }), combobox.list()]}>
-							{ZONES.map((zone) => (
-								<Item
-									key={zone.value}
-									mix={[
-										rounded("md"),
-										cursor("pointer"),
-										combobox.option({
-											label: zone.label,
-											value: zone.value,
-											searchValue: zone.search,
-										}),
-									]}
-								>
-									<Item.Content>
-										<Item.Title>{zone.label}</Item.Title>
-										<Item.Description>{zone.detail}</Item.Description>
-									</Item.Content>
-								</Item>
-							))}
+					<combobox.PopoverContext>
+						<div
+							mix={[
+								floatingSurface(),
+								surfaceInset(),
+								combobox.popover(),
+								maxBs("13rem"),
+								overflowY("auto"),
+							]}
+						>
+							<div mix={[vstack({ gap: 0, align: "stretch" }), combobox.list()]}>
+								{ZONES.map((zone) => (
+									<Item
+										key={zone.value}
+										mix={[
+											rounded("md"),
+											cursor("pointer"),
+											combobox.option({
+												label: zone.label,
+												value: zone.value,
+												searchValue: zone.search,
+											}),
+										]}
+									>
+										<Item.Content>
+											<Item.Title>{zone.label}</Item.Title>
+											<Item.Description>{zone.detail}</Item.Description>
+										</Item.Content>
+									</Item>
+								))}
+							</div>
 						</div>
-					</div>
+					</combobox.PopoverContext>
 
 					<input type="hidden" mix={[combobox.hiddenInput()]} />
 

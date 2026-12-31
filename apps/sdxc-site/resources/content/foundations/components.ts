@@ -170,6 +170,11 @@ const COMPONENTS: Foundations = {
 					default: "var(--ui-radius-md); 9999px on an icon-only button",
 					controls: "Corners of `Button` and `LinkButton`.",
 				},
+				{
+					name: "--ui-button-icon-radius",
+					default: "9999px; --ui-button-radius inside a Group",
+					controls: "Corners of an icon-only `Button`.",
+				},
 				{ name: "--ui-button-weight", default: "500", controls: "Weight of a button's label." },
 				{
 					name: "--ui-button-icon-size-sm, -md, -lg",
