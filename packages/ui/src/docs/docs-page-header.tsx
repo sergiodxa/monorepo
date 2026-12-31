@@ -145,6 +145,11 @@ DocsPageHeader.Crumb = function DocsPageHeaderCrumb(handle: Handle<DocsPageHeade
 				mix={mergeMix(
 					[
 						raw({ whiteSpace: "nowrap" }),
+						/** The step before a trailing current one ends the trail once that one hides. */
+						when(
+							'&:has(+ :last-child [aria-current="page"])::after',
+							atMax("29.9375rem", HEADER_CONTAINER, hidden()),
+						),
 						current
 							? when("&:not(:first-child)", atMax("29.9375rem", HEADER_CONTAINER, hidden()))
 							: [],

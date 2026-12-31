@@ -138,3 +138,21 @@ describe("DocsPageHeader", () => {
 		expect(getComputedStyle(crumbs[0]!).display).not.toBe("none");
 	});
 });
+
+describe("DocsPageHeader crumb separators", () => {
+	/** What is drawn after each crumb a reader can see. */
+	function separators(host: HTMLElement): boolean[] {
+		return [...host.querySelectorAll("li")]
+			.filter((crumb) => getComputedStyle(crumb).display !== "none")
+			.map((crumb) => {
+				let mark = getComputedStyle(crumb, "::after");
+				return mark.content !== "none" && mark.display !== "none";
+			});
+	}
+
+	test("separates crumbs, with none after the last one shown", () => {
+		expect(separators(mount(full(), 720))).toEqual([true, true, false]);
+		document.body.replaceChildren();
+		expect(separators(mount(full(), 340))).toEqual([true, false]);
+	});
+});
