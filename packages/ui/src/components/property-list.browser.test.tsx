@@ -223,12 +223,14 @@ describe("PropertyList", () => {
 		expect(chevron.top + chevron.height / 2).toBeCloseTo(first.top + first.height / 2, 0);
 	});
 
-	test("sets an editable value's chevron at the end of its label's row once the label stacks", () => {
+	test("keeps the chevron inside the button, on the value's first row, once the label stacks", () => {
 		let host = mount(
 			<PropertyList>
 				<EditRow label="Reviewers">
 					<span style={{ display: "grid", gap: "0.5rem" }}>
-						<span style={{ blockSize: "1.5rem" }}>Kenji</span>
+						<span data-slot="reviewer" style={{ blockSize: "1.5rem" }}>
+							Kenji
+						</span>
 						<span style={{ blockSize: "1.5rem" }}>Mara</span>
 					</span>
 				</EditRow>
@@ -236,15 +238,12 @@ describe("PropertyList", () => {
 			300,
 		);
 		let chevron = host.querySelector('[data-slot="property-edit"] svg')!.getBoundingClientRect();
-		let label = host.querySelector("dt")!.getBoundingClientRect();
-		let row = host.querySelector("dt")!.parentElement!.getBoundingClientRect();
-		let line =
-			label.top +
-			Number.parseFloat(getComputedStyle(host.querySelector("dt")!).paddingBlockStart) +
-			10;
+		let button = host.querySelector('[data-slot="property-edit"]')!.getBoundingClientRect();
+		let first = host.querySelector('[data-slot="reviewer"]')!.getBoundingClientRect();
 
-		expect(chevron.top + chevron.height / 2).toBeCloseTo(line, 0);
-		expect(row.right - chevron.right).toBeLessThan(6);
+		expect(chevron.top).toBeGreaterThan(button.top);
+		expect(chevron.right).toBeLessThan(button.right);
+		expect(chevron.top + chevron.height / 2).toBeCloseTo(first.top + first.height / 2, 0);
 	});
 
 	test("centres the chevron on a single-row value", () => {

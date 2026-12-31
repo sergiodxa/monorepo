@@ -179,7 +179,6 @@ PropertyList.Item = function PropertyListItem(handle: Handle<PropertyList.ItemPr
 								grid(),
 								pb(1),
 								items("baseline"),
-								raw({ position: "relative" }),
 								/**
 								 * The stacked and side-by-side tracks live in one rule, so the label column
 								 * holds at its width whatever order the stylesheet layers land in.
@@ -285,7 +284,7 @@ PropertyList.Empty = function PropertyListEmpty(handle: Handle<PropertyList.Empt
 
 /**
  * Makes a value editable in place: a full-width button naming its action before the current
- * value, its chevron on the label's row while the label stacks, opening the popover its
+ * value and ending in a chevron on the value's first row, opening the popover its
  * `popovertarget` names, which it anchors under the row as that popover's invoker.
  *
  * @param handle Runtime handle carrying the button's props.
@@ -299,7 +298,6 @@ PropertyList.Empty = function PropertyListEmpty(handle: Handle<PropertyList.Empt
 PropertyList.Edit = function PropertyListEdit(handle: Handle<PropertyList.EditProps>) {
 	return () => {
 		let { label, children, mix, ...rest } = handle.props;
-		let labelRow = variantOf(handle) !== "tiles";
 
 		return (
 			<button
@@ -346,18 +344,6 @@ PropertyList.Edit = function PropertyListEdit(handle: Handle<PropertyList.EditPr
 						items("center"),
 						shrink(0),
 						raw({ alignSelf: "flex-start", blockSize: "1.5rem" }),
-						labelRow
-							? raw({
-									position: "absolute",
-									insetBlockStart: "0.625rem",
-									insetInlineEnd: 0,
-									blockSize: "1.25rem",
-									[`@container ${PROPERTY_LIST_CONTAINER} (min-width: 22rem)`]: {
-										position: "static",
-										blockSize: "1.5rem",
-									},
-								})
-							: null,
 					]}
 				>
 					<ChevronDownIcon size={14} mix={[fg("neutral.muted")]} />
