@@ -138,62 +138,6 @@ export default function Agents(handle: Handle<DocBody.Props>) {
 						},
 					]}
 				/>
-
-				<H2 id="disconnect">Disconnect it</H2>
-				<p>
-					Open your account at <a href="https://auth.sergiodxa.com">auth.sergiodxa.com</a>, then{" "}
-					<UiLabel>Authorized apps</UiLabel>, and revoke the assistant. It loses access within 15
-					minutes.
-				</p>
-
-				<H2 id="token">Use a token instead</H2>
-				<p>
-					A script, or a client that cannot open a sign-in page, takes a token. In{" "}
-					<UiPath>
-						<UiLabel>Settings</UiLabel>
-						<UiLabel>Agents</UiLabel>
-					</UiPath>
-					, fill in <UiLabel>What is this for?</UiLabel>, choose <UiLabel>Read only</UiLabel> or{" "}
-					<UiLabel>Read and write</UiLabel>, and press <UiLabel>Mint a token</UiLabel>. Copy it
-					before leaving the page, since it is shown once, and give it to the client as a bearer
-					token.
-				</p>
-				<p>
-					Settings lists every token with when it was last used and when it expires. Press{" "}
-					<UiLabel>Revoke</UiLabel> and it stops answering from the next call.
-				</p>
-				<Callout kind="tip">
-					<Callout.Title>Tip</Callout.Title>
-					<p>
-						Choose Read only unless the client needs to act. A read token can never mark, save,
-						follow or unfollow anything.
-					</p>
-				</Callout>
-
-				<H2 id="questions">Questions</H2>
-				<Faq
-					items={[
-						{
-							question: "Which clients work?",
-							answer: (
-								<p>
-									Any client that lets you set a bearer token in its configuration. A client that
-									can only sign in through an authorization flow has nothing to sign in against
-									here.
-								</p>
-							),
-						},
-						{
-							question: "Is there a limit?",
-							answer: (
-								<p>
-									You can hold {figures.tokenLimit} tokens. Each lasts {figures.tokenDays} days and
-									has {figures.agentCalls} calls a day, and says so when they are spent.
-								</p>
-							),
-						},
-					]}
-				/>
 			</>
 		);
 	};

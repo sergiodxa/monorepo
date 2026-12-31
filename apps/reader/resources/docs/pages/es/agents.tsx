@@ -146,63 +146,6 @@ export default function Agents(handle: Handle<DocBody.Props>) {
 						},
 					]}
 				/>
-
-				<H2Es id="disconnect">Desconéctalo</H2Es>
-				<p>
-					Abre tu cuenta en <a href="https://auth.sergiodxa.com">auth.sergiodxa.com</a>, entra en{" "}
-					<UiLabel>Authorized apps</UiLabel> y revoca el asistente. Pierde el acceso en 15 minutos
-					como mucho.
-				</p>
-
-				<H2Es id="token">Usa un token en su lugar</H2Es>
-				<p>
-					Un script, o un cliente que no puede abrir una página de inicio de sesión, usa un token.
-					En{" "}
-					<UiPath>
-						<UiLabel>Preferencias</UiLabel>
-						<UiLabel>Agentes</UiLabel>
-					</UiPath>
-					, rellena <UiLabel>¿Para qué es?</UiLabel>, elige <UiLabel>Solo lectura</UiLabel> o{" "}
-					<UiLabel>Lectura y escritura</UiLabel> y pulsa <UiLabel>Emitir un token</UiLabel>. Cópialo
-					antes de salir de la página, porque se muestra una sola vez, y dáselo al cliente como
-					bearer token.
-				</p>
-				<p>
-					Las Preferencias listan cada token con la última vez que se usó y cuándo caduca. Pulsa{" "}
-					<UiLabel>Revocar</UiLabel> y deja de responder desde la siguiente llamada.
-				</p>
-				<Callout kind="tip">
-					<Callout.Title>Consejo</Callout.Title>
-					<p>
-						Elige Solo lectura salvo que el cliente necesite actuar. Un token de lectura nunca puede
-						marcar, guardar, seguir ni dejar de seguir nada.
-					</p>
-				</Callout>
-
-				<H2Es id="questions">Preguntas</H2Es>
-				<Faq
-					items={[
-						{
-							question: "¿Qué clientes funcionan?",
-							answer: (
-								<p>
-									Cualquier cliente que te deje poner un bearer token en su configuración. Un
-									cliente que solo puede iniciar sesión mediante un flujo de autorización no tiene
-									aquí contra qué iniciarla.
-								</p>
-							),
-						},
-						{
-							question: "¿Hay algún límite?",
-							answer: (
-								<p>
-									Puedes tener {figures.tokenLimit} tokens. Cada uno dura {figures.tokenDays} días y
-									tiene {figures.agentCalls} llamadas al día, y lo avisa cuando se agotan.
-								</p>
-							),
-						},
-					]}
-				/>
 			</>
 		);
 	};

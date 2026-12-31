@@ -59,7 +59,7 @@ describe("GET /docs/:slug", () => {
 		expect(html).toContain(`lang="${language}"`);
 		expect(html.replace(/&#x27;|&#39;/g, "'")).toContain(`>${title}<`);
 		expect(html.match(/\b(docs|landing)\.[a-z]+\.[a-zA-Z.-]+/g)).toBeNull();
-		for (let item of module.TOC) expect(html).toContain(`id="${item.id}"`);
+		for (let item of module.TOC) expect(html.split(`id="${item.id}"`)).toHaveLength(2);
 	});
 
 	test.each(SUPPORTED_LANGUAGES)("has a %s body for every page", (language) => {
