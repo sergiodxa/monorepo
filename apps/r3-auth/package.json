@@ -74,6 +74,6 @@
 		"@sdxc/kit": "workspace:*",
 		"@sdxc/stories": "workspace:*",
 		"cf": "1.0.0-beta.5",
-		"vite": "npm:@voidzero-dev/vite-plus-core@1.5.1"
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
 	}
 }

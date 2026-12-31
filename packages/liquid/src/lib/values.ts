@@ -279,12 +279,10 @@ export function equals(left: unknown, right: unknown): boolean {
 export function compare(left: unknown, right: unknown, operator: "<" | ">" | "<=" | ">="): boolean {
 	let a = plain(left);
 	let b = plain(right);
-	if (
-		!(
-			(typeof a === "number" && typeof b === "number") ||
-			(typeof a === "string" && typeof b === "string")
-		)
-	) {
+	if (!(
+		(typeof a === "number" && typeof b === "number") ||
+		(typeof a === "string" && typeof b === "string")
+	)) {
 		return false;
 	}
 	switch (operator) {

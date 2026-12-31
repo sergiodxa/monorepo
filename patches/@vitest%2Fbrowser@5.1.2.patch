@@ -1,0 +1,12 @@
+diff --git a/dist/client/__vitest_browser__/tester-BWO3p9lp.js b/dist/client/__vitest_browser__/tester-BWO3p9lp.js
+index ca9c3d9c8a09c24acf73068cedf9eb3e70ce9a5b..1e2b7d82ca59aac33fe52234f8a6386af6299804 100644
+--- a/dist/client/__vitest_browser__/tester-BWO3p9lp.js
++++ b/dist/client/__vitest_browser__/tester-BWO3p9lp.js
+@@ -2079,6 +2079,7 @@ channel.addEventListener("message", async (e) => {
+ 		return;
+ 	}
+ 	if (!("iframeId" in data) || data.iframeId !== (/* @__PURE__ */ getBrowserState()).iframeId) return;
++	if (data.event === "ready" || data.event.startsWith("ack:") || data.event.startsWith("response:")) return;
+ 	channel.postMessage({
+ 		event: `ack:${data.event}`,
+ 		iframeId: data.iframeId,

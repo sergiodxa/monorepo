@@ -897,6 +897,18 @@ export default defineConfig({
 			"react/jsx-key": "allow",
 
 			/**
+			 * A separator a reader can move is a widget in ARIA, and has to take the focus so the
+			 * arrow keys reach it.
+			 */
+			"jsx_a11y/no-noninteractive-tabindex": ["deny", { roles: ["tabpanel", "separator"] }],
+
+			/**
+			 * `void` marks a value dropped on purpose: a read that makes the browser lay out, a
+			 * parameter an interface asks for, an awaited result an arrow keeps to itself.
+			 */
+			"typescript/no-meaningless-void-operator": "allow",
+
+			/**
 			 * A statement that computes a value and drops it reads like an action while doing
 			 * nothing. The strictest form applies, with no `allowShortCircuit` or `allowTernary`,
 			 * because no expression in the repo needs them. A bare function call stays legal

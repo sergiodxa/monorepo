@@ -20,7 +20,7 @@ bun format                      # Check formatting only (oxfmt)
 bun format:fix                  # Fix formatting
 bun lint                        # Check linting only (oxlint)
 bun lint:fix                    # Fix linting issues
-bun typecheck                   # Type check only, via the Oxlint type-aware path (tsgolint)
+bun typecheck                   # Type check only, via the Oxlint type-aware path (tsrs)
 bun run test                    # Run every test, all of them under Vitest (`vp test run`).
                                  # CI runs it once per app and package, as
                                  # `bun run test "$PWD/<workspace>/"`, plus `--project root`.
@@ -99,7 +99,7 @@ subprocess exit code.
 `bun typecheck` no longer shells out to `tsc` per workspace. It runs the same type-aware pass
 `vp check` does, which covers every file the workspace's tsconfig includes — test files
 included. `tsc --noEmit` still works inside a package when you want a second opinion; the two
-agree except for compound-component expando assignments, which tsgolint does not model.
+agree except for compound-component expando assignments, which tsrs does not model.
 
 Local commands to run from the app directory (e.g. `apps/blog`):
 

@@ -51,15 +51,15 @@
 		"@total-typescript/tsconfig": "^1.0.4",
 		"@types/bun": "^1.4.0",
 		"@types/node": "^26.4.0",
-		"@vitest/browser-playwright": "5.1.0",
+		"@vitest/browser-playwright": "5.1.2",
 		"msw": "^2.15.0",
 		"oxc-parser": "^0.154.0",
 		"playwright": "^1.64.1",
 		"remix": "3.5.0",
 		"typescript": "^6.0.3",
-		"vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-		"vite-plus": "1.5.1",
-		"vitest": "5.1.0"
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+		"vite-plus": "1.12.0",
+		"vitest": "5.1.2"
 	},
 	"devEngines": {
 		"packageManager": [
@@ -74,8 +74,8 @@
 		]
 	},
 	"patchedDependencies": {
-		"@vitest/browser@5.1.0": "patches/@vitest%2Fbrowser@5.1.0.patch",
+		"@vitest/browser@5.1.2": "patches/@vitest%2Fbrowser@5.1.2.patch",
 		"@remix-run/component@1.5.0": "patches/@remix-run%2Fcomponent@1.5.0.patch",
-		"@vitest/browser-playwright@5.1.0": "patches/@vitest%2Fbrowser-playwright@5.1.0.patch"
+		"@vitest/browser-playwright@5.1.2": "patches/@vitest%2Fbrowser-playwright@5.1.2.patch"
 	}
 }
