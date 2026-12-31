@@ -23,6 +23,7 @@ import type { StoryImage } from "~/app/models/story-images";
 
 import { storyImageSrc } from "~/app/services/stories/media";
 import { CMSLayout } from "~/resources/layouts/cms";
+import { TextCell } from "~/resources/views/cms/cells";
 import { ImageForm } from "~/resources/views/cms/stories";
 import routes from "~/routes/web";
 
@@ -44,6 +45,13 @@ export namespace CMSCharacterView {
 		image: StoryImage | null;
 		error: string | null;
 	}
+}
+
+/** What is left to write for a cast: a story with no chapters has no one to write about yet. */
+function castSummary(total: number, pending: number): string {
+	if (total === 0) return "Each speaker the chapters tag gets a profile here.";
+	if (pending === 0) return "Every character has a profile.";
+	return `${pending} of ${total} still need a profile.`;
 }
 
 /**
@@ -73,65 +81,78 @@ export function CMSCharactersView() {
 						<PageHeader.Parent href={storyHref}>{story.title}</PageHeader.Parent>
 						<PageHeader.Title>Characters</PageHeader.Title>
 						<PageHeader.Description>
-							{pending.length > 0
-								? `${pending.length} of ${model.characters.length} still need a profile. Readers see it on the card a speaker's name opens.`
-								: "Every character has a profile. Readers see it on the card a speaker's name opens."}
+							{castSummary(model.characters.length, pending.length)} Readers see it on the card a
+							speaker's name opens.
 						</PageHeader.Description>
 					</PageHeader>
-					<Table.Container>
-						<Table aria-label="Characters" density="compact">
-							<Table.Header>
-								<Table.Row>
-									<Table.Column>Name</Table.Column>
-									<Table.Column>Tagline</Table.Column>
-									<Table.Column>Profile</Table.Column>
-									<Table.ActionsColumn label="Actions" />
-								</Table.Row>
-							</Table.Header>
-							<Table.Body>
-								{ordered.map((character) => {
-									let href = routes.cms.characters.edit.href({
-										storyId: story.id,
-										id: character.id,
-									});
-									return (
-										<Table.Row key={character.id}>
-											<Table.Cell>
-												<span mix={[hstack({ gap: 2, align: "center" })]}>
-													<span
-														aria-hidden="true"
-														style={`background: light-dark(${character.color_light}, ${character.color_dark})`}
-														mix={[
-															raw({
-																inlineSize: "10px",
-																blockSize: "10px",
-																borderRadius: "50%",
-																flex: "none",
-															}),
-														]}
-													/>
-													<Table.RowLink href={href} mix={[weight("semibold")]}>
-														{character.name}
-													</Table.RowLink>
-												</span>
-											</Table.Cell>
-											<Table.Cell>{character.tagline}</Table.Cell>
-											<Table.StatusCell
-												color={character.reviewed_at === null ? "warning" : "success"}
-											>
-												{character.reviewed_at === null ? "To review" : "Reviewed"}
-											</Table.StatusCell>
-											<Table.Actions>
-												<LinkButton href={href} variant="ghost" color="neutral" size="sm">
-													Edit
-												</LinkButton>
-											</Table.Actions>
-										</Table.Row>
-									);
-								})}
-							</Table.Body>
-						</Table>
-					</Table.Container>
+					{ordered.length > 0 ? (
+						<Table.Container>
+							<Table aria-label="Characters" density="compact">
+								<Table.Header>
+									<Table.Row>
+										<Table.Column>Name</Table.Column>
+										<Table.Column
+											mix={[
+												raw({
+													"@container ui-app-content (max-width: 40rem)": { display: "none" },
+												}),
+											]}
+										>
+											Tagline
+										</Table.Column>
+										<Table.Column>Profile</Table.Column>
+										<Table.ActionsColumn label="Actions" />
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{ordered.map((character) => {
+										let href = routes.cms.characters.edit.href({
+											storyId: story.id,
+											id: character.id,
+										});
+										return (
+											<Table.Row key={character.id}>
+												<Table.Cell>
+													<span mix={[hstack({ gap: 2, align: "center" })]}>
+														<span
+															aria-hidden="true"
+															style={`background: light-dark(${character.color_light}, ${character.color_dark})`}
+															mix={[
+																raw({
+																	inlineSize: "10px",
+																	blockSize: "10px",
+																	borderRadius: "50%",
+																	flex: "none",
+																}),
+															]}
+														/>
+														<Table.RowLink href={href} mix={[weight("semibold")]}>
+															{character.name}
+														</Table.RowLink>
+													</span>
+												</Table.Cell>
+												<TextCell
+													value={character.tagline}
+													maxInlineSize="50cqi"
+													hideBelow="40rem"
+												/>
+												<Table.StatusCell
+													color={character.reviewed_at === null ? "warning" : "success"}
+												>
+													{character.reviewed_at === null ? "To review" : "Reviewed"}
+												</Table.StatusCell>
+												<Table.Actions>
+													<LinkButton href={href} variant="ghost" color="neutral" size="sm">
+														Edit
+													</LinkButton>
+												</Table.Actions>
+											</Table.Row>
+										);
+									})}
+								</Table.Body>
+							</Table>
+						</Table.Container>
+					) : null}
 				</div>
 			</CMSLayout>
 		);
