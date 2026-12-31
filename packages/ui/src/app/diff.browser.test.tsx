@@ -23,6 +23,8 @@ import {
 } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { DIFF_COMMENT_EVENT, Diff } from "./diff.js";
 
 import "../reset.css";
@@ -550,5 +552,19 @@ describe("Diff themes and size", () => {
 		expect(getComputedStyle(rows[0]!).contentVisibility).toBe("auto");
 		expect((nodes - headerNodes) / 10_000).toBeLessThanOrEqual(NODES_PER_LINE_CEILING);
 		expect(document.querySelectorAll('[data-slot="diff-status"]')).toHaveLength(1);
+	});
+});
+
+describe("Diff right to left", () => {
+	test("points a closed file's chevron left and an open one's down", () => {
+		rightToLeft();
+		let chevron = mount().querySelector<SVGElement>("summary svg")!;
+		chevron.style.transition = "none";
+		let file = chevron.closest("details")!;
+
+		file.open = false;
+		expect(facing(chevron, "down")).toBe("left");
+		file.open = true;
+		expect(facing(chevron, "down")).toBe("down");
 	});
 });

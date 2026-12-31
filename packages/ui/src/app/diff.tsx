@@ -552,6 +552,7 @@ Diff.File = function DiffFile<T>(handle: Handle<Diff.FileProps<T>>) {
 								shrink(0),
 								fg("neutral.muted"),
 								raw({ rotate: "-90deg" }),
+								when("&:dir(rtl)", raw({ rotate: "90deg" })),
 								motionSafe(raw({ transition: "rotate 150ms ease" })),
 								when(":is(details[open] > summary) > &", raw({ rotate: "0deg" })),
 							]}
