@@ -145,3 +145,6 @@ vite.config.ts.timestamp-*
 
 # sdxc ui's component registry, written by bun run kit:registry
 packages/kit/registry/
+
+# Local artwork and screenshots kept at the root, too large for the history
+/assets/
