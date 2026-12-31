@@ -161,6 +161,7 @@ function stripStyles() {
 			translate: "-50% 0",
 			display: "flex",
 		},
+		"& [data-slot=timecode-strip-mark]:dir(rtl)": { translate: "50% 0" },
 		"& [data-timecode-strip-part=mark]": {
 			display: "flex",
 			flexDirection: "column",

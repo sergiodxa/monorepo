@@ -10,6 +10,8 @@
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { TimecodeStrip } from "./timecode-strip.js";
 
 import "../reset.css";
@@ -75,5 +77,21 @@ describe("TimecodeStrip", () => {
 		let box = track.getBoundingClientRect();
 		let tick = host.querySelector("[data-slot=timecode-strip-tick]")!.getBoundingClientRect();
 		expect(Math.abs(tick.left + tick.width / 2 - box.right)).toBeLessThan(1);
+	});
+
+	test("stands each mark at its share from the right in a right-to-left page", () => {
+		rightToLeft();
+		let host = mount(
+			600,
+			<TimecodeStrip duration={6000}>
+				<TimecodeStrip.Mark at={1500} href="#moment-1">
+					1
+				</TimecodeStrip.Mark>
+			</TimecodeStrip>,
+		);
+		let track = host.querySelector("ol")!.getBoundingClientRect();
+		let tick = host.querySelector("[data-slot=timecode-strip-tick]")!.getBoundingClientRect();
+
+		expect((track.right - (tick.left + tick.width / 2)) / track.width).toBeCloseTo(0.25, 2);
 	});
 });
