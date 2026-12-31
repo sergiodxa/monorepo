@@ -20,6 +20,7 @@ import { Empty, Table } from "@sdxc/ui/app";
 import type { SelectStatusPage } from "~/database/schema";
 
 import ClippedText from "~/resources/components/clipped-text";
+import { wideOnly } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 export namespace StatusPageListView {
@@ -60,8 +61,10 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{intl.t("page.statusPages.table.columns.name")}</Table.Column>
-							<Table.Column>{intl.t("page.statusPages.table.columns.slug")}</Table.Column>
-							<Table.Column numeric>
+							<Table.Column mix={[wideOnly()]}>
+								{intl.t("page.statusPages.table.columns.slug")}
+							</Table.Column>
+							<Table.Column numeric mix={[wideOnly()]}>
 								{intl.t("page.statusPages.table.columns.services")}
 							</Table.Column>
 							<Table.Column>{intl.t("page.statusPages.table.columns.visibility")}</Table.Column>
@@ -83,7 +86,7 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 											<ClippedText text={page.name} />
 										</Table.RowLink>
 									</Table.Cell>
-									<Table.Cell>
+									<Table.Cell mix={[wideOnly()]}>
 										<a
 											href={publicHref}
 											target="_blank"
@@ -98,7 +101,11 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 											<ClippedText text={`/status/${page.slug}`} />
 										</a>
 									</Table.Cell>
-									<Table.NumberCell value={countsByPageId.get(page.id) ?? 0} locale={locale} />
+									<Table.NumberCell
+										mix={[wideOnly()]}
+										value={countsByPageId.get(page.id) ?? 0}
+										locale={locale}
+									/>
 									<Table.StatusCell color={page.is_public ? "success" : "neutral"}>
 										{page.is_public
 											? intl.t("page.statusPages.table.visibility.public")

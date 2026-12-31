@@ -23,6 +23,7 @@ import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
+import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** The states a row can show, in the order the status facet lists them. */
@@ -168,12 +169,16 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{t("page.httpMonitors.table.columns.name")}</Table.Column>
-									<Table.Column>{t("page.httpMonitors.table.columns.url")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>
+										{t("page.httpMonitors.table.columns.url")}
+									</Table.Column>
 									<Table.Column>{t("page.httpMonitors.table.columns.status")}</Table.Column>
-									<Table.Column numeric>
+									<Table.Column numeric mix={[wideOnly()]}>
 										{t("page.httpMonitors.table.columns.responseTime")}
 									</Table.Column>
-									<Table.Column>{t("page.httpMonitors.table.columns.lastChecked")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>
+										{t("page.httpMonitors.table.columns.lastChecked")}
+									</Table.Column>
 									<Table.ActionsColumn label={t("page.httpMonitors.table.columns.actions")} />
 								</Table.Row>
 							</Table.Header>
@@ -187,7 +192,7 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 									return (
 										<Table.Row key={monitor.id}>
 											<Table.Cell>
-												<span mix={[hstack({ gap: 2, align: "center" })]}>
+												<span mix={[hstack({ gap: 2, align: "center" }), wrapWhenNarrow()]}>
 													<Table.RowLink
 														href={routes.app.team.monitors.show.href({
 															team: team.slug,
@@ -203,7 +208,7 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 													)}
 												</span>
 											</Table.Cell>
-											<Table.Cell>
+											<Table.Cell mix={[wideOnly()]}>
 												<code mix={[font("mono"), fontSize("xs"), fg("neutral.muted")]}>
 													<ClippedText text={monitor.url} />
 												</code>
@@ -212,6 +217,7 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 												{t(`page.httpMonitors.table.status.${status}`)}
 											</Table.StatusCell>
 											<Table.NumberCell
+												mix={[wideOnly()]}
 												value={monitor.last_response_time_ms}
 												locale={locale}
 												format={{
@@ -221,11 +227,12 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 												}}
 											/>
 											{monitor.last_checked_at === null ? (
-												<Table.Cell mix={[fg("neutral.muted")]}>
+												<Table.Cell mix={[fg("neutral.muted"), wideOnly()]}>
 													{t("page.httpMonitors.table.neverChecked")}
 												</Table.Cell>
 											) : (
 												<Table.DateCell
+													mix={[wideOnly()]}
 													date={monitor.last_checked_at}
 													locale={locale}
 													now={now}

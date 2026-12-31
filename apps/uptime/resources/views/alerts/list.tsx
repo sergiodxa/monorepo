@@ -11,8 +11,9 @@ import type { Handle } from "remix/component";
 
 import { BellIcon, PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
 import { vstack } from "@sdxc/u/layout";
-import { is, m, maxIs } from "@sdxc/u/size";
+import { is, m } from "@sdxc/u/size";
 import { fontSize, overflowWrap, whiteSpace } from "@sdxc/u/typography";
 import { Badge, LinkButton } from "@sdxc/ui";
 import { Empty, Table } from "@sdxc/ui/app";
@@ -23,6 +24,7 @@ import type { SelectAlert } from "~/database/schema";
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
+import { NARROW_TABLE, NARROW_TEXT_WIDTH, wideOnly } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 export namespace AlertListView {
@@ -83,10 +85,16 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{intl.t("page.alerts.table.columns.name")}</Table.Column>
-							<Table.Column>{intl.t("page.alerts.table.columns.scope")}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>
+								{intl.t("page.alerts.table.columns.scope")}
+							</Table.Column>
 							<Table.Column>{intl.t("page.alerts.table.columns.strategy")}</Table.Column>
-							<Table.Column>{intl.t("page.alerts.table.columns.notifyOnRecovery")}</Table.Column>
-							<Table.Column numeric>{intl.t("page.alerts.table.columns.cooldown")}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>
+								{intl.t("page.alerts.table.columns.notifyOnRecovery")}
+							</Table.Column>
+							<Table.Column numeric mix={[wideOnly()]}>
+								{intl.t("page.alerts.table.columns.cooldown")}
+							</Table.Column>
 							<Table.ActionsColumn label={intl.t("page.alerts.table.columns.actions")} />
 						</Table.Row>
 					</Table.Header>
@@ -117,7 +125,12 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 														mix={[
 															m(0),
 															is("max-content"),
-															maxIs("32ch"),
+															raw({
+																maxInlineSize: "32ch",
+																[NARROW_TABLE]: {
+																	maxInlineSize: `min(32ch, ${NARROW_TEXT_WIDTH})`,
+																},
+															}),
 															fontSize("0.8125rem"),
 															fg("neutral.muted"),
 															whiteSpace("normal"),
@@ -132,18 +145,23 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 											)}
 										</div>
 									</Table.Cell>
-									<Table.Cell>
+									<Table.Cell mix={[wideOnly()]}>
 										<ClippedText text={scopeLabel(alert)} />
 									</Table.Cell>
 									<Table.Cell>
 										{intl.t(`page.alerts.table.types.${alert.config.strategy}`)}
 									</Table.Cell>
-									<Table.StatusCell color={alert.notify_on_recovery ? "success" : "neutral"}>
+									<Table.StatusCell
+										mix={[wideOnly()]}
+										color={alert.notify_on_recovery ? "success" : "neutral"}
+									>
 										{alert.notify_on_recovery
 											? intl.t("page.alerts.table.notifyOnRecovery.enabled")
 											: intl.t("page.alerts.table.notifyOnRecovery.disabled")}
 									</Table.StatusCell>
-									<Table.Cell numeric>{cooldownLabel(alert.cooldown_minutes)}</Table.Cell>
+									<Table.Cell numeric mix={[wideOnly()]}>
+										{cooldownLabel(alert.cooldown_minutes)}
+									</Table.Cell>
 									<Table.Actions>
 										<LinkButton href={editHref} size="sm" variant="ghost" color="neutral">
 											{intl.t("page.alerts.table.actions.edit")}

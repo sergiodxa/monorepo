@@ -24,6 +24,7 @@ import RowMenu from "~/resources/components/row-menu";
 import { flowIntervalLabel } from "~/resources/views/flow-monitors/interval-label";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
+import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A last run's status, `pending` standing for a monitor that has not run yet. */
@@ -133,8 +134,8 @@ export default function FlowMonitorListView(handle: Handle<FlowMonitorListView.P
 								<Table.Row>
 									<Table.Column>{t("table.columns.name")}</Table.Column>
 									<Table.Column>{t("table.columns.status")}</Table.Column>
-									<Table.Column>{t("table.columns.interval")}</Table.Column>
-									<Table.Column>{t("table.columns.lastChecked")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>{t("table.columns.interval")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>{t("table.columns.lastChecked")}</Table.Column>
 									<Table.ActionsColumn label={t("table.columns.actions")} />
 								</Table.Row>
 							</Table.Header>
@@ -152,7 +153,7 @@ export default function FlowMonitorListView(handle: Handle<FlowMonitorListView.P
 
 									return (
 										<Table.Row key={monitor.id}>
-											<Table.Cell>
+											<Table.Cell mix={[wrapWhenNarrow()]}>
 												<Table.RowLink href={showHref}>
 													<ClippedText text={monitor.name} />
 												</Table.RowLink>{" "}
@@ -163,10 +164,11 @@ export default function FlowMonitorListView(handle: Handle<FlowMonitorListView.P
 											<Table.StatusCell color={STATUS_COLOR[status]}>
 												{t(`table.status.${status}`)}
 											</Table.StatusCell>
-											<Table.Cell>
+											<Table.Cell mix={[wideOnly()]}>
 												{flowIntervalLabel(intl.t, locale, monitor.interval_seconds)}
 											</Table.Cell>
 											<Table.DateCell
+												mix={[wideOnly()]}
 												date={monitor.last_checked_at}
 												locale={locale}
 												now={now}

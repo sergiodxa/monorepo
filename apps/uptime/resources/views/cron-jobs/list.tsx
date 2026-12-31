@@ -23,6 +23,7 @@ import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
+import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** Every status a cron job reports, in the order the status facet offers them. */
@@ -123,16 +124,16 @@ export default function CronJobListView(handle: Handle<CronJobListView.Props>) {
 								<Table.Row>
 									<Table.Column>{t("table.columns.name")}</Table.Column>
 									<Table.Column>{t("table.columns.status")}</Table.Column>
-									<Table.Column>{t("table.columns.schedule")}</Table.Column>
-									<Table.Column>{t("table.columns.lastPing")}</Table.Column>
-									<Table.Column>{t("table.columns.nextExpected")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>{t("table.columns.schedule")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>{t("table.columns.lastPing")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>{t("table.columns.nextExpected")}</Table.Column>
 									<Table.ActionsColumn label={t("table.columns.actions")} />
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
 								{rows.map((monitor) => (
 									<Table.Row key={monitor.id}>
-										<Table.Cell>
+										<Table.Cell mix={[wrapWhenNarrow()]}>
 											<Table.RowLink
 												href={routes.app.team.cronJobs.show.href({
 													team: team.slug,
@@ -148,13 +149,14 @@ export default function CronJobListView(handle: Handle<CronJobListView.Props>) {
 										<Table.StatusCell color={STATUS_COLOR[monitor.status] ?? "neutral"}>
 											{t(`table.status.${monitor.status}`)}
 										</Table.StatusCell>
-										<Table.Cell>
+										<Table.Cell mix={[wideOnly()]}>
 											{describeSchedule(monitor.cron_expression, {
 												locale,
 												t: intl.t,
 											})}
 										</Table.Cell>
 										<Table.DateCell
+											mix={[wideOnly()]}
 											date={monitor.last_ping_at}
 											locale={locale}
 											now={now}
@@ -162,6 +164,7 @@ export default function CronJobListView(handle: Handle<CronJobListView.Props>) {
 											local
 										/>
 										<Table.DateCell
+											mix={[wideOnly()]}
 											date={monitor.enabled_at === null ? null : monitor.next_expected_at}
 											locale={locale}
 											now={now}

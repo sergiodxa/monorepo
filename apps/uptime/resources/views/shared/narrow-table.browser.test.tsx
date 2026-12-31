@@ -1,0 +1,91 @@
+/**
+ * Lays every signed-in list out in a real browser at the width a phone leaves it: what a person
+ * opens the list for sits beside the name, whole and clear of the row's actions button.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RemixNode } from "remix/component";
+
+import { describe, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
+
+import { mountStory } from "~/app/test/mount-story";
+import alertHistory from "~/resources/views/alerts/history.stories";
+import alerts from "~/resources/views/alerts/list.stories";
+import cronJobs from "~/resources/views/cron-jobs/list.stories";
+import dashboard from "~/resources/views/dashboard/panel.stories";
+import dnsMonitors from "~/resources/views/dns-monitors/list.stories";
+import flowMonitors from "~/resources/views/flow-monitors/list.stories";
+import maintenanceWindows from "~/resources/views/maintenance-windows/list.stories";
+import httpMonitors from "~/resources/views/monitors/list.stories";
+import statusPages from "~/resources/views/status-pages/list.stories";
+import tcpMonitors from "~/resources/views/tcp-monitors/list.stories";
+
+/** Reading the request takes a server; a story mounted on its own never asks for one. */
+vi.mock("remix/middleware/async-context", () => ({ getContext: vi.fn() }));
+
+/** What a 390 px phone leaves the page between its margins. */
+const PHONE_CONTENT_WIDTH = 342;
+
+/** Each list, and the header of the column it is opened for. */
+const LISTS: [string, () => RemixNode, RegExp][] = [
+	["HTTP monitors", httpMonitors.everyStatus, /^Status$/],
+	["DNS monitors", dnsMonitors.everyStatus, /^Status$/],
+	["TCP monitors", tcpMonitors.everyStatus, /^Status$/],
+	["flow monitors", flowMonitors.everyStatus, /^Status$/],
+	["cron jobs", cronJobs.everyStatus, /^Status$/],
+	["alerts", alerts.everyChannel, /^(Strategy|Type|Channel)$/],
+	["maintenance windows", maintenanceWindows.everyGroup, /^(Starts|Ends)$/],
+	["status pages", statusPages.usual, /^Visibility$/],
+	["dashboard's HTTP monitors", dashboard.http, /^Status$/],
+	["dashboard's DNS monitors", dashboard.dns, /^Status$/],
+	["dashboard's TCP monitors", dashboard.tcp, /^Status$/],
+	["dashboard's cron jobs", dashboard.cronJobs, /^Status$/],
+];
+
+describe("on a phone", () => {
+	test.each(LISTS)("the list of %s fits with its main column", async (_name, story, main) => {
+		await page.viewport(390, 800);
+		let host = mountStory(story(), PHONE_CONTENT_WIDTH);
+		let edge = host.getBoundingClientRect().right;
+		let tables = [...host.querySelectorAll("table")];
+
+		expect(tables.length).toBeGreaterThan(0);
+		for (let table of tables) {
+			let headers = [...table.querySelectorAll("thead th")];
+			let column = headers.findIndex(
+				(header) => header.checkVisibility() && main.test(header.textContent.trim()),
+			);
+			expect(column, headers.map((header) => header.textContent).join()).toBeGreaterThan(0);
+
+			for (let row of table.querySelectorAll("tbody tr")) {
+				let cell = row.children[column]!.getBoundingClientRect();
+				let actions = row.querySelector('[data-slot="row-actions"]');
+				expect(cell.width).toBeGreaterThan(0);
+				expect(cell.right).toBeLessThanOrEqual(actions?.getBoundingClientRect().left ?? edge);
+				expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(edge);
+			}
+		}
+	});
+
+	test("the log of alerts shows when each one was sent and what happened", async () => {
+		await page.viewport(390, 800);
+		let host = mountStory(alertHistory.everyStatus(), PHONE_CONTENT_WIDTH);
+
+		for (let event of host.querySelectorAll("tbody tr td:nth-child(2)")) {
+			expect(event.getBoundingClientRect().right).toBeLessThanOrEqual(
+				host.getBoundingClientRect().right,
+			);
+		}
+	});
+
+	test("every column stays on a wider table", async () => {
+		await page.viewport(1280, 800);
+		let host = mountStory(httpMonitors.everyStatus(), 976);
+		let headers = [...host.querySelectorAll("thead th")];
+
+		expect(headers.every((header) => header.checkVisibility())).toBe(true);
+	});
+});

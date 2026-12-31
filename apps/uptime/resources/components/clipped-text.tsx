@@ -9,9 +9,11 @@
 
 import type { Handle } from "remix/component";
 
+import { raw } from "@sdxc/u/general";
 import { inlineBlock } from "@sdxc/u/layout";
-import { maxIs } from "@sdxc/u/size";
 import { truncate, verticalAlign } from "@sdxc/u/typography";
+
+import { NARROW_TABLE, NARROW_TEXT_WIDTH } from "~/resources/views/shared/narrow-table";
 
 /** Widest a line grows: room for a usual host name, and two of them beside a status fit a laptop. */
 const MAX_WIDTH = "32ch";
@@ -31,7 +33,15 @@ export default function ClippedText(handle: Handle<ClippedText.Props>) {
 		return (
 			<span
 				title={text}
-				mix={[inlineBlock(), maxIs(MAX_WIDTH), truncate(), verticalAlign("bottom")]}
+				mix={[
+					inlineBlock(),
+					raw({
+						maxInlineSize: MAX_WIDTH,
+						[NARROW_TABLE]: { maxInlineSize: `min(${MAX_WIDTH}, ${NARROW_TEXT_WIDTH})` },
+					}),
+					truncate(),
+					verticalAlign("bottom"),
+				]}
 			>
 				{text}
 			</span>

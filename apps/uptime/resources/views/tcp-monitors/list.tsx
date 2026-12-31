@@ -24,6 +24,7 @@ import { badgeVariant } from "~/resources/components/badge";
 import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
+import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A monitor's status as the list filters it: its last outcome, or `pending` before any check. */
@@ -151,12 +152,14 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{intl.t("page.tcpMonitors.table.columns.name")}</Table.Column>
-									<Table.Column>{intl.t("page.tcpMonitors.table.columns.endpoint")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>
+										{intl.t("page.tcpMonitors.table.columns.endpoint")}
+									</Table.Column>
 									<Table.Column>{intl.t("page.tcpMonitors.table.columns.status")}</Table.Column>
-									<Table.Column numeric>
+									<Table.Column numeric mix={[wideOnly()]}>
 										{intl.t("page.tcpMonitors.table.columns.responseTime")}
 									</Table.Column>
-									<Table.Column>
+									<Table.Column mix={[wideOnly()]}>
 										{intl.t("page.tcpMonitors.table.columns.lastChecked")}
 									</Table.Column>
 									<Table.ActionsColumn label={intl.t("page.tcpMonitors.table.columns.actions")} />
@@ -165,7 +168,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 							<Table.Body>
 								{visible.map((monitor) => (
 									<Table.Row key={monitor.id}>
-										<Table.Cell>
+										<Table.Cell mix={[wrapWhenNarrow()]}>
 											<Table.RowLink
 												href={routes.app.team.tcpMonitors.show.href({
 													team: team.slug,
@@ -180,7 +183,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 												</Badge>
 											)}
 										</Table.Cell>
-										<Table.Cell>
+										<Table.Cell mix={[wideOnly()]}>
 											<code mix={[fontSize("sm"), fg("neutral.muted")]}>
 												<ClippedText text={`${monitor.host}:${monitor.port}`} />
 											</code>
@@ -189,11 +192,13 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 											{statusLabel(listStatus(monitor))}
 										</Table.StatusCell>
 										<Table.NumberCell
+											mix={[wideOnly()]}
 											value={monitor.last_response_time_ms}
 											locale={locale}
 											format={{ style: "unit", unit: "millisecond", unitDisplay: "short" }}
 										/>
 										<Table.DateCell
+											mix={[wideOnly()]}
 											date={monitor.last_checked_at}
 											now={now}
 											locale={locale}

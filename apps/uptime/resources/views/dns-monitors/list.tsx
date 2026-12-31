@@ -25,6 +25,7 @@ import ClippedText from "~/resources/components/clipped-text";
 import RegistrationBadge from "~/resources/components/registration-badge";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
+import { wideOnly, wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** A monitor's status as the list filters it: its last sweep's outcome, or `pending` before any. */
@@ -163,13 +164,17 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{intl.t("page.dnsMonitors.table.columns.name")}</Table.Column>
-									<Table.Column>{intl.t("page.dnsMonitors.table.columns.domain")}</Table.Column>
+									<Table.Column mix={[wideOnly()]}>
+										{intl.t("page.dnsMonitors.table.columns.domain")}
+									</Table.Column>
 									<Table.Column>{intl.t("page.dnsMonitors.table.columns.status")}</Table.Column>
-									<Table.Column>{intl.t("page.dnsMonitors.table.columns.records")}</Table.Column>
-									<Table.Column>
+									<Table.Column mix={[wideOnly()]}>
+										{intl.t("page.dnsMonitors.table.columns.records")}
+									</Table.Column>
+									<Table.Column mix={[wideOnly()]}>
 										{intl.t("page.dnsMonitors.table.columns.registration")}
 									</Table.Column>
-									<Table.Column>
+									<Table.Column mix={[wideOnly()]}>
 										{intl.t("page.dnsMonitors.table.columns.lastChecked")}
 									</Table.Column>
 									<Table.ActionsColumn label={intl.t("page.dnsMonitors.table.columns.actions")} />
@@ -181,7 +186,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 
 									return (
 										<Table.Row key={monitor.id}>
-											<Table.Cell>
+											<Table.Cell mix={[wrapWhenNarrow()]}>
 												<Table.RowLink
 													href={routes.app.team.dnsMonitors.show.href({
 														team: team.slug,
@@ -196,7 +201,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 													</Badge>
 												)}
 											</Table.Cell>
-											<Table.Cell>
+											<Table.Cell mix={[wideOnly()]}>
 												<code mix={[fontSize("sm"), fg("neutral.muted")]}>
 													<ClippedText text={monitor.domain} />
 												</code>
@@ -204,7 +209,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 											<Table.StatusCell color={STATUS_COLOR[listStatus(monitor)]}>
 												{statusLabel(listStatus(monitor))}
 											</Table.StatusCell>
-											<Table.Cell>
+											<Table.Cell mix={[wideOnly()]}>
 												{count === undefined
 													? intl.t("page.dnsMonitors.table.noRecords")
 													: intl.t("page.dnsMonitors.table.records", {
@@ -212,7 +217,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 															total: count.total,
 														})}
 											</Table.Cell>
-											<Table.Cell>
+											<Table.Cell mix={[wideOnly()]}>
 												<div mix={[flex(), flexWrap(), items("center"), gap("8px")]}>
 													<RegistrationBadge status={monitor.registration_status} intl={intl} />
 													{monitor.registration_expires_at !== null && (
@@ -227,6 +232,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 												</div>
 											</Table.Cell>
 											<Table.DateCell
+												mix={[wideOnly()]}
 												date={monitor.last_checked_at}
 												now={now}
 												locale={locale}

@@ -27,6 +27,7 @@ import type {
 
 import ClippedText from "~/resources/components/clipped-text";
 import PanelToolbar from "~/resources/views/dashboard/panel-toolbar";
+import { wideOnly } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 /** The monitor types the table shows, in the order of its tabs. */
@@ -466,9 +467,11 @@ function HttpTable(handle: Handle<HttpTable.Props>) {
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
 							<Table.Column>{copy.columns.status}</Table.Column>
-							<Table.Column numeric>{copy.columns.responseTime}</Table.Column>
-							<Table.Column>{copy.columns.latencyChart}</Table.Column>
-							<Table.Column>{copy.columns.lastChecked}</Table.Column>
+							<Table.Column numeric mix={[wideOnly()]}>
+								{copy.columns.responseTime}
+							</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.latencyChart}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.lastChecked}</Table.Column>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -488,18 +491,25 @@ function HttpTable(handle: Handle<HttpTable.Props>) {
 									{copy.statusLabels[health]}
 								</Table.StatusCell>
 								<Table.NumberCell
+									mix={[wideOnly()]}
 									value={monitor.last_response_time_ms}
 									locale={locale}
 									format={MILLISECONDS}
 								/>
-								<Table.Cell mix={[is("8rem")]}>
+								<Table.Cell mix={[is("8rem"), wideOnly()]}>
 									<Sparkline
 										values={sparklinePoints.map((point) => point.responseTimeMs)}
 										label={copy.latencyTrend(monitor.name)}
 										tone={SPARKLINE_TONE[health]}
 									/>
 								</Table.Cell>
-								<Table.DateCell date={monitor.last_checked_at} now={now} locale={locale} local />
+								<Table.DateCell
+									mix={[wideOnly()]}
+									date={monitor.last_checked_at}
+									now={now}
+									locale={locale}
+									local
+								/>
 							</Table.Row>
 						))}
 					</Table.Body>
@@ -551,9 +561,9 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
-							<Table.Column>{copy.columns.domain}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.domain}</Table.Column>
 							<Table.Column>{copy.columns.status}</Table.Column>
-							<Table.Column>{copy.columns.lastChecked}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.lastChecked}</Table.Column>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -569,7 +579,7 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
-								<Table.Cell>
+								<Table.Cell mix={[wideOnly()]}>
 									<code>
 										<ClippedText text={monitor.domain} />
 									</code>
@@ -579,7 +589,13 @@ function DnsTable(handle: Handle<DnsTable.Props>) {
 										? copy.notChecked
 										: (copy.statusLabels[monitor.last_status] ?? monitor.last_status)}
 								</Table.StatusCell>
-								<Table.DateCell date={monitor.last_checked_at} now={now} locale={locale} local />
+								<Table.DateCell
+									mix={[wideOnly()]}
+									date={monitor.last_checked_at}
+									now={now}
+									locale={locale}
+									local
+								/>
 							</Table.Row>
 						))}
 					</Table.Body>
@@ -631,10 +647,12 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
-							<Table.Column>{copy.columns.endpoint}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.endpoint}</Table.Column>
 							<Table.Column>{copy.columns.status}</Table.Column>
-							<Table.Column numeric>{copy.columns.responseTime}</Table.Column>
-							<Table.Column>{copy.columns.lastChecked}</Table.Column>
+							<Table.Column numeric mix={[wideOnly()]}>
+								{copy.columns.responseTime}
+							</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.lastChecked}</Table.Column>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -650,7 +668,7 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
-								<Table.Cell>
+								<Table.Cell mix={[wideOnly()]}>
 									<code>
 										<ClippedText text={`${monitor.host}:${monitor.port}`} />
 									</code>
@@ -659,11 +677,18 @@ function TcpTable(handle: Handle<TcpTable.Props>) {
 									{copy.statusLabels[monitor.last_status ?? "pending"] ?? monitor.last_status}
 								</Table.StatusCell>
 								<Table.NumberCell
+									mix={[wideOnly()]}
 									value={monitor.last_response_time_ms}
 									locale={locale}
 									format={MILLISECONDS}
 								/>
-								<Table.DateCell date={monitor.last_checked_at} now={now} locale={locale} local />
+								<Table.DateCell
+									mix={[wideOnly()]}
+									date={monitor.last_checked_at}
+									now={now}
+									locale={locale}
+									local
+								/>
 							</Table.Row>
 						))}
 					</Table.Body>
@@ -719,9 +744,9 @@ function CronJobsTable(handle: Handle<CronJobsTable.Props>) {
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{copy.columns.name}</Table.Column>
-							<Table.Column>{copy.columns.schedule}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.schedule}</Table.Column>
 							<Table.Column>{copy.columns.status}</Table.Column>
-							<Table.Column>{copy.columns.lastPing}</Table.Column>
+							<Table.Column mix={[wideOnly()]}>{copy.columns.lastPing}</Table.Column>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -737,11 +762,17 @@ function CronJobsTable(handle: Handle<CronJobsTable.Props>) {
 										<ClippedText text={monitor.name} />
 									</Table.RowLink>
 								</Table.Cell>
-								<Table.Cell>{schedule}</Table.Cell>
+								<Table.Cell mix={[wideOnly()]}>{schedule}</Table.Cell>
 								<Table.StatusCell color={CRON_JOB_STATUS_COLOR[monitor.status] ?? "neutral"}>
 									{copy.statusLabels[monitor.status] ?? monitor.status}
 								</Table.StatusCell>
-								<Table.DateCell date={monitor.last_ping_at} now={now} locale={locale} local />
+								<Table.DateCell
+									mix={[wideOnly()]}
+									date={monitor.last_ping_at}
+									now={now}
+									locale={locale}
+									local
+								/>
 							</Table.Row>
 						))}
 					</Table.Body>
