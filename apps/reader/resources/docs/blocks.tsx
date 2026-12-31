@@ -115,7 +115,6 @@ export function Scene(handle: Handle<{ caption: string; children: RemixNode }>) 
 					raw({
 						maxInlineSize: "100%",
 						overflow: "hidden",
-						"--ui-docs-prose-measure": "none",
 					}),
 				]}
 			>
