@@ -7,38 +7,18 @@
 
 import type { Stories } from "@sdxc/stories";
 
-import type { PageLocale } from "~/app/services/page-locale";
-
-import { pressKitFor } from "~/app/services/press-kit";
-import { renderPage, STORY_HONEYPOT, STORY_PICTURE } from "~/app/test/stories";
+import { renderPage, STORY_HONEYPOT } from "~/app/test/stories";
+import { INVITATION, pressKit } from "~/app/test/story-author";
 import { PressView } from "~/resources/views/press";
 
-/** The kit in one language, with an avatar that needs no request. */
-function kitFor(locale: PageLocale) {
-	let kit = pressKitFor(locale);
-	let photos = kit.photos.map((photo) =>
-		photo.src.startsWith("/.well-known/") ? { ...photo, src: STORY_PICTURE } : photo,
-	);
-	return { ...kit, photos };
-}
-
-const KIT = kitFor("en");
-
-/** An invitation as an organizer filled it in. */
-const VALUES: PressView.Values = {
-	name: "Ada Lovelace",
-	email: "ada@example.com",
-	kind: "conference",
-	event: "Example Conf, Montevideo",
-	message: "We would love a talk about building without a framework, 25 minutes, in Spanish.",
-};
+const KIT = pressKit("en");
 
 /** The page of a form that was sent and came back. */
 function returned(state: PressView.State) {
 	return renderPage(PressView, {
 		kit: KIT,
 		state,
-		values: VALUES,
+		values: INVITATION,
 		issues: [],
 		honeypot: STORY_HONEYPOT,
 	});
@@ -55,7 +35,7 @@ export default {
 		}),
 	spanish: () =>
 		renderPage(PressView, {
-			kit: kitFor("es-AR"),
+			kit: pressKit("es-AR"),
 			state: "idle",
 			values: {},
 			issues: [],
