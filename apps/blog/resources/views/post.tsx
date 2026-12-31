@@ -110,7 +110,7 @@ function PostMentions(handle: Handle<{ mentions: PostViewModel.Page["mentions"] 
 					<ol mix={[m(0), p(0), listStyle("none"), grid(), gap(3)]}>
 						{responses.map((response) => (
 							<li key={response.url} mix={[mf("h-cite")]}>
-								<Card mix={[p(4), grid(), gap(2), overflowWrap("break-word"), minIs(0)]}>
+								<Card mix={[p(4), grid(), gap(2), overflowWrap("anywhere"), minIs(0)]}>
 									<p mix={[m(0), text("sm"), fg("neutral.muted")]}>
 										<a
 											href={response.authorUrl ?? response.url}
