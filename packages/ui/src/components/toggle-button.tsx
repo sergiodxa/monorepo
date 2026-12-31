@@ -18,7 +18,7 @@ import { bg, border, fg, outline } from "@sdxc/u/color";
 import { rounded, opacity } from "@sdxc/u/effects";
 import { cursor, userSelect, mergeMix } from "@sdxc/u/general";
 import { flex, flexCol, inlineFlex, items, justify, gap, shrink } from "@sdxc/u/layout";
-import { bs, is, minBs, pi, pb, pie, pis } from "@sdxc/u/size";
+import { bs, is, maxIs, minBs, pi, pb, pie, pis } from "@sdxc/u/size";
 import { when, hover, active, data } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 
@@ -161,9 +161,10 @@ export function ToggleButton(handle: Handle<ToggleButton.Props>) {
 						/**
 						 * A glyph is sized against the label beside it and holds that size, so the row keeps the
 						 * height its text and padding ask for; the default `flex-shrink: 1` would squash the glyph
-						 * ahead of the words.
+						 * ahead of the words. The page reset caps an svg at 100% of its container, which WebKit
+						 * resolves to zero in the smallest container, so the glyph lifts that cap.
 						 */
-						when("& > svg", [shrink(), is(4), bs(4)]),
+						when("& > svg", [shrink(), is(4), bs(4), maxIs("none")]),
 						rounded("md"),
 						weight(500),
 						cursor("default"),

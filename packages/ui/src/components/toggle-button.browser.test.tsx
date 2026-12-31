@@ -13,6 +13,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { ToggleButton } from "./toggle-button.js";
 
+import "../reset.css";
 import "../theme.css";
 
 /** Every variant a toggle button draws in. */
@@ -76,5 +77,18 @@ describe("ToggleButton", () => {
 		);
 		let { width, height } = host.querySelector("button")!.getBoundingClientRect();
 		expect([width, height]).toEqual([40, 40]);
+	});
+
+	test("holds its icon at size however narrow its container", () => {
+		let host = mount(
+			<div style="inline-size: 0">
+				<ToggleButton size="sm" aria-label="Mute" aria-pressed="false">
+					<svg viewBox="0 0 16 16" />
+				</ToggleButton>
+			</div>,
+		);
+		let icon = host.querySelector("svg")!;
+		expect(getComputedStyle(icon).maxInlineSize).toBe("none");
+		expect(icon.getBoundingClientRect().width).toBeGreaterThan(0);
 	});
 });
