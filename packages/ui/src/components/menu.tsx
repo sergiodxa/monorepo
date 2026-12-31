@@ -23,7 +23,7 @@ import { bg, fg, outline } from "@sdxc/u/color";
 import { rounded, opacity } from "@sdxc/u/effects";
 import { cursor, mergeMix } from "@sdxc/u/general";
 import { flex, gap, items, shrink } from "@sdxc/u/layout";
-import { bs, is, minIs, mb, pb, pi } from "@sdxc/u/size";
+import { bs, is, maxIs, minIs, mb, pb, pi } from "@sdxc/u/size";
 import { active, disabled, focusVisible, hover, when } from "@sdxc/u/state";
 import { text, textAlign, textDecoration, weight } from "@sdxc/u/typography";
 
@@ -59,6 +59,9 @@ const DEFAULT_ITEM_ROLE = "menuitem";
  * surrounding `<form>` the way a bare `<button>` otherwise would.
  */
 const DEFAULT_ITEM_TYPE: NonNullable<Menu.ItemProps["type"]> = "button";
+
+/** The widest a menu grows, which leaves it clear of both of the window's edges. */
+const MAX_INLINE_SIZE = "calc(100vw - 1rem)";
 
 /**
  * Prop types for {@link Menu} and its compound parts.
@@ -143,7 +146,18 @@ export function Menu(handle: Handle<Menu.Props>) {
 				{...rest}
 				placement={resolvedPlacement}
 				mix={mergeMix(
-					[attrs({ role: DEFAULT_ROLE }), minIs("10rem"), surfaceInset(), outline("none")],
+					[
+						attrs({ role: DEFAULT_ROLE }),
+						minIs("10rem"),
+						/**
+						 * Asking for its content's width makes the menu turn toward the side with room for it
+						 * where the anchor stands near an edge, rather than fold its rows into what is left.
+						 */
+						is("max-content"),
+						maxIs(MAX_INLINE_SIZE),
+						surfaceInset(),
+						outline("none"),
+					],
 					mix,
 				)}
 			>
