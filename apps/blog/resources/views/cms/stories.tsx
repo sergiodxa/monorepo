@@ -137,6 +137,13 @@ function chapterState(chapter: Chapter, now: string) {
 	return { label: "Published", color: "success" as const };
 }
 
+/** What publishing would do from here, given how many of the story's chapters are drafts. */
+function publishHint(total: number, drafts: number): string {
+	if (total === 0) return "Add a chapter or import them to publish the story.";
+	if (drafts === 0) return "Every chapter is published or scheduled.";
+	return "Publishes every draft up to the chapter you pick, now or at a later time. To publish one chapter, open it.";
+}
+
 /** A date as the CMS shows it. */
 function shortDate(instant: string | null): string {
 	if (instant === null) return "";
@@ -447,9 +454,7 @@ export function CMSStoryView() {
 							<SettingsSection.Title>Publish</SettingsSection.Title>
 							<SettingsSection.Description>
 								{lastOut ? `Out through chapter ${lastOut.number}. ` : "No chapter is out yet. "}
-								{drafts.length > 0
-									? "Publishes every draft up to the chapter you pick, now or at a later time. To publish one chapter, open it."
-									: "Every chapter is published or scheduled."}
+								{publishHint(chapters.length, drafts.length)}
 							</SettingsSection.Description>
 						</SettingsSection.Header>
 						{drafts.length > 0 ? (
@@ -590,52 +595,54 @@ export function CMSStoryView() {
 						</SettingsSection.Form>
 					</SettingsSection>
 
-					<Table.Container>
-						<Table aria-label="Chapters" density="compact">
-							<Table.Header>
-								<Table.Row>
-									<Table.Column>Chapter</Table.Column>
-									<Table.Column>State</Table.Column>
-									<Table.Column>Date</Table.Column>
-									<Table.Column>Words</Table.Column>
-									<Table.Column>Reads</Table.Column>
-									<Table.Column>Kudos</Table.Column>
-								</Table.Row>
-							</Table.Header>
-							<Table.Body>
-								{chapters.map((chapter) => {
-									let state = chapterState(chapter, now);
-									return (
-										<Table.Row key={chapter.id}>
-											<Table.Cell>
-												<Table.RowLink
-													href={routes.cms.chapters.edit.href({
-														storyId: story.id,
-														id: chapter.id,
-													})}
-												>
-													{chapter.number}. {chapter.title}
-												</Table.RowLink>
-											</Table.Cell>
-											<Table.StatusCell color={state.color}>{state.label}</Table.StatusCell>
-											<Table.Cell mix={[text("sm"), fg("neutral.muted")]}>
-												{shortDate(chapter.published_at)}
-											</Table.Cell>
-											<Table.Cell mix={[text("sm")]}>
-												{chapter.word_count.toLocaleString("en")}
-											</Table.Cell>
-											<Table.Cell mix={[text("sm")]}>
-												{(model.reads.get(chapter.id) ?? 0).toLocaleString("en")}
-											</Table.Cell>
-											<Table.Cell mix={[text("sm")]}>
-												{(model.kudos.get(chapter.id) ?? 0).toLocaleString("en")}
-											</Table.Cell>
-										</Table.Row>
-									);
-								})}
-							</Table.Body>
-						</Table>
-					</Table.Container>
+					{chapters.length > 0 ? (
+						<Table.Container>
+							<Table aria-label="Chapters" density="compact">
+								<Table.Header>
+									<Table.Row>
+										<Table.Column>Chapter</Table.Column>
+										<Table.Column>State</Table.Column>
+										<Table.Column>Date</Table.Column>
+										<Table.Column>Words</Table.Column>
+										<Table.Column>Reads</Table.Column>
+										<Table.Column>Kudos</Table.Column>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{chapters.map((chapter) => {
+										let state = chapterState(chapter, now);
+										return (
+											<Table.Row key={chapter.id}>
+												<Table.Cell>
+													<Table.RowLink
+														href={routes.cms.chapters.edit.href({
+															storyId: story.id,
+															id: chapter.id,
+														})}
+													>
+														{chapter.number}. {chapter.title}
+													</Table.RowLink>
+												</Table.Cell>
+												<Table.StatusCell color={state.color}>{state.label}</Table.StatusCell>
+												<Table.Cell mix={[text("sm"), fg("neutral.muted")]}>
+													{shortDate(chapter.published_at)}
+												</Table.Cell>
+												<Table.Cell mix={[text("sm")]}>
+													{chapter.word_count.toLocaleString("en")}
+												</Table.Cell>
+												<Table.Cell mix={[text("sm")]}>
+													{(model.reads.get(chapter.id) ?? 0).toLocaleString("en")}
+												</Table.Cell>
+												<Table.Cell mix={[text("sm")]}>
+													{(model.kudos.get(chapter.id) ?? 0).toLocaleString("en")}
+												</Table.Cell>
+											</Table.Row>
+										);
+									})}
+								</Table.Body>
+							</Table>
+						</Table.Container>
+					) : null}
 				</div>
 			</CMSLayout>
 		);
