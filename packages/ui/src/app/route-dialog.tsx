@@ -12,6 +12,7 @@ import type { EntryComponent, Handle } from "@remix-run/component";
 import { clientEntry } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
+import { is } from "@sdxc/u/size";
 
 import { Dialog } from "../components/dialog.js";
 
@@ -43,7 +44,7 @@ export const RouteDialogModal: EntryComponent<Record<never, never>> = clientEntr
 
 /**
  * Renders the dialog open, over a full-screen link back to the page without it. Without script
- * the dialog sits fixed in the middle of the screen and the backdrop link closes it; with
+ * the dialog sits fixed mid-screen, 1rem off a phone's edges, and the backdrop closes it; with
  * script it becomes modal, traps focus and closes on Escape.
  *
  * @example
@@ -80,6 +81,7 @@ export function RouteDialog(handle: Handle<RouteDialog.Props>) {
 					data-route-dialog=""
 					mix={mergeMix(
 						[
+							is("calc(100% - 2rem)"),
 							raw({
 								"&[open]:not(:modal)": {
 									position: "fixed",

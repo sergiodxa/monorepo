@@ -11,7 +11,8 @@ import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
 import { render } from "@remix-run/component/test";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
+import { page } from "vitest/browser";
 
 import { RouteDialog } from "./route-dialog.js";
 
@@ -74,5 +75,19 @@ describe("RouteDialog", () => {
 		dialog.close();
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		expect(followed).toEqual([]);
+	});
+});
+
+describe("RouteDialog on a phone", () => {
+	test("stays 1rem off both edges, and keeps its own width on a desk", async () => {
+		onTestFinished(() => page.viewport(1280, 800));
+		await page.viewport(390, 700);
+		let dialog = mount();
+		await expect.poll(() => dialog.matches(":modal")).toBe(true);
+		let box = dialog.getBoundingClientRect();
+		expect([box.left, box.right]).toEqual([16, 374]);
+
+		await page.viewport(1100, 700);
+		expect(dialog.getBoundingClientRect().width).toBe(512);
 	});
 });
