@@ -137,6 +137,7 @@ describe("buildPackageSiteNav", () => {
 		expect(guides.map((entry) => entry.href)).toEqual([
 			"/pkg/pixel-art/guides/drawing",
 			"/pkg/pixel-art/guides/game-sprites",
+			"/pkg/pixel-art/guides/maps-and-text",
 			"/pkg/pixel-art/guides/json-format",
 		]);
 	});

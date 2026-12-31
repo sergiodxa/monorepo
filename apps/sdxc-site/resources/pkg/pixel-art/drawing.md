@@ -5,7 +5,7 @@ section:
     title: Pixel art
     order: 1
 order: 1
-lastUpdated: 2026-12-30
+lastUpdated: 2026-12-31
 outcomes:
     - "How to draw with shapes, single pixels and rows of text"
     - "How to change the colors of a drawing with a palette"
@@ -63,6 +63,15 @@ A palette lists only what it changes, so `red` keeps the eyes of `default`:
 ```typescript
 let red = slime().recolor("red");
 let blue = slime().recolor({ body: "#64a0ec", light: "#a0ccf8" });
+```
+
+When you have only the base color, `ramp` finds its shadows and lights:
+
+```typescript
+import { ramp } from "@sdxc/pixel-art";
+
+let [edge, , body, light] = ramp("#64a0ec");
+let blue = slime().recolor({ edge, body, light });
 ```
 
 For passing effects, `tint("#8040c0")` moves every color toward one, and `silhouette("#ffffff")`
@@ -137,5 +146,7 @@ test("the slime has two eyes and an empty corner", () => {
 
 - [Send game sprites as JSON](/pkg/pixel-art/guides/game-sprites) — animate the slime in the
   browser with art that comes from the server.
+- [Draw maps and text with pixels](/pkg/pixel-art/guides/maps-and-text) — water with its shores,
+  and dialogs with letters of your own.
 - [Draw charts as PNG images](/docs/content-and-feeds/png-charts) — smooth lines and text.
 - [`@sdxc/pixel-art`](/pkg/pixel-art) — every drawing method and transformation.
