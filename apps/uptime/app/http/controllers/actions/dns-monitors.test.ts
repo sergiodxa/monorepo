@@ -21,11 +21,14 @@ import mail from "@sdxc/mail/middleware";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
+import { createCookie } from "remix/cookie";
 import { asyncContext } from "remix/middleware/async-context";
 import { Auth } from "remix/middleware/auth";
 import { formData } from "remix/middleware/form-data";
 import { render } from "remix/middleware/render";
+import { session } from "remix/middleware/session";
 import { createRouter, type Middleware } from "remix/router";
+import { createMemorySessionStorage } from "remix/session-storage/memory";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Viewer } from "~/app/http/middleware/auth";
@@ -82,6 +85,8 @@ let {
 	toggleDnsMonitorRecord,
 	importDnsMonitorZoneFile,
 } = await import("./dns-monitors");
+let { handler: dnsMonitorReview } = (await import("../app/team/dns-monitor-review"))
+	.default as unknown as { handler: unknown };
 let { MAX_DNS_MONITORS_PER_TEAM } = await import("~/app/models/dns-monitors");
 
 const DOH_URL = CLOUDFLARE.url;
@@ -1283,5 +1288,104 @@ describe("POST /actions/:team/import-dns-monitor-zone-file", () => {
 		expect(await response.text()).toContain(en.actions.importDnsMonitorZoneFile.errors.generic);
 		expect(queries).toBe(0);
 		expect(await db.count(dnsMonitorRecords, { where: { dns_monitor_id: monitor.id } })).toBe(0);
+	});
+});
+
+/**
+ * Posts a paste and opens the review page it redirects to in the same session, as a browser does.
+ * @returns The review page's markup, first as the redirect lands on it and then as a reload shows it.
+ */
+async function pasteAndReview(
+	action: unknown,
+	route: { method: string; href: (params: { team: string }) => string },
+	body: (monitorId: string) => Record<string, string>,
+): Promise<[landed: string, reloaded: string]> {
+	stubResolver();
+	let { db } = createTestDatabase();
+	let team = await createTeamRow(db);
+	let membership = await createMembershipRow(db, team.id);
+	let monitor = await createMonitorRow(db, team.id);
+
+	let cookie = createCookie("uptime-test-session", { secrets: ["test-secret"] });
+	let router = createRouter({
+		middleware: [
+			asyncContext(),
+			database(db),
+			models(),
+			billing({ provider: () => testBilling }),
+			formData(),
+			session(cookie, createMemorySessionStorage()),
+		],
+	});
+	let map = (target: unknown, handler: unknown) =>
+		(router.map as (target: unknown, handler: unknown) => void)(target, handler);
+	let middleware = [
+		teamContextMiddleware(team, membership),
+		i18n,
+		testAssets(),
+		render({ assets: assetResolver }),
+	];
+	map(route, { middleware, handler: action });
+	map(routes.app.team.dnsMonitors.review, { middleware, handler: dnsMonitorReview });
+
+	let posted = await router.fetch(
+		new Request(`https://uptime.test${route.href({ team: team.slug })}`, {
+			method: route.method,
+			body: new URLSearchParams(body(monitor.id)),
+			headers: { "content-type": "application/x-www-form-urlencoded" },
+		}),
+	);
+	let Cookie = posted.headers.getSetCookie()[0]!.split(";")[0]!;
+	let review = new URL(posted.headers.get("Location")!, "https://uptime.test");
+	let open = async () => {
+		let response = await router.fetch(new Request(review, { headers: { Cookie } }));
+		return await response.text();
+	};
+
+	return [await open(), await open()];
+}
+
+describe("the review page after a zone file is pasted", () => {
+	/** One line of a type no monitor tracks, and one that repeats the record above it. */
+	const ZONE = [
+		"www\t1\tIN\tA\t5.6.7.8",
+		"www\t1\tIN\tA\t5.6.7.8",
+		"_sip._tcp\t1\tIN\tSRV\t1 1 5060 sip.example.com.",
+	].join("\n");
+
+	test.each([
+		[
+			"a new monitor",
+			createDnsMonitor,
+			routes.actions.monitor.dns.create,
+			() => dnsMonitorBody({ zone_file: ZONE }),
+		],
+		[
+			"a fresh import",
+			importDnsMonitorZoneFile,
+			routes.actions.monitor.dns.importZoneFile,
+			(monitorId: string) => ({ monitor_id: monitorId, zone_file: ZONE }),
+		],
+	] as const)("says once which lines of %s are not watched", async (_name, action, route, body) => {
+		let [landed, reloaded] = await pasteAndReview(action, route, body);
+
+		expect(landed).toContain('id="dns-review-unparsed"');
+		expect(landed).toContain("_sip._tcp");
+		expect(landed).toContain(en.page.dnsMonitorReview.unparsed.reasons.unsupportedType);
+		expect(landed).toContain('id="dns-review-duplicates"');
+		expect(reloaded).not.toContain("_sip._tcp");
+		expect(reloaded).not.toContain('id="dns-review-duplicates"');
+	});
+
+	test("reports nothing when every line was read", async () => {
+		let [landed] = await pasteAndReview(
+			importDnsMonitorZoneFile,
+			routes.actions.monitor.dns.importZoneFile,
+			(monitorId) => ({ monitor_id: monitorId, zone_file: "www\t1\tIN\tA\t5.6.7.8" }),
+		);
+
+		expect(landed).toContain("www.example.com");
+		expect(landed).not.toContain('id="dns-review-unparsed"');
+		expect(landed).not.toContain('id="dns-review-duplicates"');
 	});
 });

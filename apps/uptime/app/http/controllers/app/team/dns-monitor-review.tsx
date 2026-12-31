@@ -19,17 +19,11 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { DNS_ZONE_FILE_REPORT } from "~/app/services/zone-file";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
 import DnsMonitorReviewView from "~/resources/views/dns-monitors/review-view";
 import routes from "~/routes/web";
-
-/**
- * Session key the create and re-import actions leave their parse report under, read once
- * here and gone. Every parsed line's outcome belongs here, since a rejected or duplicate
- * line's only record of what happened to it is this report.
- */
-export const DNS_ZONE_FILE_REPORT = "dnsZoneFileImport";
 
 /** The flash the redirect-after-post pattern leaves behind for one render. */
 interface Toast {

@@ -23,6 +23,7 @@ import type { DnsCheckStatus } from "~/app/services/dns/check";
 import type { PrefixedKey } from "~/app/services/prefixed-translate";
 import type { ZoneFileRecord } from "~/app/services/zone-file";
 import type { SelectDnsMonitor } from "~/database/schema";
+import type { DnsZoneFileReport } from "~/resources/views/dns-monitors/review-view";
 
 import {
 	CreateDnsMonitorSchema,
@@ -46,7 +47,7 @@ import {
 import { checkRegistration } from "~/app/services/domain-registration";
 import { enqueueNotifications } from "~/app/services/notify-queue";
 import { ingestPings } from "~/app/services/ping-meter";
-import { MAX_ZONE_FILE_BYTES, parseZoneFile } from "~/app/services/zone-file";
+import { DNS_ZONE_FILE_REPORT, MAX_ZONE_FILE_BYTES, parseZoneFile } from "~/app/services/zone-file";
 import EditDnsMonitorPage from "~/resources/views/dns-monitors/edit-page";
 import NewDnsMonitorPage from "~/resources/views/dns-monitors/new-page";
 import routes from "~/routes/web";
@@ -69,14 +70,20 @@ interface ZoneFileRefusal {
 /**
  * Parses a pasted zone file and checks it against both import limits.
  *
- * @returns The declared records and the names they add to, or the refusal to flash. An empty paste always yields records instead, meaning the monitor covers its apex alone — the commonest, legitimate way to create one.
+ * @returns The declared records, the names they add to and the report of what was left out, or the refusal to flash. An empty paste always yields records instead, meaning the monitor covers its apex alone — the commonest, legitimate way to create one.
  */
 function readZoneFile(
 	zoneFile: string | undefined,
 	domain: string,
-): { records: ZoneFileRecord[]; names: string[] } | { refusal: ZoneFileRefusal } {
+):
+	| { records: ZoneFileRecord[]; names: string[]; report: DnsZoneFileReport }
+	| { refusal: ZoneFileRefusal } {
 	if (zoneFile === undefined || zoneFile.trim() === "") {
-		return { records: [], names: discoveryNames(domain) };
+		return {
+			records: [],
+			names: discoveryNames(domain),
+			report: { rejected: [], duplicates: [] },
+		};
 	}
 
 	let parsed = parseZoneFile(zoneFile, domain);
@@ -99,7 +106,17 @@ function readZoneFile(
 		};
 	}
 
-	return { records: parsed.data.records, names };
+	let { records, rejected, duplicates } = parsed.data;
+	return { records, names, report: { rejected, duplicates } };
+}
+
+/**
+ * Leaves the report for the review page the action redirects to, which reads it once: the paste is
+ * discarded here, so this is the only word a visitor gets of a line that is not being watched.
+ */
+function flashZoneFileReport(session: Session | undefined, report: DnsZoneFileReport) {
+	if (report.rejected.length === 0 && report.duplicates.length === 0) return;
+	session?.flash(DNS_ZONE_FILE_REPORT, report);
 }
 
 /** Every field a DNS monitor form can flag, with the issue copy each shows when refused. */
@@ -206,6 +223,7 @@ export const createDnsMonitor = createAction(routes.actions.monitor.dns.create, 
 		intent: "success",
 		message: ctx.intl.t("actions.createDnsMonitor.success.created", { name: monitor.name }),
 	});
+	flashZoneFileReport(session, zone.report);
 	return redirect(
 		routes.app.team.dnsMonitors.review.href({ team: ctx.team.slug, monitorId: monitor.id }),
 		{ status: redirect.Status.SeeOther },
@@ -544,6 +562,7 @@ export const importDnsMonitorZoneFile = createAction(
 				count: discovery.names.length,
 			}),
 		});
+		flashZoneFileReport(session, zone.report);
 		return redirect(
 			routes.app.team.dnsMonitors.review.href({ team: ctx.team.slug, monitorId: monitor.id }),
 			{ status: redirect.Status.SeeOther },

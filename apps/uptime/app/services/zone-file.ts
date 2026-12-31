@@ -28,6 +28,13 @@ import {
 export const MAX_ZONE_FILE_BYTES = 256 * 1024;
 
 /**
+ * Session key the create and re-import actions leave their parse report under, read once
+ * by the review page and gone. The paste itself is discarded, so a rejected or duplicate line's
+ * only record of what happened to it is this report.
+ */
+export const DNS_ZONE_FILE_REPORT = "dnsZoneFileImport";
+
+/**
  * How much of a reported line is echoed back. A rejected line is shown so it can be
  * recognised in the file the user still has open, and a report traveling between a
  * request and a page stays small — it is a copy of somebody's zone either way.

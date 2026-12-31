@@ -34,13 +34,12 @@ import type { DnsZoneFileReport } from "~/resources/views/dns-monitors/review-vi
 import i18n from "~/app/http/middleware/i18n";
 import models from "~/app/http/middleware/models";
 import { MAX_TRACKED_NAMES_PER_MONITOR } from "~/app/services/dns/discovery";
+import { DNS_ZONE_FILE_REPORT } from "~/app/services/zone-file";
 import { createTestDatabase } from "~/app/test/db";
 import { testAssets } from "~/app/test/document-assets";
 import { dnsMonitorRecords, dnsMonitors, memberships, teams } from "~/database/schema";
 import en from "~/resources/locales/en";
 import routes from "~/routes/web";
-
-import { DNS_ZONE_FILE_REPORT } from "./dns-monitor-review";
 
 let { handler } = (await import("./dns-monitor-review")).default as {
 	handler: RequestHandler<any>;
