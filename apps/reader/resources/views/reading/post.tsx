@@ -255,6 +255,7 @@ export default function PostPage(handle: Handle<PostPage.Props>) {
 								fontSize: "clamp(1.75rem, 1.4rem + 1.5vw, 2.375rem)",
 								lineHeight: "1.2",
 								textWrap: "balance",
+								overflowWrap: "anywhere",
 							}),
 						]}
 					>
@@ -281,13 +282,13 @@ export default function PostPage(handle: Handle<PostPage.Props>) {
 								}}
 							>
 								<OptimisticToggle.On>
-									<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
+									<span style="display: flex; align-items: center; gap: 0.375rem;">
 										<BookmarkCheckIcon size={16} />
 										{intl.t("timeline.unsave")}
 									</span>
 								</OptimisticToggle.On>
 								<OptimisticToggle.Off>
-									<span style="display: inline-flex; align-items: center; gap: 0.375rem;">
+									<span style="display: flex; align-items: center; gap: 0.375rem;">
 										<BookmarkIcon size={16} />
 										{intl.t("timeline.save")}
 									</span>
