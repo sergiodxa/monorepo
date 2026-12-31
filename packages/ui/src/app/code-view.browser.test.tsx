@@ -448,6 +448,33 @@ describe("CodeView layout", () => {
 		expect(time.scrollWidth).toBeLessThanOrEqual(time.clientWidth + 1);
 	});
 
+	test("shows a medium date in full beside the code on a phone", async () => {
+		await page.viewport(390, 812);
+		let dates = ["2025-02-11", "2025-10-30", "2025-11-28"];
+		let root = mount({
+			now: "2026-11-13",
+			locale: "en",
+			blame: dates.map((date, index) => ({
+				start: index * 10 + 1,
+				end: index * 10 + 10,
+				commit: { sha: date, subject: date, author: "Ann", date, href: `/${date}` },
+			})),
+		});
+		let times = [...root.querySelectorAll<HTMLElement>("td[data-blame] time")];
+
+		expect(times.map((time) => time.textContent)).toEqual([
+			"Feb 11, 2025",
+			"Oct 30, 2025",
+			"Nov 28, 2025",
+		]);
+		for (let time of times) {
+			expect(time.scrollWidth).toBeLessThanOrEqual(time.clientWidth);
+			expect(time.getBoundingClientRect().right).toBeLessThanOrEqual(
+				time.parentElement!.getBoundingClientRect().right,
+			);
+		}
+	});
+
 	test("scrolls long lines inside the view on a wide screen", async () => {
 		let root = mount({ code: `let line = "${"x".repeat(400)}";` });
 		let scroller = root.querySelector<HTMLElement>('[data-slot="code-view-scroll"]')!;

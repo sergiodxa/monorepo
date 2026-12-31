@@ -54,8 +54,8 @@ const WRAP_WIDTH = "40rem";
 /** Width of the blame column on a wide view. */
 const BLAME_WIDTH = "var(--code-view-blame-width, 22rem)";
 
-/** Width of the blame column once the view wraps. */
-const BLAME_NARROW_WIDTH = "5rem";
+/** Width of the blame column once the view wraps: a medium date such as "Nov 28, 2026" in full. */
+const BLAME_NARROW_WIDTH = "6.25rem";
 
 /** Number of steps the age strip runs from oldest to newest. */
 const AGE_STEPS = 5;
@@ -452,6 +452,7 @@ function tableRules(digits: number, hasBlame: boolean) {
 				: { paddingInlineStart: "1.25rem" },
 			"& td[data-blame]": { paddingInline: "0.5rem" },
 			"& [data-slot='blame-subject'], & [data-slot='blame-author']": { display: "none" },
+			"& [data-slot='blame-meta'] > time": { overflow: "hidden", textOverflow: "ellipsis" },
 		},
 	});
 }
