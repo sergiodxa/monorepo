@@ -17,6 +17,8 @@ import { inlineFlex, items, shrink } from "@sdxc/u/layout";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { font, nowrap, text, textDecoration } from "@sdxc/u/typography";
 
+import { innerGap } from "./styles/inner-gap.js";
+
 /**
  * Prop types for {@link LinkHost}.
  */
@@ -75,7 +77,8 @@ export function LinkHost(handle: Handle<LinkHost.Props>) {
 					[
 						inlineFlex(),
 						items("center"),
-						raw({ gap: "0.25em", verticalAlign: "baseline" }),
+						innerGap("0.25em"),
+						raw({ verticalAlign: "baseline" }),
 						nowrap(),
 						text("sm"),
 						fg("neutral.muted"),

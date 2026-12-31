@@ -13,6 +13,7 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { GrowthStage } from "./growth-stage.js";
 import { PostByline } from "./post-byline.js";
 
 import "../reset.css";
@@ -253,5 +254,29 @@ describe("PostByline custom properties", () => {
 		);
 		let second = byline.querySelector("[data-slot=post-byline-facts]")!.children[1]!;
 		expect(getComputedStyle(second, "::before").content).toBe('""');
+	});
+});
+
+describe("PostByline.Facts spacing", () => {
+	test("sets the same space after the middot before a stage as before text", () => {
+		let byline = mount(
+			<PostByline>
+				<PostByline.Facts>
+					<PostByline.Date date="2026-01-01" />
+					<span>8 min</span>
+					<GrowthStage stage="budding" variant="plain">
+						Budding
+					</GrowthStage>
+				</PostByline.Facts>
+			</PostByline>,
+		);
+		let [, text, stage] = [...byline.querySelector("[data-slot=post-byline-facts]")!.children];
+		let space = (item: Element, content: Node) => {
+			let range = document.createRange();
+			range.selectNodeContents(content);
+			return range.getBoundingClientRect().left - item.getBoundingClientRect().left;
+		};
+		let glyph = stage!.querySelector("svg")!.getBoundingClientRect().left;
+		expect(glyph - stage!.getBoundingClientRect().left).toBeCloseTo(space(text!, text!), 0);
 	});
 });

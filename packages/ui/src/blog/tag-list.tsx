@@ -16,6 +16,8 @@ import { m, p } from "@sdxc/u/size";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 import { nowrap, text, textDecoration } from "@sdxc/u/typography";
 
+import { innerGap } from "./styles/inner-gap.js";
+
 /** The prefix a tag shows where its list sets none. */
 const DEFAULT_PREFIX = "#";
 
@@ -118,11 +120,8 @@ export function TagList(handle: Handle<TagList.Props, TagList.Context>) {
 						listStyle("none"),
 						flex(),
 						items("baseline"),
-						raw({
-							flexWrap: "wrap",
-							columnGap: "var(--ui-tag-list-gap, 0.75em)",
-							rowGap: "0.25em",
-						}),
+						raw({ flexWrap: "wrap", rowGap: "0.25em" }),
+						innerGap("var(--ui-tag-list-gap, 0.75em)"),
 						text("sm"),
 						when(
 							"& > li:not(:last-child)::after",

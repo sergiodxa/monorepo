@@ -11,6 +11,8 @@ import type { Handle, Props as TagProps } from "@remix-run/component";
 
 import { mergeMix, raw } from "@sdxc/u/general";
 
+import { innerGap } from "./styles/inner-gap.js";
+
 /** Look {@link GrowthStage} takes when `variant` is omitted. */
 const DEFAULT_VARIANT: GrowthStage.Variant = "chip";
 
@@ -93,10 +95,10 @@ export function GrowthStage(handle: Handle<GrowthStage.Props>) {
 				data-glyph-only={glyphOnly ? "" : undefined}
 				mix={mergeMix(
 					[
+						innerGap("0.375em"),
 						raw({
 							display: "inline-flex",
 							alignItems: "center",
-							gap: "0.375em",
 							verticalAlign: "middle",
 							fontFamily: "var(--ui-growth-stage-font-family, inherit)",
 							fontSize: "var(--ui-growth-stage-font-size, inherit)",

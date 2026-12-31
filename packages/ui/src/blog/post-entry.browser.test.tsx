@@ -15,7 +15,10 @@ import { userEvent } from "vitest/browser";
 
 import { HeadingScope } from "../components/heading-scope.js";
 
+import { GrowthStage } from "./growth-stage.js";
+import { LinkHost } from "./link-host.js";
 import { PostEntry } from "./post-entry.js";
+import { TagList } from "./tag-list.js";
 
 import "../reset.css";
 import "@sdxc/u/theme.css";
@@ -693,5 +696,44 @@ describe("PostEntry data-slot", () => {
 		let meta = host.querySelector("[data-slot=index-meta]")!.getBoundingClientRect();
 		expect(kind.right).toBeLessThan(title.left);
 		expect(Math.abs(meta.top - title.top)).toBeLessThan(8);
+	});
+});
+
+describe("PostEntry.Meta spacing", () => {
+	/** Space from the start of the second item, where its middot is drawn, to its content. */
+	function markSpace(item: JSX.Element, content: string): number {
+		let host = mountProbe(
+			<PostEntry>
+				<PostEntry.Meta>
+					<span>Nov 12</span>
+					{item}
+				</PostEntry.Meta>
+			</PostEntry>,
+		);
+		let second = host.querySelector("[data-slot=post-entry-meta]")!.children[1]!;
+		let range = document.createRange();
+		range.selectNodeContents(host.querySelector(content)!);
+		let space = range.getBoundingClientRect().left - second.getBoundingClientRect().left;
+		unmount();
+		return space;
+	}
+
+	test("sets the same space after the middot before text, tags, a stage and a host", () => {
+		let text = markSpace(<b>4 min</b>, "b");
+		expect(text).toBeGreaterThan(0);
+		let list = (
+			<TagList>
+				<TagList.Tag href="/tags/css">css</TagList.Tag>
+			</TagList>
+		);
+		expect(markSpace(list, "ul a")).toBeCloseTo(text, 0);
+		let stage = (
+			<GrowthStage stage="budding" variant="plain">
+				Budding
+			</GrowthStage>
+		);
+		expect(markSpace(stage, "[data-slot=growth-stage]")).toBeCloseTo(text, 0);
+		let link = <LinkHost href="https://example.com/a" variant="plain" />;
+		expect(markSpace(link, "[data-slot=link-host]")).toBeCloseTo(text, 0);
 	});
 });

@@ -20,6 +20,8 @@ import { leading, text, textDecoration, weight } from "@sdxc/u/typography";
 
 import { Avatar } from "../components/avatar.js";
 
+import { gapAfterMark, resetInnerGap } from "./styles/inner-gap.js";
+
 /** The marker attribute the byline's layout selects its parts by. */
 const PART = "data-post-byline-part";
 
@@ -258,12 +260,13 @@ PostByline.Facts = function PostBylineFacts(handle: Handle<PostByline.FactsProps
 						flex(),
 						items("baseline"),
 						raw({ flexWrap: "wrap", columnGap: "var(--ui-post-byline-gap, 0.5em)" }),
+						resetInnerGap(),
 						fg("neutral.muted"),
 						when(
 							"& > * + *::before",
 							raw({
 								content: 'var(--ui-post-byline-separator, "·")',
-								marginInlineEnd: "var(--ui-post-byline-gap, 0.5em)",
+								marginInlineEnd: gapAfterMark("var(--ui-post-byline-gap, 0.5em)"),
 							}),
 						),
 					],

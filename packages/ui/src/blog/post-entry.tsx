@@ -28,6 +28,8 @@ import {
 
 import { resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
 
+import { gapAfterMark, resetInnerGap } from "./styles/inner-gap.js";
+
 /**
  * Container a `margin` or `row` entry names, so its layout follows the column it sits in, not
  * the page. A `stack` entry names none and sizes from its content inside a shrink-to-fit parent.
@@ -645,6 +647,7 @@ PostEntry.Meta = function PostEntryMeta(handle: Handle<PostEntry.MetaProps>) {
 						flex(),
 						items("baseline"),
 						raw({ flexWrap: "wrap", columnGap: "0.5em", rowGap: "0.25em" }),
+						resetInnerGap(),
 						text("sm"),
 						leading("snug"),
 						raw({
@@ -656,7 +659,7 @@ PostEntry.Meta = function PostEntryMeta(handle: Handle<PostEntry.MetaProps>) {
 							"& > * + *::before",
 							raw({
 								content: '"·"',
-								marginInlineEnd: "0.5em",
+								marginInlineEnd: gapAfterMark("0.5em"),
 								color: "var(--ui-post-entry-meta-fg, var(--ui-neutral-fg-muted))",
 							}),
 						),
