@@ -41,21 +41,35 @@ export function apart(one: number, other: number, whole: number): number {
 	return gap > whole / 2 ? gap - whole : gap;
 }
 
-/** A cliff of tall crags, each with a lit side, a dark one and a crack around it; farther is darker. */
-function cliffAt(x: number, y: number, isFar = false): string {
+/** A crag as seen from a pixel: how far its edge is, and on which side of its middle the pixel is. */
+interface Crag {
+	across: number;
+	down: number;
+	far: number;
+	index: number;
+}
+
+/** The nearest crag to a pixel, and how far the edge of the next one is. */
+function cragAt(x: number, y: number): { first: Crag; next: number } {
 	let bend = Math.round(Math.sin((y / CLIFF.height) * Math.PI * 6) * 2);
-	let near = CRAGS.map(([cx, cy, size], index) => {
+	let first: Crag = { across: 0, down: 0, far: Infinity, index: 0 };
+	let next = Infinity;
+	for (let [index, [cx, cy, size]] of CRAGS.entries()) {
 		let across = apart(x + bend, cx, CLIFF.width);
 		let down = apart(y, cy, CLIFF.height);
-		return {
-			across,
-			down,
-			index,
-			far: Math.hypot(across, down * 0.6) + Math.abs(across) * 0.3 - size,
-		};
-	}).sort((a, b) => a.far - b.far);
-	let [first, second] = [near[0]!, near[1]!];
-	let edge = second.far - first.far;
+		let far = Math.hypot(across, down * 0.6) + Math.abs(across) * 0.3 - size;
+		if (far < first.far) {
+			next = first.far;
+			first = { across, down, far, index };
+		} else if (far < next) next = far;
+	}
+	return { first, next };
+}
+
+/** A cliff of tall crags, each with a lit side, a dark one and a crack around it; farther is darker. */
+function cliffAt(x: number, y: number, isFar: boolean): string {
+	let { first, next } = cragAt(x, y);
+	let edge = next - first.far;
 	if (edge < 1.1) return isFar ? "8" : "Y";
 	if (edge < 2.8 && first.across + first.down * 0.6 < 0) return isFar ? "W" : "U";
 	let tone = grain(first.index, 1, 110) * 0.4 - 0.2;
@@ -91,7 +105,10 @@ function brokenAt(along: number): number {
 /** Every tile of the cliff: in the middle, at its foot, and on the side where it ends. */
 function drawCliffs(): Record<string, Grid> {
 	let tiles: Record<string, Grid> = {};
+	let near = new Sketch(CLIFF.height, CLIFF.width).each((x, y) => cliffAt(x, y, false)).grid();
+	let far = new Sketch(CLIFF.height, CLIFF.width).each((x, y) => cliffAt(x, y, true)).grid();
 	for (let level of ["face", "far", "foot"] as const) {
+		let crags = level === "far" ? far : near;
 		for (let side of ["m", "w", "e"] as const) {
 			let sketch = new Sketch(CLIFF.height, CLIFF.width).each((x, y) => {
 				let [across, down] = [x % TILE, y % TILE];
@@ -103,7 +120,7 @@ function drawCliffs(): Record<string, Grid> {
 				if (inside < 0) return level === "foot" && inside > -5 ? "_" : null;
 				if (inside < 1.5) return "0";
 				if (inside < 5 && side !== "w") return inside < 3 ? "8" : "T";
-				return cliffAt(x, y, level === "far");
+				return crags[y]![x]!;
 			});
 			Object.assign(tiles, sketch.cut(`cliff-${level}-${side}`));
 		}

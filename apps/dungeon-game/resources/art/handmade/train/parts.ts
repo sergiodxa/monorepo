@@ -10,7 +10,8 @@ import type { Material, Relief } from "../sculpture";
 import { grain } from "../../sketch";
 import { Sculpture, ball, disc, rod, turned, worked } from "../sculpture";
 
-import { LEAN } from "./engine";
+/** How far the engine leans, and around which point. */
+export const LEAN = { x: 128, y: 118, degrees: -5 } as const;
 
 /** What the train is made of. */
 export const MATERIALS = {

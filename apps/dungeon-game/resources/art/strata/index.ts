@@ -15,7 +15,8 @@ import type { Palette } from "../sprite";
 import { readerOf } from "../bitmap";
 import { drawOddities } from "../oddities/index";
 import { STYLE_LOOKS } from "../styles/looks";
-import { DUNGEON_PALETTES, DUNGEON_TILES } from "../tiles";
+import { DUNGEON } from "../tiles/dungeon";
+import { DUNGEON_PALETTES } from "../tiles/palettes";
 import { join, repaint, wear } from "../tileset";
 
 import type { DoorLook } from "./doors";
@@ -24,7 +25,7 @@ import type { Glow, Stratum, StratumId } from "./stratum";
 import type { TerrainId } from "./terrain";
 import type { Ways } from "./ways";
 
-import { drawCrystal } from "./crystal";
+import { CRYSTAL_TILES } from "./crystal";
 import { doorOf, drawDoors, drawFrames } from "./doors";
 import { dyeFloor } from "./dye";
 import { createForest } from "./forest";
@@ -54,7 +55,7 @@ export const STRATUM_TERRAINS: Readonly<Record<StratumId, ReadonlyArray<TerrainI
 function createCaves(colors = 0): Stratum {
 	let palette = DUNGEON_PALETTES[colors % DUNGEON_PALETTES.length]!;
 	return {
-		tiles: wear(Object.entries(DUNGEON_TILES), palette),
+		tiles: wear(DUNGEON, palette),
 		palette,
 		light: {
 			night: { color: "#1a1733", strength: 0.95 },
@@ -140,7 +141,7 @@ function complete(
 		drawDoors(door),
 		drawSeals(),
 		STORY_TILES,
-		drawCrystal(),
+		CRYSTAL_TILES,
 		drawRemains(),
 		drawOddities(),
 	);

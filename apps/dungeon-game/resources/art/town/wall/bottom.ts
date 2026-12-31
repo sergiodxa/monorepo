@@ -11,10 +11,7 @@ import { Sketch, TILE, band } from "../../sketch";
 import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
-import { blockAt, carveSlit, faceAt, stone, wayAt } from "./stone";
-
-/** How many pixels a stretch of wall goes on for before it repeats. */
-export const REPEAT = TILE * 4;
+import { REPEAT, blockAt, carveSlit, faceAt, stone, wayAt } from "./stone";
 
 /** The heights of the wall along the bottom, from the back of its top down to the ground. */
 const BOTTOM = { parapet: 18, way: 38, teeth: 56, corbel: 68, height: TILE * 5 } as const;

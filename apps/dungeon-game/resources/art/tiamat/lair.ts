@@ -14,7 +14,7 @@ import type { StratumLight } from "../strata/stratum";
 import type { TownLight } from "../town/lights";
 
 import { drawWays } from "../strata/ways";
-import { DUNGEON_PALETTES } from "../tiles";
+import { DUNGEON_PALETTES } from "../tiles/palettes";
 import { familyOf, join } from "../tileset";
 
 import { NEST_LIGHTS } from "./nests";

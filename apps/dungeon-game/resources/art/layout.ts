@@ -17,7 +17,7 @@ import { ROOM, TILE } from "~/app/services/game/floor";
 
 import type { Opening } from "./tiles";
 
-import { cornerName, VARIANTS, wallName } from "./tiles";
+import { cornerName, VARIANTS, wallName } from "./tiles/names";
 
 /** A tile and the pixel of the room its upper left corner goes on. */
 export interface Placement extends Vector {

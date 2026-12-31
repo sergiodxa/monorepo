@@ -23,11 +23,11 @@ import { INTERIOR_TILES } from "../interior/tiles";
 import { layRoom } from "../layout";
 import { grain } from "../sketch";
 import { cut, join, named, wear } from "../tileset";
+import { TOWN_TILES_BELOW } from "../town/below";
 import { Stack, layDoor, layWall } from "../town/build";
 import { lightsOf, litOver } from "../town/lights";
 import { TOWN_PALETTE } from "../town/palette";
 import { SERVICE_TILES } from "../town/services";
-import { TOWN_TILES } from "../town/tiles";
 
 import type { Kit } from "./kit";
 import type { Stratum } from "./stratum";
@@ -77,7 +77,7 @@ const USED =
 /** The town's tiles that the places below use, with what is on the ground of their streets. */
 const REFUGE_TILES: Tiles = join(
 	Object.fromEntries(
-		Object.entries(join(INTERIOR_TILES, TOWN_TILES, SERVICE_TILES)).filter(([name]) =>
+		Object.entries(join(INTERIOR_TILES, TOWN_TILES_BELOW, SERVICE_TILES)).filter(([name]) =>
 			USED.test(name),
 		),
 	),

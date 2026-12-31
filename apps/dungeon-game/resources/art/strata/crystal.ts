@@ -151,7 +151,7 @@ function drawVein(shards: ReadonlyArray<Shard>, width: Width): Sketch {
 }
 
 /** Draws every vein, asleep and awake. */
-export function drawCrystal(): Family {
+function drawCrystal(): Family {
 	let tiles: Record<string, string[]> = {};
 	for (let width of WIDTHS) {
 		for (let [index, shards] of VEINS[width].entries()) {
@@ -165,6 +165,9 @@ export function drawCrystal(): Family {
 	}
 	return familyOf(tiles, COLORS);
 }
+
+/** Every vein, the same in all the places, so it is drawn once. */
+export const CRYSTAL_TILES: Family = drawCrystal();
 
 /** A vein in the wall of a room. */
 export interface CrystalPlace {
@@ -188,7 +191,7 @@ function layTiles(name: string, from: Vector, width: Width): Placement[] {
 }
 
 /** The tiles the drawings have. */
-const NAMES: ReadonlySet<string> = new Set(drawCrystal().frames);
+const NAMES: ReadonlySet<string> = new Set(CRYSTAL_TILES.frames);
 
 /** The kinds of room whose far wall is taken by what people or lords put on it. */
 const COVERED: ReadonlyArray<RoomWorld["kind"]> = ["safe", "city", "hall", "sanctuary", "lair"];

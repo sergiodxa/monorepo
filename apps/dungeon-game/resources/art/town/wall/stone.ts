@@ -5,9 +5,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Sketch, band, grain } from "../../sketch";
+import { Sketch, TILE, band, grain } from "../../sketch";
 
-import { REPEAT } from "./bottom";
+/** How many pixels a stretch of wall goes on for before it repeats. */
+export const REPEAT = TILE * 4;
 
 /** The keys of the stone from light to dark. */
 const STONE = ["R", "U", "V", "W", "X", "Y", "T"] as const;

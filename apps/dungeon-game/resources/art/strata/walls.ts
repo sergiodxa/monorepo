@@ -12,7 +12,7 @@ import type { Opening } from "../tiles";
 
 import { Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
-import { cornerName, wallName } from "../tiles";
+import { cornerName, wallName } from "../tiles/names";
 
 /** How wide the face of a side wall is, from the floor to its top. */
 export const SIDE = 18;

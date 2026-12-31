@@ -11,10 +11,7 @@ import type { Relief } from "../sculpture";
 
 import { Sculpture, ball, disc, panel, plate, rod, turned } from "../sculpture";
 
-import { MATERIALS, addWheel, worn } from "./parts";
-
-/** How far the engine leans, and around which point. */
-export const LEAN = { x: 128, y: 118, degrees: -5 } as const;
+import { LEAN, MATERIALS, addWheel, worn } from "./parts";
 
 /** Draws the engine, which came to rest against the corner with its front down. */
 export function drawEngine(): Bitmap {

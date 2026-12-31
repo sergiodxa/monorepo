@@ -11,8 +11,7 @@ import { Sketch, TILE, band } from "../../sketch";
 import { drawn } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
-import { REPEAT } from "./bottom";
-import { wayAt } from "./stone";
+import { REPEAT, wayAt } from "./stone";
 
 /** A tooth of a side wall seen from above, by the pixel from its back corner. */
 function sideTooth(across: number, down: number, width: number): string | null {
