@@ -5479,10 +5479,10 @@ export default {
 							options: {
 								auto: "Auto-detect",
 								en: "English",
-								es: "Espanol",
+								es: "Español",
 								de: "Deutsch",
 								ja: "Japanese",
-								fr: "Francais",
+								fr: "Français",
 								it: "Italiano",
 							},
 						},

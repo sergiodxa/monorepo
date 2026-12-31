@@ -21,3 +21,11 @@ test("shows the role of the viewer in every team", () => {
 
 	expect(table?.getBoundingClientRect().width).toBeLessThanOrEqual(card?.clientWidth ?? 0);
 });
+
+test("names each language the way its readers write it", () => {
+	let host = mountStory(account.usual(), 1100);
+	let options = [...host.querySelectorAll("#account-language option")];
+	let names = options.map((option) => option.textContent?.trim());
+
+	expect(names).toEqual(expect.arrayContaining(["Español", "Français"]));
+});
