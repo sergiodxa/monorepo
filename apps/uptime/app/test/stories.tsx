@@ -10,12 +10,10 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
-import { translate } from "~/app/initializers/i18n";
 import { StoryIntlImports, StoryIntlScript } from "~/app/test/story-intl";
 import DocumentLayout from "~/resources/layouts/document";
 
-/** The app's own English translator, as a request publishes it on `ctx.intl`. */
-export const STORY_INTL = translate("en").intl;
+export { STORY_INTL } from "~/app/test/story-intl";
 
 /** The language every story is written in. */
 export const STORY_LOCALE = "en";

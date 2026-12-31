@@ -14,13 +14,14 @@ import { clientEntry } from "remix/component";
 
 import en from "~/resources/locales/en";
 
-const { intl } = createTranslator({
+/** The English translator, built from its bundle alone so a story loads the same in a browser test. */
+export const STORY_INTL = createTranslator({
 	resources: { en },
 	supportedLanguages: ["en"],
 	fallbackLanguage: "en",
-})("en");
+})("en").intl;
 
-if (typeof document !== "undefined") setIntl(intl);
+if (typeof document !== "undefined") setIntl(STORY_INTL);
 
 /** Shows nothing, and brings to the page the addresses {@link StoryIntlScript} loads its imports from. */
 const StoryIntlImports = clientEntry(import.meta.url, function StoryIntlImports() {
@@ -40,7 +41,7 @@ export function StoryIntlScript() {
 
 /** Gives a component the translator the page around it publishes. */
 export default function StoryIntl(handle: Handle<{ children: RemixNode }>) {
-	return () => <IntlProvider intl={intl}>{handle.props.children}</IntlProvider>;
+	return () => <IntlProvider intl={STORY_INTL}>{handle.props.children}</IntlProvider>;
 }
 
 export { StoryIntlImports };
