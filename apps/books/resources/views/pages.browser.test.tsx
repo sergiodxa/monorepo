@@ -50,7 +50,7 @@ const CHAPTER_SOURCE = `Opening paragraph of the chapter, long enough to wrap ac
 
 A paragraph with \`inline_code\` in it, and a list:
 
-- One item
+- \`id_token_signing_alg_values_supported\`: an identifier wider than a phone's column
 - Another item
 
 ### A subsection
@@ -58,6 +58,8 @@ A paragraph with \`inline_code\` in it, and a list:
 \`\`\`ts
 let authorizeUrl = new URL("https://auth.example.com/authorize?client_id=a-very-long-client-identifier");
 \`\`\`
+
+A paragraph right after the code.
 
 ## Second section
 
@@ -106,7 +108,7 @@ const PAGES: Record<string, () => RemixNode> = {
 						fragment: "section-2-3",
 						sections: [{ title: "A subsection", fragment: "section-3-10" }],
 					},
-					{ title: "Second section", fragment: "section-2-16" },
+					{ title: "Second section", fragment: "section-2-18" },
 				]}
 				minutes={10}
 				download="/sample/download?expires=1&signature=a"
@@ -218,7 +220,44 @@ describe("the email form", () => {
 	});
 });
 
+describe("the page's call to action", () => {
+	test.each([
+		["home", "button[type='submit']"],
+		["sample", "button[type='submit']"],
+		["not found", "main a[data-variant='solid']"],
+		["chapter", "main a[data-variant='solid']"],
+	])("is one flat colour on the %s page, with no rule drawn inside it", async (name, selector) => {
+		let container = await mount(name);
+		let cta = container.querySelector(selector) ?? never();
+
+		expect(getComputedStyle(cta).boxShadow).toBe("none");
+	});
+
+	test("keeps the ink rule around a control the colour of the paper", async () => {
+		let container = await mount("chapter");
+		let download = container.querySelector("main a[data-variant='surface']") ?? never();
+
+		expect(getComputedStyle(download).boxShadow).toContain("inset");
+	});
+});
+
 describe("the chapter", () => {
+	test("leaves at least as much space after a code block as before it", async () => {
+		let container = await mount("chapter");
+		let block = container.querySelector("pre")?.getBoundingClientRect();
+		let [heading, after] = [
+			container.querySelector("h3[id^='section-']"),
+			[...container.querySelectorAll("p")].find((p) =>
+				p.textContent?.startsWith("A paragraph right"),
+			),
+		].map((element) => element?.getBoundingClientRect());
+
+		let above = (block?.top ?? 0) - (heading?.bottom ?? 0);
+		let below = (after?.top ?? 0) - (block?.bottom ?? 0);
+		expect(above).toBeGreaterThan(0);
+		expect(below).toBeGreaterThanOrEqual(above);
+	});
+
 	test("lists its sections beside the text from a wide screen, at a reading measure", async () => {
 		await page.viewport(1280, 900);
 		let container = await mount("chapter");

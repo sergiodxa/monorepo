@@ -108,7 +108,7 @@ function ContentsLabel() {
 /**
  * Renders the page's `<main>`. Headings carry ids the contents link to. The side contents stick
  * only in a window tall enough to show them whole, and never scroll on their own: a sticky
- * scroller shakes against the page in Safari.
+ * scroller shakes against the page in Safari. A long identifier breaks to stay on a phone's page.
  *
  * @param handle Runtime handle carrying the chapter, its outline and its links.
  * @returns The render function producing the page's main content.
@@ -226,6 +226,8 @@ export default function ChapterView(handle: Handle<ChapterView.Props>) {
 									when("& :is(h2, h3)", raw({ fontWeight: "500" })),
 									when("& h2", raw({ letterSpacing: "-0.015em" })),
 									when("& pre, & code", raw({ fontFamily: "var(--ui-font-mono)" })),
+									when("& :not(pre) > code", raw({ overflowWrap: "anywhere" })),
+									when("& > :has(> pre)", raw({ marginBlockEnd: "var(--ui-typeset-flow)" })),
 									when("& a", raw({ color: "var(--ui-brand-fg)" })),
 								]}
 							>
