@@ -12,8 +12,9 @@ import { Dialog } from "./dialog.js";
 import { TextField } from "./text-field.js";
 import { Text } from "./text.js";
 
-export default {
-	form: () => (
+/** A form in a dialog, with the button that opens it. */
+function InviteDialog() {
+	return () => (
 		<>
 			<Button commandfor="invite" command="show-modal">
 				Invite people
@@ -37,7 +38,11 @@ export default {
 				<Dialog.Close commandfor="invite" aria-label="Close" />
 			</Dialog>
 		</>
-	),
+	);
+}
+
+export default {
+	form: () => <InviteDialog />,
 	longText: () => (
 		<>
 			<Button commandfor="terms" command="show-modal">
@@ -61,5 +66,10 @@ export default {
 				<Dialog.Close commandfor="terms" aria-label="Close" />
 			</Dialog>
 		</>
+	),
+	open: () => (
+		<div data-story-press="[command=show-modal]">
+			<InviteDialog />
+		</div>
 	),
 } satisfies Stories;

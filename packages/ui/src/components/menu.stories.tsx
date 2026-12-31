@@ -1,10 +1,12 @@
 /**
- * The menu behind the button that opens it, with sections, shortcuts and a disabled item.
+ * The menu behind the button that opens it, closed and open, with sections, shortcuts and a
+ * disabled item.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Handle } from "@remix-run/component";
 import type { Stories } from "@sdxc/stories";
 
 import { ChevronDownIcon, CopyIcon, PencilIcon, ShareIcon, TrashIcon } from "@sdxc/icons";
@@ -16,10 +18,16 @@ import { Keyboard } from "./keyboard.js";
 import { Menu } from "./menu.js";
 import { Section } from "./section.js";
 
-export default {
-	sections: () => (
+/** What can be done to an issue; `open` presses the button as the story loads. */
+function IssueMenu(handle: Handle<{ open?: boolean }>) {
+	return () => (
 		<>
-			<Button commandfor="issue-menu" command="toggle-popover" variant="outline">
+			<Button
+				commandfor="issue-menu"
+				command="toggle-popover"
+				variant="outline"
+				data-story-press={handle.props.open ? "" : undefined}
+			>
 				Issue actions
 				<ChevronDownIcon />
 			</Button>
@@ -48,5 +56,10 @@ export default {
 				</Menu.Item>
 			</Menu>
 		</>
-	),
+	);
+}
+
+export default {
+	sections: () => <IssueMenu />,
+	open: () => <IssueMenu open />,
 } satisfies Stories;

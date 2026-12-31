@@ -11,7 +11,7 @@ import type { Handle } from "@remix-run/component";
 import type { Stories } from "@sdxc/stories";
 
 import { clientEntry, on } from "@remix-run/component";
-import { monthGrid, toDayKey } from "@sdxc/dates";
+import { monthGrid, systemTimeZone, toDayKey } from "@sdxc/dates";
 
 import { CalendarModel } from "../behaviors/index.js";
 import { calendarKeys } from "../mixins/index.js";
@@ -21,11 +21,11 @@ import { Calendar } from "./calendar.js";
 /** Column headings, in the order the weeks are laid out. */
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** The zone the days are read in, fixed so the server and the browser draw the same grid. */
-const TIME_ZONE = "UTC";
+/** The reader's own zone, the one the calendar's model counts days in. */
+const TIME_ZONE = systemTimeZone();
 
 /** The day the story opens on. */
-const TODAY = new Date(Date.UTC(2026, 8, 15));
+const TODAY = new Date(2026, 8, 15);
 
 /** Picks one day, with the days before {@link TODAY} disabled and Sundays unavailable. */
 export const DayPicker = clientEntry(import.meta.url, function DayPicker(handle: Handle) {
@@ -73,7 +73,7 @@ export const DayPicker = clientEntry(import.meta.url, function DayPicker(handle:
 										tabIndex={day.key === focused ? 0 : -1}
 										aria-selected={day.key === selected ? "true" : undefined}
 										aria-disabled={day.date < TODAY ? "true" : undefined}
-										data-unavailable={day.date.getUTCDay() === 0 ? "" : undefined}
+										data-unavailable={day.date.getDay() === 0 ? "" : undefined}
 										data-outside-month={day.inMonth ? undefined : ""}
 										mix={on("click", () => {
 											if (day.date < TODAY) return;
@@ -81,7 +81,7 @@ export const DayPicker = clientEntry(import.meta.url, function DayPicker(handle:
 											void handle.update();
 										})}
 									>
-										{day.date.getUTCDate()}
+										{day.date.getDate()}
 									</Calendar.Cell>
 								))}
 							</Calendar.Row>

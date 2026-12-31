@@ -7,15 +7,23 @@
  */
 
 import type { Handle, RemixNode } from "@remix-run/component";
+import type { StoriesConfig } from "@sdxc/stories";
 
 import { css } from "@remix-run/component";
+import { bg } from "@sdxc/u/color";
 
 import "../src/reset.css";
 import "../src/theme.css";
 
-/** Hue and chroma of each ramp; the package leaves the palette to the app that uses it. */
+/** The test folder holds the short clip the video stories play, at `/reel.webm`. */
+export const config = { public: "./src/test" } satisfies StoriesConfig;
+
+/**
+ * Hue and chroma of each ramp; the package leaves the palette to the app that uses it. The gray one
+ * has no hue, so a color mixed with it keeps its own.
+ */
 const RAMPS = {
-	neutral: { hue: 0, chroma: 0 },
+	neutral: { hue: "none", chroma: 0 },
 	brand: { hue: 262, chroma: 0.19 },
 	success: { hue: 150, chroma: 0.15 },
 	warning: { hue: 75, chroma: 0.15 },
@@ -53,18 +61,22 @@ export default function StoriesLayout(handle: Handle<{ children: RemixNode }>) {
 		<html
 			lang="en"
 			class="system"
-			mix={css({
-				...PALETTE,
-				colorScheme: "light dark",
-				background: "light-dark(white, var(--ui-color-neutral-950))",
-				color: "light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-100))",
-			})}
+			mix={[
+				bg(),
+				css({
+					...PALETTE,
+					colorScheme: "light dark",
+					color: "light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-100))",
+				}),
+			]}
 		>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 			</head>
-			<body mix={css({ padding: "24px" })}>{handle.props.children}</body>
+			<body mix={css({ padding: "24px", "&:has(> [data-story-page])": { padding: 0 } })}>
+				{handle.props.children}
+			</body>
 		</html>
 	);
 }

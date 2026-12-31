@@ -56,10 +56,10 @@ function importedFolders(file: string): string[] {
 	return folders;
 }
 
-/** The non-test modules under one folder of `src/`, at any depth. */
+/** The modules a consumer imports under one folder of `src/`, at any depth. */
 function modulesIn(folder: string): string[] {
 	return globSync("**/*.{ts,tsx}", { cwd: join(SRC, folder) })
-		.filter((file) => !/\.test\.tsx?$/.test(file))
+		.filter((file) => !/\.(?:test|stories)\.tsx?$/.test(file))
 		.map((file) => join(SRC, folder, file));
 }
 
