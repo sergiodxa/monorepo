@@ -27,7 +27,7 @@ import {
 	justify,
 	vstack,
 } from "@sdxc/u/layout";
-import { is, m, maxBs, maxIs, mbs, paddingLeft, paddingRight, pbe, pbs } from "@sdxc/u/size";
+import { bs, is, m, maxBs, maxIs, mbs, paddingLeft, paddingRight, pbe, pbs } from "@sdxc/u/size";
 import { data } from "@sdxc/u/state";
 import { fontSize, pretty } from "@sdxc/u/typography";
 
@@ -85,7 +85,7 @@ export namespace Sheet {
 }
 
 /**
- * Renders the panel through {@link Dialog}: fixed, pinned to whichever
+ * Renders the panel through {@link Dialog}: fixed, filling whichever
  * inline edge `side` names with the far edge released to `auto`, and slid
  * via `@starting-style`/`allow-discrete` so the close animates too.
  *
@@ -129,6 +129,8 @@ export function Sheet(handle: Handle<Sheet.Props>) {
 						is("min(90vw, var(--ui-sheet-size, 24rem))"),
 						insBs("0"),
 						insBe("0"),
+						/** A `<dialog>` sizes to its content even with both insets pinned, so the panel asks for its edge. */
+						bs("full"),
 						enterExit({
 							translate: "var(--ui-sheet-enter-offset)",
 							duration: durations.slow,

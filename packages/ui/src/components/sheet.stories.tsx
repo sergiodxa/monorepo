@@ -12,7 +12,7 @@ import type { Stories } from "@sdxc/stories";
 import { clientEntry, css, on } from "@remix-run/component";
 import { SlidersHorizontalIcon, TrashIcon } from "@sdxc/icons";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { bs, is } from "@sdxc/u/size";
+import { is } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 
 import { Empty } from "../app/empty.js";
@@ -61,12 +61,7 @@ export const Cart = clientEntry(import.meta.url, function Cart(handle: Handle) {
 					<Badge variant="secondary">{lines.length}</Badge>
 					<Keyboard>⌘B</Keyboard>
 				</Button>
-				<Sheet
-					id="cart"
-					side="right"
-					aria-labelledby="cart-title"
-					mix={[hotkey("mod+b"), bs("100%")]}
-				>
+				<Sheet id="cart" side="right" aria-labelledby="cart-title" mix={hotkey("mod+b")}>
 					<Sheet.Header>
 						<Sheet.Title id="cart-title">Your cart</Sheet.Title>
 						<Sheet.Description>
@@ -140,7 +135,7 @@ function FilterSheet() {
 				<SlidersHorizontalIcon />
 				Filters
 			</Button>
-			<Sheet id="filters" side="left" aria-labelledby="filters-title" mix={bs("100%")}>
+			<Sheet id="filters" side="left" aria-labelledby="filters-title">
 				<Sheet.Header>
 					<Sheet.Title id="filters-title">Filter monitors</Sheet.Title>
 					<Sheet.Description>Narrow the list to the checks you care about.</Sheet.Description>
