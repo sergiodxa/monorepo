@@ -12,6 +12,7 @@ import type { MixinFactory } from "@remix-run/component";
 import { createMixin } from "@remix-run/component";
 
 import { prefersReducedMotion } from "../utils/prefers-reduced-motion.js";
+import { logicalArrowKey } from "../utils/writing-direction.js";
 
 /** Attribute on the element holding every list the mixin moves items between. */
 export const SORTABLE_ATTRIBUTE = "data-sortable";
@@ -305,7 +306,7 @@ function connect(
 		let from = item?.closest<HTMLElement>(`[${SORTABLE_LIST_ATTRIBUTE}]`);
 		if (!root || !item || !from || !root.contains(item)) return;
 		if (focused?.matches("input, textarea, select, [contenteditable]")) return;
-		let target = keyTarget(root, item, from, event.key);
+		let target = keyTarget(root, item, from, logicalArrowKey(event.key, root));
 		if (!target) return;
 		event.preventDefault();
 		move(item, from, target.list, target.before);

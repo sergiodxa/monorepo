@@ -11,6 +11,9 @@ import type { RenderResult } from "@remix-run/component/test";
 
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { rightToLeft } from "../test/direction.js";
 
 import { sortable } from "./sortable.js";
 
@@ -126,5 +129,34 @@ describe("sortable", () => {
 		expect(order(root)).toEqual(["one", "three", "two"]);
 		expect(document.activeElement).toBe(link);
 		expect(root.querySelector("[data-sortable-status]")!.textContent).toBe("Moved within Queue");
+	});
+});
+
+describe("sortable right to left", () => {
+	test("sends an item to the list on the side the arrow points to", async () => {
+		rightToLeft();
+		mounted = render(
+			<section data-sortable style="display: flex">
+				<span hidden mix={[sortable()]} />
+				{["queue", "done"].map((list) => (
+					<div data-sortable-list={list}>
+						<ul data-sortable-items>
+							<li data-sortable-item={`${list}-item`}>
+								<a href={`#${list}`}>{list}</a>
+							</li>
+						</ul>
+					</div>
+				))}
+			</section>,
+		);
+		await settle();
+		let link = mounted.container.querySelector<HTMLElement>('a[href="#queue"]')!;
+		let list = () => link.closest("[data-sortable-list]")?.getAttribute("data-sortable-list");
+		link.focus();
+
+		await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+		expect(list()).toBe("done");
+		await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+		expect(list()).toBe("queue");
 	});
 });
