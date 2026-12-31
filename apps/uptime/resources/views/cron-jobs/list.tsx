@@ -20,6 +20,7 @@ import type { SelectCronJobMonitor } from "~/database/schema";
 import { describeSchedule } from "~/app/services/cron-text";
 import { withPrefix } from "~/app/services/prefixed-translate";
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
@@ -138,7 +139,7 @@ export default function CronJobListView(handle: Handle<CronJobListView.Props>) {
 													monitorId: monitor.id,
 												})}
 											>
-												{monitor.name}
+												<ClippedText text={monitor.name} />
 											</Table.RowLink>{" "}
 											{monitor.enabled_at === null && (
 												<Badge {...badgeVariant("neutral")}>{t("table.disabled")}</Badge>

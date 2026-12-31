@@ -13,7 +13,7 @@ import type { Handle } from "remix/component";
 
 import { GlobeIcon, PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
-import { flex, flexWrap, gap, items } from "@sdxc/u/layout";
+import { flex, flexWrap, gap, items, vstack } from "@sdxc/u/layout";
 import { fontSize } from "@sdxc/u/typography";
 import { Badge, LinkButton, RelativeTime, StatusDot } from "@sdxc/ui";
 import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
@@ -21,6 +21,7 @@ import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 import type { SelectDnsMonitor } from "~/database/schema";
 
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import RegistrationBadge from "~/resources/components/registration-badge";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
@@ -118,7 +119,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 				</Empty.Action>
 			</Empty>
 		) : (
-			<>
+			<div mix={[vstack({ gap: 4, align: "stretch" })]}>
 				<ListFilterBar
 					id="dns-monitors-filters"
 					url={url}
@@ -187,7 +188,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 														monitorId: monitor.id,
 													})}
 												>
-													{monitor.name}
+													<ClippedText text={monitor.name} />
 												</Table.RowLink>{" "}
 												{!monitor.is_enabled && (
 													<Badge {...badgeVariant("neutral")}>
@@ -196,7 +197,9 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 												)}
 											</Table.Cell>
 											<Table.Cell>
-												<code mix={[fontSize("sm"), fg("neutral.muted")]}>{monitor.domain}</code>
+												<code mix={[fontSize("sm"), fg("neutral.muted")]}>
+													<ClippedText text={monitor.domain} />
+												</code>
 											</Table.Cell>
 											<Table.StatusCell color={STATUS_COLOR[listStatus(monitor)]}>
 												{statusLabel(listStatus(monitor))}
@@ -248,7 +251,7 @@ export default function DnsMonitorListView(handle: Handle<DnsMonitorListView.Pro
 						</Table>
 					</Table.Container>
 				)}
-			</>
+			</div>
 		);
 	};
 }

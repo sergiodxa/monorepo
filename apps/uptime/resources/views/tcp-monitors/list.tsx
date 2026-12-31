@@ -13,6 +13,7 @@ import type { Handle } from "remix/component";
 
 import { NetworkIcon, PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
+import { vstack } from "@sdxc/u/layout";
 import { fontSize } from "@sdxc/u/typography";
 import { Badge, LinkButton, StatusDot } from "@sdxc/ui";
 import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
@@ -20,6 +21,7 @@ import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 import type { SelectTcpMonitor } from "~/database/schema";
 
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
@@ -105,7 +107,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 				</Empty.Action>
 			</Empty>
 		) : (
-			<>
+			<div mix={[vstack({ gap: 4, align: "stretch" })]}>
 				<ListFilterBar
 					id="tcp-monitors-filters"
 					url={url}
@@ -170,7 +172,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 													monitorId: monitor.id,
 												})}
 											>
-												{monitor.name}
+												<ClippedText text={monitor.name} />
 											</Table.RowLink>{" "}
 											{!monitor.is_enabled && (
 												<Badge {...badgeVariant("neutral")}>
@@ -180,7 +182,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 										</Table.Cell>
 										<Table.Cell>
 											<code mix={[fontSize("sm"), fg("neutral.muted")]}>
-												{monitor.host}:{monitor.port}
+												<ClippedText text={`${monitor.host}:${monitor.port}`} />
 											</code>
 										</Table.Cell>
 										<Table.StatusCell color={STATUS_COLOR[listStatus(monitor)]}>
@@ -215,7 +217,7 @@ export default function TcpMonitorListView(handle: Handle<TcpMonitorListView.Pro
 						</Table>
 					</Table.Container>
 				)}
-			</>
+			</div>
 		);
 	};
 }

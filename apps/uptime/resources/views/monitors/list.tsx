@@ -13,13 +13,14 @@ import type { Handle } from "remix/component";
 import { MonitorIcon, PencilIcon, PlusIcon, TrashIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { font, fontSize, truncate } from "@sdxc/u/typography";
+import { font, fontSize } from "@sdxc/u/typography";
 import { AlertDialog, Badge, Button, LinkButton } from "@sdxc/ui";
 import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 
 import type { SelectMonitor } from "~/database/schema";
 
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
@@ -193,7 +194,7 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 															monitorId: monitor.id,
 														})}
 													>
-														{monitor.name}
+														<ClippedText text={monitor.name} />
 													</Table.RowLink>
 													{monitor.enabled_at === null && (
 														<Badge {...badgeVariant("neutral")}>
@@ -203,11 +204,8 @@ export default function MonitorListView(handle: Handle<MonitorListView.Props>) {
 												</span>
 											</Table.Cell>
 											<Table.Cell>
-												<code
-													title={monitor.url}
-													mix={[font("mono"), fontSize("xs"), fg("neutral.muted"), truncate()]}
-												>
-													{monitor.url}
+												<code mix={[font("mono"), fontSize("xs"), fg("neutral.muted")]}>
+													<ClippedText text={monitor.url} />
 												</code>
 											</Table.Cell>
 											<Table.StatusCell color={STATUS_COLOR[status]}>
