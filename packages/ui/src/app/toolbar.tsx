@@ -14,8 +14,8 @@ import { attrs } from "@remix-run/component";
 import { bg, border } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { mergeMix } from "@sdxc/u/general";
-import { flexCol, hstack, items } from "@sdxc/u/layout";
-import { pb, pi } from "@sdxc/u/size";
+import { flexCol, flexWrap, hstack, items } from "@sdxc/u/layout";
+import { is, pb, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 
 /**
@@ -53,7 +53,8 @@ export namespace Toolbar {
 /**
  * Renders a bordered, tinted panel grouping a set of interactive controls
  * along one axis. The host carries the `toolbar` role and lays its children
- * out as a row by default, flipping to a column when `aria-orientation="vertical"`.
+ * out as a row that wraps, flipping to a column when `aria-orientation="vertical"`. In the
+ * row a `Select` is as wide as its longest option unless its `mix` sets a width.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the toolbar's markup.
@@ -85,6 +86,10 @@ export function Toolbar(handle: Handle<Toolbar.Props>) {
 						bg("neutral.tint"),
 						pb(2),
 						pi(2),
+						when('&[aria-orientation="horizontal"]', [
+							flexWrap("wrap"),
+							when("& > select", is("auto")),
+						]),
 						when('&[aria-orientation="vertical"]', [flexCol(), items("start")]),
 					],
 					mix,

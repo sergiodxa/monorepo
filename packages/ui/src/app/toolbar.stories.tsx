@@ -51,7 +51,7 @@ function FormatToggle(handle: Handle<{ label: string; pressed?: boolean; childre
 export const Formatting = clientEntry(import.meta.url, function Formatting(_handle: Handle) {
 	return () => (
 		<Toolbar aria-label="Formatting">
-			<Select aria-label="Block type" mix={is("9rem")}>
+			<Select aria-label="Block type">
 				<Select.Option value="p">Paragraph</Select.Option>
 				<Select.Option value="h2">Heading 2</Select.Option>
 				<Select.Option value="quote">Quote</Select.Option>
