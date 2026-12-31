@@ -75,6 +75,8 @@ const ACTIVE_DISC =
 /** The stack's look: the square, the disc's rest and pulled positions, and the sleeve's shadow. */
 function stackStyles() {
 	return raw({
+		"--sleeve-stack-side": "1",
+		"&:dir(rtl)": { "--sleeve-stack-side": "-1" },
 		position: "relative",
 		display: "grid",
 		aspectRatio: "1",
@@ -86,8 +88,8 @@ function stackStyles() {
 			margin: "3%",
 			overflow: "clip",
 			borderRadius: "50%",
-			translate: "var(--ui-sleeve-stack-offset) 0",
-			rotate: "var(--ui-sleeve-stack-angle)",
+			translate: "calc(var(--ui-sleeve-stack-offset) * var(--sleeve-stack-side)) 0",
+			rotate: "calc(var(--ui-sleeve-stack-angle) * var(--sleeve-stack-side))",
 		},
 		[ACTIVE_DISC]: {
 			"--ui-sleeve-stack-offset": "var(--ui-sleeve-stack-pull, 40%)",

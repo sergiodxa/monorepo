@@ -19,6 +19,7 @@ import { Equalizer } from "./equalizer.js";
 import { MediaTile } from "./media-tile.js";
 import { PlayerBar } from "./player-bar.js";
 import { QueueList } from "./queue-list.js";
+import { SleeveStack } from "./sleeve-stack.js";
 import { TrackList } from "./track-list.js";
 
 import "../reset.css";
@@ -532,5 +533,30 @@ describe("PlayerBar right to left", () => {
 		let range = host.querySelector("input")!;
 
 		expect(getComputedStyle(range).getPropertyValue("--player-bar-range-end")).toBe("left");
+	});
+});
+
+describe("SleeveStack right to left", () => {
+	test("slides the disc out of the sleeve's left side", () => {
+		rightToLeft();
+		let host = mount(
+			200,
+			<SleeveStack style="--ui-sleeve-stack-offset: 40%">
+				<SleeveStack.Disc>
+					<svg viewBox="0 0 100 100" aria-hidden="true" />
+				</SleeveStack.Disc>
+				<SleeveStack.Sleeve>
+					<svg viewBox="0 0 100 100" aria-hidden="true" />
+				</SleeveStack.Sleeve>
+			</SleeveStack>,
+		);
+		let centre = (selector: string) => {
+			let box = host.querySelector(selector)!.getBoundingClientRect();
+			return box.left + box.width / 2;
+		};
+
+		expect(centre("[data-slot=sleeve-stack-disc]")).toBeLessThan(
+			centre("[data-slot=sleeve-stack-sleeve]"),
+		);
 	});
 });
