@@ -56,7 +56,10 @@ export namespace TypedTerminal {
 	/** Ink an output line prints in: a pass, a failure, or a quiet aside. */
 	export type Status = "ok" | "fail" | "muted";
 
-	/** Panel the session plays on: the dark terminal, or the page's own raised code card. */
+	/**
+	 * Panel the session plays on: the `terminal`, which inverts the page's scheme (dark on a
+	 * light page, light on a dark one), or the page's own raised `code` card.
+	 */
 	export type Variant = "terminal" | "code";
 
 	/** One line of the session. */
