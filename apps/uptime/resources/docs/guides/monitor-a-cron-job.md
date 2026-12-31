@@ -37,14 +37,14 @@ Store it where the job can read it, such as an `UPTIME_API_KEY` environment vari
 
 Open the cron job's page. **Ping this monitor** shows the command with this monitor's address filled in. Add it as the job's last step:
 
-```bash title="Terminal"
+```bash {% title="Terminal" %}
 curl -X POST https://uptime.sergiodxa.com/api/v1/cron-jobs/<cron-job-id>/ping \
   -H "Authorization: Bearer $UPTIME_API_KEY"
 ```
 
 In a crontab, chain it with `&&` so a failed run never checks in:
 
-```bash title="crontab"
+```bash {% title="crontab" %}
 0 * * * * your-job.sh && curl -fsS -X POST https://uptime.sergiodxa.com/api/v1/cron-jobs/<cron-job-id>/ping -H "Authorization: Bearer $UPTIME_API_KEY"
 ```
 

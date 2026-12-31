@@ -11,8 +11,17 @@
 
 import { describe, expect, test } from "vitest";
 
-import { docKind, findDoc, getDocLoader, listDocs } from "./docs";
+import { docKind, findDoc, getDocLoader, listDocs, loadDocSources } from "./docs";
 import { toDocsTree } from "./docs-format";
+
+describe("loadDocSources", () => {
+	/** A title outside an annotation becomes part of the language, which readers then see as is. */
+	test("writes what a code block says beside its language as an annotation", async () => {
+		for (let { path, source } of await loadDocSources()) {
+			expect(source.match(/^```\S+ (?!\{% ).+$/gm), path).toBeNull();
+		}
+	});
+});
 
 describe("listDocs", () => {
 	test("returns non-empty sections", async () => {

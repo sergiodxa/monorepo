@@ -41,7 +41,7 @@ Sign up a dedicated account the monitor can use, such as `uptime-monitor@example
 
 Open <ui>Flow Monitors</ui> in the sidebar and click <ui>Create</ui>. Give it a <ui>Monitor name</ui>, then write the steps in <ui>Flow</ui>. This one signs in through an API, then uses the token it got back:
 
-```text title="Flow"
+```text {% title="Flow" %}
 test "a member can sign in and load their account" {
 	when {
 		let session = http.post "https://app.example.com/api/sessions" form {
