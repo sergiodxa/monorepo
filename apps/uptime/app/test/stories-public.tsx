@@ -13,6 +13,11 @@ import type { TableOfContents } from "@sdxc/ui";
 import type { Handle, RemixNode } from "remix/component";
 
 import { lastNDays } from "@sdxc/dates";
+import { highlight } from "@sdxc/highlight/markdown";
+import { Markdown } from "@sdxc/markdown";
+import { headings } from "@sdxc/markdown/plugin/headings";
+import { toRemix } from "@sdxc/markdown/remix";
+import { unwrap } from "@sdxc/result";
 import { raw } from "@sdxc/u/general";
 import { font } from "@sdxc/u/typography";
 
@@ -26,6 +31,7 @@ import type {
 	SelectTrialWatchResult,
 } from "~/database/schema";
 
+import { MARKDOWN_OPTIONS } from "~/app/services/docs-format";
 import { estimateFromQuery } from "~/app/services/pricing-estimate";
 import {
 	minutesAgo,
@@ -36,6 +42,7 @@ import {
 	STORY_TEAM,
 	StoryPage,
 } from "~/app/test/stories";
+import { docsMarkdownComponents } from "~/resources/components/docs-markdown";
 import DocsLayout, { buildDocsLabels } from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import MarketingLayout, {
@@ -81,6 +88,11 @@ export function BandPage(handle: Handle<{ children: RemixNode }>) {
 			<main mix={[font("sans"), raw(MARKETING_TOKENS)]}>{handle.props.children}</main>
 		</StoryPage>
 	);
+}
+
+/** A part of the public site, in the type its pages are set in. */
+export function PublicPart(handle: Handle<{ children: RemixNode }>) {
+	return () => <div mix={[font("sans"), raw(MARKETING_TOKENS)]}>{handle.props.children}</div>;
 }
 
 /** Answers the pricing estimate's bill for the monitors named in the frame's address. */
@@ -256,6 +268,32 @@ export function DocsPage(handle: Handle<DocsPageProps>) {
 					{children}
 				</DocsLayout>
 			</DocumentLayout>
+		);
+	};
+}
+
+/** A guide's Markdown, anchored, painted and drawn as its page draws it. */
+export function Guide(handle: Handle<{ source: string }>) {
+	return () => {
+		let { document } = unwrap(Markdown.parse(handle.props.source, { tags: MARKDOWN_OPTIONS.tags }));
+		let painted = unwrap(Markdown.walk(unwrap(Markdown.walk(document, headings())), highlight));
+		return (
+			<>
+				{toRemix(painted, {
+					components: docsMarkdownComponents({
+						copy: STORY_T("docs.code.copy"),
+						copied: STORY_T("docs.code.copied"),
+						alerts: {
+							note: STORY_T("docs.alerts.note"),
+							tip: STORY_T("docs.alerts.tip"),
+							important: STORY_T("docs.alerts.important"),
+							warning: STORY_T("docs.alerts.warning"),
+							caution: STORY_T("docs.alerts.caution"),
+						},
+						t: STORY_T,
+					}),
+				})}
+			</>
 		);
 	};
 }
