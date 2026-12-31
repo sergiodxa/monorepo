@@ -10,12 +10,7 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 
 import { mf } from "@sdxc/microformats/ui";
-import { fg } from "@sdxc/u/color";
-import { listStyle } from "@sdxc/u/general";
 import { gap, grid } from "@sdxc/u/layout";
-import { m, maxIs, mbs, mis, p } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
-import { Badge, Heading, Link } from "@sdxc/ui";
 
 import type { FeedViewModel } from "~/app/http/view-models/feed";
 import type { Kind } from "~/app/models/kinds";
@@ -23,11 +18,9 @@ import type { Kind } from "~/app/models/kinds";
 import { LISTING_ENTRIES, socialCardVersion } from "~/app/services/social-card";
 import { ACTOR_ID } from "~/config/activitypub";
 import { PROFILE } from "~/config/profile";
-import { ActivityRow } from "~/resources/components/activity-row";
-import { InlinePost } from "~/resources/components/inline-post";
-import { entryPrefetch } from "~/resources/components/prefetch-hints";
 import { BlogLayout } from "~/resources/layouts/blog";
-import routes from "~/routes/web";
+import { Activity } from "~/resources/views/feed/activity";
+import { Intro } from "~/resources/views/feed/intro";
 
 /**
  * Shapes the feed page model consumed by the view renderer.
@@ -77,52 +70,8 @@ export function FeedView() {
 			}}
 		>
 			<main mix={[mf("h-feed"), grid(), gap(4)]}>
-				<Heading level={1} mix={[mf("p-name"), m(0), text("4xl")]}>
-					Sergio Xalambrí
-				</Heading>
-				<p mix={[m(0), fg("neutral"), maxIs("60ch"), text("lg")]}>
-					Web Developer from Buenos Aires with 10+ years of experience. I work at
-					<strong> Daffy</strong> and maintain several open-source libraries around React Router and
-					OAuth2.
-				</p>
-				<p mix={[m(0), mbs(1), fg("neutral"), text("lg")]}>
-					Subscribe to my content using <Link href={routes.rss.feed.href()}>RSS</Link>,{" "}
-					<Link href={routes.atom.feed.href()}>Atom</Link>, or{" "}
-					<Link href={routes.jsonFeed.feed.href()}>JSON Feed</Link>.
-				</p>
-
-				<Heading level={2} mix={[m(0), mbs(2), text("2xl")]}>
-					Activity
-				</Heading>
-
-				<ol mix={[m(0), p(0), listStyle("none"), grid(), gap(4)]}>
-					{model.activity.map((item, index) => (
-						<ActivityRow
-							key={item.href + String(index)}
-							kind={item.kind}
-							href={item.href}
-							date={item.date}
-							prefetch={entryPrefetch(index, item.href)}
-							mix={[mf("h-entry")]}
-							inline={item.inline ? <InlinePost {...item.inline} /> : undefined}
-							linkMix={[
-								item.inline
-									? mf("u-url")
-									: mf(item.kind === "bookmark" ? "u-bookmark-of" : "u-url", "p-name"),
-							]}
-							dateMix={[mf("dt-published")]}
-							badge={
-								item.preview ? (
-									<Badge color="warning" variant="secondary" mix={[mis(2)]}>
-										Preview
-									</Badge>
-								) : undefined
-							}
-						>
-							{item.label}
-						</ActivityRow>
-					))}
-				</ol>
+				<Intro />
+				<Activity activity={model.activity} />
 			</main>
 		</BlogLayout>
 	);
