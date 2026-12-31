@@ -9,19 +9,14 @@
 
 import type { Handle } from "remix/component";
 
-import { Button, Form } from "@sdxc/ui";
 import { getContext } from "remix/middleware/async-context";
 
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 
 import { getViewer } from "~/app/services/viewer";
-import FormPage from "~/resources/components/form-page";
-import SettingsSection from "~/resources/components/settings-section";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import FlowMonitorFormFields, {
-	NEW_FLOW_MONITOR_VALUES,
-} from "~/resources/views/flow-monitors/form";
+import NewFlowMonitorView from "~/resources/views/flow-monitors/new-view";
 import routes from "~/routes/web";
 
 export namespace NewFlowMonitorPage {
@@ -65,34 +60,12 @@ export default function NewFlowMonitorPage(handle: Handle<NewFlowMonitorPage.Pro
 						},
 					]}
 				>
-					<FormPage>
-						<Form
-							method="post"
-							action={routes.actions.monitor.flow.create.href({ team: ctx.team.slug })}
-							issues={submission?.issues}
-						>
-							<SettingsSection
-								id="basics"
-								title={ctx.intl.t("page.createFlowMonitor.form.sections.basics.title")}
-								description={ctx.intl.t("page.createFlowMonitor.form.sections.basics.description")}
-							>
-								<SettingsSection.Card>
-									<SettingsSection.Body>
-										<FlowMonitorFormFields
-											values={NEW_FLOW_MONITOR_VALUES}
-											submission={submission}
-											verifiedDomains={verifiedDomains}
-											intl={ctx.intl}
-											page="createFlowMonitor"
-										/>
-									</SettingsSection.Body>
-									<SettingsSection.Footer>
-										<Button type="submit">{ctx.intl.t("page.createFlowMonitor.form.cta")}</Button>
-									</SettingsSection.Footer>
-								</SettingsSection.Card>
-							</SettingsSection>
-						</Form>
-					</FormPage>
+					<NewFlowMonitorView
+						verifiedDomains={verifiedDomains}
+						submission={submission}
+						team={ctx.team}
+						intl={ctx.intl}
+					/>
 				</AppShell>
 			</DocumentLayout>
 		);

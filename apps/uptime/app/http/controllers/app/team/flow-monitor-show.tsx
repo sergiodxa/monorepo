@@ -10,10 +10,7 @@
 import { notFound } from "@sdxc/http/response/html";
 import { IntlProvider } from "@sdxc/i18n/ui";
 import { PencilIcon, TrashIcon } from "@sdxc/icons";
-import { vstack } from "@sdxc/u/layout";
-import { AlertDialog, Badge, Button, LinkButton, Menu, PropertyList, RelativeTime } from "@sdxc/ui";
-import { StatCard } from "@sdxc/ui/app";
-import { Frame } from "remix/component";
+import { Badge, LinkButton, Menu } from "@sdxc/ui";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -28,10 +25,10 @@ import abilities from "~/app/policies/abilities";
 import { withPrefix } from "~/app/services/prefixed-translate";
 import { badgeVariant } from "~/resources/components/badge";
 import RowMenu from "~/resources/components/row-menu";
-import RunFlowButton, { FLOW_RESULTS_FRAME } from "~/resources/components/run-flow-button";
+import RunFlowButton from "~/resources/components/run-flow-button";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import { flowIntervalLabel } from "~/resources/views/flow-monitors/interval-label";
+import FlowMonitorDetailView, { DELETE_DIALOG_ID } from "~/resources/views/flow-monitors/detail";
 import routes from "~/routes/web";
 
 /** `error` is neutral, not `down`: it means this app could not find out. */
@@ -40,9 +37,6 @@ const STATUS_BADGE_TONE: Record<string, BadgeTone> = {
 	down: "down",
 	error: "neutral",
 };
-
-/** Stable id for the delete confirmation, which the overflow menu's Delete opens. */
-const DELETE_DIALOG_ID = "delete-flow-monitor";
 
 /**
  * GET /app/:team/flows/:monitorId — a flow monitor's detail page. The run button hydrates as
@@ -128,81 +122,13 @@ export default createAction(routes.app.team.flowMonitors.show, {
 						</IntlProvider>
 					}
 				>
-					<div mix={[vstack({ gap: 8, align: "stretch" })]}>
-						<PropertyList>
-							<PropertyList.Item>
-								<PropertyList.Label>{t("info.interval")}</PropertyList.Label>
-								<PropertyList.Value>
-									{flowIntervalLabel(ctx.intl.t, ctx.locale, monitor.interval_seconds)}
-								</PropertyList.Value>
-							</PropertyList.Item>
-							<PropertyList.Item>
-								<PropertyList.Label>{t("info.lastChecked")}</PropertyList.Label>
-								<PropertyList.Value>
-									{monitor.last_checked_at === null ? null : (
-										<RelativeTime date={monitor.last_checked_at} locale={ctx.locale} local />
-									)}
-								</PropertyList.Value>
-							</PropertyList.Item>
-							<PropertyList.Item>
-								<PropertyList.Label>{t("info.monitoring")}</PropertyList.Label>
-								<PropertyList.Value>
-									{monitor.is_enabled
-										? t("info.active")
-										: ctx.intl.t("page.flowMonitors.table.status.disabled")}
-								</PropertyList.Value>
-							</PropertyList.Item>
-						</PropertyList>
-
-						<Frame
-							name={FLOW_RESULTS_FRAME}
-							src={routes.app.team.flowMonitors.cards.results.href({
-								team: ctx.team.slug,
-								monitorId: monitor.id,
-							})}
-							fallback={
-								<StatCard.Group columns={3}>
-									<StatCard.Skeleton delta={false} />
-									<StatCard.Skeleton delta={false} />
-									<StatCard.Skeleton delta={false} />
-								</StatCard.Group>
-							}
-						/>
-					</div>
-
-					{canDelete ? (
-						<AlertDialog
-							id={DELETE_DIALOG_ID}
-							aria-labelledby={`${DELETE_DIALOG_ID}-title`}
-							aria-describedby={`${DELETE_DIALOG_ID}-description`}
-						>
-							<AlertDialog.Header>
-								<AlertDialog.Title id={`${DELETE_DIALOG_ID}-title`}>
-									{ctx.intl.t("app.confirm.deleteFlowMonitor.title", {
-										name: monitor.name,
-									})}
-								</AlertDialog.Title>
-								<AlertDialog.Description id={`${DELETE_DIALOG_ID}-description`}>
-									{ctx.intl.t("page.editFlowMonitor.danger.description")}
-								</AlertDialog.Description>
-							</AlertDialog.Header>
-							<form
-								method="post"
-								action={routes.actions.monitor.flow.delete.href({ team: ctx.team.slug })}
-							>
-								<input type="hidden" name="_method" value="DELETE" />
-								<input type="hidden" name="monitor_id" value={monitor.id} />
-								<AlertDialog.Footer>
-									<AlertDialog.Cancel type="button" commandfor={DELETE_DIALOG_ID}>
-										{ctx.intl.t("page.editFlowMonitor.form.cancel")}
-									</AlertDialog.Cancel>
-									<Button type="submit" color="danger">
-										{ctx.intl.t("app.confirm.deleteFlowMonitor.action")}
-									</Button>
-								</AlertDialog.Footer>
-							</form>
-						</AlertDialog>
-					) : null}
+					<FlowMonitorDetailView
+						monitor={monitor}
+						canDelete={canDelete}
+						team={ctx.team}
+						intl={ctx.intl}
+						locale={ctx.locale}
+					/>
 				</AppShell>
 			</DocumentLayout>,
 		);
