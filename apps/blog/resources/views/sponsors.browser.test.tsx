@@ -15,7 +15,8 @@ import { page } from "vitest/browser";
 
 import type { Sponsor } from "~/app/services/sponsors";
 
-import { SponsorLists } from "~/resources/views/sponsors";
+import { CurrentSponsors } from "~/resources/views/sponsors/current";
+import { PastSponsors } from "~/resources/views/sponsors/past";
 
 import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
@@ -43,7 +44,8 @@ async function mount(width: number, current: Sponsor[], past: Sponsor[]): Promis
 	await page.viewport(width, 900);
 	mounted = render(
 		<div style={{ maxInlineSize: "85ch", marginInline: "auto", paddingInline: "1rem" }}>
-			<SponsorLists roster={{ current, past }} />
+			<CurrentSponsors sponsors={current} closing={past.length === 0} />
+			<PastSponsors sponsors={past} />
 		</div>,
 	);
 	return mounted.container.firstElementChild as HTMLElement;
@@ -57,7 +59,7 @@ function overflowing(root: HTMLElement): Element[] {
 	);
 }
 
-describe("SponsorLists", () => {
+describe("The sponsors page's lists", () => {
 	test("names each current sponsor under a large circle, every name the same width", async () => {
 		let column = await mount(
 			1440,
