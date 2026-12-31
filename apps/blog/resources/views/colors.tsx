@@ -211,7 +211,7 @@ export function ColorsView() {
 						mix={[
 							grid(),
 							gap(4),
-							gridTemplate({ columns: "repeat(auto-fit, minmax(20rem, 1fr))" }),
+							gridTemplate({ columns: "repeat(auto-fit, minmax(min(100%, 20rem), 1fr))" }),
 						]}
 					>
 						{TONES.map((tone) => (
