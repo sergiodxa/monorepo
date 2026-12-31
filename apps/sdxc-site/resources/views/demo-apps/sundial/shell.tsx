@@ -643,6 +643,7 @@ export function SundialShell(handle: Handle<SundialShell.Props>) {
 													fontWeight: "500",
 													color: "var(--ui-neutral-fg-muted)",
 													textDecoration: "none",
+													whiteSpace: "nowrap",
 													"&:hover": { color: "var(--ui-neutral-fg-emphasis)" },
 													"&[aria-current='page']": {
 														backgroundColor: "var(--ui-bg, Canvas)",
@@ -669,10 +670,14 @@ export function SundialShell(handle: Handle<SundialShell.Props>) {
 									data-shortcut="f"
 									data-shortcut-label="Find a time"
 									data-shortcut-group="Navigation"
-									mix={[media("(max-width: 64rem)", raw({ display: "none" }))]}
+									title="Find a time (F)"
+									mix={[
+										raw({ whiteSpace: "nowrap" }),
+										media("(max-width: 64rem)", raw({ display: "none" })),
+									]}
 								>
 									<UsersIcon size={16} aria-hidden="true" />
-									Find a time
+									<span mix={[media("(max-width: 88rem)", visuallyHidden())]}>Find a time</span>
 								</LinkButton>
 								<LinkButton
 									href={newHref}
@@ -681,6 +686,7 @@ export function SundialShell(handle: Handle<SundialShell.Props>) {
 									data-shortcut="c"
 									data-shortcut-label="New event"
 									data-shortcut-group="Events"
+									mix={[raw({ whiteSpace: "nowrap" })]}
 								>
 									<PlusIcon size={16} aria-hidden="true" />
 									<span mix={[media("(max-width: 40rem)", visuallyHidden())]}>New event</span>
