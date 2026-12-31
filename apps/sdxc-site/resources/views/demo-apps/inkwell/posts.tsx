@@ -288,7 +288,7 @@ function PostsTable(handle: Handle<PostsTableProps>) {
 												form="posts-bulk"
 												label={`Select ${post.title}`}
 											/>
-											<Table.Cell mix={[raw({ maxInlineSize: "min(26rem, 46cqi)" })]}>
+											<Table.Cell mix={[raw({ maxInlineSize: "min(26rem, 40cqi)" })]}>
 												<span
 													mix={[
 														vstack({ gap: 0.5, align: "stretch" }),
