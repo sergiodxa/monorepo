@@ -143,8 +143,9 @@ function CalendarActions(handle: Handle<{ journey: Journey }>) {
 function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 	return () => {
 		let { journey } = handle.props;
-		let days = new Map<string, RemixNode[]>();
-		let push = (day: string, node: RemixNode) => days.set(day, [...(days.get(day) ?? []), node]);
+		let days = new Map<string, { at: number; entry: RemixNode }[]>();
+		let push = (day: string, at: number, entry: RemixNode) =>
+			days.set(day, [...(days.get(day) ?? []), { at, entry }]);
 		for (let item of journey.items) {
 			let start = localTime(item.starts, item.startZone);
 			let end = localTime(item.ends, item.endZone);
@@ -162,6 +163,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 			if (item.kind === "flight") {
 				push(
 					start.day,
+					item.starts,
 					<TimelineEntry
 						kind="flight"
 						time={start.time}
@@ -178,6 +180,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 				item.kind === "stay" ? ["Check in", "Check out"] : ["Pick up", "Return"];
 			push(
 				start.day,
+				item.starts,
 				<TimelineEntry
 					kind={item.kind}
 					time={start.time}
@@ -190,6 +193,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 			);
 			push(
 				end.day,
+				item.ends,
 				<TimelineEntry
 					kind={item.kind}
 					time={end.time}
@@ -204,7 +208,7 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 		let first = ordered[0]?.[0] ?? "";
 		return (
 			<TripTimeline aria-label={`Trip to ${journey.title}`} kindLabels={KIND_LABELS} level={3}>
-				{ordered.map(([day, nodes]) => (
+				{ordered.map(([day, moments]) => (
 					<TripTimeline.Day>
 						<TripTimeline.DayHeader>
 							<TripTimeline.DayHeading date={day}>
@@ -212,7 +216,9 @@ function JourneyTimeline(handle: Handle<{ journey: Journey }>) {
 							</TripTimeline.DayHeading>
 							<TripTimeline.DayDetail>{`Day ${nightsBetween(first, day) + 1}`}</TripTimeline.DayDetail>
 						</TripTimeline.DayHeader>
-						<TripTimeline.Items>{nodes}</TripTimeline.Items>
+						<TripTimeline.Items>
+							{[...moments].sort((a, b) => a.at - b.at).map(({ entry }) => entry)}
+						</TripTimeline.Items>
 					</TripTimeline.Day>
 				))}
 			</TripTimeline>

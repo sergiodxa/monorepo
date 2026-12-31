@@ -172,7 +172,11 @@ export default function Checkout(handle: Handle<Checkout.Props>) {
 						<p mix={[raw({ margin: "0 0 0.5rem", fontWeight: "650" })]}>
 							This stay can't be booked as it is.
 						</p>
-						<ul mix={[raw({ margin: "0 0 0.75rem", paddingInlineStart: "1.25rem" })]}>
+						<ul
+							mix={[
+								raw({ margin: "0 0 0.75rem", paddingInlineStart: "1.25rem", listStyle: "disc" }),
+							]}
+						>
 							{problems.map((problem) => (
 								<li>{problem.message}</li>
 							))}

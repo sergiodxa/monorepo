@@ -45,6 +45,9 @@ const DEFAULT_PICKUP = "14:00";
 /** When the default trip's car is dropped off on the last day, coast time; its flight leaves after. */
 const DEFAULT_DROPOFF = "10:00";
 
+/** The earliest the default trip flies home, coast time: once its cabin has been checked out of. */
+const DEFAULT_DEPARTURE = "11:00";
+
 /** What every booking keeps, whatever was booked. */
 interface Booking {
 	/** A short code the visitor sees on the confirmation, such as `WF-4K8Q2`. */
@@ -112,9 +115,9 @@ export function defaultTrips(today: string): Trip[] {
 	let out = flightsOn("SRL", "MRW", addDays(start, -1))
 		.filter((option) => arrivalOf(option) <= coastTime(start, DEFAULT_PICKUP))
 		.at(-1);
-	let back = flightsOn("MRW", "SRL", end).find(
-		(option) => departureOf(option) >= coastTime(end, DEFAULT_DROPOFF),
-	);
+	let [back] = flightsOn("MRW", "SRL", end)
+		.filter((option) => departureOf(option) >= coastTime(end, DEFAULT_DEPARTURE))
+		.sort((a, b) => arrivalOf(a) - arrivalOf(b));
 	let card = SAVED_CARDS[0]!.id;
 	let trips: Trip[] = [];
 	if (out !== undefined && back !== undefined) {

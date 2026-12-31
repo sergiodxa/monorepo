@@ -83,7 +83,9 @@ function Offer(handle: Handle<{ offer: CarOfferData; search: CarSearch; today: s
 				<CarOffer.Details>
 					{bestPrice ? (
 						<CarOffer.Badges>
-							<Badge color="success">Best price for {car.name.toLowerCase()}</Badge>
+							<Badge color="success">
+								Best price for {car.name === "SUV" ? car.name : car.name.toLowerCase()}
+							</Badge>
 						</CarOffer.Badges>
 					) : null}
 					<CarOffer.Title level={2}>

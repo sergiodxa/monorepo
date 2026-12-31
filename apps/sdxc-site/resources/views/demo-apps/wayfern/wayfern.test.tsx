@@ -130,6 +130,32 @@ describe("Wayfern's search", () => {
 	});
 });
 
+describe("Wayfern's trips", () => {
+	test("tell each day in the order it happens, with check-out before the flight home", async () => {
+		let html = await (await fetchApp("/showcase/wayfern/demo/trips")).text();
+		let returned = html.indexOf("Return · ");
+		let checkedOut = html.indexOf("Check out · ");
+		let days = html.split('data-slot="trip-timeline-day"').slice(1);
+		expect(days.length).toBeGreaterThan(1);
+		for (let day of days) {
+			let times = [...day.matchAll(/<time[^>]*dateTime="([^"T]+T[^"]+)"/gi)].map(([, at]) => at!);
+			expect(times.length).toBeGreaterThan(0);
+			expect(times).toEqual([...times].sort());
+		}
+		expect(returned).toBeGreaterThan(-1);
+		expect(checkedOut).toBeGreaterThan(returned);
+		expect(html.lastIndexOf("lands ")).toBeGreaterThan(checkedOut);
+	});
+});
+
+describe("Wayfern's cars", () => {
+	test("keep a class that is an acronym in capitals in its best-price badge", async () => {
+		let html = await (await fetchApp("/showcase/wayfern/demo/cars?pickup=MRW")).text();
+		expect(html).toContain("Best price for SUV");
+		expect(html).toContain("Best price for compact");
+	});
+});
+
 describe("Wayfern's visitor state", () => {
 	test("starts with saved stays and a trip of every kind, and drops anything tampered", () => {
 		let traveller = readTraveller(null, today());
