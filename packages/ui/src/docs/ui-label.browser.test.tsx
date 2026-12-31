@@ -12,6 +12,8 @@ import type { RemixNode } from "@remix-run/component";
 import { render } from "@remix-run/component/test";
 import { describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { UiLabel, UiPath } from "./ui-label.js";
 
 import "../reset.css";
@@ -126,5 +128,17 @@ describe("UiPath", () => {
 			);
 		}
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);
+	});
+});
+
+describe("UiPath right to left", () => {
+	test("points its own separator left and draws a passed one as given", () => {
+		rightToLeft();
+		let steps = [<UiLabel>Settings</UiLabel>, <UiLabel>Alerts</UiLabel>];
+		let own = mountInProse(<UiPath>{steps}</UiPath>, 600);
+		let passed = mountInProse(<UiPath separator="←">{steps}</UiPath>, 600);
+
+		expect(facing(own.querySelector('[data-slot="ui-path-separator"]')!, "right")).toBe("left");
+		expect(facing(passed.querySelector('[data-slot="ui-path-separator"]')!, "left")).toBe("left");
 	});
 });

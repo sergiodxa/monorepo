@@ -14,6 +14,8 @@ import { rounded } from "@sdxc/u/effects";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { font, nowrap, weight } from "@sdxc/u/typography";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 /** Separator {@link UiPath} draws between steps when `separator` is omitted. */
 const DEFAULT_SEPARATOR = "→";
 
@@ -77,7 +79,7 @@ export namespace UiPath {
 	export interface Props extends TagProps<"span"> {
 		/** One {@link UiLabel} per control, in the order the reader clicks them. */
 		children: RemixNode;
-		/** Drawn between steps. Defaults to {@link DEFAULT_SEPARATOR}; pass `"←"` on a right-to-left page. */
+		/** Drawn between steps as given. Defaults to an arrow that points toward the next step in either writing direction. */
 		separator?: string;
 	}
 }
@@ -122,7 +124,10 @@ export function UiPath(handle: Handle<UiPath.Props>) {
 						<span
 							key={`separator-${index}`}
 							data-slot="ui-path-separator"
-							mix={[fg("neutral.muted")]}
+							mix={[
+								fg("neutral.muted"),
+								separator === undefined ? [raw({ display: "inline-block" }), mirrorInRtl()] : [],
+							]}
 						>
 							{glyph}
 						</span>,
