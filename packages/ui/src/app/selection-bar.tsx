@@ -42,6 +42,7 @@ import { Button } from "../components/button.js";
 import { Keyboard } from "../components/keyboard.js";
 import { floatingSurface } from "../styles/floating-surface.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import { selectionBarSync } from "./mixins/selection-bar-sync.js";
 
@@ -264,7 +265,9 @@ SelectionBar.Summary = function SelectionBarSummary(handle: Handle<TagProps<"spa
 SelectionBar.Previous = function SelectionBarPrevious(handle: Handle<SelectionBar.PageLinkProps>) {
 	return () => (
 		<PageLink {...handle.props} rel="prev">
-			{handle.props.children ?? <ChevronLeftIcon size={16} aria-hidden="true" />}
+			{handle.props.children ?? (
+				<ChevronLeftIcon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
+			)}
 		</PageLink>
 	);
 };
@@ -280,7 +283,9 @@ SelectionBar.Previous = function SelectionBarPrevious(handle: Handle<SelectionBa
 SelectionBar.Next = function SelectionBarNext(handle: Handle<SelectionBar.PageLinkProps>) {
 	return () => (
 		<PageLink {...handle.props} rel="next">
-			{handle.props.children ?? <ChevronRightIcon size={16} aria-hidden="true" />}
+			{handle.props.children ?? (
+				<ChevronRightIcon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
+			)}
 		</PageLink>
 	);
 };

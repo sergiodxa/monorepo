@@ -17,6 +17,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { SelectionBar, SelectionBarController } from "./selection-bar.js";
 import { Table, TableSelection } from "./table.js";
 
@@ -485,5 +487,15 @@ describe("SelectionBar parts", () => {
 		expect(link.getAttribute("aria-disabled")).toBe("true");
 		expect(link.getAttribute("title")).toBe("Previous page");
 		result.cleanup();
+	});
+});
+
+describe("SelectionBar right to left", () => {
+	test("points the previous page right and the next page left", () => {
+		rightToLeft();
+		let host = mount();
+
+		expect(facing(host.querySelector('a[aria-label="Previous page"] svg')!, "left")).toBe("right");
+		expect(facing(host.querySelector('a[aria-label="Next page"] svg')!, "right")).toBe("left");
 	});
 });
