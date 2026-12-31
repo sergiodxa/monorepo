@@ -20,7 +20,8 @@ import type { ThemeProblem } from "~/app/services/status-page-theme";
 
 import { UpdateStatusPageThemeSchema } from "~/app/http/validators/status-page";
 import { TAGS } from "~/app/initializers/cache";
-import { compileThemeFields, LAYOUT_TEMPLATE, renderTheme } from "~/app/services/status-page-theme";
+import { compileThemeFields, renderTheme } from "~/app/services/status-page-theme";
+import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme-template";
 import { loadThemeVariables } from "~/app/services/status-page-theme-variables";
 import { readThemeEditorSettings, savesData } from "~/app/services/theme-editor-settings";
 import { themeComponents } from "~/resources/views/status-pages/theme-components";

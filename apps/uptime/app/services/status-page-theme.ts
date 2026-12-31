@@ -27,10 +27,8 @@ import { createElement } from "remix/component";
 import type { ThemeVariables } from "~/app/services/status-page-theme-variables";
 import type { StatusPageThemeSource, StatusPageThemeTemplates } from "~/database/schema";
 
+import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme-template";
 import { sampleThemeVariables } from "~/app/services/status-page-theme-variables";
-
-/** The template every theme has, which the page renders; every other template is a partial. */
-export const LAYOUT_TEMPLATE = "layout";
 
 /** How a partial may be named: what `render 'name'` reads without quoting trouble. */
 export const PARTIAL_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,39}$/;

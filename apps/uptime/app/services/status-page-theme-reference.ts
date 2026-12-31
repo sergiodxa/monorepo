@@ -17,13 +17,13 @@ import type { ThemeComponentName } from "~/resources/views/status-pages/theme-co
 import {
 	BLOCKED_ELEMENTS,
 	BLOCKED_PROPS,
-	LAYOUT_TEMPLATE,
 	LINK_SCHEMES,
 	MAX_PARTIALS,
 	MAX_TEMPLATE_LENGTH,
 	PARTIAL_NAME_PATTERN,
 	THEME_LIMITS,
 } from "~/app/services/status-page-theme";
+import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme-template";
 
 /** One field of an object variable, or of each item of an array variable. */
 export interface ThemeReferenceField {
