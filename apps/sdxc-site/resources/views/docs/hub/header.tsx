@@ -48,7 +48,11 @@ function HubSearch(handle: Handle<{ appleKeyboard: boolean }>) {
 		>
 			<SearchIcon size={18} aria-hidden="true" />
 			<span mix={[raw({ flex: "1 1 auto" })]}>Search guides and packages</span>
-			<Keyboard>{keyComboGlyphs("mod+k", handle.props.appleKeyboard).join("")}</Keyboard>
+			<Keyboard>
+				{keyComboGlyphs("mod+k", handle.props.appleKeyboard).join(
+					handle.props.appleKeyboard ? "" : " ",
+				)}
+			</Keyboard>
 		</a>
 	);
 }
