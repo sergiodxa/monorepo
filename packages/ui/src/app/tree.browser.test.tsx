@@ -393,3 +393,25 @@ describe("Tree.Navigation", () => {
 		});
 	});
 });
+
+describe("Tree icons", () => {
+	test("draws an icon in a row at 1rem, whatever size the icon carries", () => {
+		mounted = render(
+			<Tree id="icons" aria-label="Files">
+				<Tree.Item id="src" open>
+					<Tree.ItemContent>
+						<Tree.ExpandButton>
+							<svg data-testid="chevron" width="24" height="24" />
+						</Tree.ExpandButton>
+						<svg data-testid="folder" width="24" height="24" />
+						src
+					</Tree.ItemContent>
+				</Tree.Item>
+			</Tree>,
+		);
+		for (let id of ["chevron", "folder"]) {
+			let icon = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+			expect([icon.width, icon.height], id).toEqual([16, 16]);
+		}
+	});
+});

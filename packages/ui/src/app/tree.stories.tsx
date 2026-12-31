@@ -82,7 +82,7 @@ function Folder(handle: Handle<FolderProps>) {
 				aria-expanded={handle.props.open ? "true" : "false"}
 			>
 				<Tree.ExpandButton />
-				<FolderIcon size={16} aria-hidden="true" />
+				<FolderIcon aria-hidden="true" />
 				{handle.props.name}
 			</Tree.ItemContent>
 			{handle.props.children}
@@ -98,9 +98,9 @@ function File(handle: Handle<{ path: string }>) {
 			<Tree.Item id={path.replaceAll(/[/.]/g, "-")}>
 				<Tree.ItemContent data-tree-item={path}>
 					{path.endsWith(".json") ? (
-						<FileBracesIcon size={16} aria-hidden="true" />
+						<FileBracesIcon aria-hidden="true" />
 					) : (
-						<FileCodeIcon size={16} aria-hidden="true" />
+						<FileCodeIcon aria-hidden="true" />
 					)}
 					{path.split("/").at(-1)}
 				</Tree.ItemContent>

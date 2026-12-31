@@ -390,7 +390,7 @@ Tree.Item = TreeItem;
 /**
  * Renders {@link Tree.ItemContentProps.children} inside a native
  * `<summary>` — the enclosing {@link Tree.Item}'s always-visible row —
- * indented from its ambient depth, with `aria-selected`/`aria-disabled` styling.
+ * indented from its ambient depth, with its icons at 1rem and `aria-selected`/`aria-disabled` styling.
  *
  * @param handle Runtime handle carrying the host `<summary>`'s props.
  * @returns The render function producing the row's markup.
@@ -421,6 +421,7 @@ Tree.ItemContent = function TreeItemContent(handle: Handle<Tree.ItemContentProps
 						pb(1.5),
 						pie(3),
 						fg("neutral.emphasis"),
+						when("& > svg", [shrink(), is(4), bs(4)]),
 						cursor("default"),
 						listStyle(),
 						/**
@@ -503,6 +504,7 @@ Tree.ExpandButton = function TreeExpandButton(handle: Handle<Tree.ExpandButtonPr
 						bs(5),
 						rounded("sm"),
 						fg("neutral.muted"),
+						when("& > svg", [is(4), bs(4)]),
 						transition("transform, background-color"),
 						shrink(),
 						media("(prefers-reduced-motion: reduce)", transitionDuration("0s")),
