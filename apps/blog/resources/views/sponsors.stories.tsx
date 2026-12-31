@@ -8,34 +8,10 @@
 
 import type { Stories } from "@sdxc/stories";
 
-import type { Sponsor } from "~/app/services/sponsors";
-
 import { NO_SPONSORS } from "~/app/services/sponsors";
-import { renderPage, STORY_PICTURE } from "~/app/test/stories";
+import { renderPage } from "~/app/test/stories";
+import { FEW, MANY } from "~/app/test/story-sponsors";
 import { SponsorsView } from "~/resources/views/sponsors";
-
-/** A sponsor with a made-up profile. */
-function sponsor(name: string): Sponsor {
-	let login = name.toLowerCase().replace(/\W+/g, "-");
-	return { login, name, avatarUrl: STORY_PICTURE, url: `https://github.com/${login}` };
-}
-
-const FEW = ["Ada Lovelace", "Acme", "Grace Hopper"].map(sponsor);
-
-const MANY = [
-	"Ada Lovelace",
-	"Acme",
-	"Grace Hopper",
-	"Example Software Foundation of the Southern Cone",
-	"Alan",
-	"Katherine Johnson",
-	"a-very-long-login-without-any-break",
-	"Margaret Hamilton",
-	"Edsger",
-	"Barbara Liskov",
-	"Donald",
-	"Radia Perlman",
-].map(sponsor);
 
 export default {
 	nobodyRead: () => renderPage(SponsorsView, NO_SPONSORS),
