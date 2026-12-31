@@ -12,6 +12,7 @@ import type { EntryComponent } from "@remix-run/component";
 import { clientEntry } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { hidden, hstack } from "@sdxc/u/layout";
+import { mis } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { nowrap, tabularNums, text } from "@sdxc/u/typography";
 
@@ -33,6 +34,12 @@ const DEFAULT_SAVED_MS = 3000;
 
 /** Age after which the edit time reads as a timestamp rather than a relative time. */
 const DEFAULT_DECAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Zone the markup's edit time is written in, so the server and the hydrating browser agree;
+ * the viewer's own zone replaces it once the status is live.
+ */
+const MARKUP_TIME_ZONE = "UTC";
 
 /**
  * Props {@link SaveStatus} serializes into the page for hydration, which is why they are a
@@ -99,7 +106,7 @@ export const SaveStatus: EntryComponent<SaveStatusProps> = clientEntry(
 							savedMs: handle.props.savedMs ?? DEFAULT_SAVED_MS,
 							decayMs,
 						}),
-						hstack({ gap: 2, align: "baseline" }),
+						hstack({ align: "baseline" }),
 						text("sm"),
 						nowrap(),
 						tabularNums(),
@@ -114,19 +121,19 @@ export const SaveStatus: EntryComponent<SaveStatusProps> = clientEntry(
 						data-slot="save-status-edited"
 						hidden={!showsEdited}
 						dateTime={edited?.toISOString()}
-						title={edited?.toLocaleString(locale)}
+						title={edited?.toLocaleString(locale, { timeZone: MARKUP_TIME_ZONE })}
 					>
 						{edited
 							? labels.edited.replace(
 									"{time}",
-									formatEditedTime(edited, new Date(), decayMs, locale),
+									formatEditedTime(edited, new Date(), decayMs, locale, MARKUP_TIME_ZONE),
 								)
 							: null}
 					</time>
 					<span
 						data-slot="save-status-retry"
 						hidden={state !== "failed"}
-						mix={[hstack({ gap: 2, align: "center" }), when("&[hidden]", hidden())]}
+						mix={[mis(2), hstack({ gap: 2, align: "center" }), when("&[hidden]", hidden())]}
 					>
 						<span aria-hidden="true">·</span>
 						<Button

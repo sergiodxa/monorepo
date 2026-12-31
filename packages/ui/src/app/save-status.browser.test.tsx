@@ -168,6 +168,18 @@ describe("SaveStatus", () => {
 		expect(retry.getAttribute("form")).toBe("post-form");
 	});
 
+	test("starts its edit time at its own edge, and spaces Retry from the failure", async () => {
+		let idle = await mount({ editedAt: "2026-11-01T14:29:00Z" });
+		let edited = idle.querySelector("time")!;
+		expect(edited.getBoundingClientRect().left).toBe(idle.getBoundingClientRect().left);
+
+		cleanups.pop()!();
+		let failed = await mount({ state: "failed" });
+		let words = failed.querySelector('[role="status"]')!.getBoundingClientRect();
+		let retry = failed.querySelector('[data-slot="save-status-retry"]')!.getBoundingClientRect();
+		expect(retry.left - words.right).toBeCloseTo(8, 0);
+	});
+
 	test("sits on the baseline of the heading beside it once it shows the edit time", async () => {
 		let row = document.createElement("div");
 		row.style.cssText = "display: flex; align-items: baseline; justify-content: space-between";

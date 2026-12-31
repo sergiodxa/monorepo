@@ -34,8 +34,8 @@ export default {
 					<EditorLayout.Actions>
 						<SaveStatus
 							id="editor-status"
-							state="saved"
-							savedMs={86_400_000}
+							editedAt="2026-11-01T14:29:00Z"
+							locale="en"
 							form="editor-form"
 							labels={{
 								saving: "Saving…",
