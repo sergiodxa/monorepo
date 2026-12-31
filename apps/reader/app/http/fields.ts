@@ -74,3 +74,6 @@ export const TOKEN_NAME_FIELD = "name";
 
 /** The field a token's scope is submitted under. */
 export const TOKEN_SCOPE_FIELD = "scope";
+
+/** The query naming the help page a reader came from, so support knows where they got stuck. */
+export const SUPPORT_FROM_PARAM = "from";

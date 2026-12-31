@@ -27,6 +27,7 @@ import type { SupportInput } from "~/app/http/validators/support";
 import type { AppContext } from "~/app/initializers/router";
 import type { LandingTranslate } from "~/resources/components/marketing/landing-translate";
 
+import { SUPPORT_FROM_PARAM } from "~/app/http/fields";
 import { getViewer, isAuthenticated } from "~/app/http/middleware/auth";
 import {
 	SUPPORT_LIMITS,
@@ -41,9 +42,6 @@ import { findDocPage, pageTitle } from "~/resources/docs/registry";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
-
-/** The query naming the help page a reader came from, so support knows where they got stuck. */
-export const SUPPORT_FROM_PARAM = "from";
 
 /** The query the form redirects back with once a message is on its way. */
 export const SUPPORT_SENT_PARAM = "sent";
