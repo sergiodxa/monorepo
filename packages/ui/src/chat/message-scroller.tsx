@@ -23,9 +23,10 @@ import {
 	flex,
 	flexCol,
 	gap,
+	insBe,
 	insIe,
 	insIs,
-	inset,
+	insLeft,
 	justify,
 	relative,
 } from "@sdxc/u/layout";
@@ -337,7 +338,8 @@ MessageScroller.Button = function MessageScrollerButton(
 					[
 						z(1),
 						absolute(),
-						inset("auto", "auto", "1rem", "50%"),
+						insBe("1rem"),
+						insLeft("50%"),
 						/**
 						 * The control floats over the log, so it carries an opaque surface of its own to stay
 						 * legible. `!important` settles it: each mix entry gets its own cascade sublayer, and
