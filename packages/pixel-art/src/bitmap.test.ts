@@ -93,7 +93,7 @@ describe("drawing", () => {
 
 	test("asks a rule for each pixel", () => {
 		let bitmap = blank(3, 1).rect(0, 0, 3, 1, "a");
-		bitmap.each((x) => (["b", null, undefined] as const)[x]);
+		bitmap.paint((x) => (["b", null, undefined] as const)[x]);
 		expect(rows(bitmap)).toEqual(["b.a"]);
 	});
 
@@ -105,6 +105,58 @@ describe("drawing", () => {
 		expect(rows(blank(3, 3).rect(0, 2, 3, 1, "a").stamp(hat, 1, 2))).toEqual([".b.", ".b.", "aaa"]);
 		let other = Bitmap.parse(["z"], { palettes: { default: { z: "#000" } } });
 		expect(() => blank(1, 1).stamp(other as unknown as Bitmap<"a">, 0, 0)).toThrow("named z");
+	});
+
+	test("draws a line around what is drawn", () => {
+		let shape = () => Bitmap.parse(["ab.", "a.."], { palettes: PALETTES });
+		let bitmap = shape();
+		expect(bitmap.outline("c")).toBe(bitmap);
+		expect(rows(bitmap)).toEqual(["abc", "ac."]);
+		expect(rows(shape().outline("c", { corners: true }))).toEqual(["abc", "acc"]);
+	});
+
+	test.each([1.5, Number.NaN, Infinity])("refuses the pixel at %d", (x) => {
+		for (let draw of [
+			() => blank(3, 3).set(x, 1, "a"),
+			() => blank(3, 3).get(1, x),
+			() => blank(3, 3).fill(x, 1, "a"),
+		])
+			expect(draw).toThrow(`A pixel is at a whole x and y`);
+	});
+
+	test("moves shapes to whole pixels and refuses what is no number", () => {
+		expect(rows(blank(4, 1).rect(1.5, 0, 1.2, 1, "a"))).toEqual(["..a."]);
+		for (let draw of [
+			() => blank(3, 3).rect(Number.NaN, 0, 1, 1, "a"),
+			() => blank(3, 3).rect(0, 0, 1, Number.NaN, "a"),
+			() => blank(3, 3).ellipse(0, 0, Number.NaN, 2, "a"),
+			() => blank(3, 3).line(0, 0, Infinity, 2, "a"),
+			() => blank(3, 3).polygon([[Number.NaN, 0]], "a"),
+			() => blank(3, 3).stamp(blank(1, 1), Number.NaN, 0),
+			() => blank(3, 3).tint("#fff", Number.NaN),
+			() => new Bitmap({ width: 1, height: 1, palettes: PALETTES, anchor: { x: NaN, y: 0 } }),
+		])
+			expect(draw).toThrow(RangeError);
+	});
+
+	test("refuses to draw on a frozen bitmap, and copies it to one that draws", () => {
+		let frozen = blank(2, 1).set(0, 0, "a");
+		Object.freeze(frozen);
+		for (let draw of [
+			() => frozen.set(1, 0, "a"),
+			() => frozen.rect(0, 0, 2, 1, "b"),
+			() => frozen.ellipse(0, 0, 2, 1, "b"),
+			() => frozen.line(0, 0, 1, 0, "b"),
+			() => frozen.polygon([[0, 0]], "b"),
+			() => frozen.fill(0, 0, "b"),
+			() => frozen.paint(() => "b"),
+			() => frozen.stamp(blank(1, 1), 0, 0),
+			() => frozen.outline("b"),
+		])
+			expect(draw).toThrow(TypeError);
+		expect(rows(frozen)).toEqual(["a."]);
+		expect(rows(frozen.clone().set(1, 0, "b"))).toEqual(["ab"]);
+		expect(rows(frozen.flipX().set(0, 0, "b"))).toEqual(["ba"]);
 	});
 
 	test("rejects a color the palette lacks", () => {
@@ -120,6 +172,27 @@ describe("palettes", () => {
 		expect(bitmap.recolor("red").recolor({ a: "#000" }).colors).toEqual({ ...NORMAL, a: "#000" });
 		expect([...bitmap.recolor("red").toImage().data]).toEqual([16, 32, 48, 255, 255, 0, 0, 255]);
 		expect([...bitmap.toImage().data]).toEqual([16, 32, 48, 255, 255, 128, 0, 255]);
+	});
+
+	test("are frozen once they are read, so a later change throws", () => {
+		let palettes = { default: { a: "#102030" }, red: { a: "#ff0000" } };
+		let changes = { a: "#000000" };
+		let keys: Record<string, "a"> = { x: "a" };
+		Bitmap.parse(["x"], { palettes, keys }).recolor(changes);
+		for (let change of [
+			() => (palettes.default.a = "#ffffff"),
+			() => (palettes.red.a = "#ffffff"),
+			() => (palettes.red = { a: "#ffffff" }),
+			() => (changes.a = "#ffffff"),
+			() => (keys["y"] = "a"),
+		])
+			expect(change).toThrow(TypeError);
+	});
+
+	test("leave a file that was read open to changes", () => {
+		let file = stored(blank(1, 1));
+		unwrap(Bitmap.fromJSON(file));
+		expect(Object.isFrozen(file["palettes"])).toBe(false);
 	});
 
 	test("are checked by their types", () => {
@@ -174,8 +247,6 @@ describe("transformations", () => {
 		["trim", shape.trim(), ["ab", "a."], { x: 1, y: 2 }],
 		["pad", shape.pad(1), [".....", ".ab..", ".a...", "....."], { x: 2, y: 3 }],
 		["crop", shape.crop({ x: 1, y: -1, width: 3, height: 2 }), ["...", "b.."], { x: 0, y: 3 }],
-		["outline", shape.outline("c"), ["abc", "ac."], { x: 1, y: 2 }],
-		["corners", shape.outline("c", { corners: true }), ["abc", "acc"], { x: 1, y: 2 }],
 	])("%s answers a new bitmap with its anchor in place", (_, made, expected, anchor) => {
 		expect(rows(made)).toEqual(expected);
 		expect(made.anchor).toEqual(anchor);
@@ -225,7 +296,7 @@ describe("compose", () => {
 describe("images", () => {
 	test("take the nearest color, with hard edges", () => {
 		let data = Uint8ClampedArray.from([20, 30, 40, 255, 250, 120, 9, 200, 255, 128, 0, 90]);
-		let bitmap = Bitmap.from({ width: 3, height: 1, data }, { palettes: PALETTES });
+		let bitmap = unwrap(Bitmap.from({ width: 3, height: 1, data }, { palettes: PALETTES }));
 		expect(rows(bitmap)).toEqual(["ab."]);
 	});
 
@@ -233,7 +304,18 @@ describe("images", () => {
 		let buffer = new Uint8ClampedArray(9);
 		buffer.set([255, 128, 0, 255], 1);
 		let image = { width: 1, height: 1, data: buffer.subarray(1, 5) };
-		expect(rows(Bitmap.from(image, { palettes: PALETTES }))).toEqual(["b"]);
+		expect(rows(unwrap(Bitmap.from(image, { palettes: PALETTES })))).toEqual(["b"]);
+	});
+
+	test.each([
+		[2, 2, 4, "An image of 2×2 has 16 bytes, got 4"],
+		[1, 1, 8, "An image of 1×1 has 4 bytes, got 8"],
+		[0, 0, 0, "over 0, got 0×0"],
+		[Number.NaN, 1, 4, "over 0, got NaN×1"],
+	])("fail when %d×%d comes with %d bytes", (width, height, bytes, message) => {
+		let image = { width, height, data: new Uint8ClampedArray(bytes) };
+		let result = Bitmap.from(image, { palettes: PALETTES });
+		expect(isFailure(result) && result.error.message).toContain(message);
 	});
 
 	test("go through PNG, lossless WebP and a canvas and come back the same", async () => {
@@ -245,11 +327,13 @@ describe("images", () => {
 		let png = unwrap(await encode(image).bytes());
 		expect(unwrap(await decode(png).image()).data).toEqual(image.data);
 		let webp = unwrap(await encodeWebP(image, { lossless: true }).bytes());
-		let back = Bitmap.from(unwrap(await decodeWebP(webp).image()), { palettes: opaque });
+		let decoded = unwrap(await decodeWebP(webp).image());
+		let back = unwrap(Bitmap.from(decoded, { palettes: opaque }));
 		expect(back.toJSON()).toEqual(bitmap.toJSON());
 		let canvas = new Canvas(2, 1);
 		canvas.fillRect(0, 0, 1, 1, color("#ff8000"));
-		expect(rows(Bitmap.from(unwrap(await canvas.render()), { palettes: opaque }))).toEqual(["b."]);
+		let rendered = unwrap(await canvas.render());
+		expect(rows(unwrap(Bitmap.from(rendered, { palettes: opaque })))).toEqual(["b."]);
 	});
 });
 

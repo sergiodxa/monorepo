@@ -91,6 +91,7 @@ export class Sprite<
 			throw new RangeError(`Frame ${name} differs from the first in size, anchor or colors`);
 		}
 		this.#frames = new Map(entries.map(([name, frame]) => [name, frame.clone()]));
+		for (let frame of this.#frames.values()) Object.freeze(frame);
 		this.width = first.width;
 		this.height = first.height;
 		this.anchor = first.anchor;
@@ -187,7 +188,8 @@ export class Sprite<
 
 	/**
 	 * A frame by its name. The same name always answers the same object, so a game can keep the
-	 * canvas it painted for each. Throws a `RangeError` for a name it does not have.
+	 * canvas it painted for each. It is read-only: drawing on it throws a `TypeError`, and `clone()`
+	 * makes one to draw on. Throws a `RangeError` for a name it does not have.
 	 */
 	frame(name: Frame): Bitmap<Color, Name> {
 		let frame = this.#frames.get(name);
@@ -218,8 +220,8 @@ export class Sprite<
 	}
 
 	/**
-	 * Every frame through a transformation, with the same animations. The frames have to come out of
-	 * one size, so `trim` suits a bitmap alone.
+	 * Every frame through a change, with the same animations. Each comes as a copy to draw on or
+	 * transform. They have to come out of one size, so `trim` suits a bitmap alone.
 	 *
 	 * @example sprite.map((frame) => frame.flipX().scale(2))
 	 */
@@ -227,7 +229,7 @@ export class Sprite<
 		change: (frame: Bitmap<Color, Name>, name: Frame) => Bitmap<Color, Name>,
 	): Sprite<Frame, Animation, Color, Name> {
 		let frames = Object.fromEntries(
-			[...this.#frames].map(([name, frame]) => [name, change(frame, name as Frame)]),
+			[...this.#frames].map(([name, frame]) => [name, change(frame.clone(), name as Frame)]),
 		) as Record<Frame, Bitmap<Color, Name>>;
 		return new Sprite({ frames, animations: this.animations });
 	}

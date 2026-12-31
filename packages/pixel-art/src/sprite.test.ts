@@ -55,6 +55,14 @@ describe("frames", () => {
 		expect(sprite.frame("only").get(0, 0)).toBe("a");
 	});
 
+	test("are read-only, and map gives copies to draw on", () => {
+		expect(() => SPRITE.frame("stand").set(2, 0, "b")).toThrow("read-only");
+		expect(SPRITE.frame("stand").clone().set(2, 0, "b").get(2, 0)).toBe("b");
+		let changed = SPRITE.map((bitmap) => bitmap.outline("b"));
+		expect(changed.frame("stand").get(1, 0)).toBe("b");
+		expect(SPRITE.frame("stand").get(1, 0)).toBeNull();
+	});
+
 	test("are known by their types", () => {
 		expectTypeOf(SPRITE.frames).toEqualTypeOf<("stand" | "low" | "jump")[]>();
 		// @ts-expect-error -- there is no such animation

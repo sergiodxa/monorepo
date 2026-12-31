@@ -38,12 +38,20 @@
 11. The file lists its color names in `colors`, and pixels point into that list. JSON objects have no
     order in many languages, so the keys of a palette cannot number the colors.
 
+12. Nothing is ignored in silence. A coordinate that is not a number, a part of a pixel in `set`,
+    `get` or `fill`, and an anchor that is not finite throw. `Bitmap.from` returns a `Result`, since
+    an image comes from outside.
+13. The palettes, keys and colors a bitmap reads are frozen, and so are the frames of a sprite. A
+    frozen bitmap refuses drawing, as any frozen object refuses writing.
+14. Methods that draw change the bitmap, `outline` and `paint` among them. Only those that move
+    pixels or change colors return a new one.
+
 ## Consequences
 
 - `dungeon-builder` draws with the package, and its sheets came out identical.
 - `dungeon-game` keeps its own helpers, which some 400 files import. A test draws its art with the
   package and compares every pixel, so a later move starts from a known result.
-- Colors are read once per object. Changing a `palettes` object after using it has no effect.
+- Colors are read once per object, so changing a `palettes` object after using it throws.
 - A bitmap has at most 255 colors.
 - Shadows, dissolves, collisions and pixel fonts stay out until a game needs them.
 

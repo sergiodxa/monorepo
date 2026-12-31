@@ -98,8 +98,8 @@ function lookOf(book: PaletteBook, colors: Readonly<Record<string, string>>): Lo
 }
 
 /**
- * Reads the palettes of a drawing, dressed in `default`. A set is read once per object, so keep it
- * unchanged afterwards. Throws a `RangeError` for a set no bitmap can use.
+ * Reads the palettes of a drawing, dressed in `default`. A set is read once and frozen, so a
+ * later change to it throws instead of being missed. Throws a `RangeError` for a set no bitmap can use.
  */
 export function readPalettes(palettes: Palettes): Look {
 	let known = LOOKS.get(palettes);
@@ -109,11 +109,7 @@ export function readPalettes(palettes: Palettes): Look {
 	if (names.length > MAX_COLORS)
 		throw new RangeError(`A palette holds up to ${MAX_COLORS} colors, got ${names.length}`);
 	let book: PaletteBook = {
-		palettes: Object.freeze(
-			Object.fromEntries(
-				Object.entries(palettes).map(([name, colors]) => [name, Object.freeze({ ...colors })]),
-			),
-		),
+		palettes,
 		names,
 		numbers: new Map(names.map((name, index) => [name, index + 1])),
 		looks: new Map(),
@@ -124,7 +120,8 @@ export function readPalettes(palettes: Palettes): Look {
 		if (name !== "default") wear(book, name);
 	}
 	let look = wear(book, "default");
-	LOOKS.set(palettes, look);
+	for (let colors of Object.values(palettes)) Object.freeze(colors);
+	LOOKS.set(Object.freeze(palettes), look);
 	return look;
 }
 
@@ -144,7 +141,7 @@ export function wear(book: PaletteBook, palette: string | Readonly<Record<string
 	}
 	let look = lookOf(book, { ...book.palettes["default"], ...changes });
 	if (typeof palette === "string") book.looks.set(palette, look);
-	else book.changed.set(palette, look);
+	else book.changed.set(Object.freeze(palette), look);
 	return look;
 }
 
@@ -168,6 +165,7 @@ export function codesOf(book: PaletteBook, keys?: Readonly<Record<string, string
 	}
 	let codes = new Int16Array(Math.max(...entries.map(([key]) => key.charCodeAt(0))) + 1).fill(-1);
 	for (let [key, number] of entries) codes[key.charCodeAt(0)] = number;
+	if (keys) Object.freeze(keys);
 	book.codes.set(owner, codes);
 	return codes;
 }

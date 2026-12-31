@@ -19,7 +19,9 @@ import { codesOf, readPalettes, repaint, rgbaOf, storedPalettes, wear } from "./
 import { BitmapParts } from "./parts.js";
 import {
 	DEFAULT_MAX_PIXELS,
+	invalid,
 	isRecord,
+	isSize,
 	readCollection,
 	readFrame,
 	readPixels,
@@ -56,9 +58,20 @@ function assemble<Color extends string, Name extends string>(
 
 /** Checks a width or height, which has to hold at least one whole pixel. */
 function checkSize(width: number, height: number): void {
-	if (Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0)
-		return;
+	if (isSize(width) && isSize(height)) return;
 	throw new RangeError(`width and height must be whole and over 0, got ${width}×${height}`);
+}
+
+/** Checks that a point names one pixel, inside the bitmap or outside. */
+function checkPixel(x: number, y: number): void {
+	if (Number.isInteger(x) && Number.isInteger(y)) return;
+	throw new RangeError(`A pixel is at a whole x and y, got ${x}, ${y}`);
+}
+
+/** The nearest whole pixel of each coordinate. Throws a `RangeError` for one that is no number. */
+function wholes(...values: number[]): number[] {
+	if (values.every(Number.isFinite)) return values.map(Math.round);
+	throw new RangeError(`Coordinates and sizes must be finite, got ${values.join(", ")}`);
 }
 
 /** The pixels of an image as one number each, over the same memory when it is aligned. */
@@ -102,6 +115,8 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		}
 		let { anchor = { x: 0, y: 0 }, height, palettes, width } = options;
 		checkSize(width, height);
+		if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y))
+			throw new RangeError(`anchor must have a finite x and y, got ${anchor.x}, ${anchor.y}`);
 		this.width = width;
 		this.height = height;
 		this.anchor = Object.freeze({ x: anchor.x, y: anchor.y });
@@ -114,19 +129,25 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 * opacity is transparent and any other takes its color whole.
 	 *
 	 * @param image - Pixels from a codec, a canvas or `ImageData`
+	 * @returns A failure for an image whose size and bytes do not match
 	 */
 	static from<Color extends string, Name extends string = "default">(
 		image: Image,
 		options: Omit<Bitmap.Options<Color, Name>, "width" | "height">,
-	): Bitmap<Color, Name> {
-		let bitmap = new Bitmap<Color, Name>({
-			...options,
-			width: image.width,
-			height: image.height,
-		} as Bitmap.Options<Color, Name>);
+	): Result<Bitmap<Color, Name>, PixelArtError> {
+		let { data, height, width } = image;
+		if (!isSize(width) || !isSize(height))
+			return invalid(`An image needs a whole width and height over 0, got ${width}×${height}`);
+		if (data.length !== width * height * 4)
+			return invalid(
+				`An image of ${width}×${height} has ${width * height * 4} bytes, got ${data.length}`,
+			);
+		let bitmap = new Bitmap<Color, Name>({ ...options, width, height } as Bitmap.Options<
+			Color,
+			Name
+		>);
 		let { book, colors } = bitmap.#look;
 		let tones = book.names.map((name) => rgbaOf(colors[name] as string));
-		let { data } = image;
 		let words = wordsOf(data);
 		let known = new Map<number, number>();
 		for (let index = 0; index < bitmap.#pixels.length; index++) {
@@ -150,7 +171,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			}
 			bitmap.#pixels[index] = number;
 		}
-		return bitmap;
+		return success(bitmap);
 	}
 
 	/**
@@ -158,7 +179,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 * character is a color name, or stands for one in `options.keys`. Throws a `RangeError` for rows
 	 * of different lengths and for a character without a color.
 	 *
-	 * `keys` is read once per object, so drawings that share one are read faster.
+	 * `keys` is read once and frozen, so drawings that share one are read faster.
 	 *
 	 * @example Bitmap.parse([".g.", "ggg"], { palettes: { default: { body: "#86b43c" } }, keys: { g: "body" } })
 	 */
@@ -268,24 +289,37 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		return this.#pixels.length;
 	}
 
-	/** The color name at a pixel, or `null` where it is transparent or outside. */
+	/**
+	 * The color name at a pixel, or `null` where it is transparent or outside. Throws a
+	 * `RangeError` for a part of a pixel.
+	 */
 	get(x: number, y: number): Color | null {
+		checkPixel(x, y);
 		if (!this.#holds(x, y)) return null;
 		let number = this.#pixels[y * this.width + x] as number;
 		return number === 0 ? null : (this.#look.book.names[number - 1] as Color);
 	}
 
-	/** Draws one pixel. Outside the bitmap it draws nothing, as every drawing method. */
+	/**
+	 * Draws one pixel. Outside the bitmap it draws nothing, as every drawing method. Throws a
+	 * `RangeError` for a part of a pixel.
+	 */
 	set(x: number, y: number, color: Color | null): this {
-		let number = this.#number(color);
+		let number = this.#ink(color);
+		checkPixel(x, y);
 		if (this.#holds(x, y)) this.#pixels[y * this.width + x] = number;
 		return this;
 	}
 
-	/** Fills a rectangle from its upper left pixel. `null` clears it. */
+	/**
+	 * Fills a rectangle from its upper left pixel. `null` clears it. Shapes go to the nearest whole
+	 * pixels, so their corners can be worked out with decimals.
+	 */
 	rect(x: number, y: number, width: number, height: number, color: Color | null): this {
-		let number = this.#number(color);
-		let [left, top] = [Math.round(x), Math.round(y)];
+		let number = this.#ink(color);
+		let [left, top] = wholes(x, y) as [number, number];
+		if (Number.isNaN(width + height))
+			throw new RangeError(`A rectangle needs a width and a height, got ${width}×${height}`);
 		let right = left + Math.round(width);
 		let bottom = top + Math.round(height);
 		for (let row = Math.max(0, top); row < Math.min(bottom, this.height); row++)
@@ -295,9 +329,8 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 
 	/** Fills the ellipse that touches the four sides of a rectangle. */
 	ellipse(x: number, y: number, width: number, height: number, color: Color | null): this {
-		let number = this.#number(color);
-		let [left, top] = [Math.round(x), Math.round(y)];
-		let [wide, tall] = [Math.round(width), Math.round(height)];
+		let number = this.#ink(color);
+		let [left, top, wide, tall] = wholes(x, y, width, height) as [number, number, number, number];
 		for (let row = Math.max(0, -top); row < Math.min(tall, this.height - top); row++) {
 			let off = (row + 0.5 - tall / 2) / (tall / 2);
 			let half = (wide / 2) * Math.sqrt(1 - off * off);
@@ -309,10 +342,8 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 
 	/** Draws a line of one pixel, both ends included. */
 	line(x1: number, y1: number, x2: number, y2: number, color: Color | null): this {
-		let number = this.#number(color);
-		let [x, y] = [Math.round(x1), Math.round(y1)];
-		let [endX, endY] = [Math.round(x2), Math.round(y2)];
-		if (!Number.isFinite(x + y + endX + endY)) return this;
+		let number = this.#ink(color);
+		let [x, y, endX, endY] = wholes(x1, y1, x2, y2) as [number, number, number, number];
 		let across = Math.abs(endX - x);
 		let down = -Math.abs(endY - y);
 		let error = across + down;
@@ -333,8 +364,8 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 
 	/** Fills the shape between corners, the pixels of its corners and sides included. */
 	polygon(corners: ReadonlyArray<readonly [x: number, y: number]>, color: Color | null): this {
-		let number = this.#number(color);
-		let points = corners.map(([x, y]) => [Math.round(x), Math.round(y)] as const);
+		let number = this.#ink(color);
+		let points = corners.map(([x, y]) => wholes(x, y) as [number, number]);
 		let sides = points.map((from, index) => [from, points[(index + 1) % points.length]!] as const);
 		for (let y = 0; y < this.height; y++) {
 			let crossings = sides
@@ -351,9 +382,13 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		return this;
 	}
 
-	/** Paints the pixel and every one of its color joined to it by a side, as a bucket does. */
+	/**
+	 * Paints the pixel and every one of its color joined to it by a side, as a bucket does. Throws
+	 * a `RangeError` for a part of a pixel.
+	 */
 	fill(x: number, y: number, color: Color | null): this {
-		let number = this.#number(color);
+		let number = this.#ink(color);
+		checkPixel(x, y);
 		if (!this.#holds(x, y)) return this;
 		let { height, width } = this;
 		let pixels = this.#pixels;
@@ -383,9 +418,10 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 * Asks for the color of every pixel, row by row: a name paints it, `null` clears it and
 	 * `undefined` leaves it. It suits grain, bevels and dithering.
 	 *
-	 * @example bitmap.each((x, y, color) => (color === "stone" && (x + y) % 2 === 0 ? "moss" : undefined))
+	 * @example bitmap.paint((x, y, color) => (color === "stone" && (x + y) % 2 === 0 ? "moss" : undefined))
 	 */
-	each(rule: (x: number, y: number, color: Color | null) => Color | null | undefined): this {
+	paint(rule: (x: number, y: number, color: Color | null) => Color | null | undefined): this {
+		this.#checkOpen();
 		for (let y = 0; y < this.height; y++) {
 			for (let x = 0; x < this.width; x++) {
 				let color = rule(x, y, this.get(x, y));
@@ -400,6 +436,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 * transparent, what was there stays. Bitmaps of different palettes go together with `compose`.
 	 */
 	stamp<Stamped extends Color>(bitmap: Bitmap<Stamped, any>, x: number, y: number): this {
+		this.#checkOpen();
 		let { names } = bitmap.#look.book;
 		let numbers = new Uint8Array(names.length + 1);
 		let used = new Set(bitmap.#pixels);
@@ -417,15 +454,38 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		return this;
 	}
 
-	/** A copy that can be drawn on without changing this one. */
+	/**
+	 * Draws a line of one pixel around the drawing, in its empty pixels. A drawing that reaches a
+	 * side needs `pad(1)` first to be closed there.
+	 *
+	 * @param options.corners - Also fills the pixels that touch the drawing by a corner
+	 */
+	outline(color: Color, { corners = false }: { corners?: boolean } = {}): this {
+		let number = this.#ink(color);
+		let near = corners ? [...SIDES, ...CORNERS] : SIDES;
+		let { width } = this;
+		let before = this.#pixels.slice();
+		for (let [at, old] of before.entries()) {
+			if (old !== 0) continue;
+			let x = at % width;
+			let y = (at - x) / width;
+			let isEdge = near.some(
+				([dx, dy]) => this.#holds(x + dx, y + dy) && before[at + dy * width + dx] !== 0,
+			);
+			if (isEdge) this.#pixels[at] = number;
+		}
+		return this;
+	}
+
+	/** A copy to draw on, which leaves this one as it is. */
 	clone(): Bitmap<Color, Name> {
 		return this.#dressed(this.#look);
 	}
 
 	/**
 	 * The same drawing in one of its palettes, or in colors given on the spot. What a palette leaves
-	 * out comes from `default`, whatever the bitmap wears now. Colors are read once per object, so
-	 * keep them unchanged afterwards.
+	 * out comes from `default`, whatever the bitmap wears now. Colors given on the spot are read once
+	 * and frozen.
 	 *
 	 * @example slime.recolor("red")
 	 * @example slime.recolor({ body: "#64a0ec" })
@@ -443,6 +503,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 * drawing as it is, to 1, that color alone.
 	 */
 	tint(color: string, amount = 0.5): Bitmap<Color, Name> {
+		if (Number.isNaN(amount)) throw new RangeError("tint takes an amount from 0 to 1, got NaN");
 		let share = Math.min(1, Math.max(0, amount));
 		let toward = rgbaOf(color);
 		return this.#dressed(
@@ -552,30 +613,6 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		});
 	}
 
-	/**
-	 * With a line of one pixel around the drawing, in its empty pixels. The size stays, so a drawing
-	 * that reaches a side needs `pad(1)` first to be closed there.
-	 *
-	 * @param options.corners - Also fills the pixels that touch the drawing by a corner
-	 */
-	outline(color: Color, { corners = false }: { corners?: boolean } = {}): Bitmap<Color, Name> {
-		let number = this.#number(color);
-		let near = corners ? [...SIDES, ...CORNERS] : SIDES;
-		let { height, width } = this;
-		let pixels = this.#pixels.slice();
-		for (let y = 0; y < height; y++) {
-			for (let x = 0; x < width; x++) {
-				let at = y * width + x;
-				if (this.#pixels[at] !== 0) continue;
-				let isEdge = near.some(
-					([dx, dy]) => this.#holds(x + dx, y + dy) && this.#pixels[at + dy * width + dx] !== 0,
-				);
-				if (isEdge) pixels[at] = number;
-			}
-		}
-		return assemble(new BitmapParts(width, height, { ...this.anchor }, this.#look, pixels));
-	}
-
 	/** Its pixels in the layout of `ImageData`, which any `@sdxc/image` codec encodes. */
 	toImage(): Bitmap.Pixels {
 		let pixels = this.#pixels;
@@ -611,9 +648,21 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		return number;
 	}
 
+	/** The number to draw with a color, once the bitmap is known to take drawing. */
+	#ink(color: Color | null): number {
+		this.#checkOpen();
+		return this.#number(color);
+	}
+
+	/** Throws a `TypeError` for a frozen bitmap, as writing on any frozen object does. */
+	#checkOpen(): void {
+		if (Object.isFrozen(this))
+			throw new TypeError("This bitmap is read-only; draw on a clone() of it");
+	}
+
 	/** Whether a pixel is inside. */
 	#holds(x: number, y: number): boolean {
-		return x >= 0 && y >= 0 && x < this.width && y < this.height && Number.isInteger(x + y * 2);
+		return x >= 0 && y >= 0 && x < this.width && y < this.height;
 	}
 
 	/** Paints part of a row, up to `right` without it. */
@@ -632,8 +681,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		y: number,
 		copy: (from: number, to: number, count: number) => void,
 	): void {
-		let left = Math.round(x - this.anchor.x);
-		let top = Math.round(y - this.anchor.y);
+		let [left, top] = wholes(x - this.anchor.x, y - this.anchor.y) as [number, number];
 		let first = Math.max(0, -left);
 		let count = Math.min(this.width, width - left) - first;
 		if (!(count > 0)) return;
@@ -679,7 +727,7 @@ export namespace Bitmap {
 	export interface Options<Color extends string = string, Name extends string = string> {
 		width: number;
 		height: number;
-		/** Read once per object, so keep it unchanged afterwards. */
+		/** Read once and frozen, so a later change to it throws. */
 		palettes: PaletteSet<Color, Name>;
 		/** @default { x: 0, y: 0 } */
 		anchor?: Point;

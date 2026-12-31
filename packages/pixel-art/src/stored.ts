@@ -39,7 +39,7 @@ export interface StoredFrame {
 	palettes: Palettes;
 }
 
-/** Why a stored drawing could not be read, naming the field at fault. */
+/** Why a stored drawing or an image could not be read, naming what is wrong with it. */
 export class PixelArtError extends Error {
 	override name = "PixelArtError";
 }
@@ -70,7 +70,7 @@ let latest: { text: string; look: Look } | null = null;
 /** Reads palettes from a file, once for a run of drawings that store the same ones. */
 function readStoredPalettes(palettes: Palettes): Look {
 	let text = JSON.stringify(palettes);
-	if (latest?.text !== text) latest = { text, look: readPalettes(palettes) };
+	if (latest?.text !== text) latest = { text, look: readPalettes(JSON.parse(text) as Palettes) };
 	return latest.look;
 }
 
@@ -85,7 +85,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Whether a value can be the width or height of a drawing. */
-function isSize(value: unknown): value is number {
+export function isSize(value: unknown): value is number {
 	return Number.isSafeInteger(value) && (value as number) > 0;
 }
 

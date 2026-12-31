@@ -93,11 +93,11 @@ A transparent bitmap. It throws a `RangeError` for a size, a color or a palette 
 - Any other palette: the colors it changes. The rest come from `default`.
 - `anchor`: the point that goes where the drawing is put, such as the one between the feet. Defaults to the upper left corner.
 
-Colors are read once per object, so keep a `palettes` object unchanged after using it.
+Colors are read once, and the `palettes` object is frozen, so a later change to it throws a `TypeError`. The same goes for `keys` and for the colors given to `recolor`.
 
-#### `Bitmap.from(image, { palettes, anchor? }): Bitmap`
+#### `Bitmap.from(image, { palettes, anchor? }): Result<Bitmap, PixelArtError>`
 
-Draws decoded pixels with the nearest colors of `default`. A pixel under half opacity becomes transparent.
+Draws decoded pixels with the nearest colors of `default`. A pixel under half opacity becomes transparent. It fails when the size of the image and its bytes do not match.
 
 #### `Bitmap.parse(rows, { palettes, keys?, anchor? }): Bitmap`
 
@@ -139,8 +139,13 @@ Every method takes a color name, or `null` to clear, and leaves out what falls o
 - `line(x1, y1, x2, y2, color)`: one pixel wide, both ends included.
 - `polygon(corners, color)`: a filled shape between `[x, y]` corners.
 - `fill(x, y, color)`: a bucket, from one pixel to those of its color joined to it by a side.
-- `each((x, y, color) => …)`: asks for every pixel. A name paints, `null` clears and `undefined` leaves it.
+- `paint((x, y, color) => …)`: asks for every pixel. A name paints, `null` clears and `undefined` leaves it.
 - `stamp(bitmap, x, y)`: draws another bitmap by its anchor, with its colors matched by name.
+- `outline(color, { corners? })`: a line of one pixel around what is drawn. Call `pad(1)` first when the drawing reaches a side.
+
+`set`, `get` and `fill` take whole pixels and throw a `RangeError` for any other. Shapes go to the nearest whole pixel.
+
+Drawing on a bitmap frozen with `Object.freeze` throws a `TypeError`. Its `clone()` can be drawn on.
 
 #### Transformations
 
@@ -153,7 +158,6 @@ The anchor stays over the same part of the drawing in all of them.
 - `flipX()`, `flipY()`, `rotate(90 | 180 | 270)`
 - `scale(times)`: each pixel as a square, in whole sizes.
 - `crop({ x, y, width, height })`, `trim()`, `pad(pixels)`
-- `outline(color, { corners? })`: a line of one pixel around the drawing. The size stays, so call `pad(1)` first when the drawing reaches a side.
 
 #### `toImage(): Bitmap.Pixels`
 
@@ -185,15 +189,15 @@ Reads many sprites from one file.
 #### Members
 
 - `frameAt(animation, elapsed)`: the bitmap an animation shows some milliseconds after it began. One that does not loop stays on its last frame.
-- `frame(name)`: a frame by its name, always the same object.
+- `frame(name)`: a frame by its name, always the same object. Frames are read-only, so draw on a `clone()`.
 - `frames`, `animations`, `width`, `height`, `anchor`, `pixelCount`
 - `recolor(palette)`: every frame in other colors.
-- `map((frame, name) => bitmap)`: every frame through a transformation.
+- `map((frame, name) => bitmap)`: every frame through a change. Each comes as a copy to draw on.
 - `toJSON()`: the palettes once, and the pixels of each frame.
 
 ### `PixelArtError`
 
-What reading JSON fails with. Its message says which part of the file is wrong.
+What reading JSON or an image fails with. Its message says what is wrong.
 
 ### `@sdxc/pixel-art/schemas/v1.json`
 
@@ -370,7 +374,7 @@ The full description is at `https://sdxc.dev/pkg/pixel-art/guides/json-format`.
 
 ## Pattern: Add Texture
 
-`each` sees every pixel, so it can speckle, shade or dither what is already there.
+`paint` sees every pixel, so it can speckle, shade or dither what is already there.
 
 ```typescript
 import { Bitmap } from "@sdxc/pixel-art";
@@ -381,7 +385,7 @@ let tile = new Bitmap({
 	palettes: { default: { stone: "#585e76", dark: "#3c4058", light: "#7c849c" } },
 })
 	.rect(0, 0, 16, 16, "stone")
-	.each((x, y, color) => {
+	.paint((x, y, color) => {
 		if (color !== "stone") return undefined;
 		if (y === 0 || x === 0) return "light";
 		return (x * 7 + y * 13) % 11 === 0 ? "dark" : undefined;
