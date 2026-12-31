@@ -35,6 +35,9 @@ const SLOT_GAP = "0.25rem";
 /** The height of the row that holds the slots' labels, over the hours. */
 const SLOT_ROW = "2rem";
 
+/** A slot whose column barely fits a time, such as half an hour of a long day; its text tightens. */
+const NARROW_SLOT = "@container (max-width: 2.25rem)";
+
 /** The column granularity when `step` is unset. */
 const DEFAULT_STEP = 30;
 
@@ -434,6 +437,7 @@ function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: st
 					color: "var(--ui-brand-fg)",
 					textDecoration: "none",
 					outline: "none",
+					[NARROW_SLOT]: { fontSize: "0.625rem", letterSpacing: "-0.03em" },
 				}),
 				when("&[href]:hover", raw({ backgroundColor: "var(--ui-brand-bg-tint-hover)" })),
 				when(
@@ -453,6 +457,7 @@ function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: st
 					raw({
 						position: "absolute",
 						insetBlock: `calc(2 * ${SLOT_GAP}) 0`,
+						containerType: "inline-size",
 						boxSizing: "border-box",
 						display: "flex",
 						justifyContent: "center",

@@ -159,6 +159,17 @@ describe("FreeBusy", () => {
 		expect(wide!.left - column!.left).toBeCloseTo(4, 0);
 	});
 
+	test("keeps a time clear of both edges of a half-hour column", () => {
+		let grid = mount("52rem");
+		let band = grid.querySelector('[data-slot="free-busy-band"]')!.getBoundingClientRect();
+		let text = document.createRange();
+		text.selectNodeContents(grid.querySelector('[data-slot="free-busy-slot"]')!);
+		let time = text.getBoundingClientRect();
+		expect(band.width).toBeLessThan(32);
+		expect(time.left - band.left).toBeGreaterThanOrEqual(2);
+		expect(band.right - time.right).toBeGreaterThanOrEqual(2);
+	});
+
 	test("leaves out the hours the selected band's outline would strike through", () => {
 		let grid = mount();
 		let hours = [...grid.querySelectorAll<HTMLElement>("[data-minute]")];
