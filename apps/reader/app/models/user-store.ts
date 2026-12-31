@@ -2276,6 +2276,11 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 		return row === null ? null : toTag(row);
 	}
 
+	/** How many posts carry a label, which is what deleting it would touch. */
+	async countTagged(tagId: string): Promise<number> {
+		return this.#countTaggedBetween(tagId, 0, Number.MAX_SAFE_INTEGER);
+	}
+
 	/**
 	 * Makes a label to put on the posts the reader keeps. Uniqueness is over the folded
 	 * name, so a reader who already has `Rust` and asks for `rust` is told they have it and

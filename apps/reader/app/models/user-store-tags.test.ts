@@ -480,6 +480,20 @@ describe("renaming and deleting a label", () => {
 		expect((await user.getTag(cooking.id))?.name).toBe("Cooking");
 	});
 
+	test("counts every post carrying the label, past the first page of them", async () => {
+		let { state, user } = await createReader();
+		seedFeed(state, FEED_ID);
+		seedRun(state, FEED_ID, 3);
+
+		let rust = await makeTag(user, "Rust");
+		let cooking = await makeTag(user, "Cooking");
+		for (let id of ["post-0", "post-1", "post-2"]) await user.tagItem(id, { tagId: rust.id });
+		await user.tagItem("post-0", { tagId: cooking.id });
+
+		expect(ids(await user.taggedQueue(rust.id, { cursor: null, limit: 1 }))).toHaveLength(1);
+		expect(await user.countTagged(rust.id)).toBe(3);
+	});
+
 	test("deleting removes the join rows, deletes no post and unsaves none", async () => {
 		let { state, user } = await createReader();
 		seedFeed(state, FEED_ID);

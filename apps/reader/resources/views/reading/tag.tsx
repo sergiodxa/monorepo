@@ -155,6 +155,8 @@ export namespace TagPage {
 	export interface Props {
 		intl: I18n;
 		tag: UserStore.Tag;
+		/** How many posts carry the label, on this page and on every other. */
+		count: number;
 		entries: TimelineView.Entry[];
 		/** Where this page sits in the list, and the ways off both ends of it. */
 		placement: ListPaging.Placement;
@@ -172,7 +174,7 @@ export namespace TagPage {
 /** Renders the posts of one label under its header, and the prompt that deletes it. */
 export default function TagPage(handle: Handle<TagPage.Props>) {
 	return () => {
-		let { changes, entries, intl, isStale, note, placement, tag, tagging } = handle.props;
+		let { changes, count, entries, intl, isStale, note, placement, tag, tagging } = handle.props;
 
 		return (
 			<div mix={[vstack({ gap: 6 })]}>
@@ -192,7 +194,7 @@ export default function TagPage(handle: Handle<TagPage.Props>) {
 								<Confirm.Header>
 									<Confirm.Title>{intl.t("tags.delete.title")}</Confirm.Title>
 									<Confirm.Description>
-										{intl.t("tags.delete.confirm", { name: tag.name, count: entries.length })}
+										{intl.t("tags.delete.confirm", { name: tag.name, count })}
 									</Confirm.Description>
 								</Confirm.Header>
 								<Confirm.Footer>

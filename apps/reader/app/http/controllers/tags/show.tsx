@@ -211,6 +211,9 @@ export default createAction(routes.tag, {
 
 		let changes = offers("posts:write");
 
+		/** Asked only for whoever may delete the label, since the prompt before it is what says it. */
+		let count = changes ? await store.countTagged(tagId) : 0;
+
 		return ctx.render(
 			<AppLayout
 				assets={ctx.assets}
@@ -224,6 +227,7 @@ export default createAction(routes.tag, {
 				<TagPage
 					intl={ctx.intl}
 					tag={tag}
+					count={count}
 					entries={entries}
 					placement={placement}
 					tagging={tagging}

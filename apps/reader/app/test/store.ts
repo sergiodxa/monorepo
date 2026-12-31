@@ -50,6 +50,7 @@ export interface UserStoreDouble {
 	labelling: ReturnType<typeof vi.fn>;
 	listTags: ReturnType<typeof vi.fn>;
 	getTag: ReturnType<typeof vi.fn>;
+	countTagged: ReturnType<typeof vi.fn>;
 	createTag: ReturnType<typeof vi.fn>;
 	renameTag: ReturnType<typeof vi.fn>;
 	deleteTag: ReturnType<typeof vi.fn>;
@@ -248,6 +249,7 @@ export function createUserStoreDouble(): UserStoreDouble {
 		labelling: vi.fn(async () => ({ ok: true })),
 		listTags: vi.fn(async () => NO_TAGS),
 		getTag: vi.fn(async () => null),
+		countTagged: vi.fn(async () => 0),
 		createTag: vi.fn(async () => ({ ok: false, reason: "tag-name-invalid" })),
 		renameTag: vi.fn(async () => ({ ok: false, reason: "not-found" })),
 		deleteTag: vi.fn(async () => ({ ok: false, reason: "not-found" })),

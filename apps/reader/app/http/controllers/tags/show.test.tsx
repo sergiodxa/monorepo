@@ -58,6 +58,14 @@ describe("GET /tags/:tag", () => {
 		expect(store.taggedQueue).toHaveBeenCalledWith(TAG.id, { cursor: null, limit: 25 });
 	});
 
+	test("says how many posts lose the label before deleting it, on this page or not", async () => {
+		store.countTagged.mockResolvedValue(64);
+
+		let response = await get(routes.tag.href({ tag: TAG.id }));
+
+		expect(readsAs(await response.text())).toContain("64 posts stop carrying it");
+	});
+
 	/**
 	 * A free reader's plan does not carry labels, so the list is refused before any label is
 	 * read, and they land on their kept posts with the note a refused label action shows.

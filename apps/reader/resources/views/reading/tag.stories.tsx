@@ -58,6 +58,7 @@ function Tag(handle: Handle<Tag.Props>) {
 			>
 				<TagPage
 					intl={STORY_INTL}
+					count={64}
 					entries={storyEntries(
 						STORY_ITEMS.filter((item) => item.savedAt !== null),
 						{ tagging: true },
