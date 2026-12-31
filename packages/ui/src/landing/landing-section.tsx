@@ -263,15 +263,15 @@ function measuredColumn(inset: boolean) {
 }
 
 /**
- * The measured column inside an inset panel: each gutter step, its breakpoint and the
- * measure less the panel's 0.5rem margin a side, so the band's text shares the edges of
- * the bands around it at every width.
+ * The measured column inside an inset panel. On a phone it keeps a whole gutter, clear of the
+ * panel's rounded corners. Wider, each gutter step, its breakpoint and the measure lose the
+ * panel's 0.5rem margin a side, so the band's text shares the edges of the bands around it.
  */
 function insetContainer() {
 	return raw({
 		maxInlineSize: "calc(var(--ui-landing-measure, 72rem) - 1rem)",
 		marginInline: "auto",
-		paddingInline: "calc(var(--ui-landing-gutter, 1rem) - 0.5rem)",
+		paddingInline: "var(--ui-landing-gutter, 1rem)",
 		"@container (min-width: 35rem)": { paddingInline: "1rem" },
 		"@container (min-width: 47rem)": { paddingInline: "1.5rem" },
 	});
