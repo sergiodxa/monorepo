@@ -18,7 +18,7 @@ import { HOME } from "./data/journeys";
 import { MONO } from "./parts";
 
 /** The part of the globe the sheet covers, wide enough for every trip and home. */
-const BOUNDS = { west: -20, east: 150, south: 30, north: 68 } as const;
+const BOUNDS = { west: -30, east: 160, south: 30, north: 68 } as const;
 
 /** Home as the sheet reads a position, longitude first. */
 const HOME_AT = [HOME.lng, HOME.lat] as const;

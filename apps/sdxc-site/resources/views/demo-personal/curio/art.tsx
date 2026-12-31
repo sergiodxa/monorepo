@@ -452,11 +452,31 @@ namespace Sleeve {
 	}
 }
 
+/** The most letters of a title one line of a sleeve holds before the edge cuts it. */
+const SLEEVE_LINE = 21;
+
+/** Breaks a sleeve's title at its words into lines that stay inside the sleeve. */
+function sleeveLines(title: string): string[] {
+	let lines: string[] = [];
+	for (let word of title.toUpperCase().split(" ")) {
+		let last = lines.at(-1);
+		if (last !== undefined && last.length + word.length < SLEEVE_LINE) {
+			lines[lines.length - 1] = `${last} ${word}`;
+		} else {
+			lines.push(word);
+		}
+	}
+	return lines;
+}
+
 /** A record's sleeve: its printed pattern and, at size, its lettering. */
 export function Sleeve(handle: Handle<Sleeve.Props>) {
 	return () => {
 		let { disc, lettering } = handle.props;
 		let [paper, ink] = disc.colors;
+		let lines = sleeveLines(disc.title);
+		let drop = (lines.length - 1) * 6;
+		let plate = Math.max(60, Math.max(...lines.map((line) => line.length)) * 3.6 + 4);
 		return (
 			<svg
 				viewBox="0 0 100 100"
@@ -470,11 +490,13 @@ export function Sleeve(handle: Handle<Sleeve.Props>) {
 				{sleevePattern(disc)}
 				{lettering ? (
 					<g font-family="'Helvetica Neue', Arial, sans-serif" fill={ink}>
-						<rect x="5" y="5" width="60" height="15" fill={paper} />
-						<text x="7" y="12" font-size="5.4" font-weight="800">
-							{disc.title.toUpperCase()}
-						</text>
-						<text x="7" y="18" font-size="3.6">
+						<rect x="5" y="5" width={r(plate)} height={15 + drop} fill={paper} />
+						{lines.map((line, index) => (
+							<text x="7" y={12 + index * 6} font-size="5.4" font-weight="800">
+								{line}
+							</text>
+						))}
+						<text x="7" y={18 + drop} font-size="3.6">
 							{disc.artist}
 						</text>
 					</g>
