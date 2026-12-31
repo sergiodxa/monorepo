@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { Button } from "../components/button.js";
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { EditorLayout } from "./editor-layout.js";
 
@@ -244,5 +245,14 @@ describe("EditorLayout", () => {
 		await userEvent.keyboard("{Meta>}s{/Meta}");
 		expect(counts).toEqual({ post: 1, comment: 0 });
 		mounted.cleanup();
+	});
+});
+
+describe("EditorLayout right to left", () => {
+	test("points the back link's arrow right", () => {
+		rightToLeft();
+		let arrow = mount().querySelector('[data-slot="editor-back"] svg')!;
+
+		expect(facing(arrow, "left")).toBe("right");
 	});
 });

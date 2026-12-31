@@ -19,6 +19,7 @@ import { hover, when } from "@sdxc/u/state";
 import { text, truncate, weight } from "@sdxc/u/typography";
 
 import { Button } from "../components/button.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import { SaveShortcut } from "./save-bar.js";
 
@@ -234,7 +235,7 @@ EditorLayout.Back = function EditorLayoutBack(handle: Handle<EditorLayout.BackPr
 					mix,
 				)}
 			>
-				<ArrowLeftIcon size={16} aria-hidden="true" />
+				<ArrowLeftIcon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
 			</a>
 		);
 	};
