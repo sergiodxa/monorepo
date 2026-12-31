@@ -41,6 +41,11 @@ const TIME_ZONE = "UTC";
 export interface TimelineContext {
 	intl: I18n;
 	locale: string;
+	/**
+	 * Epoch milliseconds the rows are dated against.
+	 * @default Date.now()
+	 */
+	now?: number;
 }
 
 /**
@@ -183,7 +188,7 @@ export function timelineEntries(
 	tagging = false,
 	keepParameters: ReadonlySet<string> = new Set(),
 ): Timeline.Entry[] {
-	let now = Date.now();
+	let now = ctx.now ?? Date.now();
 
 	/**
 	 * A support visitor's rows carry only the marks their visit can press, and report no click:

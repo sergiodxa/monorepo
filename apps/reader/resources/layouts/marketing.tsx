@@ -42,7 +42,7 @@ import routes from "~/routes/web";
  * section labels in the emerald ink like a newspaper's slugs, small square-ish corners and
  * flat surfaces, so the page reads like the quiet thing it sells.
  */
-const MARKETING_TOKENS = {
+export const MARKETING_TOKENS = {
 	"--ui-font-display": "var(--ui-font-serif)",
 	"--ui-landing-display-weight": "400",
 	"--ui-landing-display-tracking": "-0.02em",
