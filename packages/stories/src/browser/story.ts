@@ -1,7 +1,7 @@
 /**
- * Runs inside a story's page: hydrates its islands with the app's own copy of Remix, keeps the
- * page in the chosen color scheme, and keeps the reader on the story by stopping every
- * navigation the component left to the browser, since its routes belong to the app.
+ * Runs inside a story's page: hydrates its islands with the app's own copy of Remix, presses what
+ * the story marks, keeps the page in the chosen color scheme, and keeps the reader on the story by
+ * stopping every navigation left to the browser, since its routes belong to the app.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +11,7 @@ import type { run as runRemix } from "@remix-run/component";
 
 import { FRAME_PATH, RUNTIME_META } from "./names.js";
 import { stopNavigation } from "./navigation.js";
+import { pressMarked } from "./press.js";
 import { onServerChange } from "./reload.js";
 import { followScheme } from "./scheme.js";
 
@@ -23,9 +24,9 @@ async function start() {
 	if (window.parent === window) onServerChange(() => window.location.reload());
 
 	let href = document.querySelector<HTMLMetaElement>(`meta[name="${RUNTIME_META}"]`)?.content;
-	if (href === undefined) return;
+	if (href === undefined) return pressMarked();
 	let { run }: { run: typeof runRemix } = await import(href);
-	run({
+	let app = run({
 		async loadModule(moduleUrl, exportName) {
 			let module = await import(moduleUrl);
 			return module[exportName];
@@ -35,4 +36,6 @@ async function start() {
 			return await fetch(`${FRAME_PATH}?${query}`, { signal: options?.signal });
 		},
 	});
+	await app.ready();
+	pressMarked();
 }

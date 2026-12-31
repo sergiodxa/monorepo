@@ -114,6 +114,29 @@ export default {
 
 A layout may render its own `<html>` too, for a theme that has to be on the root element.
 
+## Pattern: Open a menu or a dialog
+
+A control with `data-story-press` is pressed once the story's islands work, so the story opens on what the press shows.
+
+```tsx
+import type { Stories } from "@sdxc/stories";
+
+import { DeleteDialog } from "./delete-dialog";
+
+export default {
+	open: () => (
+		<>
+			<button commandfor="delete" command="show-modal" data-story-press="">
+				Delete
+			</button>
+			<DeleteDialog id="delete" invoice="INV-1" />
+		</>
+	),
+} satisfies Stories;
+```
+
+When the component renders that button itself, put the attribute on an element around it, with a selector for the button: `<div data-story-press="[aria-label=Menu]">`.
+
 ## Pattern: Reuse a story in a browser test
 
 A story file is a plain module, so a [Vitest browser test](https://vitest.dev/guide/browser/) mounts the same state you look at and checks what a person sees.
