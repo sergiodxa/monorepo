@@ -7,6 +7,7 @@
 		"cli": "bun ./bootstrap/cli.ts",
 		"dev": "vp dev",
 		"start": "vp preview",
+		"stories": "bun --bun sdxc-stories",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -50,6 +51,7 @@
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
 		"@pitlane/vite-plugin-remix": "0.9.1",
+		"@sdxc/stories": "workspace:*",
 		"cf": "1.0.0-beta.5",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
 	}
