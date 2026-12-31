@@ -281,4 +281,16 @@ describe("PropertyList", () => {
 
 		expect(host.querySelector('[data-slot="property-empty"]')?.textContent).toBe("—");
 	});
+
+	test("breaks a long unbroken value inside its column", () => {
+		let host = mount(
+			<PropertyList>
+				<Row label="Email">{"maya.chen@".padEnd(80, "northwindlabs")}</Row>
+			</PropertyList>,
+			360,
+		);
+		let value = host.querySelector<HTMLElement>("dd")!;
+
+		expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
+	});
 });

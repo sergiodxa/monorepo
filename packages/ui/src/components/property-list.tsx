@@ -251,7 +251,7 @@ PropertyList.Value = function PropertyListValue(handle: Handle<PropertyList.Valu
 						flex(),
 						items("center"),
 						gap(1.5),
-						raw({ flexWrap: "wrap" }),
+						raw({ flexWrap: "wrap", overflowWrap: "anywhere" }),
 						minBs("2rem"),
 						tabularNums(),
 						tiles ? [text("lg"), weight("semibold")] : null,
