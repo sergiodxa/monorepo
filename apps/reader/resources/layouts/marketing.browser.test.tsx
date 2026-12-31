@@ -8,17 +8,27 @@
 
 import type { RenderResult } from "remix/component/test";
 
+import { createTranslator } from "@sdxc/i18n";
 import { LinkButton } from "@sdxc/ui";
 import { LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { render } from "remix/component/test";
 import { afterEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import { SignIn } from "~/resources/layouts/marketing";
+import { bindFigures } from "~/resources/components/marketing/landing-translate";
+import MarketingLayout, { SignIn } from "~/resources/layouts/marketing";
+import en from "~/resources/locales/en";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+
+/** English copy, built here because the app's translator also wires the server logger. */
+const translate = createTranslator({
+	resources: { en },
+	supportedLanguages: ["en"],
+	fallbackLanguage: "en",
+});
 
 let mounted: RenderResult | undefined;
 
@@ -46,4 +56,19 @@ test("makes the sign-in as wide as the link stacked under it on a phone", async 
 
 	expect(button?.offsetWidth).toBeGreaterThan(300);
 	expect(button?.offsetWidth).toBe(link?.offsetWidth);
+});
+
+test("fills the foot of the phone's menu with the sign-in", async () => {
+	await page.viewport(375, 812);
+	mounted = render(
+		<MarketingLayout t={bindFigures(translate("en").t, {})} isSignedIn={false}>
+			<p>Page</p>
+		</MarketingLayout>,
+	);
+	mounted.container
+		.querySelector<HTMLButtonElement>('[data-slot="site-header-menu-button"]')
+		?.click();
+	let button = document.querySelector<HTMLElement>('[data-slot="marketing-sheet-cta"] button');
+
+	await expect.poll(() => button?.offsetWidth).toBeGreaterThan(300);
 });

@@ -219,10 +219,7 @@ export default function MarketingLayout(handle: Handle<MarketingLayout.Props>) {
 									paddingBlockEnd: "max(1rem, env(safe-area-inset-bottom))",
 									borderBlockStart: "1px solid var(--ui-landing-hairline)",
 								}),
-								when(
-									"& :is(form, a, button)",
-									raw({ inlineSize: "100%", justifyContent: "center" }),
-								),
+								when("& :is(a, button)", raw({ inlineSize: "100%", justifyContent: "center" })),
 							]}
 						>
 							{isSignedIn ? (
