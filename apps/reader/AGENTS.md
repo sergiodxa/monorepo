@@ -135,8 +135,9 @@ indicate requirement levels.
 - MUST let `worker-configuration.d.ts` be the only declaration of a binding's type; run
   `sdxc run typegen` after every change to `wrangler.jsonc`.
 
-- SHOULD keep controllers small, folding a one-off view straight into `ctx.render()` and
-  giving `resources/` a file only for markup that is reused or hydrated.
+- SHOULD keep controllers small: a controller loads the data, picks the status and wears the
+  layout, and what the page draws is a view under `resources/views/<feature>/` that takes
+  plain props, with its states beside it in `*.stories.tsx`.
 - SHOULD narrow an unknown value with a type guard or a `remix/data-schema` shape.
 
 - MUST NOT use `as any`, in any file.
@@ -216,5 +217,6 @@ indicate requirement levels.
   - `app/http/frames.ts` <- How a request says it is for a fragment of a page
   - `resources/layouts/document.tsx` <- The html/head/body shell every page composes into
   - `resources/layouts/app.tsx` <- The chrome every signed-in page wears
+  - `resources/views/<feature>/` <- What each page draws inside its layout, from plain props
   - `resources/views/timeline.tsx` <- The post list both reading surfaces render
   - `resources/views/article.tsx` <- An extracted article, printed as elements rather than markup

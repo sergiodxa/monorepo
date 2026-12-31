@@ -9,44 +9,28 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Client } from "@sdxc/flags";
 import type { I18n } from "@sdxc/i18n";
-import type { Toast } from "@sdxc/ui/app/toast";
 import type { RemixNode } from "remix/component";
 import type { Renderer } from "remix/middleware/render";
 
 import { redirect } from "@sdxc/http/response";
 import { UnprocessableEntity } from "@sdxc/http/status-code";
-import { BookmarkIcon, CheckCheckIcon, RefreshCwIcon } from "@sdxc/icons";
-import { iife } from "@sdxc/iife";
 import { currentLog } from "@sdxc/logger";
 import { parsePageParams } from "@sdxc/pagination";
 import { isFailure } from "@sdxc/result";
-import { DEFAULT_MAX_QUERY_LENGTH, DEFAULT_MAX_QUERY_TERMS } from "@sdxc/search/query";
-import { visuallyHidden } from "@sdxc/u/a11y";
-import { bg, border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { raw } from "@sdxc/u/general";
-import { boxSizing, flex, flexWrap, gap, grow, items, vstack } from "@sdxc/u/layout";
-import { bs, is, maxIs, minIs, p } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
-import { font, text, textDecoration, truncate, weight } from "@sdxc/u/typography";
-import { Alert, Button, Confirm, HeadingScope, LinkButton } from "@sdxc/ui";
-import { Empty } from "@sdxc/ui/app";
-import { TOAST_UNDO_DURATION } from "@sdxc/ui/app/toast";
 import { waitUntil } from "cloudflare:workers";
-import { attrs } from "remix/component";
 import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createController } from "remix/router";
 
 import type { QueueView } from "~/app/http/controllers/queue-view";
 import type { UserStore } from "~/app/models/user-store";
+import type { ReadingQueue as ReadingQueueView } from "~/resources/views/reading/queue";
 
 import { chrome, forgetRailFeeds } from "~/app/http/controllers/chrome";
 import { FAILED_PARAM, FRESH_PARAM, SWEPT_PARAM } from "~/app/http/controllers/feeds/refresh-all";
 import { placePage } from "~/app/http/controllers/list-paging";
 import {
 	FOLLOW_AGAIN_PARAM,
-	QueueFields,
 	queueUrl,
 	UNFOLLOWED_PARAM,
 	queueViewOf,
@@ -56,12 +40,10 @@ import {
 import { MARKED_PARAM } from "~/app/http/controllers/read-all";
 import { SAVED_PARAM } from "~/app/http/controllers/searches/save";
 import {
-	exactDate,
 	keepingLinkParameters,
 	timelineCopy,
 	timelineEntries,
 } from "~/app/http/controllers/timeline-entries";
-import { SEARCH_NAME_FIELD } from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
@@ -69,17 +51,18 @@ import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
 import { offers } from "~/app/services/support/visited-viewer";
 import { SEARCH_NAME_LENGTH } from "~/database/schema";
-import AppLayout, {
-	ActionLabel,
-	BAND_FIELD_HEIGHT,
-	pageNote,
-	SEARCH_PARAM,
-} from "~/resources/layouts/app";
+import AppLayout, { SEARCH_PARAM } from "~/resources/layouts/app";
+import ReadingQueue, {
+	FollowFeedForm,
+	QueueActions,
+	queueHeading,
+	queueTabs,
+	SearchedNote,
+	unfollowToast,
+} from "~/resources/views/reading/queue";
+import StalePlace from "~/resources/views/reading/stale-place";
 import Timeline from "~/resources/views/timeline";
 import routes from "~/routes/web";
-
-/** The filters offered, in the order their links are read. */
-const READ_STATES: UserStore.ReadState[] = ["all", "unread", "read"];
 
 /**
  * How many posts one page of the queue holds. The reader walks the queue a page at a time
@@ -100,133 +83,6 @@ const REFUSED_PAGE: UserStore.TimelineResult = {
 	search: null,
 };
 
-/** The `id` the mark-everything-read prompt answers to, which its trigger names in `commandfor`. */
-const MARK_ALL_PROMPT_ID = "mark-all-read";
-
-/** The `id` the follow form answers to, tying its field and its refusal to one submission. */
-const FOLLOW_FORM_ID = "follow-feed";
-
-/** Ties the follow field to the note a refusal is reported in, and to the label naming it. */
-const FOLLOW_FIELD_ID = "follow-feed-url";
-
-/** Ties the saved-search name field to the label naming it, which is drawn for listeners. */
-const SAVE_SEARCH_FIELD_ID = "save-search-name";
-
-/** The `id` the refusal's own note answers to, which the field points at while it stands. */
-const FOLLOW_ERROR_ID = "follow-feed-error";
-
-/** Edge of the marks the header's own controls are drawn with, sized to the words beside them. */
-const ACTION_ICON_SIZE = 16;
-
-/**
- * Width the follow field will not be squeezed past. It is the last thing on the row and so
- * the first a flexible row would take width from, and a field two centimetres wide is one
- * nobody can read an address in; below this the row wraps and gives it a line of its own.
- */
-const FOLLOW_FIELD_FLOOR = "12rem";
-
-/** Width it stops growing at, since an address needs no more of a wide window than this. */
-const FOLLOW_FIELD_CAP = "20rem";
-
-/** Width a pinned feed's card will not be squeezed past before the strip wraps. */
-const PINNED_CARD_FLOOR = "14rem";
-
-/** Width it stops growing at, so three titles never run the width of a wide window. */
-const PINNED_CARD_CAP = "22rem";
-
-/** One line of copy the page says an action's outcome in, and the tone it wears. */
-interface Note {
-	message: string;
-	color: "success" | "warning" | "neutral";
-}
-
-/**
- * What an empty queue has to say, which is a different sentence under each way of
- * narrowing it. A reader is told what came back empty rather than that something did: the
- * words they searched for, the state they filtered to, or the queue itself.
- *
- * @param intl - The request's dictionary.
- * @param view - How the queue was narrowed and came back without a post.
- */
-function emptyCopy(intl: I18n, view: QueueView) {
-	if (view.query.trim().length > 0) {
-		if (view.readState === "unread") {
-			return {
-				title: intl.t("reading.found.unread.title"),
-				description: intl.t("reading.found.unread.description"),
-			};
-		}
-
-		if (view.readState === "read") {
-			return {
-				title: intl.t("reading.found.read.title"),
-				description: intl.t("reading.found.read.description"),
-			};
-		}
-
-		return {
-			title: intl.t("reading.found.all.title"),
-			description: intl.t("reading.found.all.description"),
-		};
-	}
-
-	if (view.readState === "unread") {
-		return {
-			title: intl.t("reading.empty.unread.title"),
-			description: intl.t("reading.empty.unread.description"),
-		};
-	}
-
-	if (view.readState === "read") {
-		return {
-			title: intl.t("reading.empty.read.title"),
-			description: intl.t("reading.empty.read.description"),
-		};
-	}
-
-	return {
-		title: intl.t("reading.empty.all.title"),
-		description: intl.t("reading.empty.all.description"),
-	};
-}
-
-/**
- * What a refused search has to say: the limits a search holds its words to, since the words
- * are what the reader changes next.
- *
- * @param intl - The request's dictionary.
- */
-function refusedCopy(intl: I18n) {
-	return {
-		title: intl.t("reading.refused.title"),
-		description: intl.t("reading.refused.description", {
-			terms: DEFAULT_MAX_QUERY_TERMS,
-			length: DEFAULT_MAX_QUERY_LENGTH,
-		}),
-	};
-}
-
-/**
- * What a search page looked at, said under the list. A bounded search that shows nothing
- * has to name the span it covered, because the confusing failure is the one where the post
- * exists and the search was never allowed to reach it.
- *
- * @param intl - The request's dictionary.
- * @param locale - The request's language, which words and orders the date.
- * @param span - How far the page reached, and what stopped it there.
- */
-function searchedCopy(intl: I18n, locale: string, span: UserStore.SearchSpan): string {
-	let date = exactDate(span.reachedAt, locale);
-
-	if (span.stoppedAt === "archive") return intl.t("reading.searched.archive", { date });
-
-	if (span.stoppedAt === "window") {
-		return intl.t("reading.searched.window", { date, days: span.windowDays ?? 0 });
-	}
-
-	return intl.t("reading.searched.step", { date });
-}
-
 /**
  * The sentence a saved-search action is reported with, or `null` for an ordinary visit.
  * Keeping a query and forgetting one both end on the queue, which is the one surface that
@@ -235,7 +91,7 @@ function searchedCopy(intl: I18n, locale: string, span: UserStore.SearchSpan): s
  * @param intl - The request's dictionary.
  * @param params - The query the page was asked for with.
  */
-function savedSearchNote(intl: I18n, params: URLSearchParams): Note | null {
+function savedSearchNote(intl: I18n, params: URLSearchParams): ReadingQueueView.Note | null {
 	let outcome = params.get(SAVED_PARAM);
 	if (outcome === null) return null;
 
@@ -254,13 +110,6 @@ function savedSearchNote(intl: I18n, params: URLSearchParams): Note | null {
 
 	let message = refusals[outcome];
 	return message === undefined ? null : { message, color: "warning" };
-}
-
-/** The word one filter's link is read as. */
-function filterLabel(intl: I18n, readState: UserStore.ReadState): string {
-	if (readState === "unread") return intl.t("reading.filter.unread");
-	if (readState === "read") return intl.t("reading.filter.read");
-	return intl.t("reading.filter.all");
 }
 
 /**
@@ -284,7 +133,7 @@ function reportedCount(params: URLSearchParams, name: string): number | null {
  * @param intl - The request's dictionary.
  * @param params - The query the page was asked for with.
  */
-function markNote(intl: I18n, params: URLSearchParams): Note | null {
+function markNote(intl: I18n, params: URLSearchParams): ReadingQueueView.Note | null {
 	let count = reportedCount(params, MARKED_PARAM);
 	if (count === null) return null;
 
@@ -300,7 +149,7 @@ function markNote(intl: I18n, params: URLSearchParams): Note | null {
  * @param intl - The request's dictionary.
  * @param params - The query the page was asked for with.
  */
-function checkAllNote(intl: I18n, params: URLSearchParams): Note | null {
+function checkAllNote(intl: I18n, params: URLSearchParams): ReadingQueueView.Note | null {
 	let swept = reportedCount(params, SWEPT_PARAM);
 	if (swept === null) return null;
 
@@ -319,7 +168,7 @@ function checkAllNote(intl: I18n, params: URLSearchParams): Note | null {
 	return { message: sentences.join(" "), color: failed > 0 ? "warning" : "success" };
 }
 
-export namespace ReadingQueue {
+export namespace QueuePage {
 	/**
 	 * What the page needs off the request. Narrower than the full `RequestContext` so the
 	 * follow action, which renders this page from its own handler, hands over exactly the
@@ -340,14 +189,6 @@ export namespace ReadingQueue {
 		 */
 		request: Request;
 	}
-
-	/** What the follow form has to say when the page is rendered. */
-	export interface Submission {
-		/** The translated refusal reported above the list, or `null` for a fresh form. */
-		error: string | null;
-		/** The submitted address, put back so a typo is corrected rather than retyped. */
-		value: string | null;
-	}
 }
 
 /**
@@ -362,10 +203,10 @@ export namespace ReadingQueue {
  * @example return renderReadingQueue(ctx, view, null, { error: null, value: null });
  */
 export async function renderReadingQueue(
-	ctx: ReadingQueue.Context,
+	ctx: QueuePage.Context,
 	view: QueueView,
 	cursor: string | null,
-	submission: ReadingQueue.Submission,
+	submission: FollowFeedForm.Submission,
 	init?: ResponseInit,
 ) {
 	let viewer = getViewer();
@@ -482,29 +323,6 @@ export async function renderReadingQueue(
 				search.feedId === view.feedId,
 		) ?? null;
 
-	/**
-	 * What this page's scan covered, said under the list. A step returns an uneven page —
-	 * fifty posts, or three, or none — so the sentence names the span rather than letting a
-	 * short page read as the end of the archive.
-	 */
-	let searched = page.search ? searchedCopy(ctx.intl, ctx.locale, page.search) : null;
-
-	let heading = hasQuery
-		? ctx.intl.t("reading.headingFor", { query: view.query })
-		: ctx.intl.t("reading.heading");
-
-	let empty = isRefusedQuery ? refusedCopy(ctx.intl) : emptyCopy(ctx.intl, view);
-
-	/**
-	 * Why the list is empty, which picks the empty state's mark: a search that matched
-	 * nothing, a queue worked all the way through, or a list of read posts with none in it.
-	 */
-	let emptyKind = iife((): "no-results" | "cleared" | undefined => {
-		if (hasQuery) return "no-results";
-		if (view.readState === "read") return undefined;
-		return "cleared";
-	});
-
 	/** The narrowing alone, which is where the newest page of it lives. */
 	let here = queueUrl(view);
 
@@ -535,26 +353,6 @@ export async function renderReadingQueue(
 
 	let placement = paging ? place : { ...place, continueSrc: null, resumeSrc: null };
 
-	/** The copy every row of the list prints, whichever shape this page is answered in. */
-	let listCopy = timelineCopy(ctx.intl);
-
-	/**
-	 * The span this page covered, and the way on from it where there is one. The link is the
-	 * one "Older posts" already is, relabelled: it follows the same cursor, which for a step
-	 * that filled no page is the boundary minted from the floor rather than from a row.
-	 */
-	let searchedNote =
-		searched === null ? null : (
-			<p mix={[text("sm"), fg("neutral.muted")]}>
-				{searched}{" "}
-				{page.search?.stoppedAt === "step" && placement.cursors.next !== null && (
-					<a href={placement.cursors.next} mix={[fg("brand")]}>
-						{ctx.intl.t("reading.searched.continue")}
-					</a>
-				)}
-			</p>
-		);
-
 	/**
 	 * A frame asked for the piece that continues a queue already on screen, so it is
 	 * answered with that piece: the rows, numbered on from where the page above stopped,
@@ -567,18 +365,21 @@ export async function renderReadingQueue(
 				 * The cursor the page above minted no longer decodes, so the list stops here and
 				 * says so rather than starting again from the newest page underneath itself.
 				 */
-				<Alert color="warning" mix={pageNote()}>
-					<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-					<Alert.Action>
-						<LinkButton href={here} color="neutral" variant="outline" size="sm">
-							{ctx.intl.t("timeline.restart")}
-						</LinkButton>
-					</Alert.Action>
-				</Alert>
+				<StalePlace intl={ctx.intl} href={here} />
 			) : (
 				<>
-					<Timeline entries={entries} copy={listCopy} saving={saving} {...placement} />
-					{searchedNote}
+					<Timeline
+						entries={entries}
+						copy={timelineCopy(ctx.intl)}
+						saving={saving}
+						{...placement}
+					/>
+					<SearchedNote
+						intl={ctx.intl}
+						locale={ctx.locale}
+						span={page.search}
+						next={placement.cursors.next}
+					/>
 				</>
 			),
 			init,
@@ -617,392 +418,61 @@ export async function renderReadingQueue(
 			? ctx.intl.t("reading.waiting", { count: freshness.count })
 			: null;
 
+	let notes: ReadingQueueView.Note[] = [];
+	if (outcome) notes.push(outcome);
+	if (waiting) notes.push({ message: waiting, color: "neutral" });
+
+	let heading = queueHeading(ctx.intl, view);
+
 	return ctx.render(
 		<AppLayout
 			assets={ctx.assets}
 			documentTitle={heading}
 			heading={heading}
-			toasts={unfollowToast(ctx.intl, ctx.url.searchParams)}
-			/** The read states, each one the queue's own address, with the words carried across. */
-			tabs={READ_STATES.map((state) => ({
-				href: queueUrl({ ...view, readState: state }),
-				label: filterLabel(ctx.intl, state),
-				current: state === view.readState,
-			}))}
+			toasts={unfollowToast(
+				ctx.intl,
+				ctx.url.searchParams.get(UNFOLLOWED_PARAM),
+				ctx.url.searchParams.get(FOLLOW_AGAIN_PARAM),
+			)}
+			tabs={queueTabs(ctx.intl, view)}
 			tabsLabel={ctx.intl.t("reading.filter.label")}
-			/** On the queue's own line, acting on what the heading names. */
 			actions={
-				<>
-					{/**
-					 * A `POST` rather than a link: a sweep retrieves every origin the reader follows,
-					 * and a prefetcher or a mail scanner walks links of its own accord.
-					 */}
-					{changesFeeds && (
-						<form method="post" action={routes.feeds.refreshAll.href()}>
-							<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
-
-							<Button
-								type="submit"
-								color="neutral"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("feeds.checkAll.submit")}
-								title={ctx.intl.t("feeds.checkAll.submit")}
-							>
-								{/** The arrows a page is fetched again with, which is what this asks for. */}
-								<RefreshCwIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("feeds.checkAll.submit")}</ActionLabel>
-							</Button>
-						</form>
-					)}
-
-					{entries.length > 0 && changesPosts && (
-						<Button
-							/**
-							 * The app's own colour rather than the warning one: a sweep takes nothing away.
-							 * Every post it touches is still here and the read filter beside this is where
-							 * they are found, so the red is left for unfollowing, which does delete what it
-							 */
-							commandfor={MARK_ALL_PROMPT_ID}
-							command="show-modal"
-							color="brand"
-							variant="ghost"
-							size="sm"
-							aria-label={ctx.intl.t("timeline.markAllRead.submit")}
-							title={ctx.intl.t("timeline.markAllRead.submit")}
-						>
-							{/**
-							 * A second tick for the second reach: a row's own mark ticks one post and
-							 * this ticks every post the queue holds.
-							 */}
-							<CheckCheckIcon size={ACTION_ICON_SIZE} />
-							<ActionLabel>{ctx.intl.t("timeline.markAllRead.submit")}</ActionLabel>
-						</Button>
-					)}
-
-					{/**
-					 * Keeping the query being read, or letting go of one already kept. It is offered
-					 * only where there is a query to keep, and it posts the narrowing as fields rather
-					 * than the address, so what is kept is a queue of this app's.
-					 */}
-					{hasQuery &&
-						changesPosts &&
-						!isRefusedQuery &&
-						(keptHere === null ? (
-							<form
-								method="post"
-								action={routes.searches.create.href()}
-								mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2)]}
-							>
-								<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
-
-								<label htmlFor={SAVE_SEARCH_FIELD_ID} mix={[visuallyHidden()]}>
-									{ctx.intl.t("searches.nameLabel")}
-								</label>
-
-								<input
-									id={SAVE_SEARCH_FIELD_ID}
-									type="text"
-									name={SEARCH_NAME_FIELD}
-									required
-									maxLength={SEARCH_NAME_LENGTH}
-									placeholder={ctx.intl.t("searches.namePlaceholder")}
-									mix={[
-										minIs(0),
-										bs(BAND_FIELD_HEIGHT),
-										boxSizing("border-box"),
-										p(0, 3),
-										rounded("lg"),
-										border({ color: "neutral.border", width: 1 }),
-										bg("neutral.bg"),
-										fg("neutral.emphasis"),
-										raw({ font: "inherit", fontSize: "0.875rem" }),
-									]}
-								/>
-
-								<Button
-									type="submit"
-									color="neutral"
-									variant="ghost"
-									size="sm"
-									aria-label={ctx.intl.t("searches.save")}
-									title={ctx.intl.t("searches.save")}
-								>
-									<BookmarkIcon size={ACTION_ICON_SIZE} />
-									<ActionLabel>{ctx.intl.t("searches.save")}</ActionLabel>
-								</Button>
-							</form>
-						) : (
-							/**
-							 * A browser form sends `GET` and `POST` alone, so the declared `DELETE` rides
-							 * in `_method` and `methodOverride()` reads it back out.
-							 */
-							<form
-								method="post"
-								action={routes.searches.delete.href({ searchId: keptHere.id })}
-								mix={[attrs({ "data-rmx-document": "" })]}
-							>
-								<input type="hidden" name="_method" value="DELETE" />
-
-								<Button
-									type="submit"
-									color="neutral"
-									variant="ghost"
-									size="sm"
-									aria-label={ctx.intl.t("searches.forget")}
-									title={ctx.intl.t("searches.forget")}
-								>
-									<BookmarkIcon size={ACTION_ICON_SIZE} />
-									<ActionLabel>{ctx.intl.t("searches.forget")}</ActionLabel>
-								</Button>
-							</form>
-						))}
-				</>
+				<QueueActions
+					intl={ctx.intl}
+					view={view}
+					hasPosts={entries.length > 0}
+					changesFeeds={changesFeeds}
+					changesPosts={changesPosts}
+					isRefused={isRefusedQuery}
+					keptId={keptHere?.id ?? null}
+				/>
 			}
 			/** Following another feed is what the queue grows by, so it is the page's one primary action. */
 			primaryAction={
-				changesFeeds && (
-					<>
-						{/**
-						 * Following another feed belongs beside the list its posts will join, and needs
-						 * one field to do it. The return key sends it, the way the sidebar's search box is
-						 * sent, so nothing takes width from the row for a button saying what the field
-						 */}
-						<form
-							id={FOLLOW_FORM_ID}
-							method="post"
-							action={routes.reading.action.href()}
-							/**
-							 * Submitted by the browser itself rather than fetched and patched in. Following
-							 * changes the sidebar, the queue and what the field should say next, so there is
-							 * no part of this page worth preserving across it — and the browser's own
-							 */
-							mix={[
-								attrs({ "data-rmx-document": "" }),
-								flex(),
-								items("center"),
-								grow(),
-								minIs(FOLLOW_FIELD_FLOOR),
-								maxIs(FOLLOW_FIELD_CAP),
-							]}
-						>
-							<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
-
-							<label htmlFor={FOLLOW_FIELD_ID} mix={[visuallyHidden()]}>
-								{ctx.intl.t("feeds.follow.label")}
-							</label>
-
-							<input
-								id={FOLLOW_FIELD_ID}
-								type="url"
-								name="url"
-								required
-								autoComplete="url"
-								placeholder={ctx.intl.t("feeds.follow.placeholder")}
-								defaultValue={submission.value ?? undefined}
-								aria-invalid={submission.error === null ? undefined : "true"}
-								aria-describedby={submission.error === null ? undefined : FOLLOW_ERROR_ID}
-								mix={[
-									is("full"),
-									minIs(0),
-									/** The height the app's top band is measured from, so it stands in it. */
-									bs(BAND_FIELD_HEIGHT),
-									boxSizing("border-box"),
-									p(0, 3),
-									rounded("lg"),
-									border({ color: "neutral.border", width: 1 }),
-									bg("neutral.bg"),
-									fg("neutral.emphasis"),
-									raw({ font: "inherit", fontSize: "0.875rem" }),
-								]}
-							/>
-						</form>
-					</>
-				)
+				changesFeeds && <FollowFeedForm intl={ctx.intl} view={view} submission={submission} />
 			}
 			locale={ctx.locale}
 			{...chromeProps}
 		>
-			<div mix={[vstack({ gap: 6 })]}>
-				{/**
-				 * The warning the reader reads before the queue goes, kept off the page itself: the
-				 * prompt is a native `dialog` the trigger opens through Invoker Commands, so the
-				 * sentence costs nothing until it is the thing being decided.
-				 */}
-				{entries.length > 0 && changesPosts && (
-					<HeadingScope level={2}>
-						<Confirm id={MARK_ALL_PROMPT_ID} color="brand">
-							<Confirm.Form
-								action={routes.readAll.href()}
-								/**
-								 * The sweep is left to the browser to navigate, so the page it answers with
-								 * arrives as a new document and this prompt goes with the old one.
-								 */
-								data-rmx-document=""
-							>
-								<QueueFields query={view.query} readState={view.readState} feedId={view.feedId} />
-								<Confirm.Header>
-									<Confirm.Title>{ctx.intl.t("timeline.markAllRead.title")}</Confirm.Title>
-									<Confirm.Description>
-										{ctx.intl.t("timeline.markAllRead.confirm")}
-									</Confirm.Description>
-								</Confirm.Header>
-								<Confirm.Footer>
-									<Confirm.Cancel>{ctx.intl.t("timeline.markAllRead.cancel")}</Confirm.Cancel>
-									<Confirm.Action>{ctx.intl.t("timeline.markAllRead.submit")}</Confirm.Action>
-								</Confirm.Footer>
-							</Confirm.Form>
-						</Confirm>
-					</HeadingScope>
-				)}
-
-				{/**
-				 * The refusal reports here, above the list, where this surface says what every
-				 * other action did. The field it belongs to is one line up in the header with no
-				 * room beneath it for a sentence, so the field points at this note by name and
-				 */}
-				{submission.error && (
-					<Alert id={FOLLOW_ERROR_ID} color="danger" mix={pageNote()}>
-						<Alert.Description>{submission.error}</Alert.Description>
-					</Alert>
-				)}
-
-				{outcome && (
-					<Alert color={outcome.color} mix={pageNote()}>
-						<Alert.Description>{outcome.message}</Alert.Description>
-					</Alert>
-				)}
-
-				{waiting && (
-					<Alert color="neutral" mix={pageNote()}>
-						<Alert.Description>{waiting}</Alert.Description>
-					</Alert>
-				)}
-
-				{isStaleCursor && (
-					<Alert color="warning" mix={pageNote()}>
-						<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-						<Alert.Action>
-							<LinkButton href={here} color="neutral" variant="outline" size="sm">
-								{ctx.intl.t("timeline.restart")}
-							</LinkButton>
-						</Alert.Action>
-					</Alert>
-				)}
-
-				{/**
-				 * The feeds the reader pinned, each with the newest few posts of it they have not
-				 * read. It is a card per feed rather than one list, so a busy pin does not bury a
-				 * quiet one, and it asks its own bounded question: the queue below keeps every col
-				 */}
-				{pinned.length > 0 && (
-					<section aria-label={ctx.intl.t("feeds.pin.label")} mix={[flex(), flexWrap(), gap(4)]}>
-						{pinned.map((entry) => (
-							<article
-								key={entry.feed.id}
-								mix={[
-									vstack({ gap: 2 }),
-									grow(),
-									minIs(PINNED_CARD_FLOOR),
-									maxIs(PINNED_CARD_CAP),
-									p(4),
-									rounded("xl"),
-									border({ color: "neutral.border", width: 1 }),
-									bg("neutral.tint"),
-								]}
-							>
-								<h2 mix={[text("xs"), weight("medium")]}>
-									<a
-										href={routes.feed.href({ feed: entry.feed.id })}
-										mix={[
-											fg("neutral.muted"),
-											textDecoration("none"),
-											hover(fg("neutral.emphasis")),
-										]}
-									>
-										{entry.feed.title}
-									</a>
-								</h2>
-
-								{entry.items.length > 0 ? (
-									<ul mix={[vstack({ gap: 1.5 }), p(0), text("sm")]}>
-										{entry.items.map((item) => (
-											<li key={item.id} mix={[truncate()]}>
-												<a
-													href={item.url ?? routes.feed.href({ feed: entry.feed.id })}
-													mix={[
-														fg("neutral.emphasis"),
-														font("reading"),
-														textDecoration("none"),
-														hover(textDecoration("underline")),
-													]}
-												>
-													{item.title}
-												</a>
-											</li>
-										))}
-									</ul>
-								) : (
-									<p mix={[text("xs"), fg("neutral.muted")]}>{ctx.intl.t("feeds.pin.caughtUp")}</p>
-								)}
-							</article>
-						))}
-					</section>
-				)}
-
-				{entries.length > 0 ? (
-					<>
-						<Timeline entries={entries} copy={listCopy} saving={saving} {...placement} />
-						{searchedNote}
-					</>
-				) : (
-					/** Level 2, since the layout's own page heading is the document's only `h1`. */
-					<HeadingScope level={2}>
-						{hasFeeds ? (
-							<Empty kind={emptyKind}>
-								<Empty.Title>{empty.title}</Empty.Title>
-								<Empty.Description>{empty.description}</Empty.Description>
-							</Empty>
-						) : (
-							<Empty kind="first-run">
-								<Empty.Title>{ctx.intl.t("reading.noFeeds.title")}</Empty.Title>
-								<Empty.Description>{ctx.intl.t("reading.noFeeds.description")}</Empty.Description>
-							</Empty>
-						)}
-
-						{searchedNote}
-					</HeadingScope>
-				)}
-			</div>
+			<ReadingQueue
+				intl={ctx.intl}
+				locale={ctx.locale}
+				view={view}
+				entries={entries}
+				placement={placement}
+				saving={saving}
+				changesPosts={changesPosts}
+				hasFeeds={hasFeeds}
+				isRefused={isRefusedQuery}
+				isStale={isStaleCursor}
+				error={submission.error}
+				notes={notes}
+				pinned={pinned}
+				span={page.search}
+			/>
 		</AppLayout>,
 		init,
 	);
-}
-
-/**
- * The toast an unfollow redirects here to show: the feed's name in the past tense, and a
- * Follow again that posts its address back to the follow form. Following again brings the
- * subscription back, with its posts returning as unread.
- */
-function unfollowToast(intl: I18n, params: URLSearchParams): Toast.Flash[] {
-	let title = params.get(UNFOLLOWED_PARAM);
-	let address = params.get(FOLLOW_AGAIN_PARAM);
-	if (!title) return [];
-
-	return [
-		{
-			id: `unfollowed-${title}`,
-			color: "neutral",
-			title: intl.t("feeds.unfollow.done", { title }),
-			duration: TOAST_UNDO_DURATION,
-			action: address
-				? {
-						label: intl.t("feeds.unfollow.followAgain"),
-						form: { action: routes.reading.action.href(), fields: { url: address } },
-					}
-				: undefined,
-		},
-	];
 }
 
 /**
@@ -1033,7 +503,7 @@ const FOLLOW_ERROR_KEYS = {
  * @param refused - What the store refused, and why.
  */
 function followError(
-	ctx: Pick<ReadingQueue.Context, "intl">,
+	ctx: Pick<QueuePage.Context, "intl">,
 	refused: UserStore.FollowResult & { ok: false },
 ): string {
 	if (refused.reason !== "over-limit") return ctx.intl.t(FOLLOW_ERROR_KEYS[refused.reason]);
