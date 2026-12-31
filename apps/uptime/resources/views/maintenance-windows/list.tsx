@@ -22,6 +22,7 @@ import type { SelectMaintenanceWindow } from "~/database/schema";
 import { isActiveAt } from "~/app/models/maintenance-windows";
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import routes from "~/routes/web";
 
 export namespace MaintenanceWindowListView {
@@ -124,7 +125,9 @@ export default function MaintenanceWindowListView(handle: Handle<MaintenanceWind
 												<Table.Row key={window.id}>
 													<Table.Cell>
 														<div mix={[hstack({ gap: 2, align: "center" })]}>
-															<Table.RowLink href={editHref}>{window.name}</Table.RowLink>
+															<Table.RowLink href={editHref}>
+																<ClippedText text={window.name} />
+															</Table.RowLink>
 															{window.is_recurring && (
 																<Badge {...badgeVariant("neutral")}>
 																	{intl.t("page.maintenance.table.recurring")}
@@ -137,7 +140,9 @@ export default function MaintenanceWindowListView(handle: Handle<MaintenanceWind
 															)}
 														</div>
 													</Table.Cell>
-													<Table.Cell>{scopeLabel(window)}</Table.Cell>
+													<Table.Cell>
+														<ClippedText text={scopeLabel(window)} />
+													</Table.Cell>
 													<Table.DateCell date={window.starts_at} now={now} locale={locale} local />
 													<Table.DateCell
 														date={window.ended_early_at ?? window.ends_at}
