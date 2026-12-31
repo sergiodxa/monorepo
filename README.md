@@ -361,6 +361,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/result](packages/result)                           | Result type for error handling                                                                                 |
 | [@sdxc/sample](packages/sample)                           | Seeded generation of believable people, places, prose, numbers and identifiers                                 |
 | [@sdxc/spec](packages/spec)                               | Executable specification runner for `.spec` files                                                              |
+| [@sdxc/stories](packages/stories)                         | See any view of a Remix app in any state, and check that every one still renders                               |
 | [@sdxc/strings](packages/strings)                         | Inflection, Chicago title case, slugs and grapheme-safe text                                                   |
 | [@sdxc/typeid](packages/typeid)                           | TypeID values: a UUID and the prefix naming it                                                                 |
 | [@sdxc/types](packages/types)                             | Shared TypeScript types                                                                                        |

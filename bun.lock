@@ -3282,6 +3282,31 @@
         "@sdxc/sample": "workspace:*",
       },
     },
+    "packages/stories": {
+      "name": "@sdxc/stories",
+      "version": "0.0.1",
+      "bin": {
+        "sdxc-stories": "./src/cli.ts",
+      },
+      "dependencies": {
+        "@remix-run/assets": "1.0.5",
+        "@sdxc/result": "workspace:*",
+      },
+      "devDependencies": {
+        "@remix-run/component": "1.5.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@sdxc/cli": "workspace:*",
+      },
+      "peerDependencies": {
+        "@remix-run/component": "^1.5.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@sdxc/cli": "workspace:*",
+      },
+      "optionalPeers": [
+        "@remix-run/data-schema",
+        "@sdxc/cli",
+      ],
+    },
     "packages/strings": {
       "name": "@sdxc/strings",
       "version": "0.0.1",
@@ -4925,6 +4950,8 @@
     "@sdxc/spam": ["@sdxc/spam@workspace:packages/spam"],
 
     "@sdxc/spec": ["@sdxc/spec@workspace:packages/spec"],
+
+    "@sdxc/stories": ["@sdxc/stories@workspace:packages/stories"],
 
     "@sdxc/strings": ["@sdxc/strings@workspace:packages/strings"],
 
