@@ -127,4 +127,20 @@ describe("PaymentCard", () => {
 		expect(box.right - network.getBoundingClientRect().right).toBeLessThan(box.width * 0.1);
 		expect(getComputedStyle(number).filter).toBe("none");
 	});
+
+	test("pads the face by the card's own width, whatever column it sits in", () => {
+		let inset = (width: number) => {
+			let card = mount(<Everyday />, width);
+			card.parentElement!.style.containerType = "inline-size";
+			card.style.inlineSize = "240px";
+			let brand = card.querySelector('[data-slot="payment-card-brand"]')!;
+			let gap = brand.getBoundingClientRect().left - card.getBoundingClientRect().left;
+			mounted?.cleanup();
+			document.body.replaceChildren();
+			return gap;
+		};
+
+		expect(inset(240)).toBeCloseTo(240 * 0.07, 0);
+		expect(inset(900)).toBeCloseTo(240 * 0.07, 0);
+	});
 });

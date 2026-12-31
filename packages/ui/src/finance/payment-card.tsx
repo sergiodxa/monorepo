@@ -31,6 +31,9 @@ const TONE_BACKGROUND: Record<PaymentCard.Tone, string> = {
 /** The marker attribute the face places its parts by. */
 const PART = "data-payment-card-part";
 
+/** Selects every printed part of the face, which a frozen card greys and blurs. */
+const PRINTED = `:not([${PART}=frozen])`;
+
 /** Prop types for {@link PaymentCard} and its parts. */
 export namespace PaymentCard {
 	/** The face's paint: the brand scale, near-black ink, or a light neutral metal. */
@@ -97,19 +100,33 @@ export function PaymentCard(handle: Handle<PaymentCard.Props>) {
 							aspectRatio: CARD_RATIO,
 							overflow: "hidden",
 							display: "grid",
-							gridTemplateColumns: "minmax(0, 1fr) auto auto",
-							gridTemplateRows: "auto 1fr auto auto",
-							gridTemplateAreas:
-								'"brand brand tag" "chip chip chip" "number number number" "holder expiry network"',
-							alignItems: "center",
-							padding: "6.5cqi 7cqi",
-							rowGap: "2cqi",
 							borderRadius: "var(--ui-payment-card-radius, 1rem)",
 							background: `var(--ui-payment-card-bg, ${TONE_BACKGROUND[tone]})`,
 							color: tone === "neutral" ? "var(--ui-color-neutral-900, #18181b)" : "white",
 							boxShadow:
 								"0 1px 0 rgb(255 255 255 / 0.18) inset, 0 12px 28px -14px rgb(0 0 0 / 0.45)",
 							userSelect: "none",
+						}),
+					],
+					mix,
+				)}
+			>
+				<CardPattern />
+				<div
+					data-slot="payment-card-face"
+					mix={[
+						raw({
+							minInlineSize: "0",
+							minBlockSize: "0",
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr) auto auto",
+							gridTemplateRows: "auto 1fr auto auto",
+							gridTemplateAreas:
+								'"brand brand tag" "chip chip chip" "number number number" "holder expiry network"',
+							alignItems: "center",
+							boxSizing: "border-box",
+							padding: "6.5cqi 7cqi",
+							rowGap: "2cqi",
 						}),
 						when(`& > [${PART}=brand]`, raw({ gridArea: "brand" })),
 						when(`& > [${PART}=tag]`, raw({ gridArea: "tag", justifySelf: "end" })),
@@ -124,32 +141,27 @@ export function PaymentCard(handle: Handle<PaymentCard.Props>) {
 							`& > [${PART}=network]`,
 							raw({ gridArea: "network", alignSelf: "last baseline", marginInlineStart: "4cqi" }),
 						),
+						when(`& > ${PRINTED}`, raw({ transition: "filter 240ms ease, opacity 240ms ease" })),
 						when(
-							`& > :not([${PART}=frozen], [${PART}=pattern])`,
-							raw({ transition: "filter 240ms ease, opacity 240ms ease" }),
-						),
-						when(
-							`&:has(> [${PART}=frozen]) > :not([${PART}=frozen], [${PART}=pattern])`,
+							`&:has(> [${PART}=frozen]) > ${PRINTED}`,
 							raw({ filter: "grayscale(0.85) blur(1.5px)", opacity: "0.75" }),
 						),
-						motionReduce(raw({ "& > *": { transition: "none" } })),
-					],
-					mix,
-				)}
-			>
-				<CardPattern />
-				{kind === "physical" ? (
-					<>
-						<NfcIcon
-							size={20}
-							aria-hidden="true"
-							data-payment-card-part="tag"
-							mix={raw({ inlineSize: "6cqi", blockSize: "6cqi", opacity: "0.8" })}
-						/>
-						<Chip />
-					</>
-				) : null}
-				{children}
+						motionReduce(when(`& > ${PRINTED}`, raw({ transition: "none" }))),
+					]}
+				>
+					{kind === "physical" ? (
+						<>
+							<NfcIcon
+								size={20}
+								aria-hidden="true"
+								data-payment-card-part="tag"
+								mix={raw({ inlineSize: "6cqi", blockSize: "6cqi", opacity: "0.8" })}
+							/>
+							<Chip />
+						</>
+					) : null}
+					{children}
+				</div>
 			</div>
 		);
 	};
@@ -404,7 +416,7 @@ function CardPattern() {
 			viewBox="0 0 160 100"
 			preserveAspectRatio="xMaxYMid slice"
 			aria-hidden="true"
-			data-payment-card-part="pattern"
+			data-slot="payment-card-pattern"
 			mix={raw({
 				zIndex: "-1",
 				position: "absolute",
