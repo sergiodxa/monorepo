@@ -13,7 +13,9 @@ import { bg, fg } from "@sdxc/u/color";
 import { bs, is } from "@sdxc/u/size";
 import { fontSize } from "@sdxc/u/typography";
 import { Logo as UILogo } from "@sdxc/ui";
-import { clientEntry, on } from "remix/component";
+import { clientEntry, on, ref } from "remix/component";
+
+import { hasFailedToLoad } from "~/app/services/image-failure";
 
 /** Props must be a `type` (not `interface`) to satisfy `SerializableProps`. */
 type LogoProps = { src: string | null; name: string; size?: number };
@@ -25,6 +27,11 @@ function getInitials(name: string): string {
 /** Renders `src` if given, falling back to {@link getInitials} when there's no image or it fails to load. */
 export const Logo = clientEntry(import.meta.url, function Logo(handle: Handle<LogoProps>) {
 	let displayImage = true;
+
+	function showInitials() {
+		displayImage = false;
+		void handle.update();
+	}
 
 	return () => {
 		let { src, name, size = 24 } = handle.props;
@@ -40,9 +47,9 @@ export const Logo = clientEntry(import.meta.url, function Logo(handle: Handle<Lo
 						width={size}
 						height={size}
 						mix={[
-							on<HTMLImageElement>("error", () => {
-								displayImage = false;
-								void handle.update();
+							on<HTMLImageElement>("error", showInitials),
+							ref((node) => {
+								if (hasFailedToLoad(node)) showInitials();
 							}),
 						]}
 					/>
