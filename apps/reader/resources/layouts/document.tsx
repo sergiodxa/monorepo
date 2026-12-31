@@ -21,6 +21,7 @@ import { getContext } from "remix/middleware/async-context";
 
 import type { Theme } from "~/database/schema";
 
+import { getPresentation } from "~/app/http/middleware/presentation";
 import { SEO, openGraphLocale } from "~/app/initializers/seo";
 import { getVisitedViewer } from "~/app/services/support/visited-viewer";
 import { PUBLISHER } from "~/config/site";
@@ -82,7 +83,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 		 * composes into this shell and none of them has an opinion about the scheme it is
 		 * painted in.
 		 */
-		let { face, theme } = getContext().presentation;
+		let { face, theme } = getPresentation();
 		let { nonce, script, stylesheets } = assets;
 		let visited = getVisitedViewer();
 

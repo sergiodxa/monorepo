@@ -18,6 +18,7 @@ import type { UserStore } from "~/app/models/user-store";
 import type { Shortcuts } from "~/resources/components/shortcuts";
 import type { AppLayout } from "~/resources/layouts/app";
 
+import { navCopy, shortcutsCopy } from "~/app/http/controllers/chrome-copy";
 import { FRAME_PARAM } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import { features } from "~/app/initializers/flags";
@@ -377,57 +378,8 @@ export async function chrome(ctx: ChromeContext): Promise<{
 		 * value, which the renderer escapes quote and all.
 		 */
 		searchQuery: ctx.url.searchParams.get(SEARCH_PARAM) ?? "",
-		nav: {
-			label: ctx.intl.t("nav.label"),
-			reading: ctx.intl.t("nav.reading"),
-			saved: saving ? ctx.intl.t("nav.saved") : null,
-			searchLabel: ctx.intl.t("search.label"),
-			searchPlaceholder: ctx.intl.t("search.placeholder"),
-			openSidebar: ctx.intl.t("nav.openSidebar"),
-			closeSidebar: ctx.intl.t("nav.closeSidebar"),
-			skip: ctx.intl.t("nav.skip"),
-			collapse: ctx.intl.t("nav.collapse"),
-			help: ctx.intl.t("nav.help"),
-			paletteTrigger: ctx.intl.t("nav.palette.trigger"),
-			toasts: ctx.intl.t("nav.toasts"),
-			dismiss: ctx.intl.t("nav.dismiss"),
-			settings: ctx.intl.t("nav.settings"),
-			account: ctx.intl.t("nav.account"),
-			manageAccount: ctx.intl.t("nav.manageAccount"),
-			logout: ctx.intl.t("nav.logout"),
-		},
-		/**
-		 * The panel listing every key renders only in a browser, so it has no dictionary of
-		 * its own to read: every line it prints is translated here and travels with it.
-		 */
-		shortcuts: {
-			open: ctx.intl.t("shortcuts.open"),
-			description: ctx.intl.t("shortcuts.description"),
-			close: ctx.intl.t("shortcuts.close"),
-			or: ctx.intl.t("shortcuts.or"),
-			noUnread: ctx.intl.t("shortcuts.noUnread"),
-			groups: {
-				reading: ctx.intl.t("shortcuts.groups.reading"),
-				feeds: ctx.intl.t("shortcuts.groups.feeds"),
-				general: ctx.intl.t("shortcuts.groups.general"),
-				other: ctx.intl.t("shortcuts.groups.other"),
-			},
-			keys: {
-				nextPost: ctx.intl.t("shortcuts.keys.nextPost"),
-				previousPost: ctx.intl.t("shortcuts.keys.previousPost"),
-				nextUnread: ctx.intl.t("shortcuts.keys.nextUnread"),
-				openPost: ctx.intl.t("shortcuts.keys.openPost"),
-				markRead: ctx.intl.t("shortcuts.keys.markRead"),
-				savePost: ctx.intl.t("shortcuts.keys.savePost"),
-				checkFeeds: ctx.intl.t("shortcuts.keys.checkFeeds"),
-				nextFeed: ctx.intl.t("shortcuts.keys.nextFeed"),
-				previousFeed: ctx.intl.t("shortcuts.keys.previousFeed"),
-				search: ctx.intl.t("shortcuts.keys.search"),
-				/** The palette's own label, so its key lists once when the palette registers it. */
-				goTo: ctx.intl.t("nav.palette.open"),
-				help: ctx.intl.t("shortcuts.keys.help"),
-			},
-		},
+		nav: navCopy(ctx.intl, { saving }),
+		shortcuts: shortcutsCopy(ctx.intl),
 		viewer: { name: viewer.name, email: viewer.email, avatar: viewer.avatar },
 		accountHref: accountPortalUrl(new URL(routes.settings.href(), ctx.url)),
 		/** A visit ends from the strip above the page, so its chrome carries no way out. */
