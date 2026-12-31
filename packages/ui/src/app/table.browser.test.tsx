@@ -895,4 +895,22 @@ describe("Table dates and statuses", () => {
 			expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
 		}
 	});
+
+	test("gives an id's head whole characters, so its ellipsis meets the tail", () => {
+		let host = mount(
+			<Table aria-label="People">
+				<Table.Body>
+					<Table.Row>
+						<Table.IdCell value="maya.chen@northwindlabs.com" tail={10} />
+					</Table.Row>
+				</Table.Body>
+			</Table>,
+			600,
+		);
+		let [head, tail] = [...host.querySelectorAll<HTMLElement>('[data-slot="id"] > span')];
+		let character = tail!.getBoundingClientRect().width / 10;
+		let room = head!.getBoundingClientRect().width;
+		expect(room).toBeGreaterThanOrEqual(character * 4);
+		expect(room).toBeLessThan(character * 4 + 2);
+	});
 });

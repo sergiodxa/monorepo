@@ -1373,10 +1373,11 @@ Table.IdCell = function TableIdCell(handle: Handle<Table.IdCellProps>) {
 							fg("neutral"),
 							/**
 							 * The cap yields to the tail plus one character for the head's ellipsis,
-							 * so a long tail stays whole and the head truncates first.
+							 * so a long tail stays whole and the head truncates first. Whole characters
+							 * plus a pixel keep the ellipsis against the tail.
 							 */
 							raw({
-								maxInlineSize: `max(var(--ui-table-id-max-inline-size, 14ch), ${kept + 1}ch)`,
+								maxInlineSize: `calc(round(down, max(var(--ui-table-id-max-inline-size, 14ch), ${kept + 1}ch), 1ch) + 1px)`,
 							}),
 						]}
 					>
