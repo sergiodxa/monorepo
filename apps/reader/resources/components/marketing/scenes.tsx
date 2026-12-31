@@ -366,7 +366,7 @@ export function NotifyScene(handle: Handle<{ t: LandingTranslate; framed?: boole
 					>
 						<BellIcon size={16} />
 					</span>
-					<span mix={[raw({ display: "grid", minInlineSize: "0" })]}>
+					<span mix={[raw({ display: "grid", flexGrow: "1", minInlineSize: "0" })]}>
 						<span mix={[raw({ display: "flex", justifyContent: "space-between", gap: "0.5rem" })]}>
 							<span mix={[raw({ fontWeight: "600", color: "var(--ui-neutral-fg-emphasis)" })]}>
 								{t("notifications.title", { count: 3 })}
