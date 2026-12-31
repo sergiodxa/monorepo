@@ -7,7 +7,7 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import { PROTECTION } from "../../protection";
+import { PROTECTION } from "../../protection/colors";
 
 /** The colors of its branch with the ones only this icon has. */
 const PALETTES = { default: { ...PROTECTION, G: "#4c70c0" } };

@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { PROTECTION } from "../protection";
+import { PROTECTION } from "../protection/colors";
 
 import type { BranchLook } from "./look";
 

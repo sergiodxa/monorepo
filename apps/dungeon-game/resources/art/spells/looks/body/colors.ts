@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { BODY } from "../../body";
+import { BODY } from "../../body/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const BODY_ICONS = { default: BODY };

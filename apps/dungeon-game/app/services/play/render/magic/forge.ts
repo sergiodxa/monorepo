@@ -9,7 +9,7 @@
 import type { SpellFall, SpellZone } from "~/app/services/game/magic/field";
 
 import { boonOf } from "~/app/services/game/magic/boons";
-import { SHIELD_FRAMES } from "~/resources/art/spells/forge";
+import { SHIELD_FRAMES } from "~/resources/art/spells/forge/shield";
 
 import type { Brush, Scene, Standing } from "../scene";
 

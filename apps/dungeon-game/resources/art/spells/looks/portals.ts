@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { PORTAL } from "../portals";
+import { PORTAL } from "../portals/colors";
 
 import type { BranchLook } from "./look";
 

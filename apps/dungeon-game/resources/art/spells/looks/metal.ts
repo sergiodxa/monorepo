@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { METAL } from "../metal";
+import { METAL } from "../metal/colors";
 
 import type { BranchLook } from "./look";
 

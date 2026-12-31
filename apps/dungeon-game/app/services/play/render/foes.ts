@@ -26,7 +26,7 @@ import { isSoaked } from "~/app/services/game/weapons/effects";
 import { isHidden as isCovered } from "~/app/services/game/world/conditions";
 import { HEADS } from "~/resources/art/creatures/heads";
 import { coatOf } from "~/resources/art/foe";
-import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 import { place, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../hud-layout";

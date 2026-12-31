@@ -17,7 +17,7 @@ import { mindOf } from "~/app/services/game/foes/mind";
 import { statsOf } from "~/app/services/game/foes/state";
 import { SPECIES } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
-import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 
 import { aftermathOf, BODY, LINE_TIME, noteAllies, noteSpells } from "./aftermath";
 

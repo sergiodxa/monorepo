@@ -45,7 +45,8 @@ import type { Drawing } from "../item";
 
 import type { Animation } from "./effect";
 
-import { BLOW_RADIUS, BLOWS, PATCHES } from "./blows";
+import { BLOWS, PATCHES } from "./blows";
+import { BLOW_RADIUS } from "./blows/blow-radius";
 import { CHANT_CIRCLES } from "./chant";
 import { lightningBetween } from "./lightning";
 import { SPELL_ICONS } from "./looks/index";

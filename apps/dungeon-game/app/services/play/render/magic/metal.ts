@@ -9,7 +9,7 @@
 import type { SpellZone } from "~/app/services/game/magic/field";
 
 import { CLAMP, HOOK, MAGNET } from "~/app/services/game/magic/branches/metal/balance";
-import { CHAIN_PIECE } from "~/resources/art/spells/metal";
+import { CHAIN_PIECE } from "~/resources/art/spells/metal/links";
 import { snap } from "~/resources/art/sprite";
 
 import type { Brush, Standing } from "../scene";

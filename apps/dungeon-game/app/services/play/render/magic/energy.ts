@@ -9,7 +9,7 @@
 import type { SpellFall, SpellZone } from "~/app/services/game/magic/field";
 
 import { BEAM, OVERFLOW } from "~/app/services/game/magic/branches/energy/balance";
-import { BEAM_PIECE } from "~/resources/art/spells/energy";
+import { BEAM_PIECE } from "~/resources/art/spells/energy/piece";
 import { snap } from "~/resources/art/sprite";
 
 import type { Brush, Standing } from "../scene";

@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { NATURE } from "../../nature";
+import { NATURE } from "../../nature/colors";
 
 /** The coats of the animals over the green of the branch. */
 export const COATS = {

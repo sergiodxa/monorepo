@@ -15,7 +15,7 @@ import type { AllyLook } from "~/resources/art/allies/look";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
-import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 import { EFFECTS } from "~/resources/art/studio/effects";
 
 import type { Burst as SpellBurst } from "./magic/drawing";

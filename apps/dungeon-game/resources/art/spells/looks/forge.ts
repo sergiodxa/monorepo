@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { FORGE } from "../forge";
+import { FORGE } from "../forge/colors";
 import { wide } from "../glows";
 
 import type { BranchLook } from "./look";

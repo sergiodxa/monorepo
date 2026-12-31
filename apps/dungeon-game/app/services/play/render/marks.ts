@@ -11,7 +11,7 @@ import type { Vector } from "~/app/services/game/types";
 
 import { moveOf } from "~/app/services/game/foes/state";
 import { isWall } from "~/app/services/game/world/geometry";
-import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 import { snap } from "~/resources/art/sprite";
 
 import type { Brush, Scene, Standing } from "./scene";

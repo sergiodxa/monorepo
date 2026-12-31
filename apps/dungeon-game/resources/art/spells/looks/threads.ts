@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { THREAD } from "../threads";
+import { THREAD } from "../threads/colors";
 
 import type { BranchLook } from "./look";
 

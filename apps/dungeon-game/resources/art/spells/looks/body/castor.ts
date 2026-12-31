@@ -7,7 +7,7 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import { BODY } from "../../body";
+import { BODY } from "../../body/colors";
 
 /** The colors of its branch with the ones only this icon has. */
 const PALETTES = {

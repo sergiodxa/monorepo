@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { METAL } from "../../metal";
+import { METAL } from "../../metal/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const METAL_ICONS = { default: METAL };

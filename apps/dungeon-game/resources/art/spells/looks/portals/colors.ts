@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { PORTAL } from "../../portals";
+import { PORTAL } from "../../portals/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const PORTAL_ICONS = { default: PORTAL };

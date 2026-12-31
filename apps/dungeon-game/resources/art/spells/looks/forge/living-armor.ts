@@ -7,7 +7,7 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import { FORGE } from "../../forge";
+import { FORGE } from "../../forge/colors";
 
 /** The colors of its branch with the ones only this icon has. */
 const PALETTES = { default: { ...FORGE, K: "#241828" } };

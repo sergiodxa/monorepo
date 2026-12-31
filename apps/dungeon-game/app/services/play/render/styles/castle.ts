@@ -13,7 +13,7 @@ import {
 	chandelierState,
 	looseIn,
 } from "~/app/services/game/styles/castle/chandeliers";
-import { HUNG } from "~/resources/art/styles/castle/chandelier-effects";
+import { HUNG } from "~/resources/art/styles/castle/chandelier-effects/draw-hung";
 
 import type { Sound } from "../../event-sounds";
 

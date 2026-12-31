@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { ENERGY } from "../../energy";
+import { ENERGY } from "../../energy/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const ENERGY_ICONS = { default: ENERGY };

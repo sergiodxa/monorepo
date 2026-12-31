@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { BODY } from "../body";
+import { BODY } from "../body/colors";
 import { wide } from "../glows";
 
 import type { BranchLook } from "./look";

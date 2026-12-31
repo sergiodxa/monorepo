@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { SOUND } from "../../sound";
+import { SOUND } from "../../sound/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const SOUND_ICONS = { default: SOUND };

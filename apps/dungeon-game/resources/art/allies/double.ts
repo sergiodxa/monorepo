@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { ILLUSION } from "../spells/illusion";
+import { ILLUSION } from "../spells/illusion/colors";
 
 import type { AllyLook } from "./look";
 

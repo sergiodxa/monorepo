@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { FORGE } from "../../forge";
+import { FORGE } from "../../forge/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const FORGE_ICONS = { default: FORGE };

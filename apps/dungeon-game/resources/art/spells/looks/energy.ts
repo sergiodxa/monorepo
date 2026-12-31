@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { ENERGY } from "../energy";
+import { ENERGY } from "../energy/colors";
 import { wide } from "../glows";
 
 import type { BranchLook } from "./look";

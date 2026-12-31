@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { ILLUSION } from "../illusion";
+import { ILLUSION } from "../illusion/colors";
 
 import type { BranchLook } from "./look";
 

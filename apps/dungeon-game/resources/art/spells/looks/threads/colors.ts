@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { THREAD } from "../../threads";
+import { THREAD } from "../../threads/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const THREAD_ICONS = { default: THREAD };

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { hanging } from "../spells/war";
+import { hanging } from "../spells/war/planted";
 
 import type { Biped } from "./biped";
 import type { CreatureDrawing } from "./creature";

@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { NATURE } from "../nature";
+import { NATURE } from "../nature/colors";
 
 import type { BranchLook } from "./look";
 

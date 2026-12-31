@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { aspis } from "../spells/protection";
+import { aspis } from "../spells/protection/aspis";
 
 import type { Biped } from "./biped";
 import type { CreatureDrawing } from "./creature";

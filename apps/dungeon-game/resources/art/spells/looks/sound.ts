@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { SOUND } from "../sound";
+import { SOUND } from "../sound/colors";
 
 import type { BranchLook } from "./look";
 

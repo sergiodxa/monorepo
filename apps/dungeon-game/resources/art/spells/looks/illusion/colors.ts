@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { ILLUSION } from "../../illusion";
+import { ILLUSION } from "../../illusion/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const ILLUSION_ICONS = { default: ILLUSION };

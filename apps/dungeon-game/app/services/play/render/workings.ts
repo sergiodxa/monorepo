@@ -10,7 +10,7 @@ import type { Working } from "~/app/services/game/named/workings";
 import type { Vector } from "~/app/services/game/types";
 
 import { featsOf } from "~/app/services/game/named/feats";
-import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 import { snap } from "~/resources/art/sprite";
 
 import type { Brush, Scene, Standing } from "./scene";

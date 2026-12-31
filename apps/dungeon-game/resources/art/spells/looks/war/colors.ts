@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { WAR } from "../../war";
+import { WAR } from "../../war/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const WAR_ICONS = { default: WAR };

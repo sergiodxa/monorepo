@@ -14,7 +14,7 @@ import { TILE } from "~/app/services/game/floor";
 import { riddleOf } from "~/app/services/game/styles/dragons/sphinx";
 import { ventAt, VENTS } from "~/app/services/game/styles/dragons/vents";
 import { isIn } from "~/app/services/game/world/leavings";
-import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 import { snap } from "~/resources/art/sprite";
 
 import type { Sound } from "../../event-sounds";

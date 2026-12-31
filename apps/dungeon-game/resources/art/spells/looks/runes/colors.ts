@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { RUNE } from "../../runes";
+import { RUNE } from "../../runes/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const RUNE_ICONS = { default: RUNE };

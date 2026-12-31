@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { PROTECTION } from "../../protection";
+import { PROTECTION } from "../../protection/colors";
 
 /** What the icons of its spells share: the colors its effects have. */
 export const PROTECTION_ICONS = { default: PROTECTION };

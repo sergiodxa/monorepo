@@ -7,7 +7,7 @@
  */
 
 import { wide } from "../glows";
-import { RUNE } from "../runes";
+import { RUNE } from "../runes/colors";
 
 import type { BranchLook } from "./look";
 
