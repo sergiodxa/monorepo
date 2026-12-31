@@ -47,7 +47,7 @@ function PhotoCard(handle: Handle<{ photo: PressKit.Photo; download: string }>) 
 						width("100%"),
 						aspect("video"),
 						rounded("md"),
-						bg("neutral.bg"),
+						bg("neutral.bg-tint"),
 						raw({ objectFit: "contain", display: "block" }),
 					]}
 				/>

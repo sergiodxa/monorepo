@@ -79,7 +79,7 @@ export function Cover(handle: Handle<{ kit: PressKit }>) {
 								is(24),
 								at("md", is(32)),
 								bg("brand.tint"),
-								border({ width: 4, color: "neutral.bg" }),
+								border({ width: 4, color: "neutral.bg-tint" }),
 								shadow("lg"),
 								insIs(6),
 								insBe(-12),

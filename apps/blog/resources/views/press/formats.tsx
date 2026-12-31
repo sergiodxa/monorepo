@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { gap, grid, gridTemplate, repeat } from "@sdxc/u/layout";
+import { content, gap, grid, gridTemplate, repeat } from "@sdxc/u/layout";
 import { m, p } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 
@@ -37,7 +37,14 @@ export function Formats(
 					{formats.map((format) => (
 						<div
 							key={format.name}
-							mix={[grid(), gap(1), p(4), rounded("lg"), border({ width: 1, color: "neutral" })]}
+							mix={[
+								grid(),
+								content("start"),
+								gap(1),
+								p(4),
+								rounded("lg"),
+								border({ width: 1, color: "neutral" }),
+							]}
 						>
 							<dt mix={[weight("semibold")]}>{format.name}</dt>
 							<dd mix={[m(0), text("sm"), fg("neutral.muted")]}>{format.detail}</dd>
