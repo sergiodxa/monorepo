@@ -12,11 +12,11 @@ import type { Emergence, HeadPose, TiamatView } from "~/app/services/game/tiamat
 import { TIAMAT_HEADS } from "~/app/services/game/tiamat/kinds";
 import { SCALE } from "~/app/services/game/tiamat/poses";
 
+import type { Point } from "../../creatures/figure";
 import type { LargeFigure } from "../../creatures/large-figure";
-import type { Grid } from "../../sprite";
 import type { PaintedSheet, PieceBox } from "../../studio/sheet";
 
-import { MARGIN } from "../../creatures/figure";
+import { dress, MARGIN } from "../../creatures/figure";
 import { imprint } from "../../imprint";
 
 import type { Stance } from "./parts";
@@ -111,39 +111,31 @@ function drawingsOf(part: QueenPart): [string, (figure: LargeFigure) => void][] 
 	return [...bodies, ...necks];
 }
 
-/** A grid without the empty rows and columns around it, and where its corner was. */
-function trimmed(grid: Grid): { grid: Grid; left: number; top: number } | null {
-	let filled = grid.flatMap((row, line) => (/[^.]/.test(row) ? [line] : []));
-	if (filled.length === 0) return null;
-	let [top, bottom] = [filled[0]!, filled.at(-1)!];
-	let rows = grid.slice(top, bottom + 1);
-	let left = Math.min(...rows.map((row) => (/[^.]/.test(row) ? row.search(/[^.]/) : Infinity)));
-	let right = Math.max(...rows.map((row) => row.replace(/\.+$/, "").length));
-	return { grid: rows.map((row) => row.slice(left, right)), left, top };
-}
+/** The colors of her pieces, the same object for all so they share their numbers. */
+const PALETTES = { default: COLORS };
 
 /** Paints a part of her, its tallest pieces first so the rows of the sheet waste little. */
 export function paintQueen(part: QueenPart): PaintedQueen {
-	let feet = size.feet;
+	let feet: Point = [MARGIN + size.feet[0], MARGIN + size.feet[1]];
 	let cut = drawingsOf(part)
 		.flatMap(([name, draw]) => {
 			let own = figure();
 			draw(own);
-			let piece = trimmed(own.grid());
-			return piece === null ? [] : [{ name, ...piece }];
+			let bitmap = dress(own.grid(), PALETTES, feet).trim();
+			return bitmap.get(0, 0) === null && bitmap.pixelCount === 1 ? [] : [{ name, bitmap }];
 		})
-		.sort((one, other) => other.grid.length - one.grid.length);
+		.sort((one, other) => other.bitmap.height - one.bitmap.height);
 	let pieces: Record<string, PieceBox> = {};
 	let [x, y, tall, wide] = [0, 0, 0, 0];
-	let placed = cut.map(({ grid, left, name, top }) => {
-		let [width, height] = [grid[0]!.length, grid.length];
+	let placed = cut.map(({ bitmap, name }) => {
+		let { anchor, height, width } = bitmap;
 		if (x + width > WIDEST) [x, y, tall] = [0, y + tall, 0];
 		tall = Math.max(tall, height);
-		let box = { x, y, width, height, left: left - MARGIN - feet[0], top: top - MARGIN - feet[1] };
-		pieces[name] = box;
+		pieces[name] = { x, y, width, height, left: -anchor.x, top: -anchor.y };
+		let place = { bitmap, x, y };
 		x += width;
 		wide = Math.max(wide, x);
-		return { grid, palette: COLORS, x: box.x, y: box.y };
+		return place;
 	});
 	let pixels = imprint({ width: wide, height: y + tall }, placed);
 	return { pixels, frame: { width: wide, height: y + tall }, columns: 1, pieces };

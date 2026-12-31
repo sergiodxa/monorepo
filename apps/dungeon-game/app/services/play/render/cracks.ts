@@ -14,7 +14,6 @@ import type { Sheet } from "~/resources/art/studio/studio";
 import { fullLifeOf } from "~/app/services/game/foes/state";
 import { CRACK_STEPS, CRACKED, drawCracks } from "~/resources/art/creatures/cracks";
 import { feetOf, momentOf, POSES, posesOf, VIEWS } from "~/resources/art/creatures/creature";
-import { paintGrid } from "~/resources/art/imprint";
 import { KEEPER } from "~/resources/art/keeper";
 import { showPixels } from "~/resources/art/sprite";
 import { placeOf } from "~/resources/art/studio/sheet";
@@ -57,9 +56,12 @@ function picturesOf({ species, step }: Cracks): Pictures | null {
 	let drawn = drawCracks(species, step);
 	let made: Pictures | null = null;
 	if (drawn !== null) {
-		let { body, feet, light, palette } = drawn;
-		let show = (grid: typeof body) => showPixels(paintGrid({ grid, palette }));
-		made = { body: show(body), light: light === null ? null : show(light), feet };
+		let { body, light } = drawn;
+		made = {
+			body: showPixels(body.toImage()),
+			light: light === null ? null : showPixels(light.toImage()),
+			feet: body.anchor,
+		};
 	}
 	PICTURES.set(key, made);
 	return made;

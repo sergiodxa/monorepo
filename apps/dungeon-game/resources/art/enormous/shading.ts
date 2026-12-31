@@ -22,6 +22,12 @@ const SHARED: Palette = { 0: "#14111d", s: "#0a081866", S: "#0a0818a6", g: "#fff
 /** The point of a shape under a pixel: how light it is, or null outside of it. */
 export type Relief = (x: number, y: number) => number | null;
 
+/** One of the enormous things: what draws it whole, and its colors. */
+export interface Enormous {
+	draw: () => Sketch;
+	palette: Palette;
+}
+
 /** A palette from the six colors of a material and any other its drawing needs. */
 export function materialOf(colors: ReadonlyArray<string>, others: Palette = {}): Palette {
 	return {

@@ -42,12 +42,17 @@ describe.each(Object.keys(CRACKED) as FoeSpecies[])("%s", (species) => {
 		expect(stepAt(species, 1)).toBe(0);
 		let before = 0;
 		for (let step = 1; step <= CRACK_STEPS; step++) {
-			let { body, light, palette } = drawCracks(species, step)!;
-			let keys = [...body, ...(light ?? [])].join("").replaceAll(".", "");
-			expect(new Set(body.map((row) => row.length)).size).toBe(1);
-			for (let key of new Set(keys)) expect(palette).toHaveProperty(key);
-			expect(keys.length).toBeGreaterThan(before);
-			before = keys.length;
+			let { body, light } = drawCracks(species, step)!;
+			let drawn = [body, light].flatMap((bitmap) => {
+				if (bitmap === null) return [];
+				expect([bitmap.width, bitmap.height]).toEqual([body.width, body.height]);
+				let { data } = bitmap.toImage();
+				return Array.from({ length: bitmap.pixelCount }, (_, at) => data[at * 4 + 3]!);
+			});
+			let solid = drawn.filter((alpha) => alpha > 0);
+			expect(new Set(solid)).toEqual(new Set([255]));
+			expect(solid.length).toBeGreaterThan(before);
+			before = solid.length;
 		}
 	});
 });

@@ -14,20 +14,22 @@ import { TILE } from "~/app/services/game/floor";
 import { ENORMOUS_OF, ENORMOUS_SIZES } from "~/app/services/game/world/enormous";
 
 import type { Placement } from "../layout";
-import type { Sketch } from "../sketch";
-import type { Palette } from "../sprite";
 import type { Kit } from "../strata/kit";
 
 import { joinKits } from "../strata/kit";
+
+import type { Enormous } from "./shading";
 
 import { GROWN } from "./growing";
 import { HIDDEN } from "./hidden";
 import { MADE } from "./made";
 
 /** The drawing of each of them. */
-export const ENORMOUS_DRAWINGS: Readonly<
-	Record<EnormousId, { draw: () => Sketch; palette: Palette }>
-> = { ...GROWN, ...MADE, ...HIDDEN };
+export const ENORMOUS_DRAWINGS: Readonly<Record<EnormousId, Enormous>> = {
+	...GROWN,
+	...MADE,
+	...HIDDEN,
+};
 
 /** Adds to the tiles of a stratum the ones of its two enormous things. */
 export function withEnormous(kit: Kit, stratum: Stratum["id"]): Kit {

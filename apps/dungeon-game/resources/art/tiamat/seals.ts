@@ -7,110 +7,18 @@
  */
 
 import { OUTLINE, TONES } from "./colors";
+import { BLACK } from "./seals/black";
+import { BLUE } from "./seals/blue";
+import { FAR_HORN, STONE } from "./seals/colors";
+import { GREEN } from "./seals/green";
+import { RED } from "./seals/red";
+import { WHITE } from "./seals/white";
 
-/** The left half of each face with its middle column. Dots show the back of the seal. */
-const FACES: ReadonlyArray<ReadonlyArray<string>> = [
-	[
-		"hh.......",
-		"0hh......",
-		".0hh.....",
-		".0hhh0000",
-		"..0hh0mll",
-		"...00mmml",
-		"...0mmmml",
-		"...0mdddm",
-		"...0meemm",
-		"....0mmmm",
-		"....0mmml",
-		"....0mmll",
-		"...0mm0ml",
-		"...0mmmmm",
-		"...0wd0w0",
-		"....00.0.",
-	],
-	[
-		"..h......",
-		".0hh.....",
-		".0hmh0000",
-		"hh0mh0mll",
-		"0hm0h0mml",
-		".0hm0mmml",
-		"hhhm0mmml",
-		"0mmm0dddm",
-		".0h00eemm",
-		"..0h0mmmm",
-		"...000mml",
-		"....0mmll",
-		"...0mm0ml",
-		"...0mmmmm",
-		"...0wd0w0",
-		"....00.0.",
-	],
-	[
-		"........h",
-		".....h..h",
-		"..h..hh0h",
-		"..hh0hh0h",
-		"...hh0hhh",
-		"h..0hmmll",
-		"hh00mmmml",
-		".hh0mmmml",
-		"..00dddmm",
-		"...0meemm",
-		"....0mmmm",
-		"....0mmll",
-		"...0mm0ml",
-		"...0mmmmm",
-		"...0wd0w0",
-		"....00.0.",
-	],
-	[
-		"..0000...",
-		".0hhhh000",
-		"0hh00hh0m",
-		"0h0..0h0m",
-		"0h0.0hh0m",
-		"0h0..000m",
-		"0hh0.0mml",
-		".0hh0mmmm",
-		"..000dddm",
-		"....0eemm",
-		"....0mmmm",
-		"....0mmml",
-		"...0mm0ml",
-		"...0mmmmm",
-		"...0wd0w0",
-		"....00.0.",
-	],
-	[
-		"h..h.....",
-		"0h.0h....",
-		".0h0h.h..",
-		"..0hh0h..",
-		"h..0hh0..",
-		"0hhhh0000",
-		".000h0mll",
-		"....0mmml",
-		".h.0mmmml",
-		".hh0mdddm",
-		"..00meemm",
-		"....0mmmm",
-		"....0mmll",
-		"...0mm0ml",
-		"...0wd0w0",
-		"....00.0.",
-	],
-];
+/** The face of each head, from the left. */
+const FACES = [RED, BLUE, WHITE, BLACK, GREEN] as const;
 
-/** The horns of each head once its seal is lit. */
-const HORNS = ["#fff0d0", "#48dcd0", "#a0f0ff", "#d8c8e8", "#e0a860"] as const;
-
-/** The stone of a sleeping seal: its colors as those of a head, its horns on each side and its teeth. */
-const STONE = {
-	tones: ["#8078a0", "#544c74", "#302a4c", "#1c1630"],
-	horns: ["#9890b0", "#6c6488"],
-	teeth: "#8880a4",
-} as const;
+/** The same faces asleep. */
+const STILL = FACES.map((face) => face.recolor("still"));
 
 /** How far the ring of a seal is from its middle: where its back ends, where its gold does, and its outline. */
 export const RING = { back: 8.4, gold: 10.6, edge: 11.6 } as const;
@@ -132,25 +40,23 @@ export function shadeAt(slope: number, [light, dark]: readonly [number, number])
 	return slope > dark ? 2 : 1;
 }
 
-/** The color of a pixel of a face, by its key and the side of the face it is on. */
-function faceColor(key: string, head: number, isLit: boolean, isDark: boolean): string {
-	let [light, body, shadow, eyes] = isLit ? TONES[head]! : STONE.tones;
-	if (key === "0") return OUTLINE;
-	if (key === "h") return isLit ? HORNS[head]! : STONE.horns[isDark ? 1 : 0];
-	if (key === "w") return isLit ? "#ffffff" : STONE.teeth;
-	if (key === "e") return eyes;
-	if (key === "l") return light;
-	return key === "m" && !isDark ? body : shadow;
+/** The color of a pixel of half a face, or null where the back of the seal shows. */
+function faceAt(head: number, column: number, row: number, isLit: boolean): string | null {
+	let face = (isLit ? FACES : STILL)[head]!;
+	let part = face.get(face.width - 1 - Math.abs(column), row);
+	if (part === null) return null;
+	let isDark = column > 2;
+	if (isDark && part === "horn" && !isLit) return FAR_HORN;
+	return face.colors[isDark && part === "body" ? "shadow" : part];
 }
 
 /** The color of a seal some pixels away from its middle, or null past its edge. */
 export function sealAt(head: number, across: number, down: number, isLit: boolean): string | null {
-	let [column, row] = [Math.round(across), Math.round(down) + 8];
-	let key = Math.abs(column) > 8 ? undefined : FACES[head]![row]?.[8 - Math.abs(column)];
-	if (key !== undefined && key !== ".") return faceColor(key, head, isLit, column > 2);
+	let color = faceAt(head, Math.round(across), Math.round(down) + 8, isLit);
+	if (color !== null) return color;
 	let far = Math.hypot(across, down);
 	if (far >= RING.edge) return null;
 	if (far > RING.gold) return OUTLINE;
 	if (far > RING.back) return goldOf(shadeAt(across + down, [-4, 6]), isLit);
-	return isLit ? TONES[head]![2] : STONE.tones[3];
+	return isLit ? TONES[head]![2] : STONE.eye;
 }

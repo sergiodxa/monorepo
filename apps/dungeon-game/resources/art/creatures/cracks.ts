@@ -6,9 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FoeSpecies } from "~/app/services/game/types";
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import type { Grid, Palette } from "../sprite";
+import type { FoeSpecies } from "~/app/services/game/types";
 
 import { HEADS } from "./heads";
 
@@ -168,18 +168,22 @@ const LIT = { from: 0.2, to: 0.85 } as const;
 /** How far a line strays from straight between two of its points, as a share of the body. */
 const STRAYS = 0.022;
 
-/** The drawing of a step of the cracks: `d` is the inside, `e` the edge and `l` the light. */
+/** The letter each part of a crack is written with. */
+const KEYS = { d: "inside", e: "edge", l: "light" } as const;
+
+/** The drawing of a step of the cracks, with the feet of the body as its anchor. */
 export interface CrackDrawing {
 	/** The cracks without their light, and the light by itself, of the same size. */
-	body: Grid;
-	light: Grid | null;
-	palette: Palette;
-	/** Where the feet are in both, in pixels. */
-	feet: { x: number; y: number };
+	body: Bitmap<"inside" | "edge" | "light">;
+	light: Bitmap<"inside" | "edge" | "light"> | null;
 }
 
 /** Every pixel a line goes through, over a body of a height with its feet at a point. */
-function pixelsOf(line: Line, feet: CrackDrawing["feet"], tall: number): [x: number, y: number][] {
+function pixelsOf(
+	line: Line,
+	feet: { x: number; y: number },
+	tall: number,
+): [x: number, y: number][] {
 	return line.slice(1).flatMap(([toX, toY], at) => {
 		let [fromX, fromY] = line[at]!;
 		let steps = Math.max(
@@ -235,10 +239,12 @@ export function drawCracks(species: FoeSpecies, step: number): CrackDrawing | nu
 			for (let [x, y] of lit) put(light, x, y, "l");
 		}
 	}
-	return {
-		body: body.map((row) => row.join("")),
-		light: shines ? light.map((row) => row.join("")) : null,
-		palette: { d: cracked.dark, e: cracked.edge, l: cracked.light ?? cracked.dark },
-		feet,
-	};
+	let { dark, edge } = cracked;
+	let palettes = { default: { inside: dark, edge, light: cracked.light ?? dark } };
+	let bitmapOf = (rows: string[][]) =>
+		Bitmap.parse(
+			rows.map((row) => row.join("")),
+			{ anchor: feet, palettes, keys: KEYS },
+		);
+	return { body: bitmapOf(body), light: shines ? bitmapOf(light) : null };
 }
