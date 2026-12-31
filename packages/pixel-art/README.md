@@ -366,7 +366,7 @@ JSON.stringify(bitmap);
 // }
 ```
 
-The full description is at `https://sdxc.dev/docs/content-and-feeds/pixel-art-format`.
+The full description is at `https://sdxc.dev/pkg/pixel-art/guides/json-format`.
 
 ## Pattern: Add Texture
 
