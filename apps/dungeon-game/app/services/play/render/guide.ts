@@ -71,8 +71,7 @@ function drawBoard(
 	context.fillRect(left + 1, top + 1, width - 2, 12);
 	context.fillStyle = BOARD.lit;
 	context.fillRect(left + 1, top + 1, width - 2, 1);
-	context.fillStyle = isOwn ? BOARD.own : BOARD.ink;
-	write(context, name, left + 4, top + 11);
+	write(context, name, { x: left + 4, y: top + 11 }, isOwn ? BOARD.own : BOARD.ink);
 }
 
 /**

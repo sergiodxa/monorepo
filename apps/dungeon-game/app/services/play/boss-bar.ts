@@ -28,7 +28,7 @@ import { TONES } from "~/resources/art/tiamat/colors";
 import type { Area, HudLayout } from "./hud-layout";
 
 import { drawBar } from "./hud";
-import { widthOf, write } from "./lettering";
+import { widthOf, writeEdged } from "./lettering";
 import { isMeeting } from "./render/titles";
 
 /** What the bar takes from the game. */
@@ -206,12 +206,7 @@ function drawName(
 	{ middle, paint, y }: { middle: number; paint: string; y: number },
 ): void {
 	let left = middle - Math.floor(widthOf(name) / 2);
-	context.fillStyle = MARK.edge;
-	for (let across of [-1, 0, 1]) {
-		for (let down of [-1, 0, 1]) write(context, name, left + across, y + down);
-	}
-	context.fillStyle = paint;
-	write(context, name, left, y);
+	writeEdged(context, name, { x: left, y }, paint);
 }
 
 /** Where the name and the bar go in their area. */

@@ -6,49 +6,55 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { GLYPHS } from "~/resources/art/pixel-font";
+import type { Picture } from "~/resources/art/sprite";
+
+import { LETTERS } from "~/resources/art/pixel-font";
+import { showPixels } from "~/resources/art/sprite";
+
+import type { Vector } from "../game/types";
+
+/** How many written texts are kept: many times what a screen shows, so none in sight is written twice. */
+const MOST = 256;
+
+/** The texts already written by their look, the ones used longest ago first. */
+const WRITTEN = new Map<string, Picture>();
 
 /** How wide a text is in the letters of the game, in units. */
 export function widthOf(text: string): number {
-	return Array.from(text).reduce(
-		(sum, letter) => sum + (GLYPHS[letter]?.rows[0]!.length ?? 3) + 1,
-		-1,
-	);
+	return LETTERS.measure(text).width;
 }
 
-/** Writes a text from its left end, on a baseline. */
+/** A text as a picture, written once for as long as it goes on being used. */
+function written(text: string, paint: string, isEdged: boolean): Picture {
+	let name = `${paint} ${isEdged} ${text}`;
+	let picture = WRITTEN.get(name);
+	if (picture === undefined) {
+		let words = LETTERS.write(text).recolor({ ink: paint });
+		let drawn = isEdged ? words.pad(1).outline("edge", { corners: true }) : words;
+		picture = showPixels(drawn.toImage());
+	}
+	WRITTEN.delete(name);
+	WRITTEN.set(name, picture);
+	if (WRITTEN.size > MOST) WRITTEN.delete(WRITTEN.keys().next().value!);
+	return picture;
+}
+
+/** Writes a line of text from its left end, on a baseline. */
 export function write(
 	context: CanvasRenderingContext2D,
 	text: string,
-	x: number,
-	baseline: number,
+	{ x, y }: Vector,
+	paint: string,
 ): void {
-	let left = x;
-	for (let letter of text) {
-		let glyph = GLYPHS[letter];
-		for (let [row, keys] of (glyph?.rows ?? []).entries()) {
-			for (let [column, key] of Array.from(keys).entries()) {
-				if (key === "#") context.fillRect(left + column, baseline - glyph!.top + row, 1, 1);
-			}
-		}
-		left += (glyph?.rows[0]!.length ?? 3) + 1;
-	}
+	context.drawImage(written(text, paint, false), x, y - LETTERS.baseline);
 }
 
-/** The dark edge under anything that has to be read over any floor. */
-const EDGE = "#1a1624";
-
-/** Writes a line of text from its left end with a dark edge around every letter. */
+/** Writes a line of text from its left end with a dark edge around every letter, to be read over any floor. */
 export function writeEdged(
 	context: CanvasRenderingContext2D,
 	text: string,
-	{ x, y }: { x: number; y: number },
+	{ x, y }: Vector,
 	paint: string,
 ): void {
-	context.fillStyle = EDGE;
-	for (let across of [-1, 0, 1]) {
-		for (let down of [-1, 0, 1]) write(context, text, x + across, y + down);
-	}
-	context.fillStyle = paint;
-	write(context, text, x, y);
+	context.drawImage(written(text, paint, true), x - 1, y - LETTERS.baseline - 1);
 }

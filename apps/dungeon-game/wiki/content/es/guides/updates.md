@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 31 de diciembre de 2026, nombres más livianos
+
+**Cambió**
+
+- Los nombres y las palabras que aparecen sobre los enemigos y los jefes se dibujan una sola vez y se guardan, así las peleas con varios en pantalla le piden menos a tu dispositivo. Se ven igual que antes.
+
 ## 31 de diciembre de 2026, dibujos más rápidos
 
 **Cambió**

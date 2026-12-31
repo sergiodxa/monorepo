@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { GameEvent } from "~/app/services/game/types";
 
 import { startGame } from "~/app/test/game";
-import { GLYPHS } from "~/resources/art/pixel-font";
+import { undrawn } from "~/resources/art/pixel-font";
 
 import { Effects, WORD_TIME } from "./effects";
 import { soundOf } from "./event-sounds";
@@ -65,7 +65,7 @@ describe("over the foe", () => {
 describe("in words", () => {
 	test.each(LANGUAGES)("each is short and has all its letters in %s", (language) => {
 		for (let name of Object.values(verdictNames(translatorFor(language)))) {
-			expect(Array.from(name).every((letter) => GLYPHS[letter] !== undefined)).toBe(true);
+			expect(undrawn(name)).toEqual([]);
 			expect(widthOf(name)).toBeLessThan(60);
 		}
 	});

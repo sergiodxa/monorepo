@@ -1,15 +1,16 @@
 /**
  * The game's own letters, drawn pixel by pixel: capitals seven pixels tall, small letters five, and
- * every sign and accent the texts use in English and Spanish. The browser gets them as a font.
+ * every sign and accent the texts use in English and Spanish. The page gets them as a font too.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+import { Font } from "@sdxc/pixel-art/font";
 import { wrap } from "@sdxc/result";
 
 import type { Grid } from "./sprite";
-import type { Glyph } from "./true-type";
 
 import { writeFont } from "./true-type";
 
@@ -145,37 +146,52 @@ const MARKED: Readonly<Record<string, readonly [base: string, mark: keyof typeof
 	ñ: ["n", "tilde"],
 };
 
-/** Puts a mark over a letter with one empty row between them, on the middle of its width. */
-function mark(base: Glyph, over: Grid): Glyph {
-	let width = base.rows[0]!.length;
-	let left = Math.max(0, Math.floor((width - over[0]!.length + 1) / 2));
-	let rows = over.map((row) => `${".".repeat(left)}${row}`.padEnd(width, "."));
-	return { top: base.top + 3, rows: [...rows, ".".repeat(width), ...base.rows] };
+/** The color of the letters, and one for a dark line around them, which whoever writes changes for its own. */
+const PALETTES = { default: { ink: "#ffffff", edge: "#1a1624" } };
+
+/** One letter, by its rows and how many of them go under the baseline. */
+function letterOf(rows: Grid, under = 0): Bitmap<"edge" | "ink"> {
+	let anchor = { x: 0, y: rows.length - under };
+	return Bitmap.parse(rows, { palettes: PALETTES, keys: { "#": "ink" }, anchor });
 }
 
-/** Every letter, ready to be written in a font. */
-export const GLYPHS: Readonly<Record<string, Glyph>> = (() => {
-	let glyphs: Record<string, Glyph> = {};
-	for (let [letter, rows] of Object.entries(STANDING)) glyphs[letter] = { rows, top: rows.length };
-	for (let [letter, [under, rows]] of Object.entries(HANGING)) {
-		glyphs[letter] = { rows, top: rows.length - under };
-	}
-	for (let [letter, [base, name]] of Object.entries(MARKED)) {
-		glyphs[letter] = mark(glyphs[base]!, MARKS[name]);
-	}
-	glyphs["í"] = { top: 8, rows: [".#", "#.", "..", "#.", "#.", "#.", "#.", "#."] };
-	return glyphs;
-})();
+/** Puts a mark over a letter with one empty row between them, on the middle of its width. */
+function mark(base: Grid, over: Grid): Grid {
+	let width = base[0]!.length;
+	let left = Math.max(0, Math.floor((width - over[0]!.length + 1) / 2));
+	let rows = over.map((row) => `${".".repeat(left)}${row}`.padEnd(width, "."));
+	return [...rows, ".".repeat(width), ...base];
+}
+
+/** Every letter, ready to write with. A character nobody has drawn leaves an empty place. */
+export const LETTERS = new Font(
+	{
+		...Object.fromEntries(
+			Object.entries(STANDING).map(([letter, rows]) => [letter, letterOf(rows)]),
+		),
+		...Object.fromEntries(
+			Object.entries(HANGING).map(([letter, [under, rows]]) => [letter, letterOf(rows, under)]),
+		),
+		...Object.fromEntries(
+			Object.entries(MARKED).map(([letter, [base, name]]) => [
+				letter,
+				letterOf(mark(STANDING[base] ?? HANGING[base]![1], MARKS[name]), HANGING[base]?.[0]),
+			]),
+		),
+		í: letterOf([".#", "#.", "..", "#.", "#.", "#.", "#.", "#."]),
+	},
+	{ missing: letterOf(["..."]) },
+);
 
 /** The characters of a text that have no drawing, for a test to name them. */
 export function undrawn(text: string): string[] {
-	return [...new Set(text)].filter((letter) => !(letter in GLYPHS));
+	return [...new Set(text)].filter((letter) => !LETTERS.has(letter));
 }
 
 /** Makes the letters available to the page. A browser that refuses them shows its own instead. */
 export async function loadFont(): Promise<void> {
 	await wrap(async () => {
-		let font = new FontFace(FONT_FAMILY, writeFont(FONT_FAMILY, GLYPHS));
+		let font = new FontFace(FONT_FAMILY, writeFont(FONT_FAMILY, LETTERS));
 		document.fonts.add(await font.load());
 	});
 }

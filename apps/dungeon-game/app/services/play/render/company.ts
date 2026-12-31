@@ -168,8 +168,8 @@ export class SpeechBubble {
 		);
 		drawPaper(context, spot, box, isAway ? null : feet);
 		for (let [index, line] of all.entries()) {
-			context.fillStyle = isAway && index === 0 ? PAPER.name : PAPER.ink;
-			write(context, line, spot.x + WORDS.pad, spot.y + WORDS.pad + index * WORDS.line + 7);
+			let at = { x: spot.x + WORDS.pad, y: spot.y + WORDS.pad + index * WORDS.line + 7 };
+			write(context, line, at, isAway && index === 0 ? PAPER.name : PAPER.ink);
 		}
 		context.restore();
 	}

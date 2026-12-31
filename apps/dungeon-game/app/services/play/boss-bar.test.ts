@@ -15,7 +15,7 @@ import { GUARDS } from "~/app/services/game/foes/bosses";
 import { hordeShare } from "~/app/services/game/hordes/horde";
 import { wakeTiamat } from "~/app/services/game/tiamat/fight";
 import { isHead } from "~/app/services/game/tiamat/kinds";
-import { GLYPHS } from "~/resources/art/pixel-font";
+import { undrawn } from "~/resources/art/pixel-font";
 
 import { createFight } from "../../test/foes";
 
@@ -87,7 +87,7 @@ describe.each([
 		for (let { name, title } of [...shown.map(([, names]) => names), queenName(t)]) {
 			expect(widthOf(name) - 2).toBeLessThanOrEqual(bar.right - bar.left);
 			for (let text of [name, title]) expect(text).toMatch(/^\p{Lu}/u);
-			for (let letter of name + title) expect(GLYPHS).toHaveProperty([letter]);
+			expect(undrawn(name + title)).toEqual([]);
 		}
 	});
 });

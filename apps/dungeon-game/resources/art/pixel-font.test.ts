@@ -6,12 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { describe, expect, test } from "vitest";
 
 import en from "~/resources/locales/en";
 import es from "~/resources/locales/es";
 
-import { GLYPHS, undrawn } from "./pixel-font";
+import { LETTERS, undrawn } from "./pixel-font";
 import { EM, LINE, outlinesOf, writeFont } from "./true-type";
 
 /** The texts a message can show: one for each of its variants, or the message itself. */
@@ -60,27 +61,32 @@ test("a character without a drawing is named", () => {
 	expect(undrawn("año ß")).toEqual(["ß"]);
 });
 
-test("every letter has rows of one length and stays inside its line", () => {
-	for (let [letter, { rows, top }] of Object.entries(GLYPHS)) {
-		expect(new Set(rows.map((row) => row.length)).size, letter).toBe(1);
-		expect(top, letter).toBeLessThanOrEqual(LINE.above);
-		expect(rows.length - top, letter).toBeLessThanOrEqual(LINE.below);
+test("every letter stays inside its line", () => {
+	for (let [letter, { anchor, height }] of LETTERS) {
+		expect(anchor.y, letter).toBeLessThanOrEqual(LINE.above);
+		expect(height - anchor.y, letter).toBeLessThanOrEqual(LINE.below);
 	}
 });
 
+/** A drawing that stands on the baseline. */
+function standing(...rows: string[]): Bitmap<"ink"> {
+	let palettes = { default: { ink: "#ffffff" } };
+	return Bitmap.parse(rows, { palettes, keys: { "#": "ink" }, anchor: { x: 0, y: rows.length } });
+}
+
 describe("outlinesOf", () => {
 	test("joins the pixels of a stroke in one outline with only its corners", () => {
-		expect(outlinesOf({ rows: ["#", "#", "#"], top: 3 })).toHaveLength(1);
-		expect(outlinesOf({ rows: ["#", "#", "#"], top: 3 })[0]).toHaveLength(4);
+		expect(outlinesOf(standing("#", "#", "#"))).toHaveLength(1);
+		expect(outlinesOf(standing("#", "#", "#"))[0]).toHaveLength(4);
 	});
 
 	test("a hole has an outline of its own", () => {
-		expect(outlinesOf({ rows: ["###", "#.#", "###"], top: 3 })).toHaveLength(2);
+		expect(outlinesOf(standing("###", "#.#", "###"))).toHaveLength(2);
 	});
 });
 
 describe("writeFont", () => {
-	let font = writeFont("Test", GLYPHS);
+	let font = writeFont("Test", LETTERS);
 	let tables = tablesOf(font);
 
 	test("has every table a browser asks for, in order", () => {

@@ -6,11 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid, Pixels } from "./sprite";
+import { Font } from "@sdxc/pixel-art/font";
+
+import type { Pixels } from "./sprite";
 import type { Dot } from "./title";
 
-import { GLYPHS } from "./pixel-font";
-import { engrave, GOLD, write } from "./title";
+import { LETTERS } from "./pixel-font";
+import { engrave, GOLD, logoFont } from "./title";
 
 /** How many pixels of the file each pixel of the drawing takes, so it stays sharp on dense screens. */
 export const LOGO_SCALE = 4;
@@ -21,15 +23,11 @@ const LOGO_SIZE = { width: 84, height: 28 } as const;
 /** A bright silver: strokes one pixel wide are all edge, so the edge is light here. */
 const BRIGHT_SILVER = ["#ffffff", "#d3e2f4", "#d3e2f4", "#b4c6e0", "#c4d4ea"] as const;
 
-/** Writes with the small letters of the game, stretched apart to reach a width. */
-function writeSmall(words: readonly string[]): Grid {
-	let rows = words.map((word) =>
-		Array.from({ length: 7 }, (_, row) =>
-			Array.from(word, (letter) => GLYPHS[letter]!.rows[row]!).join(".."),
-		),
-	);
-	return rows[0]!.map((_, row) => rows.map((word) => word[row]!).join("......"));
-}
+/** The room between two small words, which with the gaps around it is of six pixels. */
+const BLANK = LETTERS.write(" ").crop({ x: 0, y: 0, width: 2, height: 1 });
+
+/** The small letters of the game, stretched apart to reach a width. */
+const SMALL = new Font({ ...Object.fromEntries(LETTERS), " ": BLANK }, { gap: 2 });
 
 /** The logo, on nothing. */
 export function drawWikiLogo(): Pixels {
@@ -46,9 +44,9 @@ export function drawWikiLogo(): Pixels {
 			}
 		}
 	};
-	let small = writeSmall(["GAME", "WIKI"]);
-	engrave(dot, write("DUNGEON", 2), 1, 1, GOLD, 2);
-	engrave(dot, small, Math.floor((width - small[0]!.length) / 2), 18, BRIGHT_SILVER, 1);
+	let small = SMALL.write("GAME WIKI").trim();
+	engrave(dot, logoFont(2).write("DUNGEON"), 1, 1, GOLD, 2);
+	engrave(dot, small, Math.floor((width - small.width) / 2), 18, BRIGHT_SILVER, 1);
 	return {
 		width: across,
 		height: height * LOGO_SCALE,

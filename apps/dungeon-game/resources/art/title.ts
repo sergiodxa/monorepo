@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+import { Font } from "@sdxc/pixel-art/font";
 import { createRandom } from "@sdxc/random";
 import { Canvas, color } from "@sdxc/raster";
 
@@ -158,31 +160,32 @@ const LOGO_LETTERS: Readonly<Record<string, Grid>> = {
 	],
 };
 
+/** The letters of the game's name as bitmaps, which stand on the foot of their last row. */
+const LOGO_BITMAPS = Object.entries(LOGO_LETTERS).map(([letter, rows]) => {
+	let anchor = { x: 0, y: rows.length };
+	let palettes = { default: { ink: "#ffffff" } };
+	return [letter, Bitmap.parse(rows, { palettes, keys: { "#": "ink" }, anchor })] as const;
+});
+
 /** Doubles a drawing and rounds the corners its diagonals leave, so large letters have no stairs. */
-function double(grid: Grid): string[] {
-	let at = (x: number, y: number) => grid[y]?.[x] ?? ".";
-	return grid.flatMap((row, y) => {
-		let upper = "";
-		let lower = "";
-		for (let x = 0; x < row.length; x++) {
-			let [up, left, right, down] = [at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1)];
-			let flat = up === down || left === right;
-			let own = at(x, y);
-			upper += (!flat && left === up ? left : own) + (!flat && up === right ? right : own);
-			lower += (!flat && left === down ? left : own) + (!flat && down === right ? right : own);
-		}
-		return [upper, lower];
+function double(drawing: Bitmap<"ink">): Bitmap<"ink"> {
+	return drawing.scale(2).paint((x, y, color) => {
+		let [column, row] = [x >> 1, y >> 1];
+		let [up, down] = [drawing.get(column, row - 1), drawing.get(column, row + 1)];
+		let [left, right] = [drawing.get(column - 1, row), drawing.get(column + 1, row)];
+		if (up === down || left === right) return color;
+		let [over, beside] = [y % 2 === 0 ? up : down, x % 2 === 0 ? left : right];
+		return over === beside ? over : color;
 	});
 }
 
-/** A word as one drawing, its letters a number of pixels apart. */
-export function write(
-	word: string,
+/** The letters of the game's name, a number of pixels apart. */
+export function logoFont(
 	gap: number,
-	grow: (grid: Grid) => Grid = (grid) => grid,
-): Grid {
-	let letters = Array.from(word).map((letter) => grow(LOGO_LETTERS[letter]!));
-	return letters[0]!.map((_, row) => letters.map((letter) => letter[row]!).join(".".repeat(gap)));
+	grow: (letter: Bitmap<"ink">) => Bitmap<"ink"> = (letter) => letter,
+): Font {
+	let letters = LOGO_BITMAPS.map(([letter, bitmap]) => [letter, grow(bitmap)]);
+	return new Font(Object.fromEntries(letters), { gap });
 }
 
 /** The color of the first band a share falls in; the last one takes everything above. */
@@ -199,17 +202,20 @@ export type Dot = (x: number, y: number, paint: string) => void;
 /** Paints a word in metal: light from above, a dark edge all around and a deep shadow under it. */
 export function engrave(
 	dot: Dot,
-	grid: Grid,
+	word: Bitmap<any, any>,
 	left: number,
 	top: number,
 	metal: readonly string[],
 	shadow = 3,
 ): void {
-	let solid = (x: number, y: number) => grid[y]?.[x] === "#";
-	let each = (visit: (x: number, y: number) => void) =>
-		grid.forEach((row, y) =>
-			Array.from(row).forEach((key, x) => key === "#" && visit(left + x, top + y)),
-		);
+	let solid = (x: number, y: number) => word.get(x, y) !== null;
+	let filled = Array.from({ length: word.pixelCount }, (_, index) => ({
+		x: index % word.width,
+		y: Math.floor(index / word.width),
+	})).filter(({ x, y }) => solid(x, y));
+	let each = (visit: (x: number, y: number) => void) => {
+		for (let { x, y } of filled) visit(left + x, top + y);
+	};
 	each((x, y) => {
 		for (let depth = 1; depth <= shadow; depth++) {
 			for (let side = -1; side <= 1; side++) dot(x + side, y + depth + 1, "#3a1030");
@@ -222,7 +228,7 @@ export function engrave(
 	});
 	let [shine, light, middle, dark, edge] = metal as [string, string, string, string, string];
 	each((x, y) => {
-		let share = (y - top) / grid.length;
+		let share = (y - top) / word.height;
 		let own = pick(share, [0.42, light], [0.72, middle], [1, dark]);
 		if (!solid(x - left, y - top - 1)) own = shine;
 		else if (!solid(x - left, y - top + 1) || !solid(x - left + 1, y - top)) own = edge;
@@ -278,13 +284,14 @@ const GUARD_WIDTHS = [18, 20, 20, 19, 14, 8, 6] as const;
 export function drawLogo(): Canvas {
 	let canvas = new Canvas(SCREEN.width, SCREEN.height);
 	let dot: Dot = (x, y, paint) => canvas.fillRect(x, y, 1, 1, color(paint));
-	let name = write("DUNGEON", 3, double);
-	let half = ["GA", "ME"].map((letters) => write(letters, 8));
-	let left = Math.round((SCREEN.width - name[0]!.length) / 2);
+	let name = logoFont(3, double).write("DUNGEON");
+	let small = logoFont(8);
+	let [ga, me] = [small.write("GA"), small.write("ME")];
+	let left = Math.round((SCREEN.width - name.width) / 2);
 	drawSword(dot, SCREEN.width / 2, 2, 100);
 	engrave(dot, name, left, 32, GOLD);
-	engrave(dot, half[0]!, SCREEN.width / 2 - 10 - half[0]![0]!.length, 67, SILVER);
-	engrave(dot, half[1]!, SCREEN.width / 2 + 11, 67, SILVER);
+	engrave(dot, ga, SCREEN.width / 2 - 10 - ga.width, 67, SILVER);
+	engrave(dot, me, SCREEN.width / 2 + 11, 67, SILVER);
 	return canvas;
 }
 

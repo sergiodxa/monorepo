@@ -1,12 +1,14 @@
 /**
- * Writes a TrueType font from letters drawn as grids of pixels, so the page sets real text in them: it
+ * Writes a TrueType font from letters drawn as bitmaps, so the page sets real text in them: it
  * wraps, it can be selected and a screen reader reads it. Each pixel is a square of the same size.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "./sprite";
+import type { Font } from "@sdxc/pixel-art/font";
+
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 /** Font units in one pixel of a letter. */
 const UNIT = 128;
@@ -17,11 +19,12 @@ export const EM = 8;
 /** Pixels over and under the baseline that every line keeps, together the height of a line. */
 export const LINE = { above: 10, below: 2 } as const;
 
-/** A letter: its rows from the top one, and how many pixels over the baseline that one starts. */
-export interface Glyph {
-	rows: Grid;
-	top: number;
-}
+/** The box that stands for every character nobody has drawn. */
+const MISSING = Bitmap.parse(["####", "#..#", "#..#", "#..#", "#..#", "#..#", "####"], {
+	palettes: { default: { ink: "#ffffff" } },
+	keys: { "#": "ink" },
+	anchor: { x: 0, y: 7 },
+});
 
 /** A corner of an outline, in pixels from the baseline up. */
 type Point = readonly [x: number, y: number];
@@ -95,12 +98,12 @@ function sidesOf(x: number, y: number): Array<readonly [Point, Point]> {
  * The outlines around the filled pixels of a letter. A side between two filled pixels is left out, so
  * no seam can show inside a stroke.
  */
-export function outlinesOf({ rows, top }: Glyph): Point[][] {
+export function outlinesOf(letter: Bitmap<any, any>): Point[][] {
 	let sides = new Map<string, readonly [Point, Point]>();
-	for (let [row, line] of rows.entries()) {
-		for (let x = 0; x < line.length; x++) {
-			if (line[x] !== "#") continue;
-			for (let [from, to] of sidesOf(x, top - row - 1)) {
+	for (let row = 0; row < letter.height; row++) {
+		for (let x = 0; x < letter.width; x++) {
+			if (letter.get(x, row) === null) continue;
+			for (let [from, to] of sidesOf(x, letter.anchor.y - row - 1)) {
 				if (!sides.delete(keyOf(to, from))) sides.set(keyOf(from, to), [from, to]);
 			}
 		}
@@ -131,7 +134,7 @@ function isCorner(outline: Point[], point: Point, index: number): boolean {
 }
 
 /** The outline of a letter as a font keeps it; nothing at all for one without pixels. */
-function drawing(glyph: Glyph): Uint8Array {
+function drawing(glyph: Bitmap<any, any>): Uint8Array {
 	let outlines = outlinesOf(glyph);
 	if (outlines.length === 0) return new Uint8Array();
 	let points = outlines.flat();
@@ -217,28 +220,24 @@ function balance(font: Uint8Array<ArrayBuffer>, head: number): Uint8Array<ArrayB
  * Writes the font. The first letter of the result is an empty box, for characters nobody has drawn;
  * each letter is as wide as its rows, with one pixel after it.
  */
-export function writeFont(
-	family: string,
-	letters: Readonly<Record<string, Glyph>>,
-): Uint8Array<ArrayBuffer> {
-	let entries = Object.entries(letters)
+export function writeFont(family: string, letters: Font<any, any>): Uint8Array<ArrayBuffer> {
+	let entries = [...letters]
 		.map(([letter, glyph]) => ({ code: letter.codePointAt(0)!, glyph }))
 		.sort((one, other) => one.code - other.code);
 	let codes = entries.map(({ code }) => code);
-	let missing: Glyph = { top: 7, rows: ["####", "#..#", "#..#", "#..#", "#..#", "#..#", "####"] };
-	let glyphs = [missing, ...entries.map(({ glyph }) => glyph)];
+	let glyphs = [MISSING, ...entries.map(({ glyph }) => glyph)];
 
 	let [drawings, places, widths] = [new Bytes(), new Bytes(), new Bytes()];
 	for (let glyph of glyphs) {
-		let left = glyph.rows.map((row) => row.indexOf("#")).filter((column) => column >= 0);
+		let left = glyph.anchor.x - glyph.trim().anchor.x;
 		places.long(drawings.length);
 		drawings.raw(drawing(glyph));
-		widths.short((glyph.rows[0]!.length + 1) * UNIT, (Math.min(...left, 99) % 99) * UNIT);
+		widths.short((glyph.width + 1) * UNIT, left * UNIT);
 	}
 	places.long(drawings.length);
 
 	let [above, below, em] = [LINE.above * UNIT, LINE.below * UNIT, EM * UNIT];
-	let widest = Math.max(...glyphs.map(({ rows }) => rows[0]!.length + 1)) * UNIT;
+	let widest = Math.max(...glyphs.map(({ width }) => width + 1)) * UNIT;
 	let box = [0, -below, widest, above];
 	let head = new Bytes()
 		.long(0x00010000, 0x00010000, 0, 0x5f0f3cf5)

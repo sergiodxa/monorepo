@@ -19,7 +19,7 @@ import type { Area } from "../bubbles";
 import { fillBitmap } from "../fill-bitmap";
 import { grownBy } from "../foe-size";
 import { iconFor } from "../items";
-import { widthOf, write } from "../lettering";
+import { widthOf, writeEdged } from "../lettering";
 
 import type { Brush, Scene } from "./scene";
 import type { Naming } from "./titles";
@@ -153,21 +153,13 @@ export function drawName(brush: Brush, scene: Scene, foe: Foe, top: number): voi
 	let skulls = Math.round(middle - (rank * ROW.skull - 1) / 2);
 	let row = baseline + (title === null ? 0 : TITLED.row);
 	if (title !== null) writeTitle(brush, title, middle, row);
-	let draw = (x: number, y: number) => {
-		write(context, name, left + x, baseline + y);
-	};
 	let mark = (x: number, y: number, color: string) => {
 		for (let one = 0; one < rank; one++) {
 			let at = { x: skulls + one * ROW.skull + x, y: row + ROW.under + y };
 			fillBitmap(context, SKULL, { ...at, color });
 		}
 	};
-	context.fillStyle = PAINT.edge;
-	for (let { x, y } of AROUND) {
-		draw(x, y);
-		mark(x, y, PAINT.edge);
-	}
-	context.fillStyle = PAINT.ranks[rank - 1]!;
-	draw(0, 0);
+	for (let { x, y } of AROUND) mark(x, y, PAINT.edge);
+	writeEdged(context, name, { x: left, y: baseline }, PAINT.ranks[rank - 1]!);
 	mark(0, 0, PAINT.skull);
 }

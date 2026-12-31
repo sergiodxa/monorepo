@@ -9,7 +9,7 @@
 import { describe, expect, test } from "vitest";
 
 import { TRAITS } from "~/app/services/game/foes/traits";
-import { GLYPHS } from "~/resources/art/pixel-font";
+import { undrawn } from "~/resources/art/pixel-font";
 import en from "~/resources/locales/world/en";
 import es from "~/resources/locales/world/es";
 
@@ -23,7 +23,7 @@ describe.each([
 	test.each(TRAITS)("the name of %s is short and has all its letters", (trait) => {
 		let name = names[trait];
 
-		expect(Array.from(name).every((letter) => GLYPHS[letter] !== undefined)).toBe(true);
+		expect(undrawn(name)).toEqual([]);
 		expect(widthOf(name)).toBeLessThan(60);
 	});
 });
