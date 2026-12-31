@@ -18,6 +18,7 @@ import type {
 	SelectDnsMonitorResult,
 	SelectFlowMonitor,
 	SelectFlowMonitorResult,
+	SelectMaintenanceWindow,
 	SelectMonitor,
 	SelectMonitorContentCheck,
 	SelectMonitorDailyStats,
@@ -371,6 +372,29 @@ export function alertEvent(row: Partial<SelectAlertEvent> = {}): SelectAlertEven
 		monitor_name: "Checkout",
 		snapshot: null,
 		delivery_ref: null,
+		...row,
+	};
+}
+
+/** A maintenance window over every monitor, which started half an hour ago. */
+export function maintenanceWindow(
+	row: Partial<SelectMaintenanceWindow> = {},
+): SelectMaintenanceWindow {
+	return {
+		id: "window_database",
+		created_at: minutesAgo(5 * DAY),
+		updated_at: minutesAgo(5 * DAY),
+		team_id: STORY_TEAM.id,
+		monitor_type: null,
+		monitor_id: null,
+		name: "Database upgrade",
+		starts_at: minutesAgo(30),
+		ends_at: minutesAgo(-90),
+		ended_early_at: null,
+		suppress_alerts: true,
+		show_on_status_page: true,
+		is_recurring: false,
+		recurring_pattern: null,
 		...row,
 	};
 }
