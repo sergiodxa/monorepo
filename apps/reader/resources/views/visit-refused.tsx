@@ -10,7 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
 import { flex, flexCol } from "@sdxc/u/layout";
-import { m, maxIs, minBs } from "@sdxc/u/size";
+import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { LinkButton } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 
@@ -30,7 +30,7 @@ export default function VisitRefused(handle: Handle<VisitRefused.Props>) {
 		let { intl, person } = handle.props;
 
 		return (
-			<main mix={[flex(), flexCol(), minBs("80vh")]}>
+			<main mix={[flex(), flexCol(), minBs("80vh"), p(4)]}>
 				<Empty mix={[m("auto"), maxIs("480px")]}>
 					<Empty.Title>{intl.t("visit.refused.title")}</Empty.Title>
 					<Empty.Description>{intl.t("visit.refused.description", { person })}</Empty.Description>
