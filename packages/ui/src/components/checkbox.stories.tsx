@@ -102,6 +102,9 @@ export default {
 			<Checkbox name="flagged" color="danger" defaultChecked>
 				Flag invoice INV-1042
 			</Checkbox>
+			<Checkbox name="agreement" aria-invalid="true">
+				I accept the data processing agreement
+			</Checkbox>
 			<Checkbox name="beta" disabled>
 				Join the editor beta
 			</Checkbox>

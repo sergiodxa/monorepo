@@ -26,6 +26,9 @@ import { warnIfNoAccessibleName } from "../utils/warn-if-no-accessible-name.js";
 /** Semantic color role {@link Checkbox} falls back to when `color` is omitted. */
 const DEFAULT_COLOR: Checkbox.Color = "neutral";
 
+/** An input whose value fails validation, by the platform's own check or `aria-invalid`. */
+const INVALID_INPUT = 'input:is(:user-invalid, [aria-invalid="true"])';
+
 /**
  * Prop types for {@link Checkbox}.
  */
@@ -58,7 +61,8 @@ export namespace Checkbox {
 /**
  * The box precedes the input in source order so its `:has(~ input:…)` rules
  * can read state directly off it, keeping the whole control CSS-driven;
- * `shrink(0)` also keeps the box square regardless of label length.
+ * `shrink(0)` keeps the box square regardless of label length. `aria-invalid="true"` or a
+ * failed native check turns the box's border and the label text to the danger tone.
  *
  * @param handle Runtime handle carrying the host `<input>`'s props.
  * @returns The render function producing the checkbox's markup.
@@ -81,7 +85,13 @@ export function Checkbox(handle: Handle<Checkbox.Props>) {
 		);
 
 		return (
-			<label mix={[relative(), hstack({ gap: 2, align: "center" })]}>
+			<label
+				mix={[
+					relative(),
+					hstack({ gap: 2, align: "center" }),
+					when(`&:has(> ${INVALID_INPUT})`, fg("danger")),
+				]}
+			>
 				<span
 					aria-hidden="true"
 					data-slot="box"
@@ -140,6 +150,9 @@ export function Checkbox(handle: Handle<Checkbox.Props>) {
 								fg("danger.onSolid"),
 							]),
 						),
+
+						/** Both attributes weigh the rule above the checked border of any color. */
+						when(`&[data-slot="box"][data-color]:has(~ ${INVALID_INPUT})`, border("danger.solid")),
 
 						when("&:has(~ input:focus-visible)", [
 							outline({ color: "brand.ring", offset: 2 }),
