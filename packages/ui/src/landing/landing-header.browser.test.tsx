@@ -9,6 +9,9 @@
 
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { LandingHeader } from "./landing-header.js";
 import { LogoCloud } from "./logo-cloud.js";
@@ -202,5 +205,23 @@ describe("LandingHeader.Proof centered", () => {
 		let box = host.getBoundingClientRect();
 
 		expect(proof.left - box.left).toBeCloseTo(box.right - proof.right, 0);
+	});
+});
+
+describe("LandingHeader.Eyebrow right to left", () => {
+	test("points a linked eyebrow's arrow left and nudges it left on hover", async () => {
+		rightToLeft();
+		let host = mount(
+			<LandingHeader>
+				<LandingHeader.Eyebrow href="/news">Read the news</LandingHeader.Eyebrow>
+				<LandingHeader.Title>Title</LandingHeader.Title>
+			</LandingHeader>,
+			600,
+		);
+		let arrow = find(host, '[data-slot="eyebrow-arrow"]');
+
+		expect(facing(arrow, "right")).toBe("left");
+		await userEvent.hover(arrow.closest("a")!);
+		await expect.poll(() => getComputedStyle(arrow).translate).toBe("-2px");
 	});
 });

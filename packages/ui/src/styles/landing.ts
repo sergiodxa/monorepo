@@ -653,6 +653,11 @@ export function eyebrow<Node extends Element = Element>(): MixinDescriptor<
 			"&:is(a):hover > [data-slot='eyebrow-arrow']",
 			motionSafe<Node>(raw<Node>({ translate: "2px 0" })),
 		),
+		when<Node>("& > [data-slot='eyebrow-arrow']:dir(rtl)", raw<Node>({ scale: "-1 1" })),
+		when<Node>(
+			"&:is(a):hover > [data-slot='eyebrow-arrow']:dir(rtl)",
+			motionSafe<Node>(raw<Node>({ translate: "-2px 0" })),
+		),
 	]);
 }
 
