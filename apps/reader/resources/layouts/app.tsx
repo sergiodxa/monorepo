@@ -316,7 +316,8 @@ function fullStrengthIcon() {
 
 /**
  * One followed feed as a row of the rail, wherever it is drawn, with the count of posts waiting
- * beside its name. The count alone carries the news, so a rail of busy feeds stays quiet.
+ * beside its name. The count alone carries the news, so a rail of busy feeds stays quiet. A
+ * nested row gives its indent up where the row is only as wide as its icon.
  */
 function SidebarFeedRow(
 	handle: Handle<{ feed: SidebarFeeds.Feed; isCurrent: boolean; nested?: boolean }>,
@@ -332,7 +333,10 @@ function SidebarFeedRow(
 				count={feed.unreadCount}
 				countLabel={feed.unreadLabel ?? undefined}
 				current={isCurrent}
-				mix={[fullStrengthIcon(), nested ? raw({ paddingInlineStart: "1.75rem" }) : null]}
+				mix={[
+					fullStrengthIcon(),
+					nested ? raw({ paddingInlineStart: "clamp(0.625rem, 100% - 6rem, 1.75rem)" }) : null,
+				]}
 			/>
 		);
 	};
