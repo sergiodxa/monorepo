@@ -11,6 +11,7 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { LandingHeader } from "./landing-header.js";
+import { LogoCloud } from "./logo-cloud.js";
 
 /** Mounts `node` in a host `width` pixels wide, with the heading ink set, and returns the host. */
 function mount(node: JSX.Element, width: number): HTMLElement {
@@ -160,5 +161,46 @@ describe("LandingHeader action", () => {
 		expect(
 			find(narrow, '[data-slot="landing-header-action"]').getBoundingClientRect().top,
 		).toBeGreaterThanOrEqual(find(narrow, "h2, h1, h3").getBoundingClientRect().bottom);
+	});
+});
+
+describe("LandingHeader.Proof centered", () => {
+	/** A centered header whose proof holds `proof`. */
+	function centered(proof: JSX.Element): HTMLElement {
+		return mount(
+			<LandingHeader layout="center">
+				<LandingHeader.Title>Know it is down first</LandingHeader.Title>
+				<LandingHeader.Proof>{proof}</LandingHeader.Proof>
+			</LandingHeader>,
+			900,
+		);
+	}
+
+	test("gives a wall that measures its own container the header's width", () => {
+		let host = centered(
+			<LogoCloud>
+				<LogoCloud.Marks>
+					<svg viewBox="0 0 80 24" role="img" aria-label="Halcyon" />
+					<svg viewBox="0 0 80 24" role="img" aria-label="Meridian" />
+				</LogoCloud.Marks>
+			</LogoCloud>,
+		);
+		let cloud = find(host, '[data-slot="logo-cloud"]').getBoundingClientRect();
+
+		expect(cloud.width).toBe(900);
+		for (let mark of host.querySelectorAll("svg")) {
+			let box = mark.getBoundingClientRect();
+			expect(box.width).toBeGreaterThan(0);
+			expect(box.left).toBeGreaterThanOrEqual(cloud.left);
+			expect(box.right).toBeLessThanOrEqual(cloud.right);
+		}
+	});
+
+	test("shrinks to other content and centers it", () => {
+		let host = centered(<div style="width: 200px; height: 20px" data-proof="" />);
+		let proof = find(host, "[data-proof]").getBoundingClientRect();
+		let box = host.getBoundingClientRect();
+
+		expect(proof.left - box.left).toBeCloseTo(box.right - proof.right, 0);
 	});
 });

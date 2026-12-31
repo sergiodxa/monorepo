@@ -13,7 +13,7 @@ import { fg } from "@sdxc/u/color";
 import { raw, mergeMix } from "@sdxc/u/general";
 import { container, self, vstack } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
-import { m, mi } from "@sdxc/u/size";
+import { is, m, mi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { pretty, text, textAlign } from "@sdxc/u/typography";
 
@@ -38,6 +38,13 @@ const HEADER_SPACE =
 
 /** Container a split header's columns and an action row read; the header spans its band. */
 const CONTAINER = "ui-landing-header";
+
+/**
+ * Components that lay themselves out from their own width, so a centered proof holding one
+ * spans the header's measure; any other proof is as wide as its content.
+ */
+const MEASURED =
+	'[data-slot="logo-cloud"], [data-slot="stat-strip"], [data-slot="contributor-wall"]';
 
 /** The muted title ink: the heading ink at 62%, which keeps 4.5:1 at display size. */
 const MUTED_TITLE = "color-mix(in oklch, var(--ui-neutral-fg-emphasis) 62%, transparent)";
@@ -175,7 +182,16 @@ export function LandingHeader(handle: Handle<LandingHeader.Props, LandingHeader.
 							container(CONTAINER),
 							raw({ inlineSize: "100%" }),
 						]),
-						isCenter ? [textAlign("center"), mi("auto")] : [],
+						isCenter
+							? [
+									textAlign("center"),
+									mi("auto"),
+									when(
+										`&:has(> * > [${PART}=proof] :is(${MEASURED}))`,
+										raw({ inlineSize: "100%", "& > *": { inlineSize: "100%" } }),
+									),
+								]
+							: [],
 						raw({ marginBlockEnd: HEADER_SPACE }),
 					],
 					mix,
@@ -425,7 +441,9 @@ LandingHeader.Note = function LandingHeaderNote(handle: Handle<LandingHeader.Tex
 };
 
 /**
- * Social proof 2rem under the actions and note, such as a row of customer marks.
+ * Social proof 2rem under the actions and note, such as a row of customer marks. A
+ * `LogoCloud` in it lines its marks up with the copy: centered in a `center` header, at
+ * the start in every other.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the proof row.
@@ -443,7 +461,9 @@ LandingHeader.Proof = function LandingHeaderProof(handle: Handle<LandingHeader.B
 				mix={mergeMix(
 					[
 						raw({ marginBlockStart: "2rem" }),
-						context.layout === "center" ? self("center") : [],
+						context.layout === "center"
+							? [self("center"), when(`&:has(${MEASURED})`, is("100%"))]
+							: raw({ "--ui-landing-logo-align": "start" }),
 						enter(context, 5),
 					],
 					mix,
