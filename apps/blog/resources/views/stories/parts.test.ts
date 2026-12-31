@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { readingTime } from "~/resources/views/stories/parts";
+import { chapterCount, readingTime } from "~/resources/views/stories/parts";
 
 describe("readingTime", () => {
 	test("count at 190 words a minute", () => {
@@ -22,5 +22,12 @@ describe("readingTime", () => {
 
 	test("never show less than a minute", () => {
 		expect(readingTime(10)).toBe("1 min");
+	});
+});
+
+describe("chapterCount", () => {
+	test("name one chapter in the singular", () => {
+		expect(chapterCount(1)).toBe("1 chapter");
+		expect(chapterCount(48)).toBe("48 chapters");
 	});
 });

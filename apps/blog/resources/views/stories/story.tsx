@@ -13,7 +13,7 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { StoryPage } from "~/app/services/stories/reading";
 
 import { CommentSection } from "~/resources/components/stories/comment-section";
-import { StoryShell } from "~/resources/views/stories/parts";
+import { chapterCount, StoryShell } from "~/resources/views/stories/parts";
 import { About } from "~/resources/views/stories/story/about";
 import { Chapters } from "~/resources/views/stories/story/chapters";
 import { Cover } from "~/resources/views/stories/story/cover";
@@ -40,7 +40,7 @@ export function StoryView() {
 			<StoryShell
 				assets={assets}
 				title={story.title}
-				description={summary[0] ?? `${story.title}, a story in ${model.chapters} chapters.`}
+				description={summary[0] ?? `${story.title}, a story in ${chapterCount(model.chapters)}.`}
 				feed={{ title: story.title, href: routes.storyFeed.href({ story: story.slug }) }}
 			>
 				<main class="story-page">

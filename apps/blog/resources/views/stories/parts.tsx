@@ -43,6 +43,15 @@ export function readingTime(words: number): string {
 	return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
+/**
+ * How many chapters there are, as readers say it: "1 chapter", "6 chapters".
+ *
+ * @param count How many chapters.
+ */
+export function chapterCount(count: number): string {
+	return count === 1 ? "1 chapter" : `${count} chapters`;
+}
+
 /** Props of the story pages' shell. */
 export interface StoryShellProps {
 	assets: DocumentAssets;

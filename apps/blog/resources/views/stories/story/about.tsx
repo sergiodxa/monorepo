@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import type { Story } from "~/app/models/stories";
 
-import { readingTime } from "~/resources/views/stories/parts";
+import { chapterCount, readingTime } from "~/resources/views/stories/parts";
 import { KudosCount } from "~/resources/views/stories/story/kudos-count";
 import routes from "~/routes/web";
 
@@ -30,7 +30,7 @@ export function About(
 			<>
 				<h1>{story.title}</h1>
 				<p class="story-facts">
-					{story.status === "complete" ? "Complete" : "Ongoing"} · {chapters} chapters ·{" "}
+					{story.status === "complete" ? "Complete" : "Ongoing"} · {chapterCount(chapters)} ·{" "}
 					{words.toLocaleString("en")} words · {readingTime(words)}
 					{kudos > 0 ? (
 						<>

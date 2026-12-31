@@ -11,7 +11,7 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Story } from "~/app/models/stories";
 import type { StoryImage } from "~/app/models/story-images";
 
-import { readingTime, StoryCover, StoryShell } from "~/resources/views/stories/parts";
+import { chapterCount, readingTime, StoryCover, StoryShell } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /** Type contracts for the story index. */
@@ -60,8 +60,9 @@ export function StoriesView() {
 									<a href={routes.story.href({ story: entry.story.slug })}>{entry.story.title}</a>
 								</h2>
 								<p class="story-facts">
-									{entry.story.status === "complete" ? "Complete" : "Ongoing"} · {entry.chapters}{" "}
-									chapters · {entry.words.toLocaleString("en")} words · {readingTime(entry.words)}
+									{entry.story.status === "complete" ? "Complete" : "Ongoing"} ·{" "}
+									{chapterCount(entry.chapters)} · {entry.words.toLocaleString("en")} words ·{" "}
+									{readingTime(entry.words)}
 								</p>
 								{entry.story.summary ? <p>{entry.story.summary.split("\n\n")[0]}</p> : null}
 							</div>

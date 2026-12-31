@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 import type { Story } from "~/app/models/stories";
 import type { StoryPage } from "~/app/services/stories/reading";
 
-import { chapterHref, readingTime } from "~/resources/views/stories/parts";
+import { chapterCount, chapterHref, readingTime } from "~/resources/views/stories/parts";
 import { KudosCount } from "~/resources/views/stories/story/kudos-count";
 import routes from "~/routes/web";
 
@@ -32,7 +32,7 @@ export function Chapters(
 								<summary>
 									<h3>{group.part?.title ?? "Chapters"}</h3>
 									<span class="meta">
-										{group.chapters.length} chapters · {readingTime(words)}
+										{chapterCount(group.chapters.length)} · {readingTime(words)}
 									</span>
 								</summary>
 								<ol>
