@@ -6872,7 +6872,7 @@ export default {
 			ping: {
 				title: "このモニターにPingを送信",
 				description:
-					"ジョブの完了後、`cron-jobs:ping` スコープを持つ API キーを添えて、ここに POST リクエストを送信してください。",
+					"ジョブの完了後、{#code}cron-jobs:ping{/code} スコープを持つ API キーを添えて、ここに POST リクエストを送信してください。",
 				snippet: {
 					curl: "スクリプトから",
 					copyCurl: "コマンドをコピー",

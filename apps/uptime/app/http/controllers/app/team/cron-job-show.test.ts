@@ -231,6 +231,7 @@ describe("cronJobShow", () => {
 		expect(body).toContain("Copy crontab line");
 		expect(body).toContain(routes.app.team.apiKeys.new.href({ team: team.slug }));
 		expect(body).toContain("Create an API key");
+		expect(body).toContain("<code>cron-jobs:ping</code>");
 	});
 
 	test("lists the monitor's recent pings", async () => {

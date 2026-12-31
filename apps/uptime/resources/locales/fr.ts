@@ -6985,7 +6985,7 @@ export default {
 			ping: {
 				title: "Pinguer ce moniteur",
 				description:
-					"Faites en sorte que votre tâche envoie une requête POST ici une fois terminée, avec une clé d'API portant la portée `cron-jobs:ping`.",
+					"Faites en sorte que votre tâche envoie une requête POST ici une fois terminée, avec une clé d'API portant la portée {#code}cron-jobs:ping{/code}.",
 				snippet: {
 					curl: "Depuis un script",
 					copyCurl: "Copier la commande",

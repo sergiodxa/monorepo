@@ -6884,7 +6884,7 @@ export default {
 			ping: {
 				title: "Ping this monitor",
 				description:
-					"Have your job send a POST request here after it finishes, with an API key carrying the `cron-jobs:ping` scope.",
+					"Have your job send a POST request here after it finishes, with an API key carrying the {#code}cron-jobs:ping{/code} scope.",
 				snippet: {
 					curl: "From a script",
 					copyCurl: "Copy command",

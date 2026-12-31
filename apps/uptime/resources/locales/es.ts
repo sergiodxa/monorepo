@@ -6952,7 +6952,7 @@ export default {
 			ping: {
 				title: "Haga ping a este monitor",
 				description:
-					"Haz que tu tarea envíe una petición POST aquí al terminar, con una clave de API que tenga el alcance `cron-jobs:ping`.",
+					"Haz que tu tarea envíe una petición POST aquí al terminar, con una clave de API que tenga el alcance {#code}cron-jobs:ping{/code}.",
 				snippet: {
 					curl: "Desde un script",
 					copyCurl: "Copiar comando",

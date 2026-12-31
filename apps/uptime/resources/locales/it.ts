@@ -6954,7 +6954,7 @@ export default {
 			ping: {
 				title: "Pingare questo monitor",
 				description:
-					"Fai in modo che il tuo processo invii una richiesta POST qui al termine, con una chiave API che abbia l'ambito `cron-jobs:ping`.",
+					"Fai in modo che il tuo processo invii una richiesta POST qui al termine, con una chiave API che abbia l'ambito {#code}cron-jobs:ping{/code}.",
 				snippet: {
 					curl: "Da uno script",
 					copyCurl: "Copia il comando",

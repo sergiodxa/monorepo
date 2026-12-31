@@ -7004,7 +7004,7 @@ export default {
 			ping: {
 				title: "Diesen Monitor pingen",
 				description:
-					"Lassen Sie Ihren Job nach Abschluss eine POST-Anfrage hierher senden, mit einem API-Schlüssel mit dem Bereich `cron-jobs:ping`.",
+					"Lassen Sie Ihren Job nach Abschluss eine POST-Anfrage hierher senden, mit einem API-Schlüssel mit dem Bereich {#code}cron-jobs:ping{/code}.",
 				snippet: {
 					curl: "Aus einem Skript",
 					copyCurl: "Befehl kopieren",

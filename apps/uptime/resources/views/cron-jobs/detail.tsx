@@ -10,7 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { Handle, RemixNode } from "remix/component";
 
 import { formatDuration, lastNDays } from "@sdxc/dates";
-import { IntlProvider } from "@sdxc/i18n/ui";
+import { IntlProvider, Trans } from "@sdxc/i18n/ui";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { flex, gap, items, justify, vstack } from "@sdxc/u/layout";
@@ -275,7 +275,11 @@ export default function CronJobDetailView(handle: Handle<CronJobDetailView.Props
 
 					<Section title={t("ping.title")}>
 						<p mix={[m("0"), mbe("16px"), fontSize("0.8125rem"), fg("neutral.muted")]}>
-							{t("ping.description")}
+							<Trans
+								intl={intl}
+								i18nKey="page.cronJobDetail.ping.description"
+								components={{ code: <code /> }}
+							/>
 						</p>
 						<IntlProvider intl={intl}>
 							<Snippet
