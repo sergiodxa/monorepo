@@ -279,7 +279,7 @@ export const CONVERSATIONS: readonly Conversation[] = [
 				id: "g4",
 				author: "mira",
 				ago: 120,
-				text: "Studio lunch on Friday is at the Portuguese place on the corner :fernhill: Reply in thread if you have a dietary thing I should pass on :salad:",
+				text: "Studio lunch on Friday is at the Portuguese place on the corner :fernhill: Reply in thread if you have a dietary thing I should pass on :green_salad:",
 				replies: [
 					{ id: "g4-r1", author: "theo", ago: 110, text: "Vegetarian, as ever :seedling:" },
 					{ id: "g4-r2", author: "oskar", ago: 95, text: "No shellfish for me please" },
