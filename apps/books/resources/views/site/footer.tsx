@@ -26,18 +26,30 @@ namespace BookFooter {
 		sample?: string;
 		/** The upgrade page, when the book has one. */
 		upgrade?: string;
+		/**
+		 * The year the copyright names.
+		 * @default The year the page is served in, so the line never goes stale.
+		 */
+		year?: number;
 	}
 }
 
 /**
- * Renders the footer. The year is read when the page renders, so the line never goes stale.
+ * Reads the year on every render, so a page served across New Year names the right one.
  *
  * @param handle Runtime handle carrying the book's pages.
  * @returns The render function producing the footer.
  */
 export default function BookFooter(handle: Handle<BookFooter.Props>) {
 	return () => {
-		let { landing, sample, tagline, title, upgrade } = handle.props;
+		let {
+			landing,
+			sample,
+			tagline,
+			title,
+			upgrade,
+			year = new Date().getUTCFullYear(),
+		} = handle.props;
 		let columns = [
 			{
 				title: "The book",
@@ -83,9 +95,7 @@ export default function BookFooter(handle: Handle<BookFooter.Props>) {
 				</SiteFooter.Columns>
 				<SiteFooter.Bottom>
 					<SiteFooter.Legal>
-						<p mix={[m(0)]}>
-							© {new Date().getUTCFullYear()} Sergio Xalambrí. All rights reserved.
-						</p>
+						<p mix={[m(0)]}>© {year} Sergio Xalambrí. All rights reserved.</p>
 					</SiteFooter.Legal>
 				</SiteFooter.Bottom>
 			</SiteFooter>
