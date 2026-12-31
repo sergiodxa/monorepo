@@ -55,7 +55,7 @@ export namespace DashboardPage {
 }
 
 /** Groups a large count the way the reader's language writes it. */
-export function formatCount(ctx: AppContext, count: number): string {
+export function formatCount(ctx: Pick<AppContext, "locale">, count: number): string {
 	return new Intl.NumberFormat(ctx.locale).format(count);
 }
 
@@ -107,7 +107,7 @@ export function toAttentionItem(ctx: AppContext, item: Attention): DashboardPage
 const UNKNOWN = "—";
 
 /** Names a UTC day in the reader's language, whatever zone they are in. */
-function formatDay(ctx: AppContext, day: string): string {
+function formatDay(ctx: Pick<AppContext, "locale">, day: string): string {
 	return new Intl.DateTimeFormat(ctx.locale, {
 		month: "short",
 		day: "numeric",
@@ -129,9 +129,12 @@ export function describeMethodsPeriod(ctx: AppContext, totals: readonly DayTotal
 		: ctx.intl.t("admin.dashboard.methods.since", { day: formatDay(ctx, since) });
 }
 
-/** Shapes one month of daily totals as a chart. */
+/**
+ * Shapes one month of daily totals as a chart. While no day is counted yet, the total and the
+ * busiest day both read as unknown, and a counted month in which nothing happened reads as zero.
+ */
 export function toDailyChart(
-	ctx: AppContext,
+	ctx: Pick<AppContext, "intl" | "locale">,
 	chart: "people" | "signIns" | "refused",
 	totals: readonly DayTotal[],
 ): DailyChartProps {
@@ -139,17 +142,12 @@ export function toDailyChart(
 	let name = (day: string) => formatDay(ctx, day);
 	let counted = totals.flatMap((day) => (day.total === null ? [] : [day.total]));
 	let since = countedSince(totals);
+	let summarize = (count: number) => (counted.length === 0 ? UNKNOWN : formatCount(ctx, count));
 
 	return {
 		id: `dashboard-${chart}`,
 		title: t(`admin.dashboard.charts.${chart}.title`),
-		total:
-			counted.length === 0
-				? UNKNOWN
-				: formatCount(
-						ctx,
-						counted.reduce((sum, total) => sum + total, 0),
-					),
+		total: summarize(counted.reduce((sum, total) => sum + total, 0)),
 		description:
 			since === null || chart === "people"
 				? t(`admin.dashboard.charts.${chart}.description`, { days: DASHBOARD_DAYS })
@@ -164,7 +162,7 @@ export function toDailyChart(
 		})),
 		from: name(totals[0]!.day),
 		to: t("admin.dashboard.charts.today"),
-		peak: t("admin.dashboard.charts.peak", { total: formatCount(ctx, Math.max(0, ...counted)) }),
+		peak: t("admin.dashboard.charts.peak", { total: summarize(Math.max(0, ...counted)) }),
 	};
 }
 
