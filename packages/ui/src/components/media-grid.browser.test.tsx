@@ -87,4 +87,20 @@ describe("MediaGrid", () => {
 		expect(getComputedStyle(overlay).opacity).toBe("0");
 		expect(mounted.container.querySelector("[data-media-grid-badge] #badge")).not.toBeNull();
 	});
+
+	test("keeps a tall tile two squares high when it stands alone in the last row", () => {
+		mounted = render(
+			<div style="inline-size: 302px">
+				<MediaGrid aria-label="Posts">
+					<MediaGrid.Item id="tile-0" href="#post" label="Post" tall>
+						<MediaGrid.Picture>
+							<div />
+						</MediaGrid.Picture>
+					</MediaGrid.Item>
+				</MediaGrid>
+			</div>,
+		);
+		let tall = box(mounted, 0);
+		expect(tall.height).toBeCloseTo(tall.width * 2, 0);
+	});
 });

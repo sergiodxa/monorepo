@@ -100,7 +100,13 @@ MediaGrid.Item = function MediaGridItem(handle: Handle<MediaGrid.ItemProps>) {
 				mix={mergeMix(
 					[
 						raw({ minInlineSize: "0" }),
-						when("&[data-tall]", raw({ gridRow: "span 2", "--ui-media-grid-ratio": "auto" })),
+						when(
+							"&[data-tall]",
+							raw({
+								gridRow: "span 2",
+								"& > a": { aspectRatio: "calc(var(--ui-media-grid-ratio, 1) / 2)" },
+							}),
+						),
 					],
 					mix,
 				)}
