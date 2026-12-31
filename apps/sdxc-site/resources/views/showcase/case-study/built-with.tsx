@@ -73,7 +73,7 @@ export default function CaseStudyBuiltWith(handle: Handle<CaseStudyBuiltWith.Pro
 			<SectionBlock id="built-with" title="Built with" tone="tinted">
 				<UsageList
 					id="packages"
-					title={`${usage.packages.length} @sdxc/* packages`}
+					title={`${usage.packages.length} @sdxc/* ${usage.packages.length === 1 ? "package" : "packages"}`}
 					links={usage.packages.map((name) => ({
 						label: name,
 						href: pkgHref.site(name.slice("@sdxc/".length)),

@@ -6,8 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ShowcaseFilter, ShowcaseItem } from "~/app/services/case-studies";
+import { unwrap } from "@sdxc/result";
 
+import type { ShowcaseFilter, ShowcaseItem } from "~/app/services/case-studies";
+import type { ShowcaseUsage } from "~/scripts/showcase-usage";
+
+import { tableOfContents } from "~/app/services/article";
+import { readContent } from "~/app/services/content";
 import { STORY_PICTURE } from "~/app/test/stories";
 
 /** The cover every sample item with a picture shares. */
@@ -86,4 +91,52 @@ export const STORY_SHOWCASE_COUNTS: Record<ShowcaseFilter, number> = {
 	docs: 4,
 	blog: 5,
 	personal: 3,
+};
+
+/** What an item uses: a few packages, one with a long name, and components from three places. */
+export const STORY_USAGE: ShowcaseUsage = {
+	packages: [
+		"@sdxc/cache",
+		"@sdxc/catch-response-middleware",
+		"@sdxc/dates",
+		"@sdxc/jobs",
+		"@sdxc/result",
+		"@sdxc/ui",
+	],
+	components: [
+		{ name: "AppShell", path: "app-shell" },
+		{ name: "Button", path: "button" },
+		{ name: "carouselControls", path: "mixins/carousel-controls" },
+		{ name: "UnsavedChangesGuard", path: "behaviors/unsaved-changes-guard" },
+	],
+};
+
+/** A case study's text: headings, a figure with a caption and one without, and a list. */
+const DOCUMENT = unwrap(
+	readContent(`
+Every customer sees only their own checks, so each one gets a database of its own.
+
+## One place for every customer
+
+A check runs once a minute and writes one row. Nothing it writes can reach another customer.
+
+![The list of checks, two of them failing](${STORY_PICTURE} "The checks that need attention come first")
+
+## What a failure sends
+
+- An alert to whoever is on call
+- An incident on the status page
+- A note once it recovers
+
+![The status page](${STORY_PICTURE})
+`),
+);
+
+/** A case study parsed, with the sections its rail lists. */
+export const STORY_CASE_STUDY = {
+	document: DOCUMENT,
+	anchors: [
+		...tableOfContents(DOCUMENT).filter((anchor) => anchor.level === 2),
+		{ id: "built-with", text: "Built with", level: 2 },
+	],
 };

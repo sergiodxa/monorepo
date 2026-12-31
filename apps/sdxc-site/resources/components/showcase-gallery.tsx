@@ -242,7 +242,7 @@ export function ShowcaseTile(handle: Handle<ShowcaseTile.Props>) {
 						<ShowcaseKindChips item={item} />
 						{packageCount === undefined ? null : (
 							<Badge color="brand" variant="outline">
-								{packageCount} packages
+								{packageCount} {packageCount === 1 ? "package" : "packages"}
 							</Badge>
 						)}
 					</div>
