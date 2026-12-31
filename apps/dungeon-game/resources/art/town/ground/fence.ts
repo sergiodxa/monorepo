@@ -5,6 +5,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Autotile } from "@sdxc/pixel-art/autotile";
+
 import type { Grid } from "../../sprite";
 import type { Family } from "../../tileset";
 
@@ -12,8 +14,8 @@ import { Sketch } from "../../sketch";
 import { familyOf } from "../../tileset";
 import { TOWN_PALETTE } from "../palette";
 
-/** A fence by whether it goes on to its left, to its right, up and down. */
-function drawFence(left: boolean, right: boolean, up: boolean, down: boolean): string[] {
+/** A fence by the sides it goes on to. */
+function drawFence({ bottom, left, right, top }: Autotile.Shape): string[] {
 	let sketch = new Sketch();
 	let rail = (x: number, width: number) => {
 		for (let y of [12, 20]) {
@@ -24,7 +26,7 @@ function drawFence(left: boolean, right: boolean, up: boolean, down: boolean): s
 			sketch.fill(x, y + 3, width, 1, "G");
 		}
 	};
-	if (up)
+	if (top)
 		sketch
 			.fill(13, 0, 6, 12, "0")
 			.fill(14, 0, 1, 12, "E")
@@ -32,7 +34,7 @@ function drawFence(left: boolean, right: boolean, up: boolean, down: boolean): s
 			.fill(17, 0, 1, 12, "G");
 	if (left) rail(0, 14);
 	if (right) rail(18, 14);
-	if (down)
+	if (bottom)
 		sketch
 			.fill(13, 24, 6, 8, "0")
 			.fill(14, 24, 1, 8, "E")
@@ -50,11 +52,17 @@ function drawFence(left: boolean, right: boolean, up: boolean, down: boolean): s
 /** Every way a fence can go on. */
 function drawFences(): Record<string, Grid> {
 	return Object.fromEntries(
-		Array.from({ length: 16 }, (_, mask) => [
-			`fence-${mask}`,
-			drawFence((mask & 1) > 0, (mask & 2) > 0, (mask & 4) > 0, (mask & 8) > 0),
-		]),
+		Autotile.shapes().map((shape) => [`fence-${shape.id}`, drawFence(shape)]),
 	);
+}
+
+/** The tile of a fence at a place, by which of the places around it have one too. */
+export function fenceTileAt(
+	column: number,
+	row: number,
+	isFence: (column: number, row: number) => boolean,
+): string {
+	return `fence-${Autotile.shapeAt(column, row, isFence).id}`;
 }
 
 /** The fence by the sides it goes on to. */

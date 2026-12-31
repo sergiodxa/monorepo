@@ -15,6 +15,7 @@ import { isYardFence, yardCorner } from "~/app/services/game/town";
 import type { Front, Stand, Style } from "./build";
 
 import { layChimney, layDoor, layGable, laySlope, layWall, Stack } from "./build";
+import { fenceTileAt } from "./ground/fence";
 
 /** The buildings this module puts together. */
 export type LotId = Exclude<HomeStage, "room"> | "bank" | "workshop";
@@ -140,14 +141,7 @@ const PLANS: Readonly<
 /** The tile of a fence at a place of a yard, by the sides it goes on to, or null inside of it. */
 function fenceAt(yard: Yard, x: number, y: number): string | null {
 	if (!isYardFence(yard, { x, y })) return null;
-	let sides = [
-		{ x: x - 1, y },
-		{ x: x + 1, y },
-		{ x, y: y - 1 },
-		{ x, y: y + 1 },
-	];
-	let mask = sides.reduce((sum, at, index) => sum + (isYardFence(yard, at) ? 2 ** index : 0), 0);
-	return `fence-${mask}`;
+	return fenceTileAt(x, y, (column, row) => isYardFence(yard, { x: column, y: row }));
 }
 
 /** How many tiles wide and high the drawing of each thing of a yard is; it stands on its base. */

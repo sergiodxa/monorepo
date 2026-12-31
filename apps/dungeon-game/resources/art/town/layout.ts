@@ -32,6 +32,7 @@ import { layChimney, layDoor, layGable, laySlope, layWall, Stack } from "./build
 import { layFeast } from "./feast";
 import { CROPS } from "./gardens";
 import { CORNERS, TOWN_VARIANTS } from "./ground";
+import { fenceTileAt } from "./ground/fence";
 import { layLot, layYard } from "./homes";
 import { layInn } from "./inn";
 import { layKeepsakes } from "./keepsakes";
@@ -522,12 +523,8 @@ function layTree(column: number, row: number, random: SeededRandom): Stand {
 
 /** A stretch of fence, which joins the ones around it. */
 function layFence(map: Ground, column: number, row: number): Stand {
-	let goesOn = (x: number, y: number) => map[row + y]?.[column + x] === "=";
-	let mask = [goesOn(-1, 0), goesOn(1, 0), goesOn(0, -1), goesOn(0, 1)].reduce(
-		(sum, isOn, index) => sum + (isOn ? 2 ** index : 0),
-		0,
-	);
-	return new Stack(row).put(`fence-${mask}`, column, row).stand();
+	let tile = fenceTileAt(column, row, (x, y) => map[y]?.[x] === "=");
+	return new Stack(row).put(tile, column, row).stand();
 }
 
 /** Whether a place looks the same with this map as with the first one. */
