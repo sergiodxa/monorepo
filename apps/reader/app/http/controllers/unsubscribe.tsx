@@ -7,70 +7,35 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
-import type { Handle, RemixNode } from "remix/component";
-
 import { isOneClickUnsubscribe } from "@sdxc/mail/unsubscribe";
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { maxIs, mi, minBs, p } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
-import { textAlign, textDecoration } from "@sdxc/u/typography";
-import { Button, Heading, Text } from "@sdxc/ui";
 import * as s from "remix/data-schema";
 import { createController } from "remix/router";
+
+import type { AppContext } from "~/app/initializers/router";
 
 import { userStore } from "~/app/models/user-store";
 import { unsubscribingReader } from "~/app/services/unsubscribe";
 import DocumentLayout from "~/resources/layouts/document";
+import Unsubscribe from "~/resources/views/unsubscribe";
 import routes from "~/routes/web";
 
 /** The path this route matches: the signed token and nothing else. */
 const Params = s.object({ token: s.string() });
 
-/** The centered column every state of this page is drawn in, below its heading and copy. */
-function UnsubscribePage(
-	handle: Handle<{
-		assets: DocumentAssets;
-		title: string;
-		description: string;
-		locale: string;
-		children?: RemixNode;
-	}>,
-) {
-	return () => {
-		let { assets, title, description, locale, children } = handle.props;
+/** What a state's document is titled, the same words its heading says. */
+const TITLES = {
+	ask: "unsubscribe.title",
+	done: "unsubscribe.doneTitle",
+	invalid: "unsubscribe.invalidTitle",
+} as const;
 
-		return (
-			<DocumentLayout assets={assets} title={title} locale={locale}>
-				<main
-					mix={[
-						vstack({ gap: 6, align: "center", justify: "center" }),
-						minBs("100dvh"),
-						maxIs("36rem"),
-						mi("auto"),
-						p(8),
-						textAlign("center"),
-					]}
-				>
-					<Heading level={1}>{title}</Heading>
-					<Text mix={[fg("neutral.muted")]}>{description}</Text>
-					{children}
-				</main>
-			</DocumentLayout>
-		);
-	};
-}
-
-/** The link to the settings page, where every channel can be turned back on or off. */
-function SettingsLink(handle: Handle<{ label: string }>) {
-	return () => (
-		<a
-			href={routes.settings.href()}
-			mix={[fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]}
-		>
-			{handle.props.label}
-		</a>
+/** Renders one state of the page, asking for the submission only when `token` is given. */
+function page(ctx: AppContext, state: keyof typeof TITLES, token?: string) {
+	return ctx.render(
+		<DocumentLayout assets={ctx.assets} title={ctx.intl.t(TITLES[state])} locale={ctx.locale}>
+			<Unsubscribe intl={ctx.intl} state={state} token={token} />
+		</DocumentLayout>,
+		{ status: state === "invalid" ? 404 : 200 },
 	);
 }
 
@@ -82,38 +47,11 @@ export default createController(routes.unsubscribe, {
 		 */
 		async index(ctx) {
 			let { token } = s.parse(Params, ctx.params);
-			let t = ctx.intl.t;
-
 			if ((await unsubscribingReader(token)) === null) {
-				return ctx.render(
-					<UnsubscribePage
-						assets={ctx.assets}
-						title={t("unsubscribe.invalidTitle")}
-						description={t("unsubscribe.invalidDescription")}
-						locale={ctx.locale}
-					>
-						<SettingsLink label={t("unsubscribe.settings")} />
-					</UnsubscribePage>,
-					{ status: 404 },
-				);
+				return page(ctx, "invalid");
 			}
 
-			return ctx.render(
-				<UnsubscribePage
-					assets={ctx.assets}
-					title={t("unsubscribe.title")}
-					description={t("unsubscribe.description")}
-					locale={ctx.locale}
-				>
-					<form
-						method="post"
-						action={routes.unsubscribe.action.href({ token })}
-						data-rmx-document=""
-					>
-						<Button type="submit">{t("unsubscribe.cta")}</Button>
-					</form>
-				</UnsubscribePage>,
-			);
+			return page(ctx, "ask", token);
 		},
 
 		/**
@@ -129,32 +67,11 @@ export default createController(routes.unsubscribe, {
 
 			if (isOneClickUnsubscribe(ctx.formData)) return new Response(null, { status: 200 });
 
-			let t = ctx.intl.t;
-
 			if (subject === null) {
-				return ctx.render(
-					<UnsubscribePage
-						assets={ctx.assets}
-						title={t("unsubscribe.invalidTitle")}
-						description={t("unsubscribe.invalidDescription")}
-						locale={ctx.locale}
-					>
-						<SettingsLink label={t("unsubscribe.settings")} />
-					</UnsubscribePage>,
-					{ status: 404 },
-				);
+				return page(ctx, "invalid");
 			}
 
-			return ctx.render(
-				<UnsubscribePage
-					assets={ctx.assets}
-					title={t("unsubscribe.doneTitle")}
-					description={t("unsubscribe.doneDescription")}
-					locale={ctx.locale}
-				>
-					<SettingsLink label={t("unsubscribe.settings")} />
-				</UnsubscribePage>,
-			);
+			return page(ctx, "done");
 		},
 	},
 });

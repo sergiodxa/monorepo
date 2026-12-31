@@ -10,10 +10,6 @@
 import { contextOf } from "@sdxc/auth/remix/context";
 import { redirect } from "@sdxc/http/response";
 import { isFailure, wrap } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { maxIs, mi, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button, Heading } from "@sdxc/ui";
 import { createController } from "remix/router";
 import { Session } from "remix/session";
 
@@ -21,6 +17,7 @@ import { getViewer } from "~/app/http/middleware/auth";
 import { relyingParty } from "~/app/initializers/relying-party";
 import { endSupportVisit } from "~/app/models/registry";
 import DocumentLayout from "~/resources/layouts/document";
+import Logout from "~/resources/views/auth/logout";
 import routes from "~/routes/web";
 
 /**
@@ -40,21 +37,7 @@ export default createController(routes.logout, {
 
 			return ctx.render(
 				<DocumentLayout assets={ctx.assets} title={title} locale={ctx.locale}>
-					<main
-						mix={[
-							vstack({ gap: 6, align: "center", justify: "center" }),
-							minBs("100dvh"),
-							maxIs("36rem"),
-							mi("auto"),
-							p(8),
-							textAlign("center"),
-						]}
-					>
-						<Heading level={1}>{title}</Heading>
-						<form method="post" action={routes.logout.action.href()} data-rmx-document="">
-							<Button type="submit">{ctx.intl.t("logout.cta")}</Button>
-						</form>
-					</main>
+					<Logout intl={ctx.intl} />
 				</DocumentLayout>,
 			);
 		},

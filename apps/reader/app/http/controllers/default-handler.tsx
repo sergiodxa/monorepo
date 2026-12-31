@@ -9,15 +9,8 @@
 
 import type { RequestContext } from "remix/router";
 
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { maxIs, mi, minBs, p } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
-import { textAlign, textDecoration } from "@sdxc/u/typography";
-import { Heading, Text } from "@sdxc/ui";
-
 import DocumentLayout from "~/resources/layouts/document";
-import routes from "~/routes/web";
+import PageNotFound from "~/resources/views/not-found";
 
 /** Renders the 404 document for unmatched routes. */
 export default function defaultHandler(
@@ -28,25 +21,7 @@ export default function defaultHandler(
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title} description={description} locale={ctx.locale}>
-			<main
-				mix={[
-					vstack({ gap: 4, align: "center", justify: "center" }),
-					minBs("100dvh"),
-					maxIs("36rem"),
-					mi("auto"),
-					p(8),
-					textAlign("center"),
-				]}
-			>
-				<Heading level={1}>{title}</Heading>
-				<Text mix={[fg("neutral.muted")]}>{description}</Text>
-				<a
-					href={routes.home.href()}
-					mix={[fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]}
-				>
-					{ctx.intl.t("notFound.goBackHome")}
-				</a>
-			</main>
+			<PageNotFound intl={ctx.intl} />
 		</DocumentLayout>,
 		{ status: 404 },
 	);

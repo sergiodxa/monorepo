@@ -10,11 +10,6 @@
 import { AuthSession } from "@sdxc/auth/auth-session";
 import { sessionOf } from "@sdxc/auth/remix/context";
 import { redirect } from "@sdxc/http/response";
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { maxIs, mi, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button, Heading, Text } from "@sdxc/ui";
 import { createController } from "remix/router";
 import { Session } from "remix/session";
 
@@ -24,6 +19,7 @@ import { userStore } from "~/app/models/user-store";
 import { devLoginEnabled } from "~/app/services/dev-login";
 import { SEED_USER, seedReader } from "~/database/seed";
 import DocumentLayout from "~/resources/layouts/document";
+import DevLogin from "~/resources/views/auth/dev-login";
 import routes from "~/routes/web";
 
 /** How long a development session lasts before the browser has to sign in again. */
@@ -53,27 +49,7 @@ export default createController(routes.devLogin, {
 
 			return ctx.render(
 				<DocumentLayout assets={ctx.assets} title={title} locale={ctx.locale}>
-					<main
-						mix={[
-							vstack({ gap: 4, align: "center", justify: "center" }),
-							minBs("100dvh"),
-							maxIs("36rem"),
-							mi("auto"),
-							p(8),
-							textAlign("center"),
-						]}
-					>
-						<Heading level={1}>{title}</Heading>
-						<Text mix={[fg("neutral.muted")]}>
-							{ctx.intl.t("auth.dev.description", {
-								name: SEED_USER.name,
-								email: SEED_USER.email,
-							})}
-						</Text>
-						<form method="post" action={routes.devLogin.action.href()} data-rmx-document="">
-							<Button type="submit">{ctx.intl.t("auth.dev.cta")}</Button>
-						</form>
-					</main>
+					<DevLogin intl={ctx.intl} person={SEED_USER} />
 				</DocumentLayout>,
 			);
 		},

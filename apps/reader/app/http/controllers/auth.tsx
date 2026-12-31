@@ -17,12 +17,6 @@ import { AuthError, AuthErrorCode } from "@sdxc/auth/auth-error";
 import { contextOf } from "@sdxc/auth/remix/context";
 import { redirect } from "@sdxc/http/response";
 import { isFailure, wrap } from "@sdxc/result";
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { maxIs, mi, minBs, p } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
-import { fontSize, textAlign, textDecoration } from "@sdxc/u/typography";
-import { Heading, Text } from "@sdxc/ui";
 import { createController } from "remix/router";
 import { Session } from "remix/session";
 
@@ -36,6 +30,7 @@ import { reconcileSubject } from "~/app/services/billing-sync";
 import { visitLanding } from "~/app/services/support/reach";
 import { isVisit, toVisitSession, visitOf } from "~/app/services/support/visit";
 import DocumentLayout from "~/resources/layouts/document";
+import SignInError from "~/resources/views/auth/error";
 import routes from "~/routes/web";
 
 /** The slice of `remix/router`'s `RequestContext` the sign-in failure page renders from. */
@@ -52,25 +47,7 @@ function authError(ctx: AuthErrorContext, message: string) {
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title} locale={ctx.locale}>
-			<main
-				mix={[
-					vstack({ gap: 3, align: "center", justify: "center" }),
-					minBs("100dvh"),
-					maxIs("36rem"),
-					mi("auto"),
-					p(8),
-					textAlign("center"),
-				]}
-			>
-				<Heading level={1}>{title}</Heading>
-				<Text mix={[fontSize("sm"), fg("neutral.muted")]}>{message}</Text>
-				<a
-					href={routes.home.href()}
-					mix={[fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]}
-				>
-					{ctx.intl.t("notFound.goBackHome")}
-				</a>
-			</main>
+			<SignInError intl={ctx.intl} message={message} />
 		</DocumentLayout>,
 		{ status: 400 },
 	);
