@@ -36,6 +36,18 @@ const WITH_ADDON = '&:has(> [data-slot="group-text"])';
 /** A control whose value fails validation, by the platform's own check or the field's `aria-invalid`. */
 const INVALID_CONTROL = ':is(:user-invalid, [aria-invalid="true"])';
 
+/** A native field, as opposed to the buttons and addons a group sets beside it. */
+const FIELD = ":is(input, select, textarea)";
+
+/**
+ * A group shown as invalid: marked so itself, or holding an invalid control as its only field,
+ * which makes the whole cluster that field. Beside a second field only the invalid one is marked.
+ */
+const INVALID_GROUP = `&:is([aria-invalid="true"], :has(> ${INVALID_CONTROL}):not(:has(> ${FIELD} ~ ${FIELD})))`;
+
+/** A child that takes no room in the row: a prefetch hint, or a control hidden for now. */
+const ABSENT = "link, [hidden]";
+
 /**
  * Prop types for {@link Group}.
  */
@@ -43,7 +55,7 @@ export namespace Group {
 	/**
 	 * Native `<div>` attributes plus `mix`. `role` defaults to
 	 * {@link DEFAULT_ROLE} (or `"region"`/`"presentation"`); `aria-invalid`
-	 * gives the focus ring the danger tone, `aria-disabled` marks it disabled.
+	 * rings the whole cluster in the danger tone, `aria-disabled` marks it disabled.
 	 */
 	export interface Props extends TagProps<"div"> {}
 
@@ -62,7 +74,8 @@ export namespace Group {
 /**
  * Lays children out in a centered flex row with no border, background, or gap, joining
  * their edges into one shape: only the cluster's outer corners stay round, and the seam
- * two controls share is drawn once. Focus is shown by whichever control holds it.
+ * two controls share is drawn once. Focus is shown by whichever control holds it, and an
+ * invalid field rings the whole cluster.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the group's markup.
@@ -93,12 +106,12 @@ export function Group(handle: Handle<Group.Props>) {
 						items("center"),
 						/**
 						 * The controls compose into one shape, so the cluster keeps the rounding on
-						 * its own outer corners and the seam where two of them meet is drawn once; the
-						 * last control before a trailing `<link rel="prefetch">` hint keeps its corners.
+						 * its own outer corners and the seam where two of them meet is drawn once; a
+						 * control beside a hidden one or a `<link rel="prefetch">` hint keeps its corners.
 						 * The square corners are `!important` so they hold over every child's own
 						 * rounding, whichever reached the page first.
 						 */
-						when("& > *:not(:first-child)", [
+						when(`& > :not(${ABSENT}) ~ *`, [
 							raw({
 								borderStartStartRadius: "0 !important",
 								borderEndStartRadius: "0 !important",
@@ -106,12 +119,16 @@ export function Group(handle: Handle<Group.Props>) {
 							mis("-1px"),
 						]),
 						when(
-							"& > *:has(~ :not(link))",
+							`& > *:has(~ :not(${ABSENT}))`,
 							raw({
 								borderStartEndRadius: "0 !important",
 								borderEndEndRadius: "0 !important",
 							}),
 						),
+						/** An icon-only button at the end takes the corners its labelled siblings have. */
+						raw({
+							"--ui-button-icon-radius": "var(--ui-button-radius, var(--ui-radius-md, 0.375rem))",
+						}),
 						/**
 						 * Focus shows on the control holding it, naming which control has it where a ring
 						 * around the cluster names only the group. That control is raised so its ring
@@ -119,6 +136,15 @@ export function Group(handle: Handle<Group.Props>) {
 						 */
 						when("& > *:focus-visible", z(1)),
 						when('&[aria-invalid="true"] > *:focus-visible', outlineColor("danger")),
+						/**
+						 * The ring runs around the cluster, and the control inside draws its own again only
+						 * while it holds focus, which marks its seam as well.
+						 */
+						when(INVALID_GROUP, [rounded("md"), outline({ color: "danger.ring", offset: 2 })]),
+						when(
+							`${INVALID_GROUP} > ${INVALID_CONTROL}:not(:focus-visible)`,
+							raw({ outline: "none !important" }),
+						),
 						/**
 						 * With an addon the cluster is one field, so it carries the field's rounding and
 						 * rings, and the control takes the width the addons leave, down to nothing.

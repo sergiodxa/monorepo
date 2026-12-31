@@ -241,8 +241,8 @@ export function Button(handle: Handle<Button.Props>) {
 						 * A button holding a glyph and nothing else is a target for that glyph alone, so
 						 * it takes a round footprint as tall as the row it would otherwise fill. The
 						 * measure is a custom property per size, since a box sized by its own content on
-						 * both axes has no ratio to resolve against, and an app or a composing part can
-						 * resize it without touching the rule.
+						 * both axes has no ratio to resolve against, and so is the radius, so an app or a
+						 * composing part can resize or square it without touching the rule.
 						 */
 						when("&[data-icon-only]", [
 							p(0),
@@ -250,7 +250,7 @@ export function Button(handle: Handle<Button.Props>) {
 							bs(ICON_ONLY_SIZE_MD),
 							minBs(ICON_ONLY_SIZE_MD),
 							shrink(),
-							raw({ "--ui-button-radius": "9999px" }),
+							raw({ "--ui-button-radius": "var(--ui-button-icon-radius, 9999px)" }),
 						]),
 						when('&[data-size="sm"][data-icon-only]', [
 							is(ICON_ONLY_SIZE_SM),

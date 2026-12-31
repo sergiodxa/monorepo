@@ -16,7 +16,7 @@ describe(Group.name, () => {
 	test("flattens end corners only before a following control", async () => {
 		let html = await renderToString(<Group />);
 
-		expect(html).toContain("& > *:has(~ :not(link))");
+		expect(html).toContain("& > *:has(~ :not(link, [hidden]))");
 		expect(html).not.toContain("& > *:not(:last-child)");
 	});
 });

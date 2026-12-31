@@ -102,4 +102,60 @@ describe("Group", () => {
 		expect(button.startEnd).toBeGreaterThan(0);
 		expect(button.endEnd).toBeGreaterThan(0);
 	});
+
+	test("rounds an icon-only button at the end as its labelled siblings are", () => {
+		let host = mount(
+			<Group>
+				<Input aria-label="API key" />
+				<Button aria-label="Copy">
+					<svg />
+				</Button>
+			</Group>,
+		);
+
+		expect(corners(host.querySelector("button")!)).toEqual({
+			startStart: 0,
+			endStart: 0,
+			startEnd: corners(host.querySelector("input")!).startStart,
+			endEnd: corners(host.querySelector("input")!).startStart,
+		});
+	});
+
+	test("gives a control back its corners while its neighbour is hidden", () => {
+		let host = mount(
+			<Group>
+				<Button hidden>Before</Button>
+				<Input aria-label="Email" />
+				<Button hidden>After</Button>
+			</Group>,
+		);
+		let input = corners(host.querySelector("input")!);
+
+		expect(Object.values(input).every((radius) => radius > 0)).toBe(true);
+		expect(getComputedStyle(host.querySelector("input")!).marginInlineStart).toBe("0px");
+	});
+
+	test("rings the whole cluster around its one invalid field", () => {
+		let host = mount(
+			<Group>
+				<Input aria-label="Email" aria-invalid="true" />
+				<Button>Clear</Button>
+			</Group>,
+		);
+
+		expect(getComputedStyle(host.querySelector('[role="group"]')!).outlineStyle).toBe("solid");
+		expect(getComputedStyle(host.querySelector("input")!).outlineStyle).toBe("none");
+	});
+
+	test("rings only the invalid field when a group holds two", () => {
+		let host = mount(
+			<Group>
+				<Input aria-label="From" />
+				<Input aria-label="To" aria-invalid="true" />
+			</Group>,
+		);
+
+		expect(getComputedStyle(host.querySelector('[role="group"]')!).outlineStyle).toBe("none");
+		expect(getComputedStyle(host.querySelectorAll("input")[1]!).outlineStyle).toBe("solid");
+	});
 });
