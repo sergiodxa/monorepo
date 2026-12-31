@@ -11,10 +11,7 @@ import type { RemixNode } from "remix/component";
 
 import { isOneClickUnsubscribe } from "@sdxc/mail/unsubscribe";
 import { isFailure, unwrap } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { m, maxIs, mi, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button, Card, Heading, LinkButton, Text } from "@sdxc/ui";
+import { Button, LinkButton } from "@sdxc/ui";
 import * as s from "remix/data-schema";
 import { getContext } from "remix/middleware/async-context";
 import { createController } from "remix/router";
@@ -22,6 +19,7 @@ import { createController } from "remix/router";
 import { verifyDigestUnsubscribeToken } from "~/app/services/unsubscribe-token";
 import { optionalEmails } from "~/database/schema";
 import DocumentLayout from "~/resources/layouts/document";
+import UnsubscribeView from "~/resources/views/unsubscribe";
 import routes from "~/routes/web";
 
 /** The one path param, parsed the way every other controller reads one. */
@@ -53,17 +51,9 @@ function renderPage(copy: { title: string; body: string }, footer: RemixNode, st
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={copy.title} locale={ctx.locale}>
-			<main mix={[vstack({ gap: 8, align: "center", justify: "center" }), minBs("100vh"), p(8)]}>
-				<Card mix={[maxIs("560px"), mi("auto")]}>
-					<Card.Content mix={[vstack({ gap: 5, align: "center" }), textAlign("center"), p(10, 8)]}>
-						<Heading level={1} mix={[m(0)]}>
-							{copy.title}
-						</Heading>
-						<Text>{copy.body}</Text>
-						{footer}
-					</Card.Content>
-				</Card>
-			</main>
+			<UnsubscribeView title={copy.title} body={copy.body}>
+				{footer}
+			</UnsubscribeView>
 		</DocumentLayout>,
 		{ status },
 	);
