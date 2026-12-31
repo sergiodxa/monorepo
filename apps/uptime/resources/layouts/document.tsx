@@ -94,6 +94,12 @@ namespace DocumentLayout {
 		 * @default true
 		 */
 		profiles?: boolean;
+		/**
+		 * Whether the page loads the visit counter. A page shown away from the site turns it off,
+		 * so only real visits are counted.
+		 * @default true
+		 */
+		analytics?: boolean;
 	}
 }
 
@@ -112,6 +118,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 			preload = [],
 			seo,
 			profiles = true,
+			analytics = true,
 			children,
 		} = handle.props;
 		let { script, stylesheets, nonce } = assets;
@@ -161,11 +168,13 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 					) : null}
 					{children}
 					<script type="module" async src={script.href}></script>
-					<script
-						type="module"
-						src="https://static.cloudflareinsights.com/beacon.min.js"
-						data-cf-beacon={`{"token": "${CF_BEACON_TOKEN}"}`}
-					></script>
+					{analytics ? (
+						<script
+							type="module"
+							src="https://static.cloudflareinsights.com/beacon.min.js"
+							data-cf-beacon={`{"token": "${CF_BEACON_TOKEN}"}`}
+						></script>
+					) : null}
 				</body>
 			</html>
 		);
