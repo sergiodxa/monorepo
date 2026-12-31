@@ -38,7 +38,7 @@ import { flexWrap, hstack, insTop, shrink, sticky, vstack } from "@sdxc/u/layout
 import { bs, is, m, mbe, mi, minBs, minIs, p, pb, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { aria, disabled, focusVisible, hover, when } from "@sdxc/u/state";
-import { font, text, weight } from "@sdxc/u/typography";
+import { font, text, textDecoration, weight } from "@sdxc/u/typography";
 import { Button, Input, Popover, ToggleButton } from "@sdxc/ui";
 import { codeBlockText } from "@sdxc/ui/styles";
 import {
@@ -495,6 +495,7 @@ export function BodyEditor(handle: Handle<BodyEditorProps>) {
 						minIs(0),
 						fg("neutral.emphasis"),
 						text("lg"),
+						when("& a", [fg("brand"), textDecoration("underline")]),
 						raw({ "& img": { maxInlineSize: "100%", blockSize: "auto" } }),
 						codeBlockLook(),
 					]}

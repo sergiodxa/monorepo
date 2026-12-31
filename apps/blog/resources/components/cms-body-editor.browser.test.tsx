@@ -11,7 +11,7 @@ import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
 import { parse } from "remix/data-schema";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
 
 import { DOCUMENT_BODY } from "~/app/http/validators/cms/body";
 import { editorDocument } from "~/app/services/editor-document";
@@ -95,5 +95,20 @@ describe("CmsBodyEditor", () => {
 		expect(editable.getBoundingClientRect().width).toBeLessThanOrEqual(340);
 		let title = editable.querySelector("[data-slot=code-title]");
 		expect(title?.getBoundingClientRect().width).toBeGreaterThan(120);
+	});
+
+	test("draws a link apart from the text around it under a reset that clears anchors", () => {
+		let reset = document.createElement("style");
+		reset.textContent =
+			"@layer reset, rmx; @layer reset { a { color: inherit; text-decoration: none } }";
+		document.head.insertBefore(reset, document.head.firstChild);
+		onTestFinished(() => {
+			reset.remove();
+		});
+		let { editable } = mount("Read [the guide](https://example.com/guide) first.\n");
+		let link = editable.querySelector("a");
+		if (!link) throw new Error("The link did not render");
+
+		expect(getComputedStyle(link).textDecorationLine).toBe("underline");
 	});
 });
