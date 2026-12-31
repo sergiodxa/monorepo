@@ -12,6 +12,7 @@ import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
+import { QUIET_ENABLED_FIELD, QUIET_FROM_FIELD, QUIET_TO_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -20,15 +21,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the settings page reads the outcome of a submission out of. */
 export const QUIET_PARAM = "quiet";
-
-/** The field saying whether the window applies at all. */
-export const QUIET_ENABLED_FIELD = "quietHours";
-
-/** The field carrying the local hour the window opens at. */
-export const QUIET_FROM_FIELD = "quietFrom";
-
-/** The field carrying the local hour it closes at. */
-export const QUIET_TO_FIELD = "quietTo";
 
 /** An hour off a select, which reads as the default for anything that is not one. */
 function hour(fallback: number) {

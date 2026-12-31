@@ -18,12 +18,8 @@ import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
 import { chrome } from "~/app/http/controllers/chrome";
-import {
-	agentEndpoint,
-	NAME_FIELD,
-	SCOPE_FIELD,
-	TOKEN_PARAM,
-} from "~/app/http/controllers/tokens/section";
+import { agentEndpoint, TOKEN_PARAM } from "~/app/http/controllers/tokens/section";
+import { TOKEN_NAME_FIELD, TOKEN_SCOPE_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { mintAgentToken } from "~/app/mcp/token";
@@ -39,8 +35,8 @@ import routes from "~/routes/web";
 
 /** The name and the scope, both defaulted so an absent field is refused by the store. */
 const MintForm = f.object({
-	[NAME_FIELD]: f.field(s.defaulted(s.string(), "")),
-	[SCOPE_FIELD]: f.field(s.defaulted(s.string(), "read")),
+	[TOKEN_NAME_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[TOKEN_SCOPE_FIELD]: f.field(s.defaulted(s.string(), "read")),
 });
 
 /** POST /settings/tokens — signs a token, writes its row, and shows it once. */
@@ -61,8 +57,8 @@ export default createAction(routes.tokens.create, {
 		let store = userStore(viewer.id);
 		let written = await store.createAgentToken({
 			id: minted.tokenId,
-			name: submitted[NAME_FIELD] ?? "",
-			scope: submitted[SCOPE_FIELD] ?? "read",
+			name: submitted[TOKEN_NAME_FIELD] ?? "",
+			scope: submitted[TOKEN_SCOPE_FIELD] ?? "read",
 			hash: minted.hash,
 		});
 

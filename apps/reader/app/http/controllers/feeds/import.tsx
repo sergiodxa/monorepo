@@ -14,13 +14,11 @@ import { createAction } from "remix/router";
 import { Session } from "remix/session";
 
 import { forgetRailFeeds } from "~/app/http/controllers/chrome";
+import { FILE_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
 import routes from "~/routes/web";
-
-/** The file field the upload arrives in. */
-export const FILE_FIELD = "file";
 
 /** The query parameter the settings page reads the outcome of an import out of. */
 export const IMPORTED_PARAM = "imported";

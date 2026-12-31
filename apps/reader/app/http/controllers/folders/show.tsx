@@ -25,9 +25,10 @@ import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import { chrome } from "~/app/http/controllers/chrome";
-import { FOLDER_PARAM, TITLE_FIELD } from "~/app/http/controllers/folders/create";
+import { FOLDER_PARAM } from "~/app/http/controllers/folders/create";
 import { placePage } from "~/app/http/controllers/list-paging";
 import { timelineCopy, timelineEntries } from "~/app/http/controllers/timeline-entries";
+import { FOLDER_TITLE_FIELD } from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
@@ -285,7 +286,7 @@ export default createAction(routes.folder, {
 									<input
 										id={nameFieldId("rename", folderId)}
 										type="text"
-										name={TITLE_FIELD}
+										name={FOLDER_TITLE_FIELD}
 										required
 										defaultValue={folder.title}
 										placeholder={ctx.intl.t("folders.name.placeholder")}
@@ -335,7 +336,7 @@ export default createAction(routes.folder, {
 									<input
 										id={nameFieldId("new", folderId)}
 										type="text"
-										name={TITLE_FIELD}
+										name={FOLDER_TITLE_FIELD}
 										required
 										placeholder={ctx.intl.t("folders.name.placeholder")}
 										mix={[

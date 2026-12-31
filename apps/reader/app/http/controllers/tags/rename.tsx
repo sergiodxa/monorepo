@@ -11,7 +11,8 @@ import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
-import { NAME_FIELD, tagPage } from "~/app/http/controllers/tags/create";
+import { tagPage } from "~/app/http/controllers/tags/create";
+import { TAG_NAME_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -21,7 +22,7 @@ import routes from "~/routes/web";
 const Params = s.object({ tagId: s.string() });
 
 /** The name the form submits, which the store folds and holds to its unique index. */
-const NameForm = f.object({ [NAME_FIELD]: f.field(s.defaulted(s.string(), "")) });
+const NameForm = f.object({ [TAG_NAME_FIELD]: f.field(s.defaulted(s.string(), "")) });
 
 /** POST /tags/:tagId — renames one label. */
 export default createAction(routes.tags.rename, {
@@ -33,7 +34,7 @@ export default createAction(routes.tags.rename, {
 		let { tagId } = s.parse(Params, ctx.params);
 		let submitted = s.parse(NameForm, ctx.formData);
 
-		let renamed = await userStore(viewer.id).renameTag(tagId, submitted[NAME_FIELD]);
+		let renamed = await userStore(viewer.id).renameTag(tagId, submitted[TAG_NAME_FIELD]);
 
 		/**
 		 * A colliding name is refused rather than merged, so the page names the label already

@@ -12,6 +12,7 @@ import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
 import { forgetRailFeeds } from "~/app/http/controllers/chrome";
+import { FOLDER_TITLE_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -20,11 +21,8 @@ import routes from "~/routes/web";
 /** The query parameter a folder's page reads the outcome of a folder action out of. */
 export const FOLDER_PARAM = "folder";
 
-/** The field a folder's name is submitted under, wherever one is named. */
-export const TITLE_FIELD = "title";
-
 /** The name the form submits, which the store trims and holds to its unique index. */
-const TitleForm = f.object({ [TITLE_FIELD]: f.field(s.defaulted(s.string(), "")) });
+const TitleForm = f.object({ [FOLDER_TITLE_FIELD]: f.field(s.defaulted(s.string(), "")) });
 
 /**
  * Where a folder's own page is, carrying what just happened to it.
@@ -47,7 +45,7 @@ export default createAction(routes.folders.create, {
 		let submitted = s.parse(TitleForm, ctx.formData);
 		let store = userStore(viewer.id);
 
-		let created = await store.createFolder(submitted[TITLE_FIELD]);
+		let created = await store.createFolder(submitted[FOLDER_TITLE_FIELD]);
 
 		if (created.ok) {
 			/** The rail draws folders, so the list it draws them from is now out of date. */
@@ -63,7 +61,7 @@ export default createAction(routes.folders.create, {
 		 * they have, so they are taken to it rather than told they cannot have it twice.
 		 */
 		if (created.reason === "duplicate-title") {
-			let name = submitted[TITLE_FIELD].trim();
+			let name = submitted[FOLDER_TITLE_FIELD].trim();
 			let existing = (await store.listFolders()).find((folder) => folder.title === name);
 
 			if (existing) {

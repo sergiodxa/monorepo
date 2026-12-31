@@ -54,13 +54,14 @@ import {
 	SHOW_PARAM,
 } from "~/app/http/controllers/queue-view";
 import { MARKED_PARAM } from "~/app/http/controllers/read-all";
-import { NAME_FIELD, SAVED_PARAM } from "~/app/http/controllers/searches/save";
+import { SAVED_PARAM } from "~/app/http/controllers/searches/save";
 import {
 	exactDate,
 	keepingLinkParameters,
 	timelineCopy,
 	timelineEntries,
 } from "~/app/http/controllers/timeline-entries";
+import { SEARCH_NAME_FIELD } from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
@@ -702,7 +703,7 @@ export async function renderReadingQueue(
 								<input
 									id={SAVE_SEARCH_FIELD_ID}
 									type="text"
-									name={NAME_FIELD}
+									name={SEARCH_NAME_FIELD}
 									required
 									maxLength={SEARCH_NAME_LENGTH}
 									placeholder={ctx.intl.t("searches.namePlaceholder")}

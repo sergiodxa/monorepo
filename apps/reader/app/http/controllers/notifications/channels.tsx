@@ -12,6 +12,7 @@ import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
+import { EMAIL_FIELD, PUSH_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -19,12 +20,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the settings page reads the outcome of a submission out of. */
 export const CHANNELS_PARAM = "channels";
-
-/** The field each switch submits, absent from the body when the reader turned it off. */
-export const PUSH_FIELD = "push";
-
-/** The field the email switch submits, beside {@link PUSH_FIELD}. */
-export const EMAIL_FIELD = "email";
 
 /** A checkbox absent from the body reads as off, which is how an unchecked box submits. */
 const ChannelsForm = f.object({

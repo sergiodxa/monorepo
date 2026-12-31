@@ -12,14 +12,12 @@ import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
 import { localPath } from "~/app/http/controllers/items/save";
-import { NAME_FIELD, TAG_PARAM } from "~/app/http/controllers/tags/create";
+import { TAG_PARAM } from "~/app/http/controllers/tags/create";
+import { TAG_FIELD, TAG_NAME_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
 import routes from "~/routes/web";
-
-/** The field naming a label the reader already has, which the picker submits. */
-export const TAG_FIELD = "tagId";
 
 /** The path this route matches, which carries the post being labelled. */
 const Params = s.object({ itemId: s.string() });
@@ -30,7 +28,7 @@ const Params = s.object({ itemId: s.string() });
  */
 const TagForm = f.object({
 	[TAG_FIELD]: f.field(s.defaulted(s.string(), "")),
-	[NAME_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[TAG_NAME_FIELD]: f.field(s.defaulted(s.string(), "")),
 	returnTo: f.field(s.defaulted(s.string(), "")),
 });
 
@@ -44,7 +42,7 @@ export default createAction(routes.tags.apply, {
 		let { itemId } = s.parse(Params, ctx.params);
 		let submitted = s.parse(TagForm, ctx.formData);
 
-		let name = submitted[NAME_FIELD].trim();
+		let name = submitted[TAG_NAME_FIELD].trim();
 		let tagId = submitted[TAG_FIELD];
 
 		/** A submission naming neither a label nor a name asked for nothing. */

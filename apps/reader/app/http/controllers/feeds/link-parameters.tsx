@@ -13,6 +13,7 @@ import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
+import { PARAMETERS_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -20,9 +21,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the feed page reads the outcome of a submission out of. */
 export const PARAMETERS_PARAM = "parameters";
-
-/** The field the feed page's own control submits which way it is moving under. */
-export const PARAMETERS_FIELD = "keep";
 
 /** The path this route matches, which carries the subscription being answered for. */
 const Params = s.object({ feedId: s.string() });

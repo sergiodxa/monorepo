@@ -29,13 +29,14 @@ import type { RefusalReason } from "~/app/policies/access";
 
 import { chrome } from "~/app/http/controllers/chrome";
 import { placePage } from "~/app/http/controllers/list-paging";
-import { NAME_FIELD, TAG_PARAM } from "~/app/http/controllers/tags/create";
+import { TAG_PARAM } from "~/app/http/controllers/tags/create";
 import {
 	keepingLinkParameters,
 	taggingCopy,
 	timelineCopy,
 	timelineEntries,
 } from "~/app/http/controllers/timeline-entries";
+import { TAG_NAME_FIELD } from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
@@ -296,7 +297,7 @@ export default createAction(routes.tag, {
 									<input
 										id={`rename-name-${tagId}`}
 										type="text"
-										name={NAME_FIELD}
+										name={TAG_NAME_FIELD}
 										required
 										defaultValue={tag.name}
 										placeholder={ctx.intl.t("tags.name.placeholder")}

@@ -24,6 +24,12 @@ import type { UserStore } from "~/app/models/user-store";
 
 import { chrome } from "~/app/http/controllers/chrome";
 import { exactDate, timelineCopy, timelineEntries } from "~/app/http/controllers/timeline-entries";
+import {
+	RULE_ACTION_FIELD,
+	RULE_FEED_FIELD,
+	RULE_PART_FIELD,
+	RULE_VALUE_FIELD,
+} from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -38,18 +44,6 @@ import {
 import AppLayout from "~/resources/layouts/app";
 import Timeline from "~/resources/views/timeline";
 import routes from "~/routes/web";
-
-/** The field a rule's part of a post is submitted under, wherever one is named. */
-export const FIELD_FIELD = "field";
-
-/** The field a rule's text is submitted under. */
-export const VALUE_FIELD = "value";
-
-/** The field a rule's action is submitted under. */
-export const ACTION_FIELD = "action";
-
-/** The field a rule's scope is submitted under, empty for one covering every feed. */
-export const FEED_FIELD = "feed";
 
 /** The query parameter this page reads the outcome of a rule action out of. */
 export const RULE_PARAM = "rule";
@@ -71,10 +65,10 @@ const FEED_ID = "rule-feed";
 
 /** A rule as every form on this page submits it. */
 const RuleForm = f.object({
-	[FIELD_FIELD]: f.field(s.defaulted(s.string(), "")),
-	[VALUE_FIELD]: f.field(s.defaulted(s.string(), "")),
-	[ACTION_FIELD]: f.field(s.defaulted(s.string(), "")),
-	[FEED_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[RULE_PART_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[RULE_VALUE_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[RULE_ACTION_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[RULE_FEED_FIELD]: f.field(s.defaulted(s.string(), "")),
 });
 
 /**
@@ -84,13 +78,13 @@ const RuleForm = f.object({
  */
 export function submittedRule(formData: FormData): UserStore.RuleDraft {
 	let submitted = s.parse(RuleForm, formData);
-	let feed = submitted[FEED_FIELD].trim();
+	let feed = submitted[RULE_FEED_FIELD].trim();
 
 	return {
 		feedId: feed.length === 0 ? null : feed,
-		field: submitted[FIELD_FIELD],
-		value: submitted[VALUE_FIELD],
-		action: submitted[ACTION_FIELD],
+		field: submitted[RULE_PART_FIELD],
+		value: submitted[RULE_VALUE_FIELD],
+		action: submitted[RULE_ACTION_FIELD],
 	};
 }
 
@@ -101,16 +95,16 @@ export function submittedRule(formData: FormData): UserStore.RuleDraft {
  * @param params - The query the page was asked for with.
  */
 function candidateOf(params: URLSearchParams): UserStore.RuleDraft | null {
-	let value = params.get(VALUE_FIELD) ?? "";
+	let value = params.get(RULE_VALUE_FIELD) ?? "";
 	if (value.trim().length === 0) return null;
 
-	let feed = params.get(FEED_FIELD) ?? "";
+	let feed = params.get(RULE_FEED_FIELD) ?? "";
 
 	return {
 		feedId: feed.trim().length === 0 ? null : feed,
-		field: params.get(FIELD_FIELD) ?? RULE_FIELDS[0],
+		field: params.get(RULE_PART_FIELD) ?? RULE_FIELDS[0],
 		value,
-		action: params.get(ACTION_FIELD) ?? RULE_ACTIONS[0],
+		action: params.get(RULE_ACTION_FIELD) ?? RULE_ACTIONS[0],
 	};
 }
 
@@ -356,7 +350,7 @@ async function rulesView(
 											{ctx.intl.t("rules.fields.legend")}
 										</SettingsSection.Label>
 										<SettingsSection.Control>
-											<Select id={FIELD_ID} name={FIELD_FIELD}>
+											<Select id={FIELD_ID} name={RULE_PART_FIELD}>
 												{RULE_FIELDS.map((offered) => (
 													<Select.Option
 														key={offered}
@@ -377,7 +371,7 @@ async function rulesView(
 										<SettingsSection.Control>
 											<Input
 												id={VALUE_ID}
-												name={VALUE_FIELD}
+												name={RULE_VALUE_FIELD}
 												required
 												maxLength={RULE_VALUE_LENGTH}
 												value={candidate?.value ?? ""}
@@ -391,7 +385,7 @@ async function rulesView(
 											{ctx.intl.t("rules.actions.legend")}
 										</SettingsSection.Label>
 										<SettingsSection.Control>
-											<Select id={ACTION_ID} name={ACTION_FIELD}>
+											<Select id={ACTION_ID} name={RULE_ACTION_FIELD}>
 												{RULE_ACTIONS.map((offered) => (
 													<Select.Option
 														key={offered}
@@ -410,7 +404,7 @@ async function rulesView(
 											{ctx.intl.t("rules.form.feed")}
 										</SettingsSection.Label>
 										<SettingsSection.Control>
-											<Select id={FEED_ID} name={FEED_FIELD}>
+											<Select id={FEED_ID} name={RULE_FEED_FIELD}>
 												<Select.Option value="" selected={candidate?.feedId == null}>
 													{ctx.intl.t("rules.form.allFeeds")}
 												</Select.Option>
@@ -510,10 +504,10 @@ async function rulesView(
 										action={routes.rule.apply.href()}
 										mix={[flex(), gap(2), items("center"), grow()]}
 									>
-										<input type="hidden" name={FIELD_FIELD} value={candidate.field} />
-										<input type="hidden" name={VALUE_FIELD} value={candidate.value} />
-										<input type="hidden" name={ACTION_FIELD} value={candidate.action} />
-										<input type="hidden" name={FEED_FIELD} value={candidate.feedId ?? ""} />
+										<input type="hidden" name={RULE_PART_FIELD} value={candidate.field} />
+										<input type="hidden" name={RULE_VALUE_FIELD} value={candidate.value} />
+										<input type="hidden" name={RULE_ACTION_FIELD} value={candidate.action} />
+										<input type="hidden" name={RULE_FEED_FIELD} value={candidate.feedId ?? ""} />
 
 										<Button type="submit" color="neutral" variant="outline">
 											{ctx.intl.t("rules.preview.apply", { count: preview.matched })}

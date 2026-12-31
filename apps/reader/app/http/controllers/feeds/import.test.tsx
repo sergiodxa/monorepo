@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { UserStore } from "~/app/models/user-store";
 
+import { FILE_FIELD } from "~/app/http/fields";
 import { createTestRouter, ORIGIN, VIEWER } from "~/app/test/controller";
 import { createUserStoreDouble } from "~/app/test/store";
 import routes from "~/routes/web";
@@ -23,7 +24,7 @@ let userStore = vi.fn(() => store);
 
 vi.doMock("~/app/models/user-store", () => ({ userStore }));
 
-let { default: importFeeds, FILE_FIELD } = await import("./import");
+let { default: importFeeds } = await import("./import");
 let { default: settings } = await import("~/app/http/controllers/settings");
 
 /** Where an import returns the reader to, before the outcome is appended to it. */

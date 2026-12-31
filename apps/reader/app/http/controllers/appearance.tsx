@@ -12,6 +12,7 @@ import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
+import { FACE_FIELD, THEME_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { writePresentation } from "~/app/initializers/cookies";
@@ -20,12 +21,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the settings page reads the outcome of a submission out of. */
 export const APPEARANCE_PARAM = "appearance";
-
-/** The field the scheme is submitted under. */
-export const THEME_FIELD = "theme";
-
-/** The field the reading face is submitted under, beside {@link THEME_FIELD}. */
-export const FACE_FIELD = "face";
 
 /**
  * Two fields of text, taken as they arrive. Narrowing them to their sets is the object's,

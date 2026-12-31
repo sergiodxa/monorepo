@@ -17,6 +17,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { UserStore } from "~/app/models/user-store";
 
 import { exactDate, shortDate } from "~/app/http/controllers/timeline-entries";
+import { TOKEN_NAME_FIELD, TOKEN_SCOPE_FIELD } from "~/app/http/fields";
 import { hasMessage } from "~/app/services/message-keys";
 import { AGENT_SCOPES } from "~/database/schema";
 import { SETTINGS_ANCHORS, SettingsCode, SettingsNote } from "~/resources/components/settings-area";
@@ -24,12 +25,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the settings page reads the outcome of a token action out of. */
 export const TOKEN_PARAM = "token";
-
-/** The field a token's name is submitted under. */
-export const NAME_FIELD = "name";
-
-/** The field a token's scope is submitted under. */
-export const SCOPE_FIELD = "scope";
 
 /** The longest name the form accepts, matching what the token row will hold. */
 const TOKEN_NAME_MAX = 80;
@@ -226,7 +221,7 @@ export default function tokensSection(
 							<SettingsSection.Control>
 								<Input
 									id={NAME_ID}
-									name={NAME_FIELD}
+									name={TOKEN_NAME_FIELD}
 									required
 									maxLength={TOKEN_NAME_MAX}
 									placeholder={ctx.intl.t("agent.mint.placeholder")}
@@ -240,7 +235,7 @@ export default function tokensSection(
 							</SettingsSection.Label>
 							<SettingsSection.Help>{ctx.intl.t("agent.mint.scopeHint")}</SettingsSection.Help>
 							<SettingsSection.Control>
-								<Select id={SCOPE_ID} name={SCOPE_FIELD}>
+								<Select id={SCOPE_ID} name={TOKEN_SCOPE_FIELD}>
 									{AGENT_SCOPES.map((scope) => (
 										<Select.Option key={scope} value={scope} selected={scope === "read"}>
 											{ctx.intl.t(`agent.scopes.${scope}`)}

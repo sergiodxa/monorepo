@@ -14,6 +14,7 @@ import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
 import { forgetRailFeeds } from "~/app/http/controllers/chrome";
+import { PIN_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -21,9 +22,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the feed page reads the outcome of a submission out of. */
 export const PIN_PARAM = "pin";
-
-/** The field the feed page's own control submits which way it is moving under. */
-export const PIN_FIELD = "pinned";
 
 /** The path this route matches, which carries the subscription being pinned. */
 const Params = s.object({ feedId: s.string() });

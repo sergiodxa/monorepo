@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { AppRouter } from "~/app/test/controller";
 import type { UserStoreDouble } from "~/app/test/store";
 
+import { FACE_FIELD, THEME_FIELD } from "~/app/http/fields";
 import { readPresentation, writePresentation } from "~/app/initializers/cookies";
 import { createTestRouter, ORIGIN, VIEWER } from "~/app/test/controller";
 import { createUserStoreDouble, DEFAULT_SETTINGS } from "~/app/test/store";
@@ -24,7 +25,7 @@ let store: UserStoreDouble = createUserStoreDouble();
 
 vi.doMock("~/app/models/user-store", () => ({ userStore: () => store }));
 
-let { default: appearance, FACE_FIELD, THEME_FIELD } = await import("./appearance");
+let { default: appearance } = await import("./appearance");
 let { default: settings } = await import("./settings");
 
 /** A router with both surfaces mapped, signed in as `viewer` or as nobody. */

@@ -40,14 +40,13 @@ import type { UserStore } from "~/app/models/user-store";
 import type { FeedStatus } from "~/database/feed-schema";
 
 import { chrome } from "~/app/http/controllers/chrome";
-import { PARAMETERS_FIELD, PARAMETERS_PARAM } from "~/app/http/controllers/feeds/link-parameters";
-import { NOTIFY_FIELD, NOTIFY_PARAM } from "~/app/http/controllers/feeds/notify";
-import { PIN_FIELD, PIN_PARAM } from "~/app/http/controllers/feeds/pin";
+import { PARAMETERS_PARAM } from "~/app/http/controllers/feeds/link-parameters";
+import { NOTIFY_PARAM } from "~/app/http/controllers/feeds/notify";
+import { PIN_PARAM } from "~/app/http/controllers/feeds/pin";
 import { MARKED_PARAM } from "~/app/http/controllers/feeds/read";
 import { CHECKED_PARAM } from "~/app/http/controllers/feeds/refresh";
-import { VELOCITY_FIELD, VELOCITY_PARAM } from "~/app/http/controllers/feeds/velocity";
-import { FOLDER_PARAM, TITLE_FIELD } from "~/app/http/controllers/folders/create";
-import { FOLDER_FIELD } from "~/app/http/controllers/folders/file";
+import { VELOCITY_PARAM } from "~/app/http/controllers/feeds/velocity";
+import { FOLDER_PARAM } from "~/app/http/controllers/folders/create";
 import { placePage } from "~/app/http/controllers/list-paging";
 import {
 	exactDate,
@@ -55,6 +54,14 @@ import {
 	timelineCopy,
 	timelineEntries,
 } from "~/app/http/controllers/timeline-entries";
+import {
+	FOLDER_FIELD,
+	FOLDER_TITLE_FIELD,
+	NOTIFY_FIELD,
+	PARAMETERS_FIELD,
+	PIN_FIELD,
+	VELOCITY_FIELD,
+} from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
@@ -547,7 +554,7 @@ function FeedActions(
 								<input
 									id={folderFieldId(feedId)}
 									type="text"
-									name={TITLE_FIELD}
+									name={FOLDER_TITLE_FIELD}
 									placeholder={intl.t("folders.name.placeholder")}
 									mix={[
 										minIs(0),

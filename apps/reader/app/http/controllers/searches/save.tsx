@@ -14,6 +14,7 @@ import { createAction } from "remix/router";
 
 import { forgetRailSearches } from "~/app/http/controllers/chrome";
 import { FEED_PARAM, queueUrl, queueViewOf, SHOW_PARAM } from "~/app/http/controllers/queue-view";
+import { SEARCH_NAME_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -23,16 +24,13 @@ import routes from "~/routes/web";
 /** The query parameter the queue reads the outcome of a saved-search action out of. */
 export const SAVED_PARAM = "search";
 
-/** The field a saved search's name is submitted under. */
-export const NAME_FIELD = "name";
-
 /**
  * The name, and the narrowing the queue this was sent from is reading under. A form posts
  * its own fields rather than the address it came from, so each of the three travels as a
  * field and an absent one reads as the queue with that narrowing off.
  */
 const SaveForm = f.object({
-	[NAME_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[SEARCH_NAME_FIELD]: f.field(s.defaulted(s.string(), "")),
 	[SEARCH_PARAM]: f.field(s.defaulted(s.string(), "")),
 	[SHOW_PARAM]: f.field(s.defaulted(s.string(), "")),
 	[FEED_PARAM]: f.field(s.defaulted(s.string(), "")),
@@ -58,7 +56,7 @@ export default createAction(routes.searches.create, {
 		);
 
 		let kept = await userStore(viewer.id).createSearch({
-			name: submitted[NAME_FIELD] ?? "",
+			name: submitted[SEARCH_NAME_FIELD] ?? "",
 			query: view.query,
 			readState: view.readState,
 			feedId: view.feedId,

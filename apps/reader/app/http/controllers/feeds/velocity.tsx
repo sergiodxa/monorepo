@@ -14,6 +14,7 @@ import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
 import { forgetRailFeeds } from "~/app/http/controllers/chrome";
+import { VELOCITY_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -21,9 +22,6 @@ import routes from "~/routes/web";
 
 /** The query parameter the feed page reads the outcome of a submission out of. */
 export const VELOCITY_PARAM = "velocity";
-
-/** The field the feed page's own control submits the chosen span under. */
-export const VELOCITY_FIELD = "velocity";
 
 /** The path this route matches, which carries the subscription being set. */
 const Params = s.object({ feedId: s.string() });

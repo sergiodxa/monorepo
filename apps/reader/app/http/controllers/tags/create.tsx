@@ -11,6 +11,7 @@ import * as s from "remix/data-schema";
 import * as f from "remix/data-schema/form-data";
 import { createAction } from "remix/router";
 
+import { TAG_NAME_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -19,11 +20,8 @@ import routes from "~/routes/web";
 /** The query parameter a label's page reads the outcome of a label action out of. */
 export const TAG_PARAM = "tag";
 
-/** The field a label's name is submitted under, wherever one is named. */
-export const NAME_FIELD = "name";
-
 /** The name the form submits, which the store folds and holds to its unique index. */
-const NameForm = f.object({ [NAME_FIELD]: f.field(s.defaulted(s.string(), "")) });
+const NameForm = f.object({ [TAG_NAME_FIELD]: f.field(s.defaulted(s.string(), "")) });
 
 /**
  * Where a label's own page is, carrying what just happened to it.
@@ -44,7 +42,7 @@ export default createAction(routes.tags.create, {
 		if (!viewer) throw new Error("requireUser must run before this handler");
 
 		let submitted = s.parse(NameForm, ctx.formData);
-		let created = await userStore(viewer.id).createTag(submitted[NAME_FIELD]);
+		let created = await userStore(viewer.id).createTag(submitted[TAG_NAME_FIELD]);
 
 		if (created.ok) {
 			return redirect(tagPage(created.tag.id, "created"), {

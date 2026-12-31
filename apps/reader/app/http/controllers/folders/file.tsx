@@ -16,14 +16,12 @@ import { createAction } from "remix/router";
 import type { UserStore } from "~/app/models/user-store";
 
 import { forgetRailFeeds } from "~/app/http/controllers/chrome";
-import { FOLDER_PARAM, TITLE_FIELD } from "~/app/http/controllers/folders/create";
+import { FOLDER_PARAM } from "~/app/http/controllers/folders/create";
+import { FOLDER_FIELD, FOLDER_TITLE_FIELD } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
 import routes from "~/routes/web";
-
-/** The field naming the folder to file into, whose empty value takes the feed out of one. */
-export const FOLDER_FIELD = "folderId";
 
 /** The path this route matches, which carries the subscription being filed. */
 const Params = s.object({ feedId: s.string() });
@@ -34,7 +32,7 @@ const Params = s.object({ feedId: s.string() });
  */
 const FilingForm = f.object({
 	[FOLDER_FIELD]: f.field(s.defaulted(s.string(), "")),
-	[TITLE_FIELD]: f.field(s.defaulted(s.string(), "")),
+	[FOLDER_TITLE_FIELD]: f.field(s.defaulted(s.string(), "")),
 });
 
 /** What each refusal travels back to the feed's page as. */
@@ -53,7 +51,7 @@ const FILING_OUTCOMES: Record<UserStore.FileFailure, string> = {
  * @param submitted - The form as it arrived.
  */
 function target(submitted: Record<string, string>): UserStore.FolderTarget {
-	let title = (submitted[TITLE_FIELD] ?? "").trim();
+	let title = (submitted[FOLDER_TITLE_FIELD] ?? "").trim();
 	if (title.length > 0) return { title };
 
 	let folderId = submitted[FOLDER_FIELD] ?? "";
