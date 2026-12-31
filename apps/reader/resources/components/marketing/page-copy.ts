@@ -8,7 +8,7 @@
 
 import type { AppMessages, MessageAt, MessageKey } from "@sdxc/i18n";
 
-import type { FeatureSlug } from "~/config/marketing";
+import type { FeatureSlug, UseCaseSlug } from "~/config/marketing";
 
 import { FEATURE_KEYS } from "~/config/marketing";
 
@@ -18,4 +18,11 @@ export function featureCopy(slug: FeatureSlug) {
 	return <Path extends MessageKey<MessageAt<AppMessages, `landing.features.pages.${typeof key}`>>>(
 		path: Path,
 	) => `landing.features.pages.${key}.${path}` as const;
+}
+
+/** The keys of one way of reading's page. */
+export function useCaseCopy(slug: UseCaseSlug) {
+	return <Path extends MessageKey<MessageAt<AppMessages, `landing.useCases.pages.${typeof slug}`>>>(
+		path: Path,
+	) => `landing.useCases.pages.${slug}.${path}` as const;
 }
