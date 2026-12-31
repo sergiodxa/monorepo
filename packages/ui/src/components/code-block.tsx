@@ -340,7 +340,9 @@ CodeBlock.Copy = function CodeBlockCopy(handle: Handle<CodeBlock.CopyProps>) {
 				{...rest}
 				data-code-block-part="copy"
 				mix={mergeMix(
-					header ? [inlineFlex()] : [absolute(), insBs("0.375rem"), insIe("0.375rem"), z(1)],
+					header
+						? [inlineFlex(), shrink(0)]
+						: [absolute(), insBs("0.375rem"), insIe("0.375rem"), z(1)],
 					mix,
 				)}
 			>

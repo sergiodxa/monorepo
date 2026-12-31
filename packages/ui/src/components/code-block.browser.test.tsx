@@ -227,6 +227,23 @@ describe("CodeBlock", () => {
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 	});
 
+	test("keeps the copy button inside the card beside a long file path", () => {
+		let block = mount(
+			<CodeBlock code="let a = 1;" labels={LABELS}>
+				<CodeBlock.Header>
+					<CodeBlock.Title>
+						app/services/a-folder/with-a-long-name/and-a-long-file.ts
+					</CodeBlock.Title>
+					<CodeBlock.Copy />
+				</CodeBlock.Header>
+			</CodeBlock>,
+			320,
+		);
+		let button = block.querySelector('[data-slot="copy-button"]')!.getBoundingClientRect();
+		expect(button.width).toBeGreaterThanOrEqual(24);
+		expect(button.right).toBeLessThanOrEqual(block.getBoundingClientRect().right);
+	});
+
 	test("floats a copy button written directly in the card and widens the lines' end", () => {
 		let block = mount(
 			<CodeBlock language="ts" code="let a = 1;" labels={LABELS}>
