@@ -14,6 +14,8 @@ import { Feature, LandingHeader, LandingSection } from "@sdxc/ui/landing";
 
 import type { MarketingContent } from "~/resources/content/marketing";
 
+import InlineCode from "~/resources/components/inline-code";
+
 namespace SolutionCapabilities {
 	export interface Labels {
 		badge: string;
@@ -50,7 +52,9 @@ export default function SolutionCapabilities(handle: Handle<SolutionCapabilities
 								</Feature.Icon>
 							) : null}
 							<Feature.Title>{feature.title}</Feature.Title>
-							<Feature.Description>{feature.description}</Feature.Description>
+							<Feature.Description>
+								<InlineCode text={feature.description} />
+							</Feature.Description>
 							{feature.href ? (
 								<Feature.Action>
 									<Feature.Link href={feature.href} data-rmx-prefetch="intent">

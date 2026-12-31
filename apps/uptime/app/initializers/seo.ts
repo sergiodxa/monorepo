@@ -44,7 +44,7 @@ export interface ProductSchemaInput {
 
 /** A product page's schema: the application node, plus the FAQ when the page renders one. */
 export interface ProductPageSchemaInput extends ProductSchemaInput {
-	/** The questions the page renders, copied into `FAQPage` so the two stay the same text. */
+	/** The questions the page renders, copied into `FAQPage` with the same words. */
 	faqs?: readonly SchemaOrg.QuestionInput[];
 }
 
@@ -133,6 +133,11 @@ export function getSoftwareApplicationSchema(
 	});
 }
 
+/** A question for a search result, which prints an answer as it is: without the marks around code. */
+function plainQuestion(faq: SchemaOrg.QuestionInput): SchemaOrg.QuestionInput {
+	return { ...faq, answer: faq.answer.replaceAll("`", "") };
+}
+
 /**
  * The structured data for a page that sells the product or one capability: the
  * application node, and the FAQ when that page actually renders the questions.
@@ -143,7 +148,7 @@ export function getSoftwareApplicationSchema(
 export function productPageSchema(input: ProductPageSchemaInput): SchemaOrg.Node[] {
 	return [
 		getSoftwareApplicationSchema(input),
-		...(input.faqs && input.faqs.length > 0 ? [SEO.schema.faq([...input.faqs])] : []),
+		...(input.faqs && input.faqs.length > 0 ? [SEO.schema.faq(input.faqs.map(plainQuestion))] : []),
 	];
 }
 

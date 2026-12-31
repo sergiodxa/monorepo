@@ -15,6 +15,8 @@ import { Feature, LandingHeader, LandingSection } from "@sdxc/ui/landing";
 
 import type { FeatureSlug, MarketingContent } from "~/resources/content/marketing";
 
+import InlineCode from "~/resources/components/inline-code";
+
 namespace FeatureCapabilities {
 	export interface Props {
 		slug: FeatureSlug;
@@ -56,7 +58,9 @@ export default function FeatureCapabilities(handle: Handle<FeatureCapabilities.P
 								</Feature.Icon>
 							) : null}
 							<Feature.Title>{feature.title}</Feature.Title>
-							<Feature.Description>{feature.description}</Feature.Description>
+							<Feature.Description>
+								<InlineCode text={feature.description} />
+							</Feature.Description>
 						</Feature>
 					))}
 				</Feature.Grid>

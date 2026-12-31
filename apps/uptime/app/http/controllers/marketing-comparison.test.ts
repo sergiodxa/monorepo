@@ -263,6 +263,15 @@ describe("GET /vs/:slug", () => {
 		expect(body).not.toMatch(/landing\.comparison\.(tableTitle|costLink|othersTitle)/);
 	});
 
+	test.each(Object.keys(comparisons))(
+		"draws the code the %s page names, with no backticks",
+		async (slug) => {
+			let response = await getComparison(slug);
+
+			expect(await response.text()).not.toContain("`");
+		},
+	);
+
 	test("renders the not-found page for an unknown slug", async () => {
 		let response = await getComparison("does-not-exist");
 

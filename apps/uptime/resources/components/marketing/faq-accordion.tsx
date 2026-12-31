@@ -12,6 +12,8 @@ import type { Handle } from "remix/component";
 import { ChevronDownIcon } from "@sdxc/icons";
 import { Accordion } from "@sdxc/ui";
 
+import InlineCode from "~/resources/components/inline-code";
+
 namespace FaqAccordion {
 	export interface Item {
 		question: string;
@@ -35,7 +37,9 @@ export default function FaqAccordion(handle: Handle<FaqAccordion.Props>) {
 						<ChevronDownIcon size={16} strokeWidth={1.5} data-slot="icon" />
 					</Accordion.Trigger>
 					<Accordion.Content>
-						<p>{faq.answer}</p>
+						<p>
+							<InlineCode text={faq.answer} />
+						</p>
 					</Accordion.Content>
 				</Accordion.Item>
 			))}

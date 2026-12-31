@@ -453,6 +453,15 @@ describe("GET /", () => {
 		expect(body).toContain("How are browser flows billed?");
 	});
 
+	test("draws the method an answer recommends as code, and names it plainly to search", async () => {
+		let response = await getHome(null);
+		let body = await response.text();
+
+		expect(body).toContain("using the <code>HEAD</code> method.");
+		expect(body).toContain("using the HEAD method.");
+		expect(body).not.toContain("`");
+	});
+
 	/**
 	 * Only a real submission fires the `POST` that spends a free check — link
 	 * previews, crawlers, and a pasted `/try?url=…` all stay at a `GET`, so

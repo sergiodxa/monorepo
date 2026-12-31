@@ -16,6 +16,7 @@ import { AccentText, CheckList, CheckRow, LandingHeader, LandingHero } from "@sd
 
 import type { MarketingContent } from "~/resources/content/marketing";
 
+import InlineCode from "~/resources/components/inline-code";
 import AuthCta from "~/resources/components/marketing/auth-cta";
 import routes from "~/routes/web";
 
@@ -49,7 +50,9 @@ export default function PageHero(handle: Handle<PageHero.Props>) {
 					<LandingHeader.Title>
 						{content.title} <AccentText>{content.highlight}</AccentText>
 					</LandingHeader.Title>
-					<LandingHeader.Description>{content.description}</LandingHeader.Description>
+					<LandingHeader.Description>
+						<InlineCode text={content.description} />
+					</LandingHeader.Description>
 					<LandingHeader.Actions>
 						<div mix={[vstack({ gap: 4, align: "start" }), is("full")]}>
 							<div mix={[inlineFlex(), flexWrap(), items("center"), gap(3)]}>

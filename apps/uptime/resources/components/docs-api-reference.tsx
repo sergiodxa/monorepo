@@ -25,6 +25,8 @@ import { CodeTabs } from "@sdxc/ui/docs";
 import type { OperationReference } from "~/app/http/openapi/reference";
 import type { HandFieldRow } from "~/app/services/docs-api";
 
+import InlineCode from "~/resources/components/inline-code";
+
 /** The container name an endpoint lays its columns out against. */
 const ENDPOINT_CONTAINER = "api-endpoint";
 
@@ -93,13 +95,6 @@ interface RequestProps {
 /** An element id derived from a path, so one page renders the same ids on every request. */
 function pathId(method: string, path: string): string {
 	return `endpoint-${method}-${path}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-}
-
-/** Splits a description on backticks, drawing each quoted value as inline code. */
-function inlineCode(value: string): RemixNode {
-	return value
-		.split("`")
-		.map((part, index) => (index % 2 === 1 ? <code key={index}>{part}</code> : part));
 }
 
 /** One field as the field list draws it, from the OpenAPI document or a page's own table. */
@@ -193,7 +188,7 @@ function FieldList(handle: Handle<FieldList.Props>) {
 						</div>
 						{row.description ? (
 							<p mix={[m(0), text("sm"), fg("neutral"), raw({ lineHeight: 1.6 })]}>
-								{inlineCode(row.description)}
+								<InlineCode text={row.description} />
 							</p>
 						) : null}
 						{row.children && row.children.length > 0 ? (

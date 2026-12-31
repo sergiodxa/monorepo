@@ -93,6 +93,15 @@ describe("GET /use-cases/:slug", () => {
 		if (content.faqs.length > 0) expect(body).toContain('"@type":"FAQPage"');
 	});
 
+	test.each(Object.keys(useCases))(
+		"draws the code the %s page names, with no backticks",
+		async (slug) => {
+			let response = await getUseCase(slug);
+
+			expect(await response.text()).not.toContain("`");
+		},
+	);
+
 	test("renders the not-found page for an unknown slug", async () => {
 		let response = await getUseCase("does-not-exist");
 

@@ -121,6 +121,15 @@ describe("GET /for/:slug", () => {
 		expect(body).toContain(`href="${routes.trial.check.index.href()}"`);
 	});
 
+	test.each(Object.keys(audiences))(
+		"draws the code the %s page names, with no backticks",
+		async (slug) => {
+			let response = await getAudience(slug);
+
+			expect(await response.text()).not.toContain("`");
+		},
+	);
+
 	test("renders the not-found page for an unknown slug", async () => {
 		let response = await getAudience("does-not-exist");
 

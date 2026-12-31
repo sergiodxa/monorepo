@@ -200,6 +200,15 @@ describe("GET /features/:slug", () => {
 		expect(band).toContain("expect account.status 200 → got 401");
 	});
 
+	test.each(Object.keys(features))(
+		"draws the code the %s page names, with no backticks",
+		async (slug) => {
+			let response = await getFeature(slug);
+
+			expect(await response.text()).not.toContain("`");
+		},
+	);
+
 	test("renders the not-found page for an unknown slug", async () => {
 		let response = await getFeature("does-not-exist");
 
