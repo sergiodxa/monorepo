@@ -11,12 +11,6 @@ import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 import { mf } from "@sdxc/microformats/ui";
 import { isFailure } from "@sdxc/result";
-import { fg } from "@sdxc/u/color";
-import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
-import { LinkButton, Typeset } from "@sdxc/ui";
-import { DocsHub } from "@sdxc/ui/docs";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
@@ -24,6 +18,7 @@ import type { AppContext } from "~/app/initializers/router";
 import type { Anchor } from "~/app/services/article";
 import type { GuideEntry } from "~/app/services/docs";
 import type { PackageSite } from "~/app/services/package-sites";
+import type { HubCard } from "~/resources/components/hub-cards";
 
 import { withBundleCache } from "~/app/http/caching";
 import notFound from "~/app/http/controllers/docs-not-found";
@@ -57,16 +52,14 @@ import { absoluteUrl } from "~/config/constants";
 import ApiAnchorForward from "~/resources/components/api-anchor-forward";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { DOCS_COMPONENTS } from "~/resources/components/markdown-components";
-import PackageHero from "~/resources/components/package-hero";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
+import LandingHero from "~/resources/views/package/landing/hero";
+import LandingHub, { LANDING_HUB_ID } from "~/resources/views/package/landing/hub";
 import routes from "~/routes/web";
 
 /** Where a package's source is read, which every "source" link points at. */
 const SOURCE_BASE = "https://github.com/sergiodxa/monorepo/tree/main/packages/";
-
-/** The hub's anchor, which the hero's scroll cue and the snap land on. */
-const HUB_ID = "inside";
 
 /** How many of a package's own guides the hub offers as places to start. */
 const START_GUIDES = 3;
@@ -106,14 +99,6 @@ export default createAction(routes.pkg.show, async (ctx) => {
 	});
 });
 
-/** One card of the hub: where it goes, what it covers, and its size. */
-interface HubCard {
-	title: string;
-	href: string;
-	description: string;
-	count?: string;
-}
-
 /** The entry page, every part of it derived from the manifest, the guides and the README. */
 async function renderEntry(ctx: AppContext, site: PackageSite) {
 	let { entry, name } = site;
@@ -133,11 +118,16 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 	let example = (await readHeroExample(name)) ?? readme?.example ?? null;
 	let copy = await renderEntryCopy(ctx, name);
 	let first = own.at(0) ?? null;
-	let start = own.slice(0, START_GUIDES);
+	let start = own.slice(0, START_GUIDES).map((guide) => ({
+		title: guide.frontmatter.title,
+		href: guideHref(guide),
+		description: guide.frontmatter.description,
+		eyebrow: guide.frontmatter.section.title,
+	}));
 	let cards = hubCards(site, sections, generated.length, using.length);
 
 	let anchors: Anchor[] = [
-		{ id: HUB_ID, text: "What's inside", level: 2 },
+		{ id: LANDING_HUB_ID, text: "What's inside", level: 2 },
 		...(readme?.overview.anchors ?? []),
 	];
 	let markdownHref = pkgMarkdownHref.site(name);
@@ -185,7 +175,7 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 						feedback={{ sent: isFeedbackSent(ctx.url) }}
 						mix={mf("h-entry")}
 						hero={
-							<PackageHero
+							<LandingHero
 								group={group}
 								name={entry.name}
 								href={activePath}
@@ -196,76 +186,23 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 								markdownHref={markdownHref}
 								markdownUrl={absoluteUrl(markdownHref)}
 								sourceUrl={`${SOURCE_BASE}${name}`}
-							>
-								<div mix={[hstack({ gap: 3, align: "center" }), flexWrap()]}>
-									<LinkButton
-										href={first ? guideHref(first) : pkgHref.list(name, "guides")}
-										size="lg"
-										color="brand"
-										variant="solid"
-									>
-										{first ? first.frontmatter.title : "Read the guides"}
-									</LinkButton>
-									<LinkButton href={pkgHref.api(name)} size="lg" color="neutral" variant="outline">
-										API reference
-									</LinkButton>
-								</div>
-								{facts.length > 0 ? (
-									<p mix={[m(0), text("sm"), fg("neutral")]}>{facts.join(" · ")}</p>
-								) : null}
-								<a href={`#${HUB_ID}`} mix={[text("sm"), fg("brand")]}>
-									What's inside ↓
-								</a>
-							</PackageHero>
+								start={
+									first
+										? { title: first.frontmatter.title, href: guideHref(first) }
+										: { title: "Read the guides", href: pkgHref.list(name, "guides") }
+								}
+								apiHref={pkgHref.api(name)}
+								facts={facts}
+							/>
 						}
 					>
 						<article>
-							<PackageHero.Hub id={HUB_ID}>
-								<div mix={[vstack({ gap: 10, align: "stretch" }), m("2rem", 0, 0, 0)]}>
-									{copy ? <Typeset preset="docs">{copy}</Typeset> : null}
-
-									<DocsHub>
-										{start.length > 0 ? (
-											<DocsHub.Block kind="start">
-												<DocsHub.BlockTitle>Start here</DocsHub.BlockTitle>
-												<DocsHub.List>
-													{start.map((guide) => (
-														<DocsHub.Card key={guide.slug} href={guideHref(guide)}>
-															<DocsHub.CardEyebrow>
-																{guide.frontmatter.section.title}
-															</DocsHub.CardEyebrow>
-															<DocsHub.CardTitle>{guide.frontmatter.title}</DocsHub.CardTitle>
-															<DocsHub.CardDescription>
-																{guide.frontmatter.description}
-															</DocsHub.CardDescription>
-														</DocsHub.Card>
-													))}
-												</DocsHub.List>
-											</DocsHub.Block>
-										) : null}
-										<DocsHub.Block kind="sections">
-											<DocsHub.BlockTitle>What's inside</DocsHub.BlockTitle>
-											<DocsHub.List>
-												{cards.map((card) => (
-													<DocsHub.Card key={card.href} href={card.href}>
-														<DocsHub.CardTitle>{card.title}</DocsHub.CardTitle>
-														<DocsHub.CardDescription>{card.description}</DocsHub.CardDescription>
-														{card.count ? (
-															<DocsHub.CardCount>{card.count}</DocsHub.CardCount>
-														) : null}
-													</DocsHub.Card>
-												))}
-											</DocsHub.List>
-										</DocsHub.Block>
-									</DocsHub>
-
-									{readme ? (
-										<div mix={[mf("e-content")]}>
-											<Typeset preset="docs">{readme.overview.content}</Typeset>
-										</div>
-									) : null}
-								</div>
-							</PackageHero.Hub>
+							<LandingHub
+								copy={copy}
+								start={start}
+								cards={cards}
+								overview={readme?.overview.content}
+							/>
 						</article>
 						{readme?.api ? (
 							<ApiAnchorForward
