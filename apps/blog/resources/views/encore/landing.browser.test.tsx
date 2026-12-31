@@ -157,3 +157,27 @@ describe("EncoreLandingContent", () => {
 		host.remove();
 	});
 });
+
+/** A computed color's relative luminance, from its painted sRGB channels. */
+function luminance(color: string): number {
+	let canvas = new OffscreenCanvas(1, 1).getContext("2d")!;
+	canvas.fillStyle = color;
+	canvas.fillRect(0, 0, 1, 1);
+	let [red, green, blue] = [...canvas.getImageData(0, 0, 1, 1).data]
+		.map((channel) => channel / 255)
+		.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+	return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+}
+
+describe("The closing band", () => {
+	test("sets the support link apart from its plum ground, even in light", () => {
+		let host = mount(375);
+		let band = host.querySelector("#download")!;
+		let link = band.querySelector<HTMLElement>('a[href*="support"]')!;
+		let text = luminance(getComputedStyle(link).color);
+		let ground = luminance(getComputedStyle(band).backgroundColor);
+
+		expect((Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05)).toBeGreaterThan(4.5);
+		host.remove();
+	});
+});

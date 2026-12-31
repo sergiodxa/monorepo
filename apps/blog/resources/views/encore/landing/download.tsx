@@ -30,7 +30,7 @@ export function Download(handle: Handle) {
 			<ClosingCta id="download" spacing="compact">
 				<LandingHeader layout="center">
 					<LandingHeader.Eyebrow>
-						<span mix={[raw({ display: "inline-flex", color: "var(--encore-gold-ink)" })]}>
+						<span mix={[raw({ display: "inline-flex", color: "var(--encore-gold)" })]}>
 							<EncoreMark size={44} />
 						</span>
 					</LandingHeader.Eyebrow>
@@ -41,7 +41,7 @@ export function Download(handle: Handle) {
 							<AppStoreCall />
 							<Link
 								href={inLanguage(routes.encore.support.index.href(), t.locale)}
-								mix={[text("sm")]}
+								mix={[text("sm"), raw({ color: "var(--encore-gold)" })]}
 							>
 								{t.closing.support}
 							</Link>
