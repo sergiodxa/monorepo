@@ -11,9 +11,7 @@ import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
 import { render } from "@remix-run/component/test";
-import { afterEach, describe, expect, test } from "vitest";
-
-import { rightToLeft } from "../test/direction.js";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
 
 import { SectionBar } from "./section-bar.js";
 
@@ -117,7 +115,8 @@ describe("SectionBar", () => {
 	});
 
 	test.each(["ltr", "rtl"])("scrolls the current chip into the row's view in %s", async (dir) => {
-		if (dir === "rtl") rightToLeft();
+		document.documentElement.dir = dir;
+		onTestFinished(() => document.documentElement.removeAttribute("dir"));
 		let links = mount();
 		let row = mounted!.container.querySelector<HTMLElement>('[data-slot="section-bar-row"]')!;
 		mounted!.container.querySelector("nav")!.style.inlineSize = "160px";
