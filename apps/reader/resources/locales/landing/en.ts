@@ -106,6 +106,8 @@ export default {
 	},
 
 	scenes: {
+		/** When the feed drawn on these pages was last checked. */
+		ago: "6 min ago",
 		cadence: {
 			rate: "Posts a day",
 			every: "Checked every",

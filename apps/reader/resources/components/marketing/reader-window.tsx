@@ -647,7 +647,7 @@ export function FeedView(handle: Handle<{ t: LandingTranslate }>) {
 						<p
 							mix={[raw({ margin: "0", fontSize: "0.75rem", color: "var(--ui-neutral-fg-muted)" })]}
 						>
-							{harbor?.host} · {t("feeds.show.checked", { date: "6 min ago" })}
+							{harbor?.host} · {t("feeds.show.checked", { date: t("landing.scenes.ago") })}
 						</p>
 					</div>
 					<div mix={[raw({ display: "flex", gap: "0.375rem" })]}>

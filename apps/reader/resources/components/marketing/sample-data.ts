@@ -132,7 +132,7 @@ export const SAMPLE_POSTS: SamplePost[] = [
 		title: "What the spring survey found in the rock pools",
 		summary: "Fewer limpets, more anemones.",
 		feed: "Tidepool Lab",
-		time: "Yesterday",
+		time: "1d",
 		read: true,
 		saved: true,
 	},

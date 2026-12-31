@@ -113,7 +113,7 @@ export default {
 			allow: "Permitir notificaciones en este navegador",
 			added: "Agregado el {$date}",
 			never: "Todavía no se entregó nada",
-			delivered: "Última entrega el {$date}",
+			delivered: "Última entrega: {$date}",
 			forget: "Olvidar",
 			forgotten: "Ese navegador no va a recibir más notificaciones.",
 			missing: "Ese navegador ya estaba olvidado.",
@@ -449,7 +449,7 @@ export default {
 		show: {
 			title: "Feed",
 			visitSite: "Ir al sitio",
-			checked: "Revisado el {$date}",
+			checked: "Revisado {$date}",
 			neverChecked: "Aún sin revisar",
 			failing:
 				".input {$count :number}\n.match $count\none {{La última revisión falló}}\n* {{Las últimas {$count} revisiones fallaron}}",
@@ -837,7 +837,7 @@ export default {
 			description:
 				"Cada feed se revisa tan seguido como publica: cada {$floor} si publica diez veces al día, a diario si publica poco, y una vez por semana si lleva un mes sin publicar. Para ver uno antes, ábrelo y usa Revisar feed.",
 		},
-		lastRefreshed: "Revisado por última vez el {$date}",
+		lastRefreshed: "Revisado por última vez {$date}",
 		neverRefreshed: "Aún sin revisar",
 
 		/**

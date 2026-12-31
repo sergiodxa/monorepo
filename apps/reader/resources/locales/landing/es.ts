@@ -110,6 +110,8 @@ export default {
 	},
 
 	scenes: {
+		/** Cuándo se revisó por última vez el feed dibujado en estas páginas. */
+		ago: "hace 6 min",
 		cadence: {
 			rate: "Entradas al día",
 			every: "Revisado cada",
