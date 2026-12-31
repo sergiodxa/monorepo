@@ -46,7 +46,12 @@ export default function FeaturePage(handle: Handle<FeaturePage.Props>) {
 				<Steps t={t} slug={slug} />
 				<Related t={t} slug={slug} />
 				<FaqSection t={t} title={t(page("faqTitle"))} name="feature-faq" items={faqs} />
-				<ClosingSection t={t} title={t(page("closing"))} action={t("landing.hero.cta")} />
+				<ClosingSection
+					t={t}
+					title={t(page("closing"))}
+					action={t("landing.hero.cta")}
+					isSignedIn={isSignedIn}
+				/>
 			</>
 		);
 	};

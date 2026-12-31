@@ -58,6 +58,7 @@ export default function ComparisonPage(handle: Handle<ComparisonPage.Props>) {
 					t={t}
 					title={t("landing.compare.closing", { competitor })}
 					action={t("landing.compare.cta")}
+					isSignedIn={isSignedIn}
 				/>
 			</>
 		);

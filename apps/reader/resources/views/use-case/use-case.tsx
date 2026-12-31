@@ -44,7 +44,12 @@ export default function UseCasePage(handle: Handle<UseCasePage.Props>) {
 				<Capabilities t={t} slug={slug} />
 				<Spotlight t={t} slug={slug} />
 				<FaqSection t={t} title={t(page("faqTitle"))} name="use-case-faq" items={faqs} />
-				<ClosingSection t={t} title={t(page("closing"))} action={t("landing.hero.cta")} />
+				<ClosingSection
+					t={t}
+					title={t(page("closing"))}
+					action={t("landing.hero.cta")}
+					isSignedIn={isSignedIn}
+				/>
 			</>
 		);
 	};
