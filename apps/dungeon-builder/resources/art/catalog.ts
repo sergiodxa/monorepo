@@ -6,14 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Bitmap } from "@sdxc/pixel-art";
+import { Bitmap, Sheet } from "@sdxc/pixel-art";
 
 import type { ClassId, Direction, FigureId, PieceId, Pose } from "~/app/services/game/types";
 
 import type { Frame, Index, SheetId } from "./atlas";
 import type { Poses } from "./figures/poses";
 
-import { pack } from "./atlas";
 import { cleric } from "./figures/cleric";
 import { goblin } from "./figures/goblin";
 import { mage } from "./figures/mage";
@@ -31,6 +30,9 @@ import { PATTERN, floor, rock } from "./stone";
 
 const FIGURES: Record<FigureId, Poses> = { goblin, skeleton, troll, warrior, mage, thief, cleric };
 const PIECES: PieceId[] = ["chest", "nest", "spikes", "sticky"];
+/** The empty pixels between two pictures of a sheet. */
+const GAP = 1;
+
 const CLASSES: ClassId[] = ["warrior", "mage", "thief", "cleric"];
 const POSES: Pose[] = ["stand", "walk", "attack", "hurt", "work"];
 
@@ -114,9 +116,13 @@ export function packAll(all: Index<Bitmap>): { sheets: Map<SheetId, Bitmap.Pixel
 	let sheets = new Map<SheetId, Bitmap.Pixels>();
 	let everywhere = new Map<Bitmap, Frame>();
 	for (let [id, part] of Object.entries({ dungeon, ...figures })) {
-		let { sheet, places } = pack(drawingsIn(part));
-		sheets.set(id as SheetId, sheet);
-		for (let [drawing, frame] of places) everywhere.set(drawing, frame);
+		let drawings = drawingsIn(part);
+		let sheet = new Sheet(Object.fromEntries(drawings.entries()), { gap: GAP });
+		sheets.set(id as SheetId, sheet.toImage());
+		for (let drawing of drawings) {
+			let { anchor, height, width, x, y } = sheet.region(drawing);
+			everywhere.set(drawing, [x, y, width, height, anchor.x, anchor.y]);
+		}
 	}
 	return { sheets, index: placed(all, everywhere) as Index };
 }
