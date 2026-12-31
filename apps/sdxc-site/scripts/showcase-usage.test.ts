@@ -1,6 +1,6 @@
 /**
- * Tests the WebP header reader the showcase extractor sizes every screenshot with, across the
- * lossy, lossless and extended layouts, so each image's box is reserved before it loads.
+ * Tests what the showcase extractor reads: which files count as an item's own source, and the
+ * WebP header it sizes every screenshot with, across the lossy, lossless and extended layouts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { readWebpSize } from "~/scripts/showcase-usage";
+import { isShippedSource, readWebpSize } from "~/scripts/showcase-usage";
 
 /**
  * A WebP header: `RIFF`, a size, `WEBP`, then a chunk's name and size followed by its payload,
@@ -25,6 +25,19 @@ function webp(chunk: string, payload: number[]): Uint8Array {
 	bytes.set(payload, 20);
 	return bytes;
 }
+
+describe("isShippedSource", () => {
+	test("counts the modules an item runs on", () => {
+		expect(isShippedSource("/apps/reader/app/services/feeds.ts")).toBe(true);
+		expect(isShippedSource("/apps/reader/resources/views/article.tsx")).toBe(true);
+	});
+
+	test("leaves out tests, stories and the helpers they share", () => {
+		expect(isShippedSource("/apps/reader/app/services/feeds.test.ts")).toBe(false);
+		expect(isShippedSource("/apps/reader/resources/views/article.stories.tsx")).toBe(false);
+		expect(isShippedSource("/apps/reader/app/test/stories.tsx")).toBe(false);
+	});
+});
 
 describe("readWebpSize", () => {
 	test("reads a lossy capture's size", () => {

@@ -135,6 +135,17 @@ export function collectUsage(sources: string[], catalogue: CatalogueEntry[]): Sh
 	};
 }
 
+/**
+ * Whether a source file is part of what an item ships: a TypeScript module that is no test, no
+ * story and no helper of theirs, so the packages an item lists are the ones it runs on.
+ *
+ * @param path The file's path from the item's application.
+ */
+export function isShippedSource(path: string): boolean {
+	if (!/\.tsx?$/.test(path) || /\.(?:test|stories)\.tsx?$/.test(path)) return false;
+	return !path.includes("node_modules") && !/(?:^|\/)app\/test\//.test(path);
+}
+
 /** An image's intrinsic size in pixels. */
 export interface ImageSize {
 	width: number;

@@ -26,7 +26,7 @@ import { CASE_STUDY_FRONTMATTER } from "~/app/services/case-study-schema";
 import { kindChips } from "~/app/services/showcase-kinds";
 import { APPLICATIONS, PRODUCTION_LANDINGS } from "~/resources/content/apps";
 import { readPalette } from "~/scripts/showcase-cards";
-import { collectUsage, readImports, readWebpSize } from "~/scripts/showcase-usage";
+import { collectUsage, isShippedSource, readImports, readWebpSize } from "~/scripts/showcase-usage";
 
 /** The app's own root, which every path below is resolved against. */
 const APP = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -246,15 +246,12 @@ function readCatalogue(): CatalogueEntry[] {
 	];
 }
 
-/** Every TypeScript module under a folder, tests left out, since they ship nothing. */
+/** Every TypeScript module under a folder that ships, which leaves its tests and stories out. */
 function listSources(folder: string): string[] {
 	if (!existsSync(folder)) return [];
 	return readdirSync(folder, { recursive: true, encoding: "utf8" })
-		.filter(
-			(path) =>
-				/\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path) && !path.includes("node_modules"),
-		)
-		.map((path) => join(folder, path));
+		.map((path) => join(folder, path))
+		.filter(isShippedSource);
 }
 
 /**
