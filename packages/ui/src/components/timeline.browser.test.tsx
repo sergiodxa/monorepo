@@ -161,6 +161,37 @@ describe("Timeline", () => {
 		expect(getComputedStyle(body).borderTopWidth).toBe("1px");
 	});
 
+	test("centres each icon on its line's first row, beside a large avatar and once it wraps", () => {
+		let host = document.createElement("div");
+		host.style.width = "200px";
+		document.body.appendChild(host);
+		render(
+			<Timeline aria-label="Activity">
+				<Timeline.Event>
+					<Timeline.Icon>
+						<Glyph />
+					</Timeline.Icon>
+					<Timeline.Line>
+						<Timeline.Avatar>
+							<span style="display:block;width:32px;height:32px;flex:none" />
+						</Timeline.Avatar>
+						<Timeline.Actor>Ana</Timeline.Actor>
+					</Timeline.Line>
+				</Timeline.Event>
+				<Event actor="Uptime" time="12m ago">
+					opened the incident for the checkout service
+				</Event>
+			</Timeline>,
+			{ container: host },
+		);
+
+		for (let event of host.querySelectorAll('[data-slot="timeline-event"]')) {
+			let icon = event.querySelector('[data-slot="timeline-icon"]')!.getBoundingClientRect();
+			let actor = event.querySelector('[data-slot="timeline-actor"]')!.getBoundingClientRect();
+			expect(actor.top + actor.height / 2).toBeCloseTo(icon.top + icon.height / 2, 0);
+		}
+	});
+
 	test("folds quiet events behind a disclosure that opens them on the same rail", async () => {
 		let host = mount();
 		let details = host.querySelector("details")!;

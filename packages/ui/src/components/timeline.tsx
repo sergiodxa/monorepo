@@ -264,7 +264,8 @@ Timeline.Icon = function TimelineIcon(handle: Handle<Timeline.SpanProps>) {
 
 /**
  * A small avatar. Written directly in a {@link Timeline.Comment} it sits on the rail where an
- * event's icon would; inside a {@link Timeline.Line} or {@link Timeline.Commit} it sits inline.
+ * event's icon would; inside a {@link Timeline.Line} or {@link Timeline.Commit} it sits inline,
+ * taking the icon's height in the row whatever size the avatar draws at.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the avatar's box.
@@ -278,14 +279,14 @@ Timeline.Avatar = function TimelineAvatar(handle: Handle<Timeline.SpanProps>) {
 				data-slot="timeline-avatar"
 				{...rest}
 				data-timeline-part="avatar"
-				mix={mergeMix([inlineFlex(), items("center"), raw({ flexShrink: 0 })], mix)}
+				mix={mergeMix([inlineFlex(), items("center"), bs(ICON_BOX), raw({ flexShrink: 0 })], mix)}
 			/>
 		);
 	};
 };
 
 /**
- * The event's single wrapping line of avatar, actor, description and time, at least as tall
+ * The event's wrapping line of avatar, actor, description and time, whose first row is as tall
  * as the icon so its words centre on it. Inside a {@link Timeline.Header} it fills the header.
  *
  * @param handle Runtime handle carrying the host `<p>`'s props.
@@ -314,9 +315,15 @@ Timeline.Line = function TimelineLine(handle: Handle<Timeline.LineProps>) {
 								m(0),
 								flex(),
 								items("center"),
-								raw({ flexWrap: "wrap", minBlockSize: ICON_BOX }),
+								raw({ flexWrap: "wrap" }),
 								gap(1.5),
 								leading("1.25rem"),
+								/** Holds the first row at the icon's height, giving back the gap after itself. */
+								before([
+									pseudoContent('""'),
+									bs(ICON_BOX),
+									raw({ marginInlineEnd: "calc(var(--ui-spacing, 0.25rem) * -1.5)" }),
+								]),
 							],
 					mix,
 				)}
