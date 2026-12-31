@@ -222,9 +222,11 @@ function SslSection(handle: Handle<SslSection.Props>) {
 			<Section
 				title={t("page.monitor.ssl.title")}
 				aside={
-					<Badge {...badgeVariant(SSL_TONE[status] ?? "neutral")}>
-						{t(`page.monitor.ssl.status.${status}`)}
-					</Badge>
+					status === "unknown" ? undefined : (
+						<Badge {...badgeVariant(SSL_TONE[status] ?? "neutral")}>
+							{t(`page.monitor.ssl.status.${status}`)}
+						</Badge>
+					)
 				}
 			>
 				<PropertyList>
