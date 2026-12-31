@@ -363,11 +363,16 @@ namespace SignIn {
 /**
  * The sign-in button every page repeats. It is a `POST` because starting the flow writes the
  * login transaction into the session, and a document navigation because the provider's
- * page is a different origin.
+ * page is a different origin. It is as wide as its form, so it fills a row a link would fill.
  */
 export function SignIn(handle: Handle<SignIn.Props>) {
 	return () => (
-		<form method="post" action={routes.auth.action.href()} data-rmx-document="">
+		<form
+			method="post"
+			action={routes.auth.action.href()}
+			data-rmx-document=""
+			mix={[raw({ display: "grid" })]}
+		>
 			<Button type="submit" size={handle.props.size ?? "lg"}>
 				{handle.props.label}
 			</Button>
