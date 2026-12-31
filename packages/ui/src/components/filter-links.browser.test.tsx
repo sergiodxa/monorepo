@@ -286,4 +286,15 @@ describe("FilterLinks", () => {
 			items.map(() => "0px"),
 		);
 	});
+
+	test("sets wrapped links where the root's justify-content puts them", () => {
+		let nav = mount(1000, { wrap: true, mix: [raw({ justifyContent: "center" })] });
+		let links = [...nav.querySelectorAll("a")];
+		let box = nav.getBoundingClientRect();
+		let before = links[0]!.getBoundingClientRect().left - box.left;
+		let after = box.right - links.at(-1)!.getBoundingClientRect().right;
+
+		expect(before).toBeGreaterThan(10);
+		expect(before).toBeCloseTo(after, 0);
+	});
 });

@@ -104,7 +104,8 @@ export namespace FilterLinks {
 
 /**
  * Renders a `<nav>` holding one line of filter links. On a screen too narrow for every filter
- * the line scrolls sideways with its scrollbar hidden, or wraps onto more lines with `wrap`.
+ * the line scrolls sideways with its scrollbar hidden, or wraps onto more lines with `wrap`, set
+ * where the root's `justify-content` puts them.
  * Restyle every link at once by setting {@link FilterLinks.CustomProperties} on the root.
  *
  * @param handle Runtime handle carrying the host `<nav>`'s props.
@@ -137,7 +138,7 @@ export function FilterLinks(handle: Handle<FilterLinks.Props>) {
 						listStyle("none"),
 						hstack({ align: "center" }),
 						raw({ gap: "var(--ui-filter-links-gap, calc(var(--ui-spacing, 0.25rem) * 1.5))" }),
-						wrap ? raw({ flexWrap: "wrap" }) : null,
+						wrap ? raw({ flexWrap: "wrap", justifyContent: "inherit" }) : null,
 					]}
 				>
 					{children}
