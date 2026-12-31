@@ -102,6 +102,9 @@ export default function Article(handle: Handle<{ html: string }>) {
 						},
 						"& :is(h1, h2, h3, h4, h5, h6) a": { color: "inherit", textDecorationLine: "none" },
 						"& ul, & ol": { paddingInlineStart: "1.5em" },
+						"& ul": { listStyleType: "disc" },
+						"& ul ul": { listStyleType: "circle" },
+						"& ol": { listStyleType: "decimal" },
 						"& li + li": { marginBlockStart: "0.375em" },
 						"& img, & video, & iframe": {
 							display: "block",
