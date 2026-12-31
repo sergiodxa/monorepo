@@ -49,12 +49,24 @@ export default function PlansTable(handle: Handle<PlansTable.Props>) {
 		let { locale, t } = handle.props;
 		let count = (value: number) => value.toLocaleString(locale);
 		let yes = (
-			<span mix={[raw({ display: "inline-flex", color: "var(--ui-brand-fg)" })]}>
+			<span
+				mix={[
+					raw({ display: "inline-flex", verticalAlign: "middle", color: "var(--ui-brand-fg)" }),
+				]}
+			>
 				<CheckIcon size={16} aria-label={t("landing.plans.included")} />
 			</span>
 		);
 		let no = (
-			<span mix={[raw({ display: "inline-flex", color: "var(--ui-neutral-fg-muted)" })]}>
+			<span
+				mix={[
+					raw({
+						display: "inline-flex",
+						verticalAlign: "middle",
+						color: "var(--ui-neutral-fg-muted)",
+					}),
+				]}
+			>
 				<MinusIcon size={16} aria-label={t("landing.plans.notIncluded")} />
 			</span>
 		);
@@ -108,7 +120,16 @@ export default function PlansTable(handle: Handle<PlansTable.Props>) {
 
 		return (
 			<Table.Container>
-				<Table aria-label={t("landing.plans.label")}>
+				<Table
+					aria-label={t("landing.plans.label")}
+					mix={[
+						raw({
+							"@media (width < 40rem)": {
+								"& :is(th, td)": { whiteSpace: "normal", paddingInline: "0.375rem" },
+							},
+						}),
+					]}
+				>
 					<Table.Header>
 						<Table.Row>
 							<Table.Column>{t("landing.plans.column")}</Table.Column>
