@@ -23,7 +23,7 @@ import {
 import { LINE, MONO, RED_PEN, RULED_PAPER } from "~/resources/views/demos/margin/type";
 
 /** Width of the margin the red line rules off, where the section names are written. */
-const MARGIN = "5rem";
+const MARGIN = "5.75rem";
 
 /** Width of the margin on a phone, where the section names stack above their lines. */
 const PHONE_MARGIN = "1.25rem";
