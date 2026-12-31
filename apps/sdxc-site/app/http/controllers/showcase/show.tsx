@@ -127,7 +127,7 @@ export default createAction(routes.showcase.show, async (ctx) => {
 								height={item.cover.height}
 								fetchpriority="high"
 								mix={[
-									border({ color: "neutral" }),
+									border({ width: 1, color: "neutral" }),
 									raw({
 										display: "block",
 										inlineSize: "100%",
@@ -278,7 +278,7 @@ function CaseStudyFigure(handle: Handle<CaseStudyFigure.Props>) {
 						height={size?.height}
 						loading="lazy"
 						mix={[
-							border({ color: "neutral" }),
+							border({ width: 1, color: "neutral" }),
 							raw({
 								display: "block",
 								inlineSize: "100%",

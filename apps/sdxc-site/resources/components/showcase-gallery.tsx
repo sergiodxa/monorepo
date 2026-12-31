@@ -74,7 +74,12 @@ export function ShowcaseFilters(handle: Handle<ShowcaseFilters.Props>) {
 								aria-current={filter === current ? "page" : undefined}
 							>
 								{FILTER_LABELS[filter]}
-								<span mix={[fg("neutral"), raw({ fontVariantNumeric: "tabular-nums" })]}>
+								<span
+									mix={[
+										filter === current ? null : fg("neutral"),
+										raw({ fontVariantNumeric: "tabular-nums" }),
+									]}
+								>
 									{counts[filter]}
 								</span>
 							</LinkButton>
@@ -190,7 +195,7 @@ export function ShowcaseTile(handle: Handle<ShowcaseTile.Props>) {
 			>
 				<div
 					mix={[
-						border({ color: "neutral" }),
+						border({ width: 1, color: "neutral" }),
 						raw({
 							aspectRatio: "16 / 10",
 							overflow: "hidden",

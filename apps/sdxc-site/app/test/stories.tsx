@@ -160,6 +160,40 @@ export function storySuggestions(
 	});
 }
 
+namespace StoryBlock {
+	/** Props accepted by {@link StoryBlock}. */
+	export interface Props {
+		/** The part, laid out by itself. */
+		children: RemixNode;
+		/** What to press once the story loads, to show the part as pressing leaves it. */
+		press?: string;
+	}
+}
+
+/** A part of a page at the full width of the frame, in normal flow, as its section would hold it. */
+export function StoryBlock(handle: Handle<StoryBlock.Props>) {
+	return () => (
+		<div data-story-press={handle.props.press} mix={[is("100%")]}>
+			{handle.props.children}
+		</div>
+	);
+}
+
+/** One page of the search page's results for a text, found in the sample corpus. */
+export function storySearchPage(text: string, page = 1, perPage = 20): SearchResults.Model {
+	let parsed = parseSearch(text);
+	if (isFailure(parsed)) return SearchResults.invalid(text, parsed.error);
+	if (parsed.data === null) return SearchResults.blank();
+	return SearchResults.results({
+		query: text,
+		parsed: parsed.data,
+		matches: matchDocuments(STORY_SEARCH_DOCUMENTS, parsed.data),
+		page,
+		perPage,
+		url: new URL(`https://example.com/search?${new URLSearchParams({ q: text })}`),
+	});
+}
+
 /** Answers the search dialog's frame from the sample corpus, as every page's header asks for it. */
 export const STORY_SEARCH_FRAMES = {
 	[routes.searchFrame.href()]: (url: URL) => (
