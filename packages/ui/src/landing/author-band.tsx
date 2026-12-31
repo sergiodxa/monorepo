@@ -327,7 +327,7 @@ AuthorBand.VideoLink = function AuthorBandVideoLink(handle: Handle<AuthorBand.Vi
 						raw({
 							position: "absolute",
 							insetBlockStart: "50%",
-							insetInlineStart: "50%",
+							left: "50%",
 							translate: "-50% -50%",
 							zIndex: "1",
 							display: "grid",

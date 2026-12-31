@@ -10,6 +10,8 @@
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { AuthorBand } from "./author-band.js";
 import { LandingHeader } from "./landing-header.js";
 
@@ -168,5 +170,14 @@ describe("AuthorBand", () => {
 		let layout = find(bare, '[data-slot="author-band-layout"]').getBoundingClientRect();
 		let copy = find(bare, '[data-slot="author-band-copy"]').getBoundingClientRect();
 		expect(copy.width).toBe(layout.width);
+	});
+
+	test("centres the play button on the video in a right-to-left page", () => {
+		rightToLeft();
+		let host = mount(1280);
+		let video = find(host, '[data-slot="author-band-video-link"]').getBoundingClientRect();
+		let play = find(host, '[data-slot="author-band-video-play"]').getBoundingClientRect();
+
+		expect(play.left + play.width / 2).toBeCloseTo(video.left + video.width / 2, 0);
 	});
 });
