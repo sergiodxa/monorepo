@@ -14,7 +14,9 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { DragSession } from "./behaviors/drag-session.js";
 import { DropZone } from "./drop-zone.js";
+import { dropZone } from "./mixins/drop-zone.js";
 
 let mounted: RenderResult | undefined;
 
@@ -83,5 +85,71 @@ describe("DropZone", () => {
 	test("fits a 320px column without overflowing", () => {
 		let zone = mount(320);
 		expect(zone.scrollWidth).toBeLessThanOrEqual(zone.clientWidth);
+	});
+});
+
+/** Mounts an enhanced zone inside a fieldset and returns the zone with the names it was handed. */
+function mountEnhanced(state: { disabled?: boolean; fieldset?: boolean } = {}) {
+	let dropped: string[] = [];
+	mounted = render(
+		<fieldset disabled={state.fieldset}>
+			<DropZone name="archive" disabled={state.disabled} mix={dropZone(new DragSession())}>
+				Drop the archive here
+			</DropZone>
+		</fieldset>,
+	);
+	let zone = document.querySelector<HTMLLabelElement>('[data-slot="zone"]')!;
+	zone.addEventListener("ui:drop-files", (event) => {
+		dropped.push(...event.files.map((file) => file.name));
+	});
+	return { zone, dropped };
+}
+
+/** Dispatches one step of a file drag on `zone` and returns the event. */
+function drag(zone: HTMLElement, type: "dragenter" | "dragover" | "drop"): DragEvent {
+	let dataTransfer = new DataTransfer();
+	dataTransfer.items.add(new File(["x"], "backup.zip"));
+	let event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer });
+	zone.dispatchEvent(event);
+	return event;
+}
+
+describe("dropZone", () => {
+	test("highlights the zone during a file drag and hands over the dropped files", () => {
+		let { zone, dropped } = mountEnhanced();
+
+		drag(zone, "dragenter");
+		drag(zone, "dragover");
+		expect(zone.hasAttribute("data-drop-target")).toBe(true);
+
+		drag(zone, "drop");
+		expect(dropped).toEqual(["backup.zip"]);
+		expect(zone.hasAttribute("data-drop-target")).toBe(false);
+	});
+
+	for (let state of [{ disabled: true }, { fieldset: true }]) {
+		test(`refuses files while disabled by its ${state.fieldset ? "fieldset" : "own prop"}`, () => {
+			let { zone, dropped } = mountEnhanced(state);
+
+			drag(zone, "dragenter");
+			drag(zone, "dragover");
+			expect(zone.hasAttribute("data-drop-target")).toBe(false);
+
+			let drop = drag(zone, "drop");
+			expect(dropped).toEqual([]);
+			expect(drop.defaultPrevented).toBe(true);
+		});
+	}
+
+	test("drops the highlight and the files when it is disabled during the drag", () => {
+		let { zone, dropped } = mountEnhanced();
+
+		drag(zone, "dragenter");
+		zone.querySelector("input")!.disabled = true;
+		drag(zone, "dragover");
+		expect(zone.hasAttribute("data-drop-target")).toBe(false);
+
+		drag(zone, "drop");
+		expect(dropped).toEqual([]);
 	});
 });

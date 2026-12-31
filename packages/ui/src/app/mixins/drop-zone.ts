@@ -68,9 +68,23 @@ function isFileDrag(dataTransfer: DataTransfer | null): boolean {
 }
 
 /**
+ * Whether `host` is a surface for file inputs that are all disabled, a disabled `<fieldset>` around
+ * them included, so a drop follows the same rule as the picker. A host without a file input of its
+ * own always takes files.
+ *
+ * @param host Element the mixin is attached to.
+ * @returns Whether drops on the host are refused.
+ */
+function isDisabled(host: HTMLElement): boolean {
+	let inputs = [...host.querySelectorAll('input[type="file"]')];
+	return inputs.length > 0 && inputs.every((input) => input.matches(":disabled"));
+}
+
+/**
  * Adds drag-and-drop file acceptance to a DropZone, driving `session`
  * through native `dragenter`/`dragover`/`dragleave`/`drop` events and
- * mirroring its target onto the host as {@link DROP_TARGET_ATTRIBUTE}.
+ * mirroring its target onto the host as {@link DROP_TARGET_ATTRIBUTE}. While the host's file input
+ * is disabled it refuses the files, and keeps the browser from opening one dropped on it.
  *
  * @param session `DragSession` instance the mixin drives; share the same
  * instance with a DropIndicator or another mixin that needs to observe the
@@ -112,6 +126,7 @@ export const dropZone = createMixin<HTMLElement, [session: DragSession<unknown>]
 					if (!isFileDrag(event.dataTransfer)) return;
 
 					event.preventDefault();
+					if (isDisabled(event.currentTarget)) return;
 					if (!session.active) session.start({ key: DROP_ZONE_KEY });
 					session.moveOver({ key: DROP_ZONE_KEY, position: "on" });
 				}),
@@ -119,6 +134,11 @@ export const dropZone = createMixin<HTMLElement, [session: DragSession<unknown>]
 					if (!isFileDrag(event.dataTransfer)) return;
 
 					event.preventDefault();
+					if (isDisabled(event.currentTarget)) {
+						if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+						if (session.active) session.cancel();
+						return;
+					}
 					if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
 				}),
 				on<HTMLElement, "dragleave">("dragleave", (event) => {
@@ -133,6 +153,10 @@ export const dropZone = createMixin<HTMLElement, [session: DragSession<unknown>]
 					if (!isFileDrag(event.dataTransfer)) return;
 
 					event.preventDefault();
+					if (isDisabled(event.currentTarget)) {
+						if (session.active) session.cancel();
+						return;
+					}
 					let detail = session.drop();
 					if (!detail) return;
 
