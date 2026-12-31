@@ -58,3 +58,86 @@ index fd2625b..f14bbde 100644
                  if (context.signal.aborted)
                      return;
                  controller.enqueue(encodeHtml(templateHtml));
+diff --git a/dist/style/stylesheet.js b/dist/style/stylesheet.js
+index 49e046b..b153ae6 100644
+--- a/dist/style/stylesheet.js
++++ b/dist/style/stylesheet.js
+@@ -40,7 +40,7 @@ function collectServerStyleTags(source) {
+         return position & Node.DOCUMENT_POSITION_PRECEDING ? 1 : 0;
+     });
+ }
+-let parserSheet;
++const SERVER_LAYER_PATTERN = new RegExp(`^@layer\\s+${REMIX_UI_STYLE_LAYER}\\s*\\{([\\s\\S]*)\\}$`);
+ export function createStyleManager() {
+     let stylesheet = null;
+     let layerBlock = null;
+@@ -71,22 +71,21 @@ export function createStyleManager() {
+         stylesheet = null;
+         layerBlock = null;
+     }
+-    function insertRulesIntoLayer(className, rules, count) {
++    // Rules are always parsed from the text they were written in. A rule's `cssText` is not a
++    // faithful copy: WebKit serializes `-webkit-line-clamp` to a form it cannot parse, and every
++    // engine empties a shorthand holding `var()` when a longhand of it follows.
++    function insertCssIntoLayer(className, css, count) {
+         let layer = getLayerBlock();
+         let start = layer.cssRules.length;
+-        let inserted = 0;
+         try {
+-            for (let i = 0; i < rules.length; i++) {
+-                layer.insertRule(rules[i].cssText, start + inserted);
+-                inserted++;
+-            }
++            layer.insertRule(css, start);
+         }
+-        catch (error) {
+-            for (let j = inserted - 1; j >= 0; j--)
+-                layer.deleteRule(start + j);
+-            throw error;
++        catch {
++            // `insertRule` takes one rule. An always-matching group holds a block of several, and
++            // keeps the parser's block-level error recovery for unrecognized at-rules.
++            layer.insertRule(`@media all {\n${css}\n}`, start);
+         }
+-        ruleMap.set(className, { count, start, length: inserted, inLayer: true });
++        ruleMap.set(className, { count, start, length: 1, inLayer: true });
+     }
+     function addSheetRule(className, css, count) {
+         let sheet = getStylesheet();
+@@ -116,11 +115,13 @@ export function createStyleManager() {
+             try {
+                 let parsedRules = styleEl.sheet.cssRules;
+                 let singleRule = parsedRules.length === 1 ? parsedRules[0] : undefined;
+-                if (singleRule &&
++                let layerCss = SERVER_LAYER_PATTERN.exec(css)?.[1];
++                if (layerCss !== undefined &&
++                    singleRule &&
+                     'cssRules' in singleRule &&
+                     'name' in singleRule &&
+                     singleRule.name === REMIX_UI_STYLE_LAYER) {
+-                    insertRulesIntoLayer(selector, singleRule.cssRules, Infinity);
++                    insertCssIntoLayer(selector, layerCss, Infinity);
+                 }
+                 else {
+                     addSheetRule(selector, css, Infinity);
+@@ -146,19 +147,7 @@ export function createStyleManager() {
+             entry.count++;
+         }
+         else {
+-            let layer = getLayerBlock();
+-            let start = layer.cssRules.length;
+-            try {
+-                layer.insertRule(rule, start);
+-                ruleMap.set(className, { count: 1, start, length: 1, inLayer: true });
+-            }
+-            catch {
+-                // Fall back to an unadopted stylesheet so the browser's CSS parser splits multi-rule
+-                // blocks and preserves block-level error recovery for unrecognized at-rules.
+-                let scratch = (parserSheet ??= new CSSStyleSheet());
+-                scratch.replaceSync(rule);
+-                insertRulesIntoLayer(className, scratch.cssRules, 1);
+-            }
++            insertCssIntoLayer(className, rule, 1);
+         }
+     }
+     function remove(className) {
