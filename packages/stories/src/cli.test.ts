@@ -230,6 +230,33 @@ describe("screenshot", { timeout: 120_000 }, () => {
 		expect(pngSize(join(root, "views/modal/open-400-light.png"))).toEqual([400, 800]);
 	});
 
+	test("keeps a narrow right-to-left page in place, taller than the window or not", () => {
+		let root = writeApp({
+			...APP_FILES,
+			"app.css": `
+				body { margin: 0; }
+				.stripe { min-inline-size: 150px; background: linear-gradient(to right, red 10px, blue 10px); }
+			`,
+			"views/stripe.stories.tsx": `
+				function Stripe(handle) {
+					return () => <div class="stripe" style={"block-size: " + handle.props.height} />;
+				}
+				export default {
+					short: () => <Stripe height="200px" />,
+					tall: () => <Stripe height="2000px" />,
+				};
+			`,
+		});
+		let taken = run(root, "screenshot", "views/stripe", "-w", "390", "-d", "both", "-o", ".");
+		expect(taken).toMatchObject({ code: 0, stderr: "" });
+		for (let story of ["short", "tall"]) {
+			let [ltr, rtl] = ["ltr", "rtl"].map((dir) =>
+				readFileSync(join(root, `views/stripe/${story}-390-light-${dir}.png`)),
+			);
+			expect(ltr!.equals(rtl!), story).toBe(true);
+		}
+	});
+
 	test("draws a denser picture of a shorter window", () => {
 		let root = writeApp(APP_FILES);
 		let flags = ["-w", "300", "--height", "500", "--scale", "2", "--dir", "both", "-o", "shots"];

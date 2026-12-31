@@ -321,11 +321,15 @@ class StoryPage {
 		});
 	}
 
-	/** The page from its top, past the bottom of the window when `height` is taller. */
+	/**
+	 * The page from its top, past the bottom of the window when `height` is taller. A page that fits
+	 * is captured as it stands: reaching beyond the window lays it out again, which shifts a narrow
+	 * right-to-left page sideways.
+	 */
 	async #capture(width: number, height: number): Promise<Buffer> {
 		let { data } = await this.#view.cdp<{ data: string }>("Page.captureScreenshot", {
 			format: "png",
-			captureBeyondViewport: true,
+			captureBeyondViewport: height > this.#conditions.height,
 			clip: { x: 0, y: 0, width, height: Math.min(height, MAX_HEIGHT), scale: 1 },
 		});
 		return Buffer.from(data, "base64");
