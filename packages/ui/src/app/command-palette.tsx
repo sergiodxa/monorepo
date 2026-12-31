@@ -26,6 +26,7 @@ import { Button } from "../components/button.js";
 import { Command } from "../components/command.js";
 import { Keyboard } from "../components/keyboard.js";
 import { Modal } from "../components/modal.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import type { PaletteController } from "./mixins/command-palette.js";
 
@@ -293,7 +294,7 @@ export function CommandPalette(handle: Handle<CommandPalette.Props, CommandPalet
 								weight("medium"),
 							]}
 						>
-							<ChevronLeftIcon size={12} aria-hidden="true" />
+							<ChevronLeftIcon size={12} aria-hidden="true" mix={[mirrorInRtl()]} />
 							<span data-palette-crumb />
 						</span>
 					</button>
@@ -562,7 +563,7 @@ CommandPalette.Item = function CommandPaletteItem(handle: Handle<CommandPalette.
 						<ChevronRightIcon
 							size={14}
 							aria-hidden="true"
-							mix={[props.shortcut ? mis(0) : mis("auto"), fg("neutral.muted")]}
+							mix={[props.shortcut ? mis(0) : mis("auto"), fg("neutral.muted"), mirrorInRtl()]}
 						/>
 					) : null}
 				</ItemControl>

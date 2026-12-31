@@ -15,6 +15,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { shortcutRegistry } from "./behaviors/shortcuts.js";
 import { CommandPalette } from "./command-palette.js";
 import { foldSearchText } from "./mixins/command-palette.js";
@@ -509,5 +511,15 @@ describe("CommandPalette.Finder", () => {
 
 		expect(listedPaths(dialog)).toEqual([]);
 		expect(dialog.querySelector<HTMLElement>("[data-command-empty]")!.checkVisibility()).toBe(true);
+	});
+});
+
+describe("CommandPalette right to left", () => {
+	test("points a row that opens a page left and the way back right", () => {
+		rightToLeft();
+		let dialog = mount();
+
+		expect(facing(dialog.querySelector("#switch svg:last-of-type")!, "right")).toBe("left");
+		expect(facing(dialog.querySelector("[data-palette-back] svg")!, "left")).toBe("right");
 	});
 });
