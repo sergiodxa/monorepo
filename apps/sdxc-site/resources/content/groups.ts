@@ -227,5 +227,5 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"random",
 		],
 	},
-	{ title: "Testing", packages: ["spec", "ci", "bench", "sample", "cloudflare-mocks"] },
+	{ title: "Testing", packages: ["spec", "stories", "ci", "bench", "sample", "cloudflare-mocks"] },
 ];

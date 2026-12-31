@@ -148,3 +148,5 @@ let old = await factories().create(BookmarkFactory, { title: "Old link" });
 - [Generate files](/pkg/kit/guides/generate-files) — the flags that write a test, or skip one.
 - [Generate believable test data](/docs/operations-and-testing/test-data) — factories, traits
   and seeds for the rows a case creates.
+- [See every state of a view](/pkg/stories/guides/write-stories) — stories you can look
+  at and render in a test.

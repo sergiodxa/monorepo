@@ -1,0 +1,67 @@
+---
+title: Test with stories
+description: Render the states you already look at in your tests, and fail CI when one of them stops rendering.
+section:
+    title: Stories
+    order: 9.1
+order: 4
+lastUpdated: 2026-12-31
+outcomes:
+    - "How to fail CI when a story stops rendering"
+    - "How to assert on a story in a browser test"
+    - "What still needs a controller test"
+---
+
+A story already holds the props for a state worth checking. Reuse it in a test instead of writing
+them again, and let [`@sdxc/stories`](/pkg/stories) check that every story still renders.
+
+```bash
+npm add -D @sdxc/stories @sdxc/cli @remix-run/data-schema vitest
+```
+
+## Check every story in CI
+
+```bash
+npx sdxc-stories check
+```
+
+This renders each story once and compiles the browser code of its interactive components. It needs no
+browser and starts no server. It tries every story, lists each one that failed and why, and exits
+with `1` when any did. Add `--json` to read the report from a script.
+
+## Assert on one story
+
+A story file is a plain module, so a test imports it. In a
+[browser test](https://vitest.dev/guide/browser/), mount the story and check what the reader sees:
+
+```tsx {% title="resources/components/invoice-list.browser.test.tsx" %}
+import { render } from "remix/component/test";
+import { expect, test } from "vitest";
+
+import stories from "~/resources/components/invoice-list.stories";
+
+test("marks an overdue invoice", () => {
+	let { container } = render(stories.overdue());
+	expect(container.textContent).toContain("Overdue");
+});
+```
+
+A misspelled story name is a type error, because `satisfies Stories` keeps the names you wrote.
+
+## Know what a story leaves out
+
+| To check                                 | Use                                 |
+| ---------------------------------------- | ----------------------------------- |
+| That every story still renders           | `sdxc-stories check`                |
+| A component's behavior or layout         | its story, mounted in a browser     |
+| What the app saves, refuses or redirects | a test that goes through the router |
+
+> [!NOTE]
+> A story never runs a controller, so it cannot prove your app reaches that state.
+
+## Where to go next
+
+- [Test your app](/docs/operations-and-testing/test-your-app) — cover the controllers behind these
+  views.
+- [Generate believable test data](/docs/operations-and-testing/test-data) — sample props with long
+  names, accents and forty rows.

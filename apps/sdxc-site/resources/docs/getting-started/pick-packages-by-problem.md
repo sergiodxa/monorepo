@@ -135,6 +135,7 @@ describes, and every package missing here is listed on the [API reference](/pkg)
 | build a command line                               | [`@sdxc/cli`](/pkg/cli)                                                                                                 | [Build a command line](/docs/operations-and-testing/build-a-command-line)                      |
 | test against Cloudflare bindings in memory         | [`@sdxc/cloudflare-mocks`](/pkg/cloudflare-mocks)                                                                       | [Test Workers apps](/docs/operations-and-testing/testing)                                      |
 | generate believable, repeatable test data          | [`@sdxc/sample`](/pkg/sample), [`@sdxc/random`](/pkg/random)                                                            | [Generate believable test data](/docs/operations-and-testing/test-data)                        |
+| see a view in any state without a database         | [`@sdxc/stories`](/pkg/stories)                                                                                         | [See every state of a view](/pkg/stories/guides/write-stories)                                 |
 | start, generate and upgrade a whole app            | [`@sdxc/kit`](/pkg/kit)                                                                                                 | [The sdxc command](/docs/getting-started/the-sdxc-command)                                     |
 
 ## Where to go next
