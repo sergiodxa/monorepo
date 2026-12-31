@@ -11,12 +11,14 @@ import type { MixinFactory } from "@remix-run/component";
 
 import { createMixin } from "@remix-run/component";
 
+import { isRightToLeft } from "../../utils/writing-direction.js";
+
 /** How far into the axis's visible width today's line lands: a third, so the past stays in view. */
 const TODAY_SHARE = 1 / 3;
 
 /**
- * Applied to a marker inside a `Gantt`: once the chart is laid out, scrolls it sideways so
- * today's line sits a third of the way across the axis's visible width. A Gantt chart the reader
+ * Applied to a marker inside a `Gantt`: once laid out, scrolls the chart so today's line sits a
+ * third of the way from the list column across the axis's visible width. A chart the reader
  * already scrolled, or one wide enough to show today, is left where it is.
  *
  * @example <span hidden mix={[ganttToday()]} />
@@ -41,9 +43,13 @@ export const ganttToday: MixinFactory<HTMLElement> = createMixin<HTMLElement>((h
 			let list = gantt?.querySelector<HTMLElement>('[data-slot="gantt-corner"]');
 			if (!gantt || !line || !list || gantt.scrollLeft !== 0) return;
 			let axis = gantt.clientWidth - list.offsetWidth;
-			let today = line.getBoundingClientRect().left - gantt.getBoundingClientRect().left;
+			let chart = gantt.getBoundingClientRect();
+			let mark = line.getBoundingClientRect();
+			let rtl = isRightToLeft(gantt);
+			let today = rtl ? chart.right - mark.right : mark.left - chart.left;
 			if (today >= list.offsetWidth && today <= gantt.clientWidth - axis * TODAY_SHARE) return;
-			gantt.scrollLeft = Math.max(0, today - list.offsetWidth - axis * TODAY_SHARE);
+			let distance = today - list.offsetWidth - axis * TODAY_SHARE;
+			gantt.scrollLeft = rtl ? -distance : distance;
 		}
 	}
 

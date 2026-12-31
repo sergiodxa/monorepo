@@ -248,4 +248,44 @@ describe("Gantt right to left", () => {
 
 		expect(getComputedStyle(bar).backgroundImage).toContain("to left");
 	});
+
+	test("centres today's line, its label and the week numbers on their days", () => {
+		rightToLeft();
+		let gantt = mount();
+		let origin =
+			gantt.querySelector('[data-slot="gantt-grid"]')!.getBoundingClientRect().right - 200;
+		let centre = (element: Element) => {
+			let box = element.getBoundingClientRect();
+			return box.left + box.width / 2;
+		};
+		let today = origin - (offset("2026-11-12") + 0.5) * 6;
+		let line = gantt.querySelector('[data-slot="gantt-today"]')!;
+		let label = gantt.querySelector('[data-slot="gantt-today-label"]')!;
+		let week = [...label.parentElement!.children].find(
+			(child) => child.textContent === "7" && !child.hasAttribute("data-slot"),
+		)!;
+
+		expect(Math.abs(centre(line) - today)).toBeLessThanOrEqual(0.5);
+		expect(Math.abs(centre(label) - today)).toBeLessThanOrEqual(1);
+		expect(Math.abs(centre(week) - (origin - offset("2026-09-07") * 6))).toBeLessThanOrEqual(1);
+	});
+
+	test("opens scrolled so today sits a third of the way from the list", async () => {
+		rightToLeft();
+		let gantt = mount(600);
+		await expect.poll(() => gantt.scrollLeft).toBeLessThan(0);
+		let box = gantt.getBoundingClientRect();
+		let line = gantt.querySelector('[data-slot="gantt-today"]')!.getBoundingClientRect();
+		let list = gantt.querySelector('[data-slot="gantt-corner"]')!.getBoundingClientRect().width;
+		let third = box.right - list - (box.width - list) / 3;
+
+		expect(Math.abs(line.right - third)).toBeLessThanOrEqual(2);
+	});
+
+	test("stays at its first day when today is already in view", async () => {
+		rightToLeft();
+		let gantt = mount(1400);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(gantt.scrollLeft).toBe(0);
+	});
 });
