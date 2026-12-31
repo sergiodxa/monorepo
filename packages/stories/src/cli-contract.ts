@@ -11,6 +11,7 @@ import * as s from "@remix-run/data-schema";
 import { argument, command, commands, flag } from "@sdxc/cli";
 
 import { DEFAULT_CONDITIONS } from "./conditions.js";
+import { MAX_GRID, MIN_GRID } from "./ui/grid.js";
 
 /** Heads the flags that change how a story is drawn, apart from those about its files. */
 const RENDERING = "How stories are drawn";
@@ -115,6 +116,13 @@ export const STORIES_COMMANDS = commands({
 			print: flag.boolean("print", {
 				heading: RENDERING,
 				description: "The page with its print styles",
+			}),
+			grid: flag.number("grid", {
+				short: "g",
+				valueName: "N",
+				schema: between(MIN_GRID, MAX_GRID),
+				heading: RENDERING,
+				description: "Draw a grid over the page with cells of N pixels, to check alignment",
 			}),
 			out: flag.string("out", {
 				short: "o",

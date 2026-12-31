@@ -22,6 +22,8 @@ export interface Conditions {
 	forcedColors: boolean;
 	/** The page as its print styles draw it. */
 	print: boolean;
+	/** Cell size in CSS pixels of the grid drawn over the page; absent for none. */
+	grid?: number;
 }
 
 /** A computer with a mouse and nothing asked of its pages. */
@@ -38,7 +40,7 @@ export const DEFAULT_CONDITIONS: Readonly<Conditions> = {
 
 /** What sets these conditions apart from the usual ones, for the names of their pictures. */
 export function describeConditions(conditions: Conditions): string[] {
-	let { height, scale, textSize, ...is } = conditions;
+	let { height, scale, textSize, grid, ...is } = conditions;
 	return [
 		height !== DEFAULT_CONDITIONS.height && `${height}-tall`,
 		scale !== DEFAULT_CONDITIONS.scale && `${scale}x`,
@@ -48,5 +50,6 @@ export function describeConditions(conditions: Conditions): string[] {
 		is.reducedTransparency && "reduced-transparency",
 		is.forcedColors && "forced-colors",
 		is.print && "print",
+		grid !== undefined && `grid-${grid}`,
 	].filter((part) => part !== false);
 }

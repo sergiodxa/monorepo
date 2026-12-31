@@ -102,7 +102,7 @@ The type of the `config` that `.config/stories.tsx` may export. Every field is o
 
 ### `sdxc-stories`
 
-Serves the browsing page and every story, on this machine only.
+Serves the browsing page and every story, on this machine only. Its bar sets the width, color scheme and direction of the open story, and the size of a grid drawn over it to check alignment.
 
 - `--port`, `-p`: the port to listen on. Defaults to `4000`, and `0` picks a free one.
 
@@ -123,6 +123,7 @@ Writes a PNG of each story and prints its path. A story is named by its path, as
 - `--touch`: a touch screen, with no hover.
 - `--more-contrast`, `--reduced-transparency`, `--forced-colors`: what a reader can ask of their system.
 - `--print`: the page with its print styles.
+- `--grid`, `-g`: draws a grid over the page with cells of this many pixels, to check alignment.
 - `--height`: the height of the window. Defaults to `800`.
 - `--scale`: picture pixels per CSS pixel, to see fine detail. Defaults to `1`.
 - `--out`, `-o`: the folder to write to. Defaults to `node_modules/.cache/sdxc-stories`.

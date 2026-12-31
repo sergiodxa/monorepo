@@ -17,6 +17,7 @@ import { STORY_FRAME_ID } from "../browser/names.js";
 
 import type { Direction, Scheme } from "./view.js";
 
+import { gridStyle } from "./grid.js";
 import { storyHref } from "./view.js";
 
 /** What the page gives the island. */
@@ -29,6 +30,8 @@ export type StoryFrameProps = {
 	scheme?: Scheme;
 	/** Absent when the story runs the way its page declares. */
 	dir?: Direction;
+	/** Cell size in pixels of the grid drawn over it; absent for none. */
+	grid?: number;
 };
 
 /** The background of a fully transparent element. */
@@ -61,7 +64,7 @@ export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 		});
 
 		return () => {
-			let { story, width, scheme, dir } = handle.props;
+			let { story, width, scheme, dir, grid } = handle.props;
 			let href = storyHref(story, dir);
 			if (href !== shown) {
 				backdrop = pageBackground(storyDocument());
@@ -77,6 +80,7 @@ export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 						background: backdrop,
 					}}
 					mix={css({
+						position: "relative",
 						flexShrink: 0,
 						margin: "0 auto",
 						blockSize: "100%",
@@ -96,6 +100,13 @@ export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 							]}
 						></iframe>
 					))}
+					{grid !== undefined && (
+						<div
+							data-grid={grid}
+							style={gridStyle(grid, dir)}
+							mix={css({ position: "absolute", inset: 0, pointerEvents: "none" })}
+						/>
+					)}
 				</div>
 			);
 		};

@@ -16,6 +16,7 @@ import { ImportMap } from "@remix-run/component/server";
 import type { SidebarFile } from "./sidebar.js";
 import type { View } from "./view.js";
 
+import { GridField } from "./grid-field.js";
 import { Sidebar } from "./sidebar.js";
 import { StoppedNavigationBar } from "./stopped-navigation.js";
 import { StoryFrame } from "./story-frame.js";
@@ -231,6 +232,7 @@ export function BrowsePage(handle: Handle<BrowsePage.Props>) {
 									</Choice>
 								))}
 							</Choices>
+							<GridField view={view} />
 							{view.story && (
 								<a
 									href={storyHref(view.story, view.dir)}
@@ -255,7 +257,13 @@ export function BrowsePage(handle: Handle<BrowsePage.Props>) {
 							})}
 						>
 							{view.story ? (
-								<StoryFrame story={view.story} width={width} scheme={view.scheme} dir={view.dir} />
+								<StoryFrame
+									story={view.story}
+									width={width}
+									scheme={view.scheme}
+									dir={view.dir}
+									grid={view.grid}
+								/>
 							) : (
 								<NoStories />
 							)}

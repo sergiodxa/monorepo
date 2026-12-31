@@ -20,6 +20,7 @@ import type { Direction, Scheme } from "../ui/view.js";
 
 import { READY_MARK } from "../browser/names.js";
 import { describeConditions } from "../conditions.js";
+import { gridStyle } from "../ui/grid.js";
 import { storyHref } from "../ui/view.js";
 
 import type { CheckFailure } from "./check.js";
@@ -250,6 +251,9 @@ class StoryPage {
 			let { height, error } = await within(LOAD_TIMEOUT_MS, this.#view.evaluate<Settled>(SETTLE));
 			if (error !== undefined) return failure(new Error(error));
 
+			let { grid } = this.#conditions;
+			if (grid !== undefined) await this.#view.evaluate(drawGrid(grid, height));
+
 			let target = resolve(root, path);
 			await mkdir(dirname(target), { recursive: true });
 			await Bun.write(target, await this.#capture(width, height));
@@ -334,6 +338,26 @@ class StoryPage {
 		});
 		return Buffer.from(data, "base64");
 	}
+}
+
+/**
+ * Lays the grid over the page from its top. A popover opens over everything, a modal included,
+ * and its inline styles win over the app's and the browser's own for popovers.
+ */
+function drawGrid(size: number, height: number): string {
+	let base = { position: "absolute", inset: "0 0 auto 0", inlineSize: "auto", border: "0" };
+	let reset = { margin: "0", padding: "0", maxInlineSize: "none", maxBlockSize: "none" };
+	let quiet = { pointerEvents: "none", forcedColorAdjust: "none", printColorAdjust: "exact" };
+	let shown = { ...base, ...reset, ...quiet, blockSize: `${height}px`, backgroundColor: "#0000" };
+	return `(() => {
+		let isRTL = getComputedStyle(document.documentElement).direction === "rtl";
+		let grid = document.createElement("div");
+		grid.popover = "manual";
+		Object.assign(grid.style, ${JSON.stringify(shown)});
+		Object.assign(grid.style, isRTL ? ${JSON.stringify(gridStyle(size, "rtl"))} : ${JSON.stringify(gridStyle(size))});
+		document.documentElement.append(grid);
+		grid.showPopover();
+	})()`;
 }
 
 /** The parts of Chrome's report of an uncaught error that are printed. */

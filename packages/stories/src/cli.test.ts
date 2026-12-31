@@ -257,6 +257,37 @@ describe("screenshot", { timeout: 120_000 }, () => {
 		}
 	});
 
+	test("draws a grid over the page and over a modal", () => {
+		let root = writeApp({
+			...APP_FILES,
+			"views/modal.stories.tsx": `
+				export default {
+					open: () => (
+						<div data-story-press="button">
+							<button commandfor="ask" command="show-modal">Ask</button>
+							<dialog id="ask">Sure?</dialog>
+						</div>
+					),
+				};
+			`,
+		});
+		let stories = ["views/counter/zero", "views/modal/open"];
+		let flags = ["-w", "400", "-o", "."];
+		let plain = run(root, "screenshot", ...stories, ...flags)
+			.stdout.trim()
+			.split("\n");
+		let lined = run(root, "screenshot", ...stories, ...flags, "--grid", "8");
+		expect(lined.stdout).toBe(
+			"views/counter/zero-400-light-grid-8.png\nviews/modal/open-400-light-grid-8.png\n",
+		);
+		for (let [index, path] of lined.stdout.trim().split("\n").entries()) {
+			let before = join(root, plain[index]!);
+			expect(pngSize(join(root, path))).toEqual(pngSize(before));
+			expect(readFileSync(join(root, path)).equals(readFileSync(before))).toBe(false);
+		}
+		expect(run(root, "screenshot", ...stories, "--grid", "2").code).toBe(2);
+	});
+
 	test("draws a denser picture of a shorter window", () => {
 		let root = writeApp(APP_FILES);
 		let flags = ["-w", "300", "--height", "500", "--scale", "2", "--dir", "both", "-o", "shots"];
