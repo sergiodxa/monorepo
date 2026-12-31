@@ -1,7 +1,8 @@
 /**
  * Renders `Sidebar.MenuLink` rows and their `Sidebar.MenuBadge` in a real browser: the default
  * row and badge keep their look, and each `--ui-sidebar-link-*` and `--ui-sidebar-badge-*`
- * property set on an ancestor restyles the rows, the current row and its badge.
+ * property set on an ancestor restyles the rows, the current row and its badge. A whole shell
+ * checks the rail's height and its separator's place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -162,5 +163,53 @@ describe("Sidebar.MenuBadge custom properties", () => {
 
 		expect(current.backgroundColor).toBe("rgb(10, 11, 12)");
 		expect(current.color).toBe("rgb(13, 14, 15)");
+	});
+});
+
+/** Mounts a rail beside a page in a provider with no height of its own. */
+function mountShell(variant: Sidebar.Variant): HTMLElement {
+	let host = document.createElement("div");
+	document.body.appendChild(host);
+	mounted = render(
+		<Sidebar.Provider>
+			<Sidebar variant={variant} collapsible="none">
+				<Sidebar.Content>
+					<Sidebar.Separator />
+				</Sidebar.Content>
+			</Sidebar>
+			<Sidebar.Inset>Page</Sidebar.Inset>
+		</Sidebar.Provider>,
+		{ container: host },
+	);
+	return host;
+}
+
+describe("Sidebar beside a page", () => {
+	test("reaches the bottom of a provider that has only its minimum height", () => {
+		let host = mountShell("sidebar");
+		let provider = host.querySelector('[data-slot="provider"]')!.getBoundingClientRect();
+		let rail = host.querySelector('[data-slot="sidebar"]')!.getBoundingClientRect();
+
+		expect(provider.height).toBe(window.innerHeight);
+		expect(rail.height).toBe(provider.height);
+	});
+
+	test("keeps a floating rail's margin on every side", () => {
+		let host = mountShell("floating");
+		let provider = host.querySelector('[data-slot="provider"]')!.getBoundingClientRect();
+		let rail = host.querySelector('[data-slot="sidebar"]')!.getBoundingClientRect();
+
+		expect(rail.top - provider.top).toBe(8);
+		expect(provider.bottom - rail.bottom).toBe(8);
+	});
+
+	test("centers a separator between the rail's edges", () => {
+		let host = mountShell("sidebar");
+		let separator = host.querySelector('[data-slot="separator"]')!;
+		let content = separator.parentElement!.getBoundingClientRect();
+		let line = separator.getBoundingClientRect();
+
+		expect(line.left - content.left).toBe(16);
+		expect(content.right - line.right).toBe(16);
 	});
 });

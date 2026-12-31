@@ -504,6 +504,8 @@ export function Sidebar(handle: Handle<Sidebar.Props>) {
 						flexCol(),
 						shrink(),
 						bs("full"),
+						/** Beside the page the provider stretches the rail to its own height, less a floating margin. */
+						when('[data-slot="provider"] > &', bs("auto")),
 						is(varUtility("sidebar-width", "16rem")),
 						willChange("transform"),
 						data("side", "left", [
@@ -1865,8 +1867,8 @@ Sidebar.Inset = function SidebarInset(handle: Handle<Sidebar.InsetProps>) {
 
 /**
  * Renders a hairline divider between two stretches of rail content:
- * identical to {@link Separator}, with the small block-axis and inline-axis
- * margins {@link Sidebar}'s own content regions expect around one.
+ * identical to {@link Separator}, with a small margin on every side and the
+ * width that leaves, so the line sits centered in the rail.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the divider's markup.
@@ -1879,6 +1881,12 @@ Sidebar.Separator = function SidebarSeparator(handle: Handle<Sidebar.SeparatorPr
 	return () => {
 		let { mix, ...rest } = handle.props;
 
-		return <Separator {...rest} data-slot="separator" mix={mergeMix(m("0.5rem"), mix)} />;
+		return (
+			<Separator
+				{...rest}
+				data-slot="separator"
+				mix={mergeMix([m("0.5rem"), when('&[aria-orientation="horizontal"]', is("auto"))], mix)}
+			/>
+		);
 	};
 };

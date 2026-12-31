@@ -19,7 +19,7 @@ import {
 	UserIcon,
 } from "@sdxc/icons";
 import { vstack } from "@sdxc/u/layout";
-import { bs, p } from "@sdxc/u/size";
+import { p } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 
 import { StoryPage } from "../test/story-page.js";
@@ -134,7 +134,7 @@ function Brand() {
 export default {
 	alwaysOpen: () => (
 		<StoryPage>
-			<Sidebar.Provider style={{ "--sidebar-width": "13rem" }} mix={bs("100dvh")}>
+			<Sidebar.Provider style={{ "--sidebar-width": "13rem" }}>
 				<Sidebar collapsible="none">
 					<Sidebar.Header>
 						<Brand />
@@ -148,7 +148,7 @@ export default {
 	),
 	foldsToIcons: () => (
 		<StoryPage>
-			<Sidebar.Provider mix={bs("100dvh")}>
+			<Sidebar.Provider>
 				<Sidebar collapsible="icon">
 					<Sidebar.Header>
 						<Sidebar.Trigger id="icons-toggle" aria-label="Fold the sidebar" />
@@ -164,7 +164,7 @@ export default {
 	),
 	folded: () => (
 		<StoryPage>
-			<Sidebar.Provider mix={bs("100dvh")}>
+			<Sidebar.Provider>
 				<Sidebar collapsible="icon">
 					<Sidebar.Header>
 						<Sidebar.Trigger id="folded-toggle" defaultChecked aria-label="Fold the sidebar" />
@@ -179,8 +179,8 @@ export default {
 	),
 	floating: () => (
 		<StoryPage>
-			<Sidebar.Provider style={{ "--sidebar-width": "14rem" }} mix={bs("100dvh")}>
-				<Sidebar variant="floating" collapsible="none" mix={bs("auto")}>
+			<Sidebar.Provider style={{ "--sidebar-width": "14rem" }}>
+				<Sidebar variant="floating" collapsible="none">
 					<Sidebar.Header>
 						<Brand />
 					</Sidebar.Header>
@@ -193,7 +193,7 @@ export default {
 	),
 	loading: () => (
 		<StoryPage>
-			<Sidebar.Provider style={{ "--sidebar-width": "13rem" }} mix={bs("100dvh")}>
+			<Sidebar.Provider style={{ "--sidebar-width": "13rem" }}>
 				<Sidebar collapsible="none" aria-busy="true">
 					<Sidebar.Header>
 						<Brand />
@@ -215,7 +215,7 @@ export default {
 	),
 	phoneDrawer: () => (
 		<StoryPage>
-			<Sidebar.Provider mix={bs("100dvh")}>
+			<Sidebar.Provider>
 				<Page>
 					<Button
 						variant="outline"
