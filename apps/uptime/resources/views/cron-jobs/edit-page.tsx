@@ -9,11 +9,6 @@
 
 import type { Handle } from "remix/component";
 
-import { fg } from "@sdxc/u/color";
-import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { fontSize } from "@sdxc/u/typography";
-import { AlertDialog, Button, LinkButton } from "@sdxc/ui";
 import { getContext } from "remix/middleware/async-context";
 
 import type { FormSubmission } from "~/app/http/validators/form-submission";
@@ -21,16 +16,10 @@ import type { SelectCronJobMonitor } from "~/database/schema";
 
 import { withPrefix } from "~/app/services/prefixed-translate";
 import { getViewer } from "~/app/services/viewer";
-import { DEFAULT_TIMEZONE } from "~/config/timezones";
-import FormPage from "~/resources/components/form-page";
-import SettingsSection from "~/resources/components/settings-section";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
-import CronJobForm from "~/resources/views/cron-jobs/form";
+import EditCronJobView from "~/resources/views/cron-jobs/edit-view";
 import routes from "~/routes/web";
-
-/** Stable id for the delete-confirmation `AlertDialog`, wired to its trigger's `commandfor`. */
-const DELETE_DIALOG_ID = "delete-cron-job";
 
 export namespace EditCronJobPage {
 	export interface Props {
@@ -55,16 +44,6 @@ export default function EditCronJobPage(handle: Handle<EditCronJobPage.Props>) {
 			team: ctx.team.slug,
 			monitorId: monitor.id,
 		});
-		let values = {
-			name: monitor.name,
-			description: monitor.description ?? "",
-			cron_expression: monitor.cron_expression,
-			grace_period_seconds: monitor.grace_period_seconds,
-			timezone: monitor.timezone ?? DEFAULT_TIMEZONE,
-			alert_on_late: monitor.alert_on_late,
-			is_enabled: monitor.enabled_at !== null,
-		};
-
 		return (
 			<DocumentLayout
 				assets={ctx.assets}
@@ -93,83 +72,13 @@ export default function EditCronJobPage(handle: Handle<EditCronJobPage.Props>) {
 						{ label: monitor.name, href: showHref },
 					]}
 				>
-					<FormPage>
-						<div mix={[vstack({ gap: 12 })]}>
-							<CronJobForm
-								action={routes.actions.cronJob.update.href({ team: ctx.team.slug })}
-								values={values}
-								submission={submission}
-								page="editCronJob"
-								intl={ctx.intl}
-								hidden={<input type="hidden" name="monitor_id" value={monitor.id} />}
-								footer={
-									<>
-										<LinkButton variant="outline" href={showHref}>
-											{t("form.cancel")}
-										</LinkButton>
-										<Button type="submit">{t("form.cta")}</Button>
-									</>
-								}
-							/>
-
-							{canDelete ? (
-								<>
-									<SettingsSection
-										id="danger"
-										tone="danger"
-										title={t("danger.title")}
-										description={t("danger.description")}
-									>
-										<SettingsSection.Card tone="danger">
-											<SettingsSection.Body>
-												<p mix={[m(0), fontSize("sm"), fg("danger")]}>{t("danger.warning")}</p>
-											</SettingsSection.Body>
-											<SettingsSection.Footer tone="danger">
-												<Button
-													type="button"
-													color="danger"
-													commandfor={DELETE_DIALOG_ID}
-													command="show-modal"
-												>
-													{t("danger.delete.trigger")}
-												</Button>
-											</SettingsSection.Footer>
-										</SettingsSection.Card>
-									</SettingsSection>
-
-									<AlertDialog
-										id={DELETE_DIALOG_ID}
-										aria-labelledby={`${DELETE_DIALOG_ID}-title`}
-										aria-describedby={`${DELETE_DIALOG_ID}-description`}
-									>
-										<AlertDialog.Header>
-											<AlertDialog.Title id={`${DELETE_DIALOG_ID}-title`}>
-												{ctx.intl.t("app.confirm.deleteCronJob.title", { name: monitor.name })}
-											</AlertDialog.Title>
-											<AlertDialog.Description id={`${DELETE_DIALOG_ID}-description`}>
-												{t("danger.delete.confirmDescription")}
-											</AlertDialog.Description>
-										</AlertDialog.Header>
-										<form
-											method="post"
-											action={routes.actions.cronJob.delete.href({ team: ctx.team.slug })}
-										>
-											<input type="hidden" name="_method" value="DELETE" />
-											<input type="hidden" name="monitor_id" value={monitor.id} />
-											<AlertDialog.Footer>
-												<AlertDialog.Cancel commandfor={DELETE_DIALOG_ID}>
-													{t("form.cancel")}
-												</AlertDialog.Cancel>
-												<Button type="submit" color="danger">
-													{ctx.intl.t("app.confirm.deleteMonitor.action")}
-												</Button>
-											</AlertDialog.Footer>
-										</form>
-									</AlertDialog>
-								</>
-							) : null}
-						</div>
-					</FormPage>
+					<EditCronJobView
+						monitor={monitor}
+						canDelete={canDelete}
+						submission={submission}
+						team={ctx.team}
+						intl={ctx.intl}
+					/>
 				</AppShell>
 			</DocumentLayout>
 		);
