@@ -15,6 +15,7 @@ import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
 import { shrink } from "@sdxc/u/layout";
 import { bs, is, minBs, minIs, pb, pi } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 
 import { Button } from "../components/button.js";
 
@@ -40,7 +41,10 @@ export namespace ComposerSubmit {
 	};
 }
 
-/** The round shape both buttons share, so swapping Send for Stop never moves the row. */
+/**
+ * The round shape and the place at the toolbar's end both buttons share, so swapping Send for
+ * Stop never moves the row. The margin takes the room left when no hint fills it.
+ */
 function buttonShape() {
 	return [
 		is("2.25rem"),
@@ -51,6 +55,10 @@ function buttonShape() {
 		pb(0),
 		rounded("full"),
 		shrink(0),
+		when(
+			"[data-slot=composer-toolbar] > [data-slot=composer-submit] > &",
+			raw({ marginInlineStart: "auto" }),
+		),
 	];
 }
 

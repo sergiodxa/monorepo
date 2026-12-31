@@ -122,6 +122,28 @@ describe("ComposerSubmit", () => {
 		);
 	});
 
+	test("sits at the toolbar's end with a hint, without one and with one that is hidden", () => {
+		for (let hint of [null, <Composer.Hint>Enter</Composer.Hint>, <Composer.Hint hidden />]) {
+			let mounted = render(
+				<Composer style="inline-size: 24rem">
+					<Composer.Input aria-label="Message" />
+					<Composer.Toolbar>
+						<button type="button">Attach</button>
+						{hint}
+						<ComposerSubmit labels={{ send: "Send", stop: "Stop" }} />
+					</Composer.Toolbar>
+				</Composer>,
+			);
+			onTestFinished(mounted.cleanup);
+			let toolbar = mounted.container.querySelector("[data-slot=composer-toolbar]")!;
+			let send = mounted.container.querySelector('[aria-label="Send"]')!;
+			expect(send.getBoundingClientRect().right).toBeCloseTo(
+				toolbar.getBoundingClientRect().right,
+				1,
+			);
+		}
+	});
+
 	test("Enter sends a message, Shift+Enter and an empty field do not", () => {
 		let mounted = render(
 			<Composer>

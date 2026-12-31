@@ -158,7 +158,8 @@ Composer.Hint = function ComposerHint(handle: Handle<Composer.HintProps>) {
 					[
 						m(0),
 						raw({
-							marginInlineStart: "auto",
+							flexGrow: 1,
+							textAlign: "end",
 							paddingInline: "0.5rem",
 							minInlineSize: 0,
 							overflow: "hidden",

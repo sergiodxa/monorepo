@@ -1,6 +1,6 @@
 /**
- * Where a message is written: empty, and grown around a draft of several lines with a file
- * attached.
+ * Where a message is written: empty, with no hint beside the send button, and grown around a
+ * draft of several lines with a file attached.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -36,6 +36,17 @@ export default {
 				<Composer.Hint>
 					<Keyboard>Enter</Keyboard> to send
 				</Composer.Hint>
+				<ComposerSubmit labels={{ send: "Send message", stop: "Stop" }} />
+			</Composer.Toolbar>
+		</Composer>
+	),
+	withoutHint: () => (
+		<Composer method="post" action="/chat" mix={[maxIs("34rem")]}>
+			<Composer.Input name="prompt" aria-label="Message" placeholder="Ask anything" />
+			<Composer.Toolbar>
+				<Button type="button" variant="ghost" size="sm" aria-label="Attach a file">
+					<PaperclipIcon />
+				</Button>
 				<ComposerSubmit labels={{ send: "Send message", stop: "Stop" }} />
 			</Composer.Toolbar>
 		</Composer>
