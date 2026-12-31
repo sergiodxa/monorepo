@@ -10,6 +10,7 @@
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { LandingHeader } from "./landing-header.js";
 import { LogoCloud } from "./logo-cloud.js";
 import { LogoSentence } from "./logo-sentence.js";
 
@@ -157,5 +158,33 @@ describe("LogoSentence", () => {
 		expect(fontSize).toBe(28);
 		expect(mark.getBoundingClientRect().height).toBeCloseTo(fontSize * 0.8, 0);
 		expect(sentence.getClientRects()).toHaveLength(1);
+	});
+});
+
+describe("LogoCloud under a header", () => {
+	/** The distance from the wall's start edge to its first mark, for a header `layout`. */
+	function startGap(layout: LandingHeader.Layout): number {
+		let host = mount(
+			<LandingHeader layout={layout}>
+				<LandingHeader.Title>Know it is down first</LandingHeader.Title>
+				<LandingHeader.Proof>
+					<LogoCloud>
+						<LogoCloud.Label>Trusted by</LogoCloud.Label>
+						<LogoCloud.Marks>{marks(2)}</LogoCloud.Marks>
+					</LogoCloud>
+				</LandingHeader.Proof>
+			</LandingHeader>,
+			1024,
+		);
+		let wall = host.querySelector('[data-slot="logo-cloud"]')!.getBoundingClientRect();
+		return host.querySelector("svg")!.getBoundingClientRect().left - wall.left;
+	}
+
+	test("starts its marks on the copy's edge in a start-aligned header", () => {
+		expect(startGap("stack")).toBeCloseTo(0, 0);
+	});
+
+	test("centers its marks in a centered header", () => {
+		expect(startGap("center")).toBeGreaterThan(100);
 	});
 });

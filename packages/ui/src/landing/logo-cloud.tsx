@@ -27,6 +27,12 @@ const LOGO_HEIGHT = varUtility("ui-landing-logo-height", "1.75rem");
 /** Height of each mark from the `lg` container up. */
 const LOGO_HEIGHT_LG = varUtility("ui-landing-logo-height-lg", "2.25rem");
 
+/**
+ * Where the label and a flowing row of marks sit, centered unless the host around the cloud
+ * sets `--ui-landing-logo-align`; `start` and `center` both align boxes and text.
+ */
+const ALIGN = "var(--ui-landing-logo-align, center)";
+
 /** Container name the cloud's layout steps query. */
 const CONTAINER = "ui-landing-logo-cloud";
 
@@ -67,7 +73,8 @@ const DEFAULT_LAYOUT: LogoCloud.Layout = "row";
  */
 export namespace LogoCloud {
 	/**
-	 * How the marks sit: a centered wrapping `row`; a `spread` row edge to edge across
+	 * How the marks sit: a wrapping `row`, centered unless `--ui-landing-logo-align` says
+	 * `start`, as it does in a start-aligned header's proof; a `spread` row edge to edge across
 	 * the measure from the `lg` container (centered wrap below); a `grid` of 4rem cells
 	 * ruled between them; `ruled`, the same grid closed by an outer frame; `tiles`, each
 	 * mark on its own tinted 3:2 tile; or a `marquee` that scrolls them past.
@@ -113,8 +120,8 @@ function cloudContext(handle: Handle<object>): LogoCloud.Context {
 }
 
 /**
- * Lays its label and marks out for `layout`: a row or spread centres them, a grid stretches
- * them across the measure.
+ * Lays its label and marks out for `layout`: a row or spread centres them, or starts them
+ * with the copy in a start-aligned header's proof; a grid stretches across the measure.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the cloud's markup.
@@ -135,7 +142,6 @@ export function LogoCloud(handle: Handle<LogoCloud.Props, LogoCloud.Context>) {
 	return () => {
 		let { layout, mix, muted, ...rest } = handle.props;
 		let resolvedLayout = layout ?? DEFAULT_LAYOUT;
-		let isGrid = GRID_LAYOUTS.has(resolvedLayout);
 		handle.context.set({ layout: resolvedLayout, muted: Boolean(muted) });
 
 		return (
@@ -145,11 +151,7 @@ export function LogoCloud(handle: Handle<LogoCloud.Props, LogoCloud.Context>) {
 				data-muted={muted ? "true" : undefined}
 				data-slot="logo-cloud"
 				mix={mergeMix(
-					[
-						container(CONTAINER),
-						vstack({ gap: 0, align: isGrid ? "stretch" : "center" }),
-						raw({ inlineSize: "100%" }),
-					],
+					[container(CONTAINER), vstack({ gap: 0, align: "stretch" }), raw({ inlineSize: "100%" })],
 					mix,
 				)}
 			/>
@@ -158,8 +160,8 @@ export function LogoCloud(handle: Handle<LogoCloud.Props, LogoCloud.Context>) {
 }
 
 /**
- * A line above the marks, such as "Trusted by teams at", centred in the heading ink with
- * more room under it over a row than over a grid.
+ * A line above the marks, such as "Trusted by teams at", in the heading ink and aligned
+ * with a row of them, with more room under it over a row than over a grid.
  *
  * @param handle Runtime handle carrying the host `<p>`'s props.
  * @returns The render function producing the line.
@@ -178,7 +180,7 @@ LogoCloud.Label = function LogoCloudLabel(handle: Handle<TagProps<"p">>) {
 						text("base"),
 						weight("medium"),
 						fg("neutral.emphasis"),
-						raw({ marginBlockEnd: isGrid ? "1.5rem" : "2.5rem", textAlign: "center" }),
+						raw({ marginBlockEnd: isGrid ? "1.5rem" : "2.5rem", textAlign: ALIGN }),
 					],
 					mix,
 				)}
@@ -226,7 +228,7 @@ LogoCloud.Marks = function LogoCloudMarks(handle: Handle<LogoCloud.MarksProps>) 
 
 /**
  * The marks row in one rule, so a layout's sizing, ruling and dimming never compete with
- * another class over the same property: a wrapping flex row whose leftovers centre, or a
+ * another class over the same property: a wrapping flex row packed at {@link ALIGN}, or a
  * grid whose children become 4rem cells ruled by 1px shadows clipped at its outer edge.
  */
 function marks(layout: LogoCloud.Layout, muted: boolean) {
@@ -291,7 +293,7 @@ function marks(layout: LogoCloud.Layout, muted: boolean) {
 			display: "flex",
 			flexWrap: "wrap",
 			alignItems: "center",
-			justifyContent: "center",
+			justifyContent: ALIGN,
 			columnGap: "2.5rem",
 			rowGap: "1.5rem",
 			inlineSize: "100%",
