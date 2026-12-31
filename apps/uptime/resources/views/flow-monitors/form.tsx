@@ -96,7 +96,13 @@ export default function FlowMonitorFormFields(handle: Handle<FlowMonitorFormFiel
 					/>
 				</Field>
 
-				<p mix={[m(0), fontSize("sm"), fg(verifiedDomains.length === 0 ? "danger" : "muted")]}>
+				<p
+					mix={[
+						m(0),
+						fontSize("sm"),
+						fg(verifiedDomains.length === 0 ? "danger" : "neutral.muted"),
+					]}
+				>
 					{verifiedDomains.length === 0
 						? t("source.noVerifiedDomains")
 						: t("source.verifiedDomains", { domains: verifiedDomains.join(", ") })}

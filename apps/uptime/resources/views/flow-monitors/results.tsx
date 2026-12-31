@@ -15,7 +15,7 @@ import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
 import { grid, gridTemplate, sticky, vstack } from "@sdxc/u/layout";
 import { overflow } from "@sdxc/u/overflow";
-import { m, mbe, p, pb, pie, pis } from "@sdxc/u/size";
+import { m, mb, p, pb, pie, pis } from "@sdxc/u/size";
 import { font, fontSize, overflowWrap, weight, whiteSpace } from "@sdxc/u/typography";
 import { Link } from "@sdxc/ui";
 import { Empty, StatCard, Table } from "@sdxc/ui/app";
@@ -166,7 +166,7 @@ export default function FlowMonitorResults(handle: Handle<FlowMonitorResults.Pro
 					<section>
 						<h2>{intl.t("page.flowMonitorDetail.failure.title")}</h2>
 						{last.failed_test !== null && (
-							<p mix={[m(0), mbe("8px"), fontSize("sm"), weight(600)]}>
+							<p mix={[m(0), mb("8px"), fontSize("sm"), weight(600)]}>
 								{intl.t("page.flowMonitorDetail.failure.failedTest", {
 									test: last.failed_test,
 									line: last.failed_at_line ?? 0,
