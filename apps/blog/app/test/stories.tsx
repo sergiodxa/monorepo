@@ -20,32 +20,9 @@ import { parseMarkdownPage } from "~/app/services/markdown-page";
 /** The moment every story happens at, so its dates read the same each day. */
 export const STORY_NOW = new Date("2026-12-10T15:30:00Z");
 
-/** Where the stories server serves any file from its absolute path. */
-const SERVED_FILES = "/assets/files";
-
-/**
- * The stylesheets after the theme, in the order `resources/layouts/document.tsx` imports them.
- * They are linked one by one because the stories server's bundler, which builds the ones
- * `.config/stories.tsx` imports, rejects their `::highlight()` rules and `/fonts/` addresses.
- */
-const LINKED_STYLESHEETS = [
-	"node_modules/@sdxc/highlight/styles.css",
-	"resources/css/highlight.css",
-	"resources/css/encore.css",
-	"resources/css/wakaba.css",
-	"resources/css/malfoid.css",
-	"resources/css/malfoid-puzzle.css",
-	"resources/css/stories.css",
-	"resources/css/stories-downloads.css",
-	"resources/css/story-comments.css",
-];
-
-/** The path of the app's folder, as this module's own address gives it. */
-const APP_PATH = import.meta.url.replace(/^\w+:\/\/[^/]*/, "").replace(/\/app\/test\/.*$/, "");
-
-/** What a page's document links, in place of what a build would have written. */
+/** What a build would have written for a page: nothing, since the stories server adds it. */
 export const STORY_ASSETS: DocumentAssets = {
-	stylesheets: LINKED_STYLESHEETS.map((path) => `${SERVED_FILES}${APP_PATH}/${path}`),
+	stylesheets: [],
 	script: { href: "data:text/javascript,", preloads: [], importMap: { imports: {} } },
 };
 
