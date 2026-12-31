@@ -161,12 +161,21 @@ export default route({
 	cspReports: post("/reports/csp"),
 	/** Whether every store and service the site reads answers, for an uptime monitor to poll. */
 	health: get("/health"),
-	/** JSON Schema documents, each served at the URL its `$id` names. */
+	/**
+	 * JSON Schema documents. A versioned address keeps its content: a schema that changes gets
+	 * the next version, and the page lists every one.
+	 */
 	schemas: {
+		/** Every schema below, with its package and its URL, as a page. */
+		index: get("/schemas"),
 		/** The `application/health+json` report format `/health` answers in. */
 		health: get("/schemas/health.json"),
 		/** Version 1 of what `@sdxc/pixel-art` stores; a later version gets a route of its own. */
 		pixelArt: get("/schemas/pixel-art/v1.json"),
+		/** The `.config/sdxc.jsonc` file `@sdxc/kit` reads. */
+		kitConfig: get("/schemas/kit-config/v1.json"),
+		/** One line of the lock file `@sdxc/kit` writes. */
+		kitLock: get("/schemas/kit-lock/v1.json"),
 	},
 	/** The crawl rules and AI usage preferences, served as robots.txt. */
 	robots: get("/robots.txt"),

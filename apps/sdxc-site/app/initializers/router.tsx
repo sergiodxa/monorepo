@@ -295,12 +295,24 @@ export function createWebRouter() {
 		lazy(() => import("~/app/http/controllers/health")),
 	);
 	router.map(
+		routes.schemas.index,
+		lazy(() => import("~/app/http/controllers/schemas/index")),
+	);
+	router.map(
 		routes.schemas.health,
 		lazy(() => import("~/app/http/controllers/schemas/health")),
 	);
 	router.map(
 		routes.schemas.pixelArt,
 		lazy(() => import("~/app/http/controllers/schemas/pixel-art")),
+	);
+	router.map(
+		routes.schemas.kitConfig,
+		lazy(() => import("~/app/http/controllers/schemas/kit-config")),
+	);
+	router.map(
+		routes.schemas.kitLock,
+		lazy(() => import("~/app/http/controllers/schemas/kit-lock")),
 	);
 	router.map(
 		routes.robots,

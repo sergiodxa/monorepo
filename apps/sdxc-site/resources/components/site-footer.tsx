@@ -123,6 +123,7 @@ function footerColumns() {
 				{ label: "Utilities", href: pkgHref.site("u") },
 				{ label: "Components", href: pkgHref.site("ui") },
 				{ label: "MCP server", href: routes.mcp.href() },
+				{ label: "JSON Schemas", href: routes.schemas.index.href() },
 			],
 		},
 		{
