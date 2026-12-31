@@ -159,4 +159,15 @@ describe("PackageTable", () => {
 		expect(getComputedStyle(frame).overflowX).toBe("auto");
 		expect(frame.scrollWidth).toBeGreaterThan(frame.clientWidth);
 	});
+	test("leaves the header row above the first package on a narrow screen", async () => {
+		await page.viewport(390, 600);
+		let host = mount([row("cache", 2, 2), row("zip", 1, 1)]);
+		let head = host.querySelector("thead");
+		let first = host.querySelector("tbody tr");
+		if (!head || !first) throw new Error("missing the table's rows");
+
+		expect(head.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			first.getBoundingClientRect().top + 1,
+		);
+	});
 });

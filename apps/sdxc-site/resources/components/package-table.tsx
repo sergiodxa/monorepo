@@ -28,6 +28,7 @@ import routes from "~/routes/web";
 /**
  * Where the header row pins: just under the site header, which is itself sticky, so the
  * column titles stay visible below it. The extra pixel is the site header's bottom border.
+ * A screen the table scrolls sideways on leaves the row in place at the top of the table.
  */
 const HEADER_OFFSET = "calc(var(--ui-landing-header-height) + 1px)";
 
@@ -149,7 +150,13 @@ export const PackageTable = clientEntry(
 			return (
 				<Table.Container mix={media("(min-width: 64rem)", overflow("visible"))}>
 					<Table aria-label="Downloads by package">
-						<Table.Header mix={[sticky(), insTop(HEADER_OFFSET), z(1), bg(), nowrap()]}>
+						<Table.Header
+							mix={[
+								bg(),
+								nowrap(),
+								media("(min-width: 64rem)", [sticky(), insTop(HEADER_OFFSET), z(1)]),
+							]}
+						>
 							<Table.Row>
 								<Table.Column sortDirection={direction("name")} mix={is("1%")}>
 									<Table.SortLink {...link("name")}>Package</Table.SortLink>

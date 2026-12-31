@@ -11,9 +11,10 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
-import { hstack, vstack } from "@sdxc/u/layout";
+import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { media } from "@sdxc/u/responsive";
 import { is, maxIs, mi, p } from "@sdxc/u/size";
-import { text, weight } from "@sdxc/u/typography";
+import { nowrap, text, weight } from "@sdxc/u/typography";
 import { Link } from "@sdxc/ui";
 import { Table } from "@sdxc/ui/app";
 import { StatStrip } from "@sdxc/ui/landing";
@@ -194,7 +195,7 @@ export default function StatsPage(handle: Handle<StatsPage.Props>) {
 				mix={[vstack({ gap: 10, align: "stretch" }), is("100%"), maxIs(300), mi("auto"), p(8, 4)]}
 			>
 				<header mix={vstack({ gap: 2, align: "stretch" })}>
-					<div mix={hstack({ gap: 3, align: "center", justify: "between" })}>
+					<div mix={[hstack({ gap: 3, align: "center", justify: "between" }), flexWrap()]}>
 						<h1 mix={[text("xl"), weight("bold"), fg("neutral.emphasis")]}>
 							{focus ? focus.stats.name : "Usage stats"}
 						</h1>
@@ -279,7 +280,7 @@ function RangePicker(handle: Handle<RangePicker.Props>) {
 		let labels: Record<Range, string> = { "30": "30 days", "90": "90 days", all: "All" };
 
 		return (
-			<nav aria-label="Range" mix={[hstack({ gap: 3, align: "center" }), text("sm")]}>
+			<nav aria-label="Range" mix={[hstack({ gap: 3, align: "center" }), text("sm"), nowrap()]}>
 				{(Object.keys(labels) as Range[]).map((range) =>
 					range === query.range ? (
 						<span
@@ -317,7 +318,9 @@ function PackageDetails(handle: Handle<PackageDetails.Props>) {
 			<section mix={vstack({ gap: 4, align: "stretch" })}>
 				<StatStrip>
 					<StatStrip.Item>
-						<StatStrip.Figure>{stats.latest ?? "—"}</StatStrip.Figure>
+						<StatStrip.Figure mix={media("(max-width: 48rem)", text("xl"))}>
+							{stats.latest ?? "—"}
+						</StatStrip.Figure>
 						<StatStrip.Label>Latest</StatStrip.Label>
 					</StatStrip.Item>
 					<StatStrip.Item>
