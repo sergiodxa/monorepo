@@ -408,3 +408,37 @@ describe("SplitView", () => {
 		expect(back?.dataset.rmxTarget).toBe("main");
 	});
 });
+
+describe("SplitView sidebar on a wide view", () => {
+	test("rules the folded rail off from the list, and only while it is folded", () => {
+		document.documentElement.style.setProperty("--ui-neutral-border", "rgb(200, 200, 200)");
+		onTestFinished(() => document.documentElement.removeAttribute("style"));
+		mount({ layout: { collapsed: ["sidebar"] } });
+		expect(getComputedStyle(pane("sidebar")).borderInlineEndWidth).toBe("1px");
+		expect(shown(divider("sidebar"))).toBe(false);
+		unmount();
+
+		mount({});
+		expect(getComputedStyle(pane("sidebar")).borderInlineEndWidth).toBe("0px");
+		expect(shown(divider("sidebar"))).toBe(true);
+	});
+
+	test("folds without covering the list when pressed before the page hydrates", () => {
+		mount({});
+		pane("sidebar").showPopover();
+		expect(shown(pane("sidebar"))).toBe(false);
+		expect(shown(pane("list"))).toBe(true);
+	});
+
+	test("closes an open sheet when the view widens, setting the sidebar beside the list", async () => {
+		let host = mount({}, 900);
+		pane("sidebar").showPopover();
+		expect(shown(pane("sidebar"))).toBe(true);
+
+		host.style.width = "1280px";
+		await expect.poll(() => pane("sidebar").matches(":popover-open")).toBe(false);
+		expect(pane("sidebar").getBoundingClientRect().right).toBeLessThanOrEqual(
+			pane("list").getBoundingClientRect().left,
+		);
+	});
+});

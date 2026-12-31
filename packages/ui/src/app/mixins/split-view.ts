@@ -46,6 +46,12 @@ function rootOf(node: Element): HTMLElement | null {
 	return node.closest<HTMLElement>("[data-split-view]");
 }
 
+/** Whether `root` is wide enough to set its sidebar beside the list. */
+function isWide(root: HTMLElement): boolean {
+	let rem = Number.parseFloat(getComputedStyle(root.ownerDocument.documentElement).fontSize);
+	return root.getBoundingClientRect().width >= WIDE_REM * rem;
+}
+
 /** The pane element named `pane` in `root`. */
 function paneOf(root: HTMLElement, pane: SplitViewPane): HTMLElement | null {
 	return root.querySelector<HTMLElement>(`[data-resizable-group] > [data-pane="${pane}"]`);
@@ -236,12 +242,7 @@ export const splitViewToggle: MixinFactory<
 				on<HTMLButtonElement, "click">("click", (event) => {
 					let root = event.currentTarget.ownerDocument.getElementById(viewId);
 					if (!root) return;
-					if (pane === "sidebar") {
-						let rem = Number.parseFloat(
-							getComputedStyle(root.ownerDocument.documentElement).fontSize,
-						);
-						if (root.getBoundingClientRect().width < WIDE_REM * rem) return;
-					}
+					if (pane === "sidebar" && !isWide(root)) return;
 					event.preventDefault();
 					setSplitViewCollapsed(root, pane, !collapsedPanes(root).includes(pane));
 				}),
@@ -319,9 +320,30 @@ function step(
 }
 
 /**
+ * Keeps the sidebar out of the top layer while the view is wide. One already open there was
+ * pressed before the page hydrated, so it collapses as that press asked; a sheet still open
+ * when the view widens closes, and the sidebar takes its place beside the list.
+ *
+ * @param root The split view.
+ * @param sidebar Its sidebar pane.
+ * @param signal Ends the watch.
+ */
+function settleWideSidebar(root: HTMLElement, sidebar: HTMLElement, signal: AbortSignal): void {
+	if (sidebar.matches(":popover-open") && isWide(root)) {
+		sidebar.hidePopover();
+		setSplitViewCollapsed(root, "sidebar", true);
+	}
+	let observer = new ResizeObserver(() => {
+		if (sidebar.matches(":popover-open") && isWide(root)) sidebar.hidePopover();
+	});
+	observer.observe(root);
+	signal.addEventListener("abort", () => observer.disconnect());
+}
+
+/**
  * Binds j/k to step through the list's items while the list keeps its scroll, keeps the
  * list's scroll offset across full page loads, and closes the sidebar sheet when one of
- * its links is followed.
+ * its links is followed or the view grows wide enough for the pane.
  *
  * @param listId The list pane's id.
  * @param sidebarId The sidebar pane's id, when the view has one.
@@ -379,6 +401,8 @@ export const splitViewKeys: MixinFactory<
 		);
 
 		let sidebar = ids.sidebar ? document.getElementById(ids.sidebar) : null;
+		let root = rootOf(list);
+		if (sidebar && root) settleWideSidebar(root, sidebar, handle.signal);
 		sidebar?.addEventListener(
 			"click",
 			(click) => {

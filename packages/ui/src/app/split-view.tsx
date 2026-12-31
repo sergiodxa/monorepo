@@ -50,6 +50,9 @@ const DEFAULT_KEY_SCOPE: SplitViewKeyScope = "page";
 /** Below this container width the sidebar is a sheet. */
 const SHEET_QUERY = `@container ${CONTAINER} (width < 64rem)` as const;
 
+/** From this container width the sidebar is a pane beside the list. */
+const WIDE_QUERY = `@container ${CONTAINER} (width >= 64rem)` as const;
+
 /** Below this container width the view shows one pane per route. */
 const SINGLE_QUERY = `@container ${CONTAINER} (width < 48rem)` as const;
 
@@ -209,6 +212,7 @@ export const SplitViewHandle: EntryComponent<SplitViewHandleProps> = clientEntry
 										flex: "0 0 1px",
 										zIndex: 1,
 										[whileRoot('[data-collapsed~="sidebar"]')]: { display: "none" },
+										":popover-open + &": { display: "none" },
 										[SHEET_QUERY]: { display: "none" },
 									}
 								: {
@@ -577,7 +581,7 @@ SplitView.Rail = function SplitViewRail(handle: Handle<SplitView.RailProps>) {
 
 /**
  * The sidebar pane and the divider after it: a column from 64rem that snaps to
- * `--ui-app-rail-width` when collapsed, showing its {@link SplitView.Rail} there, and a
+ * `--ui-app-rail-width` when collapsed, showing its {@link SplitView.Rail} there behind a rule, and a
  * `popover` sheet `--ui-app-sheet-width` wide below it, which a {@link SplitViewToggle} opens.
  *
  * @param handle Runtime handle carrying the pane's props.
@@ -632,6 +636,17 @@ SplitView.Sidebar = function SplitViewSidebar(handle: Handle<SplitView.SidebarPr
 								{
 									display: "block",
 								},
+							/**
+							 * The browser lifts an open popover out of the row, over the list. In a wide view
+							 * that is a press the page has yet to hydrate, so the sidebar folds away until
+							 * `splitViewKeys()` turns it into the rail.
+							 */
+							[WIDE_QUERY]: {
+								"&:popover-open": { display: "none" },
+								[whileRoot('[data-collapsed~="sidebar"]')]: {
+									borderInlineEnd: "1px solid var(--ui-neutral-border)",
+								},
+							},
 							[SHEET_QUERY]: {
 								"&:not(:popover-open)": { display: "none" },
 								"&:popover-open": {
