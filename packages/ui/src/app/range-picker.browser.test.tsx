@@ -273,6 +273,16 @@ describe("RangePicker", () => {
 		await expect.element(page.getByRole("button", { name: "Apply" })).toBeVisible();
 	});
 
+	test("gives the narrow calendar button the select's corners", () => {
+		let host = mount(300);
+		let select = getComputedStyle(host.querySelector("select")!);
+		let calendar = getComputedStyle(
+			host.querySelector('[data-slot="range-picker-select"] button[aria-label="Custom"]')!,
+		);
+
+		expect(calendar.borderRadius).toBe(select.borderRadius);
+	});
+
 	test("submits the preset with the kept parameters", async () => {
 		mount(640);
 		await userEvent.click(page.getByRole("button", { name: "Last 30 days" }));

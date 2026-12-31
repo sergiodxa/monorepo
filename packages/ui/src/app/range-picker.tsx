@@ -432,6 +432,7 @@ RangePicker.Custom = function RangePickerCustom(handle: Handle<RangePicker.Custo
 					command="toggle-popover"
 					aria-label={children}
 					data-range-key={shortcut?.toLowerCase()}
+					mix={[raw({ "--ui-button-icon-radius": "var(--ui-radius-md, 0.375rem)" })]}
 				>
 					<CalendarIcon size={14} aria-hidden="true" />
 				</Button>
