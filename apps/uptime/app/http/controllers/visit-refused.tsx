@@ -9,13 +9,8 @@
 
 import type { RequestContext } from "remix/router";
 
-import { flex, flexCol } from "@sdxc/u/layout";
-import { m, maxIs, minBs } from "@sdxc/u/size";
-import { LinkButton } from "@sdxc/ui";
-import { Empty } from "@sdxc/ui/app";
-
 import DocumentLayout from "~/resources/layouts/document";
-import routes from "~/routes/web";
+import VisitRefusedView from "~/resources/views/visit-refused";
 
 /**
  * Renders the refusal as a 403. A section of a page the visit can open renders as nothing
@@ -35,19 +30,11 @@ export default function visitRefused(ctx: RequestContext, person: string): Promi
 	return Promise.resolve(
 		ctx.render(
 			<DocumentLayout assets={ctx.assets} title={title} locale={ctx.locale}>
-				<main mix={[flex(), flexCol(), minBs("80vh")]}>
-					<Empty mix={[m("auto"), maxIs("480px")]}>
-						<Empty.Title>{title}</Empty.Title>
-						<Empty.Description>
-							{ctx.intl.t("support.refused.description", { person })}
-						</Empty.Description>
-						<Empty.Action>
-							<LinkButton href={routes.app.index.href()}>
-								{ctx.intl.t("support.refused.back")}
-							</LinkButton>
-						</Empty.Action>
-					</Empty>
-				</main>
+				<VisitRefusedView
+					title={title}
+					description={ctx.intl.t("support.refused.description", { person })}
+					backLabel={ctx.intl.t("support.refused.back")}
+				/>
 			</DocumentLayout>,
 			{ status: 403 },
 		),
