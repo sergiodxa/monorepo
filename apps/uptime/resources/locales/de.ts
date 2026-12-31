@@ -5924,7 +5924,7 @@ export default {
 				instructions: {
 					title: "So verifizieren Sie Ihre Domain",
 					description:
-						"Um Ihre Domain zu verifizieren, fügen Sie den folgenden TXT-Eintrag zu Ihren DNS-Einstellungen hinzu:",
+						"Um Ihre Domain zu verifizieren, fügen Sie den folgenden {#code}TXT{/code}-Eintrag zu Ihren DNS-Einstellungen hinzu:",
 
 					record: {
 						name: {

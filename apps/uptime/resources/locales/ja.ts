@@ -5824,7 +5824,8 @@ export default {
 
 				instructions: {
 					title: "ドメインを確認する方法",
-					description: "ドメインを確認するには、DNS設定に以下のTXTレコードを追加してください：",
+					description:
+						"ドメインを確認するには、DNS設定に以下の{#code}TXT{/code}レコードを追加してください：",
 
 					record: {
 						name: {

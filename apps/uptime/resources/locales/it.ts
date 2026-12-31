@@ -5894,7 +5894,7 @@ export default {
 				instructions: {
 					title: "Come verificare il suo dominio",
 					description:
-						"Per verificare il suo dominio, aggiunga il seguente record TXT alle sue impostazioni DNS:",
+						"Per verificare il suo dominio, aggiunga il seguente record {#code}TXT{/code} alle sue impostazioni DNS:",
 
 					record: {
 						name: {

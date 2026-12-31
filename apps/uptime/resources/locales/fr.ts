@@ -5919,7 +5919,7 @@ export default {
 				instructions: {
 					title: "Comment vérifier votre domaine",
 					description:
-						"Pour vérifier votre domaine, ajoutez l'enregistrement TXT suivant à vos paramètres DNS :",
+						"Pour vérifier votre domaine, ajoutez l'enregistrement {#code}TXT{/code} suivant à vos paramètres DNS :",
 
 					record: {
 						name: {
