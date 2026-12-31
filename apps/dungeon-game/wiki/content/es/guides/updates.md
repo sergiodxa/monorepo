@@ -7,6 +7,16 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 31 de diciembre de 2026, dibujos más rápidos
+
+**Cambió**
+
+- El juego pinta más rápido. Preparar los dibujos de un piso lleva cerca de un tercio menos de tiempo, y mostrarte con otra ropa u otra armadura es casi inmediato. Todo se ve igual que antes.
+
+**Arreglado**
+
+- El hacha de Sunna tiene su hoja de acero cuando pelea a tu lado. Antes se veía solo el borde, y a través de ella el suelo.
+
 ## 30 de diciembre de 2026, el suelo que pisás
 
 **Nuevo**

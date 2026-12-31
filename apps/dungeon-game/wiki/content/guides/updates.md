@@ -7,6 +7,16 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 31 December 2026, faster drawings
+
+**Changed**
+
+- The game paints faster. Getting the drawings of a floor ready takes about a third less time, and showing you in other clothes or armor is almost instant. Everything looks the same as before.
+
+**Fixed**
+
+- The axe of Sunna has its blade of steel when they fight beside you. It showed only the edge, with the floor seen through it.
+
 ## 30 December 2026, the ground you walk on
 
 **New**
