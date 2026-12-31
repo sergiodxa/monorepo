@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import type { FreeBusy as FreeBusyTypes } from "./free-busy.js";
 
 import { FreeBusy } from "./free-busy.js";
@@ -234,6 +236,14 @@ describe("FreeBusy", () => {
 		let grid = mounted.container.querySelector<HTMLElement>('[data-slot="free-busy"]')!;
 		expect(grid.querySelectorAll('[data-slot="free-busy-person"]')).toHaveLength(0);
 		expect(grid.querySelector('[data-slot="free-busy-axis"]')).not.toBeNull();
+	});
+
+	test("counts the step lines from the day's start in both directions", () => {
+		let lines = mount().querySelector<HTMLElement>('[data-slot="free-busy-lines"]')!;
+		lines.style.setProperty("--ui-neutral-border", "gray");
+		expect(getComputedStyle(lines).backgroundImage).toContain("(to right,");
+		rightToLeft();
+		expect(getComputedStyle(lines).backgroundImage).toContain("(to left,");
 	});
 
 	test("keeps a phone's page as wide as the screen", async () => {

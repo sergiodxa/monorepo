@@ -295,8 +295,8 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 								gridColumn: "2",
 								zIndex: "0",
 								pointerEvents: "none",
-								backgroundImage:
-									"repeating-linear-gradient(to right, color-mix(in oklch, var(--ui-neutral-border) 50%, transparent) 0 1px, transparent 1px var(--ui-free-busy-step))",
+								backgroundImage: stepLines("right"),
+								"&:dir(rtl)": { backgroundImage: stepLines("left") },
 							}),
 						]}
 					>
@@ -449,6 +449,16 @@ function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: st
 			</a>
 		);
 	};
+}
+
+/**
+ * The faint lines of the column granularity, counted from the day's start so every other one
+ * lands under its hour line.
+ *
+ * @param end The side the day runs toward.
+ */
+function stepLines(end: "left" | "right"): string {
+	return `repeating-linear-gradient(to ${end}, color-mix(in oklch, var(--ui-neutral-border) 50%, transparent) 0 1px, transparent 1px var(--ui-free-busy-step))`;
 }
 
 /** The name cells' shared look: pinned to the start edge while the tracks scroll under it. */
