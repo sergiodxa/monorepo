@@ -114,7 +114,7 @@ const NEW_MENU_ID = "dashboard-new-menu";
  * The dashboard's one primary action: a menu of everything the CMS creates, writing first,
  * so starting any kind of post is one click from the overview.
  */
-function NewMenu() {
+export function NewMenu() {
 	return () => (
 		<>
 			<Button
