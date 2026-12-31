@@ -9,32 +9,16 @@
 
 import type { Handle } from "remix/component";
 
-import { vstack } from "@sdxc/u/layout";
-import { Button, Form, Input, Switch, TextField } from "@sdxc/ui";
 import { getContext } from "remix/middleware/async-context";
 
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 
-import { fieldIssue, submittedChecked, submittedText } from "~/app/http/validators/form-submission";
-import {
-	DEFAULT_COOLDOWN_MINUTES,
-	MIN_REPEAT_COOLDOWN_MINUTES,
-} from "~/app/services/alerts/policy";
-import { TEAM_WIDE_MONITOR_SCOPE } from "~/app/services/monitor-scope";
-import { withPrefix } from "~/app/services/prefixed-translate";
 import { getViewer } from "~/app/services/viewer";
-import AlertChannelFields from "~/resources/components/alert-channel-fields";
-import Field from "~/resources/components/field";
-import FormPage from "~/resources/components/form-page";
-import MonitorScopeField from "~/resources/components/monitor-scope-field";
-import SettingsSection from "~/resources/components/settings-section";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
+import NewAlertView from "~/resources/views/alerts/new-view";
 import routes from "~/routes/web";
-
-/** `id` of the cooldown's error, which the input names in `aria-describedby`. */
-const COOLDOWN_ERROR_ID = "alert-cooldown-error";
 
 export namespace NewAlertPage {
 	export interface Props {
@@ -56,9 +40,7 @@ export default function NewAlertPage(handle: Handle<NewAlertPage.Props>) {
 		if (!viewer) throw new Error("requireUser must run before this page renders");
 		let { scopeGroups, submission } = handle.props;
 
-		let t = withPrefix(ctx.intl.t, "page.alerts.form.fields");
 		let indexHref = routes.app.team.alerts.index.href({ team: ctx.team.slug });
-		let cooldownIssue = fieldIssue(submission, "cooldown_minutes");
 
 		return (
 			<DocumentLayout
@@ -80,102 +62,12 @@ export default function NewAlertPage(handle: Handle<NewAlertPage.Props>) {
 						},
 					]}
 				>
-					<FormPage>
-						<Form
-							method="post"
-							action={routes.actions.alert.create.href({ team: ctx.team.slug })}
-							issues={submission?.issues}
-						>
-							<div mix={[vstack({ gap: 12 })]}>
-								<SettingsSection
-									id="basics"
-									title={ctx.intl.t("page.createAlert.form.sections.basics.title")}
-									description={ctx.intl.t("page.createAlert.form.sections.basics.description")}
-								>
-									<SettingsSection.Card>
-										<SettingsSection.Body>
-											<TextField
-												name="name"
-												required
-												defaultValue={submittedText(submission, "name", "")}
-											>
-												<TextField.Label>{t("name.label")}</TextField.Label>
-											</TextField>
-
-											<MonitorScopeField
-												groups={scopeGroups}
-												selected={TEAM_WIDE_MONITOR_SCOPE}
-												description={t("scope.description")}
-												intl={ctx.intl}
-												submission={submission}
-											/>
-										</SettingsSection.Body>
-									</SettingsSection.Card>
-								</SettingsSection>
-
-								<SettingsSection
-									id="channel"
-									title={ctx.intl.t("page.createAlert.form.sections.channel.title")}
-									description={ctx.intl.t("page.createAlert.form.sections.channel.description")}
-								>
-									<SettingsSection.Card>
-										<SettingsSection.Body>
-											<AlertChannelFields intl={ctx.intl} submission={submission} />
-										</SettingsSection.Body>
-									</SettingsSection.Card>
-								</SettingsSection>
-
-								<SettingsSection
-									id="delivery"
-									title={ctx.intl.t("page.createAlert.form.sections.delivery.title")}
-									description={ctx.intl.t("page.createAlert.form.sections.delivery.description")}
-								>
-									<SettingsSection.Card>
-										<SettingsSection.Body>
-											<Switch
-												name="notify_on_recovery"
-												value="true"
-												defaultChecked={submittedChecked(submission, "notify_on_recovery", true)}
-											>
-												{t("notifyOnRecovery.label")}
-											</Switch>
-
-											<Field
-												label={t("cooldownMinutes.label")}
-												description={t("cooldownMinutes.description", {
-													floor: MIN_REPEAT_COOLDOWN_MINUTES,
-												})}
-												error={cooldownIssue}
-												errorId={COOLDOWN_ERROR_ID}
-											>
-												<Input
-													type="number"
-													name="cooldown_minutes"
-													/**
-													 * Raising `min` above 0 would block saving any alert already stored below
-													 * {@link MIN_REPEAT_COOLDOWN_MINUTES}, since this field is prefilled from the
-													 * row; dispatch enforces the real floor on every stored value regardless.
-													 */
-													min={0}
-													max={1440}
-													defaultValue={submittedText(
-														submission,
-														"cooldown_minutes",
-														String(DEFAULT_COOLDOWN_MINUTES),
-													)}
-													aria-invalid={cooldownIssue ? "true" : undefined}
-													aria-describedby={cooldownIssue ? COOLDOWN_ERROR_ID : undefined}
-												/>
-											</Field>
-										</SettingsSection.Body>
-										<SettingsSection.Footer>
-											<Button type="submit">{ctx.intl.t("page.alerts.form.cta")}</Button>
-										</SettingsSection.Footer>
-									</SettingsSection.Card>
-								</SettingsSection>
-							</div>
-						</Form>
-					</FormPage>
+					<NewAlertView
+						scopeGroups={scopeGroups}
+						submission={submission}
+						team={ctx.team}
+						intl={ctx.intl}
+					/>
 				</AppShell>
 			</DocumentLayout>
 		);
