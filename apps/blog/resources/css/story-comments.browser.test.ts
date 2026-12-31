@@ -10,6 +10,7 @@
 
 import { afterEach, describe, expect, test } from "vitest";
 
+import STORIES_STYLESHEET from "./stories.css?raw";
 import STYLESHEET from "./story-comments.css?raw";
 
 /** A drawer shaped like the one the chapter opens, holding a thread with a short form. */
@@ -62,5 +63,30 @@ describe("paragraph drawer", () => {
 		expect(box.paddingLeft).toBe(box.paddingRight);
 		expect(cross.marginLeft).toBe(cross.marginRight);
 		expect(cross.inlineSize).toBe("18px");
+	});
+});
+
+/** Mounts `html` on a story page under both of its stylesheets. */
+function mountOnStory(html: string): void {
+	let style = document.createElement("style");
+	style.dataset.test = "";
+	style.textContent = STORIES_STYLESHEET + STYLESHEET;
+	document.head.appendChild(style);
+	document.documentElement.classList.add("stories");
+	document.body.innerHTML = html;
+}
+
+describe("comments on a story page", () => {
+	afterEach(() => document.documentElement.classList.remove("stories"));
+
+	test("read the stand-in's link in the button's own color", () => {
+		mountOnStory(
+			`<div class="comment-form"><a class="comment-shell-post" href="#">Post comment</a></div>
+			<div class="comment-buttons"><button type="submit">Post comment</button></div>`,
+		);
+		let link = getComputedStyle(document.querySelector(".comment-shell-post")!);
+		let button = getComputedStyle(document.querySelector(".comment-buttons button")!);
+		expect(link.color).toBe(button.color);
+		expect(link.backgroundColor).toBe(button.backgroundColor);
 	});
 });
