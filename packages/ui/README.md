@@ -746,6 +746,7 @@ Each mixin module documents why it needs JavaScript and what still works without
 | `channelSync()`                 | a `ColorSlider` group           | Sibling channel gradients that follow each other.                                   |
 | `clearField()`                  | `SearchField` clear button      | Empties its `commandfor` input.                                                     |
 | `comboboxFilter()`              | `ComboBox.Input`                | As-you-type narrowing.                                                              |
+| `comboboxToggle()`              | `ComboBox.Button`               | Opens and closes the list, a `<datalist>` included.                                 |
 | `commandFilter(model)`          | `Command`                       | Items hidden by a `FilterModel` query.                                              |
 | `commandKeys(model)`            | `Command`                       | Arrow keys over matches; Enter activates the active item's link/button.             |
 | `copyFeedback(copiedLabel)`     | a copy button                   | `data-copied` for 2s and the label announced after a copy.                          |

@@ -15,6 +15,7 @@ export * from "./carousel-controls.js";
 export * from "./character-count.js";
 export * from "./clear-field.js";
 export * from "./combobox-filter.js";
+export * from "./combobox-toggle.js";
 export * from "./command-filter.js";
 export * from "./command-keys.js";
 export * from "./confirm-phrase.js";

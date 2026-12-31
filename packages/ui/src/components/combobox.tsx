@@ -143,12 +143,13 @@ ComboBox.Input = function ComboBoxInput(handle: Handle<ComboBox.InputProps>) {
  * Renders {@link ComboBox}'s trailing disclosure glyph: a native `<button>`
  * pulled back over {@link ComboBox.Input}'s padding so it reads as part of
  * the same field, its chevron marked `aria-hidden` since it carries no text.
- * Its pointer target grows to `--ui-target-size` past its drawn 28px box.
+ * Its pointer target grows to `--ui-target-size` past its drawn 28px box, and
+ * `comboboxToggle()` in its `mix` makes a press open the list.
  *
  * @param handle Runtime handle carrying the host `<button>`'s props.
  * @returns The render function producing the button's markup.
  * @example
- * <ComboBox.Button aria-label={t("form.fruit.toggle")} />
+ * <ComboBox.Button aria-label={t("form.fruit.toggle")} mix={comboboxToggle()} />
  */
 ComboBox.Button = function ComboBoxButton(handle: Handle<ComboBox.ButtonProps>) {
 	return () => {

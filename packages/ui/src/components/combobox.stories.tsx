@@ -9,7 +9,7 @@
 import type { Handle } from "@remix-run/component";
 import type { Stories } from "@sdxc/stories";
 
-import { clientEntry, on } from "@remix-run/component";
+import { clientEntry } from "@remix-run/component";
 import * as combobox from "@remix-run/ui/combobox";
 import { rounded } from "@sdxc/u/effects";
 import { cursor } from "@sdxc/u/general";
@@ -17,7 +17,7 @@ import { vstack } from "@sdxc/u/layout";
 import { overflowY } from "@sdxc/u/overflow";
 import { maxBs, maxIs } from "@sdxc/u/size";
 
-import { comboboxFilter } from "../mixins/index.js";
+import { comboboxFilter, comboboxToggle } from "../mixins/index.js";
 import { floatingSurface, surfaceInset } from "../styles/index.js";
 
 import { ComboBox } from "./combobox.js";
@@ -78,8 +78,8 @@ const ZONES = [
 ];
 
 /**
- * A time zone field hydrated so the draft text drives the list and the pick shows beneath it. Its
- * button sends the field the arrow key that opens the list, and `open` presses it as the story loads.
+ * A time zone field hydrated so the draft text drives the list and the pick shows beneath it; `open`
+ * presses its button as the story loads.
  */
 export const TimeZoneField = clientEntry(
 	import.meta.url,
@@ -107,13 +107,7 @@ export const TimeZoneField = clientEntry(
 						<ComboBox.Button
 							aria-label="Show every time zone"
 							data-story-press={handle.props.open ? "" : undefined}
-							mix={on<HTMLButtonElement, "click">("click", (event) => {
-								let input = event.currentTarget.ownerDocument.getElementById("timezone");
-								input?.focus();
-								input?.dispatchEvent(
-									new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
-								);
-							})}
+							mix={comboboxToggle()}
 						/>
 					</ComboBox.Group>
 					<combobox.PopoverContext>

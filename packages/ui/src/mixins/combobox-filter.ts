@@ -56,13 +56,15 @@ export class ComboboxFilterChangeEvent extends Event {
  * @example
  * <combobox.Context name="airport">
  *   <input mix={[inputStyle, comboboxFilter()]} placeholder="Search airports" />
- *   <div mix={[popoverStyle, combobox.popover()]}>
- *     <div mix={[listStyle, combobox.list()]}>
- *       {airports.map((airport) => (
- *         <div key={airport.value} mix={[optionStyle, combobox.option(airport)]}>{airport.label}</div>
- *       ))}
+ *   <combobox.PopoverContext>
+ *     <div mix={[popoverStyle, combobox.popover()]}>
+ *       <div mix={[listStyle, combobox.list()]}>
+ *         {airports.map((airport) => (
+ *           <div key={airport.value} mix={[optionStyle, combobox.option(airport)]}>{airport.label}</div>
+ *         ))}
+ *       </div>
  *     </div>
- *   </div>
+ *   </combobox.PopoverContext>
  * </combobox.Context>
  */
 export const comboboxFilter: MixinFactory<HTMLInputElement> = createMixin<HTMLInputElement>(
