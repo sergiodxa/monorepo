@@ -62,8 +62,7 @@ function EmptyPlace(handle: Handle<EmptyPlace.Props>) {
 	return () => {
 		let { autofocus, piece, t } = handle.props;
 		let { id, name, state, weapon } = piece;
-		let { grid, palette } = iconOfPiece(id, weapon);
-		let shape = Object.fromEntries(Object.keys(palette).map((key) => [key, SHADE]));
+		let shape = iconOfPiece(id, weapon).bitmap.silhouette(SHADE);
 		let text = t(`belongings.collection.places.${PLACE_TEXTS[state]}`, { item: name });
 		return (
 			<Slot id={placeId(id)} label={text} foot={text} isEmpty autofocus={autofocus}>
@@ -74,7 +73,7 @@ function EmptyPlace(handle: Handle<EmptyPlace.Props>) {
 						boxShadow: `inset 0 0 0 ${px(1)} ${INK.row}`,
 					})}
 				>
-					<PixelIcon grid={grid} palette={shape} />
+					<PixelIcon bitmap={shape} />
 				</span>
 			</Slot>
 		);

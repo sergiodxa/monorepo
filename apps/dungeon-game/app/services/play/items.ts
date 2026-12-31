@@ -12,6 +12,7 @@ import type { Dye } from "~/app/services/game/look";
 import type { Shape } from "~/app/services/game/loot";
 import type { SetMember } from "~/app/services/game/sets/kinds";
 import type { Item, Material, WeaponKind } from "~/app/services/game/types";
+import type { Art, Plate } from "~/resources/art/bitmap";
 import type { Drawing } from "~/resources/art/item";
 import type en from "~/resources/locales/en";
 
@@ -98,13 +99,13 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 const OWN_ICONS = { ...TROPHY_ICONS, ...PIECE_ICONS, ...SET_ICONS };
 
 /** The drawing of a piece of a set by its name, for one still missing, and the kind the weapon of Tiamat has. */
-export function iconOfPiece(piece: SetMember, weapon: WeaponKind = "long-sword"): Drawing {
+export function iconOfPiece(piece: SetMember, weapon: WeaponKind = "long-sword"): Plate {
 	if (piece === "tiamat-hand") return FANG_ICONS[weapon];
 	return SET_ICONS[piece];
 }
 
 /** The drawing of an item, with the armor of the body in the dye it is painted. */
-export function iconFor(item: Item, paint: Dye | null = null): Drawing {
+export function iconFor(item: Item, paint: Dye | null = null): Art {
 	if (item.type === "weapon" && isFang(item)) return FANG_ICONS[item.weapon];
 	if (isEquipment(item) && item.unique !== null && Object.hasOwn(OWN_ICONS, item.unique)) {
 		return OWN_ICONS[item.unique as keyof typeof OWN_ICONS];

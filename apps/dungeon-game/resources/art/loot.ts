@@ -15,7 +15,7 @@ import type { Outfit } from "./hero";
 import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
 
-import { flatOf } from "./bitmap";
+import { flatOf, rowsOf } from "./bitmap";
 import { heroFrames, heroPalette } from "./hero";
 import { Sketch } from "./sketch";
 import { METAL_COLORS, WEAPONS } from "./weapons";
@@ -217,6 +217,9 @@ export function fade(color: string, share: number): string {
 		.join("")}`;
 }
 
+/** The keys of the rows of a blade, which name its colors too. */
+const BLADE = { o: "o", b: "b", a: "a", A: "A", g: "g", r: "r", k: "k", K: "K" };
+
 /** Draws an adventurer lying on their back, eyes shut, with their blade fallen beside them. */
 function fallen(
 	{ look, outfit }: (typeof VICTIMS)[number],
@@ -226,7 +229,7 @@ function fallen(
 	let body = heroFrames(look, outfit).walk.down[0]!.map((row) => row.replaceAll(/[we]/g, "S"));
 	let lying = Array.from({ length: 16 }, (_, y) => body.map((row) => row[15 - y]!).join(""));
 	let blank = ".".repeat(lying[0]!.length);
-	let blade = WEAPONS["short-sword"].iron.grid;
+	let blade = rowsOf(WEAPONS["short-sword"].iron, BLADE);
 	let turned = Array.from({ length: 7 }, (_, y) => blade.map((row) => row[6 - y]!).join(""));
 	let rows = [...lying, blank, blank, blank];
 	let grid = rows.map((row, y) => {

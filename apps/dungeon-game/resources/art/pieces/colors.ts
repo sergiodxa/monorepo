@@ -1,0 +1,145 @@
+/**
+ * The colors of the pieces with a name that are seen in a hand, by the keys of their drawings. Each has colors of
+ * its own whatever it is made of, and its icon shares them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Palette } from "../sprite";
+
+/** The outline of what a hand holds. */
+export const OUTLINE = "#1d1626";
+
+/** The colors of each piece, by its id. */
+export const PIECE_COLORS = {
+	robin: {
+		b: "#f0f4fc",
+		g: "#48a050",
+		k: "#d8a058",
+		K: "#8c5830",
+		w: "#f0e8d0",
+		s: "#c08850",
+		f: "#68d060",
+	},
+	medea: {
+		b: "#e8f0d8",
+		v: "#58c850",
+		g: "#b070e8",
+		G: "#6c3ca0",
+		r: "#ffe060",
+		p: "#386048",
+		P: "#203c30",
+	},
+	spartacus: {
+		b: "#e8ecf4",
+		a: "#a4acbc",
+		A: "#687084",
+		g: "#c89048",
+		G: "#805028",
+		r: "#e84838",
+		R: "#982030",
+		c: "#c0c4d0",
+		C: "#70788c",
+	},
+	nuada: {
+		l: "#68c8ff",
+		w: "#ffffff",
+		y: "#fff4a0",
+		s: "#f0f4fc",
+		S: "#a0b0c8",
+		b: "#48e0ff",
+		k: "#405888",
+	},
+	joyeuse: {
+		w: "#ffffff",
+		v: "#d8b0ff",
+		V: "#9860d8",
+		r: "#ffb0c0",
+		R: "#e05880",
+		y: "#fff0a0",
+		Y: "#f0b030",
+		t: "#a0f8e0",
+		T: "#30b0a0",
+		g: "#ffd850",
+		G: "#c08020",
+		q: "#f04050",
+		k: "#3858b0",
+		K: "#24387c",
+	},
+	dagda: {
+		n: "#c89060",
+		k: "#94603c",
+		K: "#5c3828",
+		e: "#80f090",
+		g: "#c88838",
+		G: "#7c4c20",
+		y: "#ffd070",
+	},
+	quixote: {
+		a: "#d0d4e0",
+		A: "#8088a0",
+		w: "#fff4dc",
+		W: "#c8b090",
+		r: "#e05040",
+		R: "#982c34",
+		k: "#a87040",
+		K: "#684024",
+		n: "#d89c60",
+	},
+	triton: {
+		c: "#ff9080",
+		C: "#d04858",
+		w: "#fff4e0",
+		p: "#f8c8a0",
+		P: "#c07868",
+		t: "#40b8c0",
+		T: "#207080",
+		g: "#70d860",
+		G: "#308840",
+	},
+	ayar: {
+		b: "#f0c8a8",
+		a: "#c07850",
+		A: "#804838",
+		y: "#ffd040",
+		r: "#e84840",
+		R: "#982838",
+		t: "#30c0a8",
+	},
+	discobolus: { b: "#ffe0a0", a: "#d89448", A: "#8c5028", g: "#a86430", G: "#f0b868" },
+	merlin: { n: "#d8b088", k: "#a07850", K: "#604030", w: "#ffffff", x: "#60b0ff" },
+	midas: { w: "#fffce0", y: "#ffd840", Y: "#e09820", G: "#a86018", r: "#ff5060" },
+	arthur: {
+		w: "#c4dcff",
+		b: "#8cb8ff",
+		l: "#4878e0",
+		L: "#3460c8",
+		B: "#203c90",
+		y: "#ffd848",
+		Y: "#d08c20",
+	},
+	nights: {
+		m: "#a03878",
+		M: "#602050",
+		g: "#f0c048",
+		n: "#202c78",
+		w: "#fff0c8",
+		y: "#f8a848",
+		Y: "#602050",
+		d: "#c8b090",
+	},
+	morgana: { x: "#b8ffd8", y: "#40b890", z: "#205868", w: "#e0f0ff", k: "#585070", K: "#302840" },
+	crystal: { w: "#ffffff", x: "#b8f4ff", y: "#68c0f0", z: "#3870c0" },
+	oberon: {
+		w: "#fffcf0",
+		d: "#c8c0d8",
+		s: "#e8f0ff",
+		S: "#8898b8",
+		g: "#58b850",
+		f: "#ff90c0",
+		v: "#ffe060",
+	},
+	rosetta: { n: "#606078", m: "#484860", M: "#303044", y: "#ffd890", t: "#90e0d8", c: "#e8e0f0" },
+	ironmask: { b: "#d0d4dc", a: "#8c90a0", A: "#585c70", r: "#ffc060", g: "#444858" },
+} as const satisfies Readonly<Record<string, Palette>>;

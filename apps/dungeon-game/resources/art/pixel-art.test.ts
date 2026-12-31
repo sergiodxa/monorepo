@@ -12,7 +12,7 @@ import { expect, test } from "vitest";
 import type { Flat } from "~/app/test/pixel-art";
 
 import { DEFAULT_LOOK } from "~/app/services/game/look";
-import { bitmapOf, expectTheSame, isSame } from "~/app/test/pixel-art";
+import { bitmapOf, expectTheSame, isSame, writtenOf } from "~/app/test/pixel-art";
 
 import { SHIELDS } from "./gear";
 import { GOD_STATUES } from "./gods";
@@ -37,9 +37,9 @@ function figures(): Flat[] {
 test.each<[string, () => Flat[]]>([
 	["the character", figures],
 	["the statues", () => Object.values(GOD_STATUES)],
-	["the shields", () => Object.values(SHIELDS)],
-	["the pieces", () => Object.values(PIECE_ICONS)],
-	["the sets", () => Object.values(SET_ICONS)],
+	["the shields", () => Object.values(SHIELDS).map((bitmap) => writtenOf({ bitmap }))],
+	["the pieces", () => Object.values(PIECE_ICONS).map(writtenOf)],
+	["the sets", () => Object.values(SET_ICONS).map(writtenOf)],
 	[
 		"the dungeon",
 		() => Object.values(DUNGEON_TILES).map((grid) => ({ grid, palette: DUNGEON_PALETTES[0]! })),

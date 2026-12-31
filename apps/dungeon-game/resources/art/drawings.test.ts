@@ -22,9 +22,11 @@ import {
 	SKINS,
 } from "~/app/services/game/look";
 import { MOUNTS } from "~/app/services/game/mounts/kinds";
+import { writtenOf } from "~/app/test/pixel-art";
 
 import type { AllyLook } from "./allies/look";
 import type { BodyLook, FeetLook, HandsLook, HeadLook } from "./attire/index";
+import type { Art } from "./bitmap";
 import type { Material, Outfit } from "./hero";
 import type { Grid, Palette } from "./sprite";
 
@@ -66,6 +68,12 @@ function expectWhole(grid: Grid, palette: Palette, size?: { width: number; heigh
 	if (size !== undefined) expect([grid[0]!.length, grid.length]).toEqual([size.width, size.height]);
 	let keys = new Set(grid.join("").replaceAll(".", ""));
 	expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
+}
+
+/** Checks the size of something to show, whichever way it is written, and that it has a color for each pixel. */
+function expectWholeArt(art: Art, size?: { width: number; height: number }): void {
+	let { grid, palette } = writtenOf(art);
+	expectWhole(grid, palette, size);
 }
 
 /** Checks a character in every pose. */
@@ -308,17 +316,16 @@ test("every item is whole", () => {
 });
 
 test("every trophy is whole in the hand and in the menus", () => {
-	for (let { grid, palette } of Object.values(HELD_TROPHIES)) expectWhole(grid, palette);
-	for (let { grid, palette } of Object.values(TROPHY_ICONS))
-		expectWhole(grid, palette, { width: 16, height: 16 });
+	for (let bitmap of Object.values(HELD_TROPHIES)) expectWholeArt({ bitmap });
+	for (let icon of Object.values(TROPHY_ICONS)) expectWholeArt(icon, { width: 16, height: 16 });
 });
 
 test("every legendary piece with a drawing of its own is whole in the hand and in the menus", () => {
-	for (let { grid, palette } of Object.values(HELD_PIECES)) expectWhole(grid, palette);
-	for (let { grid, palette } of Object.values(RIMS)) expectWhole(grid, palette);
-	for (let { grid, palette } of Object.values(BOW_PIECES.robin)) expectWhole(grid, palette);
-	for (let { grid, palette } of Object.values({ ...PIECE_ICONS, ...SET_ICONS }))
-		expectWhole(grid, palette, { width: 16, height: 16 });
+	for (let bitmap of Object.values(HELD_PIECES)) expectWholeArt({ bitmap });
+	for (let bitmap of Object.values(RIMS)) expectWholeArt({ bitmap });
+	for (let [, bitmap] of BOW_PIECES.robin) expectWholeArt({ bitmap });
+	for (let icon of Object.values({ ...PIECE_ICONS, ...SET_ICONS }))
+		expectWholeArt(icon, { width: 16, height: 16 });
 });
 
 test("the glow is whole at work, over something that does not fit and in the menus", () => {

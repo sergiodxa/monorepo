@@ -13,7 +13,7 @@ import { css, on } from "remix/component";
 
 import type { GodId } from "~/app/services/game/types";
 import type { Artwork, HeroPictures } from "~/resources/art/artwork";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 import type { Grid } from "~/resources/art/sprite";
 
 import { GIFTS, GOD_BRANCHES } from "~/app/services/game/gifts";
@@ -114,7 +114,7 @@ const CROSS: Grid = [
 
 namespace Gift {
 	export interface Props {
-		icon: Drawing;
+		icon: Art;
 		/** What the row tells of, for a screen reader, where the drawing alone says it. */
 		about?: string;
 		/** Whether the drawing is a thing the character holds, which goes in a sunken place. */
@@ -143,7 +143,7 @@ function Gift(handle: Handle<Gift.Props>) {
 					style={isHeld ? { background: INK.well, outline: `${px(1)} solid ${INK.seam}` } : {}}
 					mix={css({ flex: "none", padding: px(1) })}
 				>
-					<PixelIcon grid={icon.grid} palette={icon.palette} label={about} />
+					<PixelIcon {...icon} label={about} />
 				</span>
 				<span mix={css({ textShadow: `${px(1)} ${px(1)} 0 ${INK.seam}` })}>{children}</span>
 			</li>

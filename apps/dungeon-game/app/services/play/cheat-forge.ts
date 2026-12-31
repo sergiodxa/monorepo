@@ -10,7 +10,7 @@ import type { Cheat } from "~/app/services/game/cheats/cheats";
 import type { NamedRequest, PieceGroup } from "~/app/services/game/cheats/forge";
 import type { CommissionRequest } from "~/app/services/game/economy/state";
 import type { EffectId, Equipment, Material, Rarity, UniqueId } from "~/app/services/game/types";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { RARITY } from "~/app/services/game/balance";
 import {
@@ -43,7 +43,7 @@ export interface ForgeEntry {
 	id: string;
 	name: string;
 	rarity: Rarity;
-	icon: Drawing;
+	icon: Art;
 	/** Whether the playthrough has it already, so there is no second one of it. */
 	isHad: boolean;
 }

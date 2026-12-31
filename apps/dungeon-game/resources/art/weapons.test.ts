@@ -9,6 +9,7 @@
 import { describe, expect, test } from "vitest";
 
 import { DEFAULT_LOOK, HAIRSTYLES } from "~/app/services/game/look";
+import { writtenOf } from "~/app/test/pixel-art";
 
 import type { Material, View } from "./hero";
 import type { Drawing } from "./item";
@@ -31,24 +32,24 @@ function expectWhole({ grid, palette }: Pick<Drawing, "grid" | "palette">): void
 }
 
 test.each(METALS)("every weapon of %s is whole", (metal) => {
-	for (let weapon of Object.values(WEAPONS)) expectWhole(weapon[metal]);
-	for (let bow of Object.values(BOWS[metal])) expectWhole(bow);
-	expectWhole(ARROWS[metal]);
+	for (let weapon of Object.values(WEAPONS)) expectWhole(writtenOf({ bitmap: weapon[metal] }));
+	for (let [, bitmap] of BOWS[metal]) expectWhole(writtenOf({ bitmap }));
+	expectWhole(writtenOf({ bitmap: ARROWS[metal] }));
 });
 
 test("a bow keeps its size as its string goes back", () => {
-	let { full, half, rest } = BOWS.iron;
-	for (let { grid } of [half, full]) {
-		expect([grid.length, grid[0]!.length]).toEqual([rest.grid.length, rest.grid[0]!.length]);
+	let [rest, half, full] = (["rest", "half", "full"] as const).map((pull) => BOWS.iron.frame(pull));
+	for (let { height, width } of [half!, full!]) {
+		expect([height, width]).toEqual([rest!.height, rest!.width]);
 	}
-	expect(full.grid).not.toEqual(half.grid);
+	expect(full!.toImage()).not.toEqual(half!.toImage());
 });
 
 test("each grip is on the drawing of its weapon", () => {
 	for (let [kind, [x, y]] of Object.entries(GRIPS)) {
-		let grid =
-			kind === "bow" ? BOWS.iron.rest.grid : WEAPONS[kind as keyof typeof WEAPONS].iron.grid;
-		expect(grid[Math.floor(y)]![Math.floor(x)]).toMatch(/[^.o]/);
+		let bitmap =
+			kind === "bow" ? BOWS.iron.frame("rest") : WEAPONS[kind as keyof typeof WEAPONS].iron;
+		expect(bitmap.get(Math.floor(x), Math.floor(y))).toMatch(/[^o]/);
 	}
 });
 
@@ -161,7 +162,7 @@ describe("the stance", () => {
 
 test("a dagger is shorter than a short sword, and that one than a long sword", () => {
 	let kinds = ["dagger", "short-sword", "long-sword", "heavy-sword"] as const;
-	let lengths = kinds.map((kind) => WEAPONS[kind].steel.grid.length);
+	let lengths = kinds.map((kind) => WEAPONS[kind].steel.height);
 
 	expect(lengths).toEqual([...new Set(lengths)].sort((one, other) => one - other));
 });

@@ -10,13 +10,25 @@ import { Bitmap } from "@sdxc/pixel-art";
 import { unwrap } from "@sdxc/result";
 import { expect } from "vitest";
 
+import type { Art } from "~/resources/art/bitmap";
 import type { Drawing } from "~/resources/art/item";
 import type { Palette, Pixels } from "~/resources/art/sprite";
 
+import { colorsOf, flatOf, rowsOf } from "~/resources/art/bitmap";
 import { paintGrid } from "~/resources/art/imprint";
 
 /** What a picture needs to be compared: its rows and its colors. */
 export type Flat = Pick<Drawing, "grid" | "palette">;
+
+/** Whatever the game shows as rows and colors, with a key of its own for each color of a bitmap. */
+export function writtenOf(art: Art): Flat {
+	let bitmap = flatOf(art);
+	let names = Object.keys(bitmap.colors);
+	let keys = Object.fromEntries(
+		names.map((name, index) => [String.fromCodePoint(0x100 + index), name]),
+	);
+	return { grid: rowsOf(bitmap, keys), palette: colorsOf(bitmap, keys) };
+}
 
 /** The name a key gets as a color, since a digit alone cannot be one. */
 function named(key: string): string {

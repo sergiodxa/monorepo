@@ -90,14 +90,11 @@ function Piece(handle: Handle<Piece.Props>) {
 	return () => {
 		let { piece, t } = handle.props;
 		let { id, name, state, weapon } = piece;
-		let { grid, palette } = iconOfPiece(id, weapon);
+		let { bitmap } = iconOfPiece(id, weapon);
 		let isMissing = state === "missing";
-		let colors = Object.fromEntries(
-			Object.entries(palette).map(([key, color]) => [key, isMissing ? SHADE : color]),
-		);
 		return (
 			<li mix={css({ display: "flex", alignItems: "center", gap: px(5) })}>
-				<PixelIcon grid={grid} palette={colors} />
+				<PixelIcon bitmap={isMissing ? bitmap.silhouette(SHADE) : bitmap} />
 				<span mix={css({ display: "grid" })}>
 					<span style={{ color: isMissing ? INK.quiet : "#ffffff" }}>{name}</span>
 					<span style={{ color: isMissing ? INK.faint : INK.rise }}>

@@ -100,7 +100,7 @@ export function OfferPicture(handle: Handle<{ offer: Offer; size: number }>) {
 		if (foe !== undefined) return <FoeImage species={foe} width={size} height={size} />;
 		if (icon !== undefined) return <ItemIcon item={icon} paint={dye} />;
 		if (drawing === undefined) return null;
-		return <PixelIcon grid={drawing.grid} palette={drawing.palette} />;
+		return <PixelIcon {...drawing} />;
 	};
 }
 

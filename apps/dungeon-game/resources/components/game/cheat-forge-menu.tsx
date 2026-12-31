@@ -15,7 +15,7 @@ import type { Refusal } from "~/app/services/game/cheats/cheats";
 import type { CommissionRequest } from "~/app/services/game/economy/state";
 import type { EffectId, Equipment, Gear, Material, Rarity } from "~/app/services/game/types";
 import type { ForgeGroup, ForgePart } from "~/app/services/play/cheat-forge";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { rarityOf } from "~/app/services/game/economy/orders";
 import { FORGE_PARTS } from "~/app/services/play/cheat-forge";
@@ -56,7 +56,7 @@ const TALL = "@media (height >= 480px) and (max-aspect-ratio: 5/4)";
 
 namespace Framed {
 	export interface Props {
-		icon: Drawing;
+		icon: Art;
 		rarity: Rarity;
 	}
 }
@@ -72,7 +72,7 @@ function Framed(handle: Handle<Framed.Props>) {
 					<PixelIcon grid={frame.grid} palette={frame.palette} />
 				</span>
 				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
-					<PixelIcon grid={icon.grid} palette={icon.palette} />
+					<PixelIcon {...icon} />
 				</span>
 			</span>
 		);

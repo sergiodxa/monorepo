@@ -6,6 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+import type { Sprite } from "@sdxc/pixel-art/sprite";
+
 import { Canvas } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
@@ -82,6 +85,7 @@ import { MOMENTS as GAIT_MOMENTS } from "./mounts/mount";
 import { renderPeople } from "./people";
 import { FANG_BOW, HELD_FANGS } from "./pieces/fangs";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
+import { platesOf } from "./plates";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
 import { DETAIL, enlarge, showPixels, toPicture } from "./sprite";
@@ -408,13 +412,27 @@ async function renderFoe(
 
 /** Renders each drawing of a set, by name. */
 async function renderAll<Name extends string>(
-	drawings: Readonly<Record<Name, Drawing>>,
+	drawings: Readonly<Record<Name, Art>>,
 ): Promise<Readonly<Record<Name, Picture>>> {
-	let pictures = Object.entries<Drawing>(drawings).map(async ([name, drawing]) => [
+	let pictures = Object.entries<Art>(drawings).map(async ([name, drawing]) => [
 		name,
 		await render(drawing),
 	]);
 	return Object.fromEntries(await Promise.all(pictures)) as Record<Name, Picture>;
+}
+
+/** Renders each bitmap of a set, by name. */
+function renderBitmaps<Name extends string>(
+	bitmaps: Readonly<Record<Name, Bitmap<any, any>>>,
+): Promise<Readonly<Record<Name, Picture>>> {
+	return renderAll(platesOf(bitmaps));
+}
+
+/** Renders each frame of a sprite, by name. */
+function renderFrames<Name extends string>(
+	sprite: Sprite<Name, any, any, any>,
+): Promise<Readonly<Record<Name, Picture>>> {
+	return renderBitmaps(Object.fromEntries(sprite) as Record<Name, Bitmap<any, any>>);
 }
 
 /** Renders the walk of an ally and what it carries; neither for one drawn as a creature. */
@@ -427,32 +445,32 @@ async function renderAlly({ held = {}, walk }: AllyLook): Promise<AllyPictures<s
 async function renderArms(): Promise<Arms> {
 	let weapons = Object.entries(WEAPONS).map(async ([kind, metals]) => [
 		kind,
-		await renderAll(metals),
+		await renderBitmaps(metals),
 	]);
-	let bows = Object.entries(BOWS).map(async ([metal, pulls]) => [metal, await renderAll(pulls)]);
+	let bows = Object.entries(BOWS).map(async ([metal, pulls]) => [metal, await renderFrames(pulls)]);
 	return {
 		weapons: Object.fromEntries(await Promise.all(weapons)) as Arms["weapons"],
 		bows: Object.fromEntries(await Promise.all(bows)) as Arms["bows"],
-		arrows: await renderAll(ARROWS),
+		arrows: await renderBitmaps(ARROWS),
 		stones: {
-			iron: await renderAll(STONES.iron),
-			steel: await renderAll(STONES.steel),
-			orichalcum: await renderAll(STONES.orichalcum),
+			iron: await renderBitmaps(STONES.iron),
+			steel: await renderBitmaps(STONES.steel),
+			orichalcum: await renderBitmaps(STONES.orichalcum),
 		},
-		shields: await renderAll(SHIELDS),
+		shields: await renderBitmaps(SHIELDS),
 		focuses: {
-			book: await renderAll(FOCUSES.book),
-			orb: await renderAll(FOCUSES.orb),
-			skull: await renderAll(FOCUSES.skull),
-			horn: await renderAll(FOCUSES.horn),
-			runestone: await renderAll(FOCUSES.runestone),
-			mask: await renderAll(FOCUSES.mask),
+			book: await renderBitmaps(FOCUSES.book),
+			orb: await renderBitmaps(FOCUSES.orb),
+			skull: await renderBitmaps(FOCUSES.skull),
+			horn: await renderBitmaps(FOCUSES.horn),
+			runestone: await renderBitmaps(FOCUSES.runestone),
+			mask: await renderBitmaps(FOCUSES.mask),
 		},
-		pieces: await renderAll({ ...HELD_TROPHIES, ...HELD_PIECES }),
-		rims: await renderAll(RIMS),
-		longbow: await renderAll(BOW_PIECES.robin),
-		fangs: await renderAll(HELD_FANGS),
-		fangBow: await renderAll(FANG_BOW),
+		pieces: await renderBitmaps({ ...HELD_TROPHIES, ...HELD_PIECES }),
+		rims: await renderBitmaps(RIMS),
+		longbow: await renderFrames(BOW_PIECES.robin),
+		fangs: await renderBitmaps(HELD_FANGS),
+		fangBow: await renderFrames(FANG_BOW),
 	};
 }
 

@@ -22,10 +22,10 @@ import { restOf } from "./stance";
 
 /** How far to the side of the character the middle of a book in a hand is drawn. */
 function sideOf(hand: Hand, facing: Facing): number {
-	let grid = FOCUSES.book.iron.grid;
+	let { height, width } = FOCUSES.book.iron;
 	let picture = {
-		width: grid[0]!.length * DETAIL,
-		height: grid.length * DETAIL,
+		width: width * DETAIL,
+		height: height * DETAIL,
 	} as Picture;
 	let middle = Number.NaN;
 	let origin = 0;
@@ -34,8 +34,8 @@ function sideOf(hand: Hand, facing: Facing): number {
 		restore() {},
 		rotate() {},
 		translate: (x: number) => (origin = x),
-		drawImage: (_: Picture, x: number, __: number, width: number) => {
-			middle = origin + x + width / 2;
+		drawImage: (_: Picture, x: number, __: number, drawn: number) => {
+			middle = origin + x + drawn / 2;
 		},
 	} as unknown as CanvasRenderingContext2D;
 	let { hero, progress } = arena({

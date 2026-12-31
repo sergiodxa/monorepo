@@ -7,6 +7,7 @@
 
 import type { Grid, Palette } from "../sprite";
 
+import { rowsOf } from "../bitmap";
 import { ARROWS, BOWS } from "../weapons";
 
 import type { AllyLook } from "./look";
@@ -43,6 +44,10 @@ const BONE_BOW: Palette = {
 	w: "#7dffe0",
 };
 
+/** The keys of the rows of a bow and of an arrow, which name their colors too. */
+const BOW_KEYS = { o: "o", g: "g", G: "G", b: "b", a: "a", k: "k", K: "K", w: "w" };
+const ARROW_KEYS = { o: "o", w: "w", k: "k", a: "a", A: "A", b: "b" };
+
 /** How the archer looks. */
 export const ARCHER_LOOK = {
 	light: "#d8f078",
@@ -52,11 +57,11 @@ export const ARCHER_LOOK = {
 	},
 	walk: { palette: ALLY_PALETTE, frames: walking(BODY) },
 	held: {
-		bow: { grid: BOWS.iron.rest.grid, palette: BONE_BOW },
-		bowHalf: { grid: BOWS.iron.half.grid, palette: BONE_BOW },
-		bowFull: { grid: BOWS.iron.full.grid, palette: BONE_BOW },
+		bow: { grid: rowsOf(BOWS.iron.frame("rest"), BOW_KEYS), palette: BONE_BOW },
+		bowHalf: { grid: rowsOf(BOWS.iron.frame("half"), BOW_KEYS), palette: BONE_BOW },
+		bowFull: { grid: rowsOf(BOWS.iron.frame("full"), BOW_KEYS), palette: BONE_BOW },
 		arrow: {
-			grid: ARROWS.iron.grid,
+			grid: rowsOf(ARROWS.iron, ARROW_KEYS),
 			palette: {
 				o: "#0e2228",
 				w: "#7dffe0",

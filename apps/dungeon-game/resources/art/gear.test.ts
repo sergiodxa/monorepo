@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { GearMaterials } from "~/app/services/game/types";
 
 import { DEFAULT_LOOK, DYES } from "~/app/services/game/look";
+import { writtenOf } from "~/app/test/pixel-art";
 
 import type { Drawing } from "./item";
 
@@ -39,12 +40,12 @@ function colorsOf(armor: ArmorMaterial, paint: (typeof DYES)[number] | null): st
 	);
 }
 
-test.each(Object.entries({ ...SWORDS, ...SHIELDS }))("the %s piece is whole", (_, drawing) => {
-	expectWhole(drawing);
+test.each(Object.entries({ ...SWORDS, ...SHIELDS }))("the %s piece is whole", (_, bitmap) => {
+	expectWhole(writtenOf({ bitmap }));
 });
 
 test("every sword reaches as far as the rest", () => {
-	expect(new Set(Object.values(SWORDS).map(({ grid }) => grid.length)).size).toBe(1);
+	expect(new Set(Object.values(SWORDS).map(({ height }) => height)).size).toBe(1);
 });
 
 test.each(Object.entries(ICONS))("the icon of %s is whole and square", (_, icon) => {

@@ -28,8 +28,8 @@ import type {
 	TradeId,
 	Item as Thing,
 } from "~/app/services/game/types";
+import type { Art } from "~/resources/art/bitmap";
 import type { Item } from "~/resources/art/icons";
-import type { Drawing } from "~/resources/art/item";
 
 import { BAGS, CRYSTAL_PRICE, STAMINA_POTION } from "~/app/services/game/balance";
 import { BELT_ITEMS, countOf, POTION_KINDS } from "~/app/services/game/belt";
@@ -91,7 +91,7 @@ export interface Offer {
 	/** Its drawing. Without one its place stays empty. */
 	icon?: Item | "stairs";
 	/** Its drawing when it is one of the many pieces without an icon of their own name. */
-	drawing?: Drawing;
+	drawing?: Art;
 	/** The kind of foe it is about, whose drawing goes in the place of an icon. */
 	foe?: FoeSpecies;
 	/** The dye an armor is shown in. */

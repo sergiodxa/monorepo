@@ -11,6 +11,7 @@ import { unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 
 import { DEFAULT_LOOK } from "~/app/services/game/look";
+import { writtenOf } from "~/app/test/pixel-art";
 
 import type { Drawing } from "./item";
 import type { Pixels } from "./sprite";
@@ -52,7 +53,7 @@ function figures(): Drawing[] {
 test.each<[string, Drawing[]]>([
 	["the character", figures()],
 	["the statues", Object.values(GOD_STATUES)],
-	["the shields", Object.values(SHIELDS)],
+	["the shields", Object.values(SHIELDS).map((bitmap) => writtenOf({ bitmap }))],
 	["the effects", [...EFFECTS.values()].map(({ draw, frames }) => draw(frames >> 1))],
 ])(
 	"%s come out as on a canvas",

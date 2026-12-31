@@ -14,7 +14,7 @@ import { css } from "remix/component";
 import type { Dye } from "~/app/services/game/look";
 import type { Gear, Item } from "~/app/services/game/types";
 import type { ItemSheet } from "~/app/services/play/item-words";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { isWorn } from "~/app/services/game/gear";
 import { isEquipment, isStack, wearsDown } from "~/app/services/game/items";
@@ -166,7 +166,7 @@ export function Slot(handle: Handle<Slot.Props>) {
 namespace ItemFace {
 	export interface Props {
 		item: Item;
-		icon: Drawing;
+		icon: Art;
 	}
 }
 
@@ -183,7 +183,7 @@ export function ItemFace(handle: Handle<ItemFace.Props>) {
 					</span>
 				)}
 				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
-					<PixelIcon grid={icon.grid} palette={icon.palette} />
+					<PixelIcon {...icon} />
 				</span>
 				{!isStack(item) || item.count < 2 ? null : (
 					<span mix={css({ gridArea: "1 / 1", placeSelf: "end", paddingInlineEnd: px(2) })}>

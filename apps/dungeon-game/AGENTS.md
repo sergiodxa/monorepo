@@ -102,7 +102,7 @@ ones say how the game does it today, which playtesting may still change.
   sounds (`<id>-signal` and `<id>-attack`) and a wiki page in both languages. What only it does goes under `monsters`
   in the `craft.ts` of its style; what two share is a kind of move in `foes/moves.ts`.
 - A piece with a name is its id at the end of `UNIQUES` (`types.ts`), its line in `UNIQUE_PIECES`, its power in `NAMED` (`named/powers.ts`, numbers in
-  `UNIQUE`), its name, its text and a wiki page in both languages, its icon in `PIECE_ICONS` and what it looks like held (`art/pieces/held.ts`) or worn
+  `UNIQUE`), its name, its text and a wiki page in both languages, its icon in a file of `art/pieces/icons/` and what it looks like held in one of `art/pieces/held/`, each listed in the module of the same name, or worn
   (`art/attire/`). A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
 - The character's luck is `luck.ts`: whatever makes a piece they find spreads `chanceIn(game)` into its `Making`, and what must not depend on luck (shops,
   trophies, sets, gifts) leaves `fortune` out. It reads the same draw again, so a seed gives a better rarity or the very same piece. `powersFor` has the
@@ -111,7 +111,7 @@ ones say how the game does it today, which playtesting may still change.
   fight already under way, and `balance.ts` the numbers. One met in a fight is a companion whose `mate.met` is set: `companionsOf` leaves them out, and so must
   whatever asks who goes with the character. A hurt one is an escort. What each one says is in `resources/locales/guildmates/below/`, a line for every adventurer.
 - A set is its name and its jewel in `app/services/game/sets/kinds.ts`, what it does whole in `SET_POWERS` (a power like those of `named/`, its numbers in
-  `sets/balance.ts`), who leaves it in `sets/drops.ts`, how it looks worn in `art/attire/`, its jewel in `art/pieces/jewels.ts` and its names and text in
+  `sets/balance.ts`), who leaves it in `sets/drops.ts`, how it looks worn in `art/attire/`, its jewel in a file of `art/pieces/jewels/` (a `ring` or an `amulet`) listed in `jewels.ts` and its names and text in
   `resources/locales/sets/`. A set works only whole and nothing stands in for a piece; `isLone` tells the pieces with a name that belong to none.
   Each god has one: its coat and shoes in `attire/god-coats.ts`, its headpiece in `attire/god-heads.ts`, each in colors of its own, and its power in `GOD_POWERS`.
   How often its pieces fall is `GOD_DROPS`, measured so one's own set takes about thirty floors beaten whole. In the chest at home they take no slot. The two largest homes (`showcase` in `HOMES`) keep them in the Collection (`collection.ts`), with whatever has a name, is a trophy, legendary or mythic: `isCollected` reads it from the

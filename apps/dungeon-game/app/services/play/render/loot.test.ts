@@ -9,7 +9,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Item, UniqueId } from "~/app/services/game/types";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { UNIQUE_PIECES } from "~/app/services/game/items";
 import { pieceNamed } from "~/app/test/named";
@@ -31,7 +31,7 @@ describe("what lies on the floor", () => {
 	});
 
 	test("only things with the same drawing share a picture", () => {
-		let drawn = new Map<string, Drawing>();
+		let drawn = new Map<string, Art>();
 		for (let item of PIECES) {
 			let name = nameOf(item);
 			let icon = iconFor(item);

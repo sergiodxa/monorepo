@@ -11,7 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { FoeSpecies } from "~/app/services/game/types";
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 
 import { FoeImage } from "./foe-image";
 import { INK } from "./panel";
@@ -23,7 +23,7 @@ export const GIVEN_STEP = 0.4;
 namespace Given {
 	export interface Props {
 		/** Its drawing, or the kind of foe it is about. */
-		icon: Drawing | FoeSpecies;
+		icon: Art | FoeSpecies;
 		name: string;
 		/** Its place in the list, which is when it arrives. */
 		order: number;
@@ -67,7 +67,7 @@ export function Given(handle: Handle<Given.Props>) {
 					{typeof icon === "string" ? (
 						<FoeImage species={icon} width={16} height={16} />
 					) : (
-						<PixelIcon grid={icon.grid} palette={icon.palette} />
+						<PixelIcon {...icon} />
 					)}
 				</span>
 				<span mix={css({ display: "grid", minInlineSize: "0" })}>

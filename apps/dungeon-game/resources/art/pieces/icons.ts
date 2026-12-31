@@ -1,586 +1,64 @@
 /**
- * The 16-pixel icon of each piece with a name that has a drawing of its own, for the menus and for what lies on the
- * floor. What is held keeps the colors it has in a hand.
+ * The 16-pixel icon of each piece with a name that has a drawing of its own, for the menus and for what lies on
+ * the floor. What is held keeps the colors it has in a hand.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Drawing } from "../item";
-import type { Grid, Palette } from "../sprite";
+import { platesOf } from "../plates";
 
-import { EDGE, outline } from "../icon-lines";
-import { BOW_ICON, HORN_ICON } from "../loot-icons";
-
-import { PIECE_COLORS } from "./held";
-
-/** Puts an icon and its colors together, with an outline that also reads on dark windows. */
-function icon(grid: Grid, colors: Palette): Drawing {
-	return { grid: outline(grid), palette: { ...colors, o: EDGE } };
-}
-
-/** Lays a patch over an icon by its upper left corner, keeping what is under its dots. */
-function patched(grid: Grid, [left, top]: readonly [number, number], patch: Grid): string[] {
-	return grid.map((row, y) =>
-		Array.from(row, (key, x) => {
-			let over = patch[y - top]?.[x - left] ?? ".";
-			return over === "." ? key : over;
-		}).join(""),
-	);
-}
-
-/** The bow of Robin Hood in use: the common one with an arrow on it whose tail is green. */
-const ROBIN_HOOD: Grid = BOW_ICON.map((row, y) =>
-	Array.from(row, (key, x) => {
-		if (y < 1 || y > 13 || x + y !== 15) return x < 5 && y > 10 && x + y === 14 ? "f" : key;
-		if (x > 12) return "b";
-		return x < 4 ? "f" : "s";
-	}).join(""),
-);
-
-/** The horn of Oberon: the common one with a sprig in flower tied around it. */
-const OBERON: Grid = patched(
-	HORN_ICON,
-	[2, 5],
-	["..f..", ".fvfe", "e.f.e", ".eee.", "f.e..", "vfe..", "f...."],
-);
+import { ALADDIN_ICON } from "./icons/aladdin";
+import { ARTHUR_ICON } from "./icons/arthur";
+import { AYAR_ICON } from "./icons/ayar";
+import { BEOWULF_ICON } from "./icons/beowulf";
+import { CRYSTAL_SKULL_ICON } from "./icons/crystal";
+import { DAGDA_ICON } from "./icons/dagda";
+import { DISCOBOLUS_ICON } from "./icons/discobolus";
+import { ENKIDU_ICON } from "./icons/enkidu";
+import { FREYA_ICON } from "./icons/freya";
+import { IRON_MASK_ICON } from "./icons/ironmask";
+import { JOYEUSE_ICON } from "./icons/joyeuse";
+import { MEDEA_ICON } from "./icons/medea";
+import { MERLIN_ICON } from "./icons/merlin";
+import { MIDAS_ICON } from "./icons/midas";
+import { MOCTEZUMA_ICON } from "./icons/moctezuma";
+import { MORGANA_ICON } from "./icons/morgana";
+import { NIGHTS_ICON } from "./icons/nights";
+import { NUADA_ICON } from "./icons/nuada";
+import { OBERON_ICON } from "./icons/oberon";
+import { PUSS_ICON } from "./icons/puss";
+import { QUIXOTE_ICON } from "./icons/quixote";
+import { ROBIN_ICON } from "./icons/robin";
+import { ROSETTA_ICON } from "./icons/rosetta";
+import { SPARTACUS_ICON } from "./icons/spartacus";
+import { TRITON_ICON } from "./icons/triton";
 
 /** The icon of each piece, by its id. */
-export const PIECE_ICONS = {
-	medea: icon(
-		[
-			"................",
-			"............bb..",
-			"...........bbv..",
-			"..........bbv...",
-			"..........bvv...",
-			"........bbbv....",
-			".......bbvv.....",
-			"...gg..bvv......",
-			"..gGg.bbv.......",
-			"..GGgrbv........",
-			"...ggrrg........",
-			"....prggg.......",
-			"..PPp.GGg.......",
-			".pPP..gG........",
-			".pp.............",
-			"................",
-		],
-		PIECE_COLORS.medea,
-	),
-	spartacus: icon(
-		[
-			"................",
-			"...........bb...",
-			"............bb..",
-			"...........bbb..",
-			"..........bbba..",
-			".......b.bbbaa..",
-			"......bbabbaa...",
-			"...ggbbaaaaaAA..",
-			"....ggaaaAAAA...",
-			"...rrggaAA......",
-			"..RRRRggA.......",
-			".ccrrR.gG.......",
-			".cccr...G.......",
-			"..cc............",
-			"................",
-			"................",
-		],
-		PIECE_COLORS.spartacus,
-	),
-	nuada: icon(
-		[
-			"................",
-			"................",
-			"...........lll..",
-			".........lwlwl..",
-			"........lwwwll..",
-			".......lwwwyy...",
-			"......lwwwyyl...",
-			"...ss.wwwyyl....",
-			".....Sswyyl.....",
-			"....SSSsyl......",
-			"...ssbSS........",
-			"....SsS.s.......",
-			"...k.s..s.......",
-			"..s.............",
-			"................",
-			"................",
-		],
-		PIECE_COLORS.nuada,
-	),
-	joyeuse: icon(
-		[
-			"................",
-			"...........wwww.",
-			"..........wwwvV.",
-			".........wwwvVV.",
-			"........wwwrRVV.",
-			".......wwwrRRR..",
-			"......wwwyYRR...",
-			".....wwwtYYY....",
-			"...gwwwtTTY.....",
-			"....gwtTTT......",
-			".....gTTT.......",
-			"....k.gT........",
-			".g.K...G........",
-			".gG.............",
-			".qGG............",
-			"................",
-		],
-		PIECE_COLORS.joyeuse,
-	),
-	dagda: icon(
-		[
-			"................",
-			"........nkkkk...",
-			".......nkkekkk..",
-			"......nkeeekkkk.",
-			"......nkekkekkK.",
-			".....nkkekekkkK.",
-			".....nkkkeekoKK.",
-			".....gkkkkkkkK..",
-			".....ygkkkokKK..",
-			"....nkygkkkKK...",
-			"...nkkKygKKK....",
-			"..nkkK..gG......",
-			".nkkK...........",
-			".kkK............",
-			".gG.............",
-			"................",
-		],
-		PIECE_COLORS.dagda,
-	),
-	quixote: icon(
-		[
-			"................",
-			"..............w.",
-			".............rR.",
-			"...........kkW..",
-			"...........wK...",
-			".........rwR....",
-			"........wrR.....",
-			".......rwW......",
-			".....wrrR.......",
-			"....wrwR........",
-			"...aawRW........",
-			"..aaaAW.........",
-			"...aAA..........",
-			"..k.A...........",
-			".kK.............",
-			"................",
-		],
-		PIECE_COLORS.quixote,
-	),
-	triton: icon(
-		[
-			"................",
-			"......cc....cc..",
-			"......cC...ccC..",
-			"......cC..ccC...",
-			".......ccccC....",
-			"......wwpccC....",
-			"......wpwpcccc..",
-			"......pwpwPcCCC.",
-			".....tTPpPw.....",
-			"....gtT.PP......",
-			"...ttT..........",
-			"..gtT...........",
-			".ttT............",
-			".tT.............",
-			"................",
-			"................",
-		],
-		PIECE_COLORS.triton,
-	),
-	ayar: icon(
-		[
-			"................",
-			"..........bbb...",
-			".........bbaaa..",
-			"........bbaaaA..",
-			"......r.byaaaAr.",
-			".....y..rraaArR.",
-			".....t..RrrrrR..",
-			"....r.....RRr...",
-			"....y.......y...",
-			"...t.......t....",
-			"...r.....tr.....",
-			"...y..ry........",
-			"..ttyr..........",
-			".rr.............",
-			".y..............",
-			"................",
-		],
-		PIECE_COLORS.ayar,
-	),
-	discobolus: icon(
-		[
-			"................",
-			".....bbbbba.....",
-			"...bbaaaaaaAA...",
-			"..bagggggggaaA..",
-			"..bgbbbbaaaGaA..",
-			".bagbbbaaaaGaaA.",
-			".bgbbbggggaaGaA.",
-			".bgbbgbbaGaaGaA.",
-			".agbagbaaGaaGaA.",
-			".agaagaaAGaAGAA.",
-			".aagaaGGGaAGaAA.",
-			"..agaaaaAAAGAA..",
-			"..aaGGGGGGGaAA..",
-			"...AAaaaaaAAA...",
-			".....AAAAAA.....",
-			"................",
-		],
-		PIECE_COLORS.discobolus,
-	),
-	enkidu: icon(
-		[
-			"................",
-			"................",
-			"...w..w..w......",
-			"...wd.wd.wd.....",
-			"..nnnnnnnnm.s...",
-			"..nmnmnmnmMsss..",
-			"..mnmnmnmnMssS..",
-			"..nmnmnmnmMsSS..",
-			"...mnmnmnmMSS...",
-			"...gggggggG.....",
-			"...nmnmnmnM.....",
-			"...mnmnmnmM.....",
-			"..nmnmnmnmnM....",
-			"..m.m.m.m.mM....",
-			"................",
-			"................",
-		],
-		{
-			w: "#fff8e8",
-			d: "#c0b090",
-			n: "#c89060",
-			m: "#94603c",
-			M: "#583420",
-			g: "#58a048",
-			G: "#305c34",
-			s: "#f8c898",
-			S: "#d08858",
-		},
-	),
-	merlin: icon(
-		[
-			"................",
-			".......nkkkk....",
-			".....nkkKKKkk...",
-			".....kK....KkK..",
-			"....nk..x...kK..",
-			"....nk.xwx..kK..",
-			"....nkxwwwx.KK..",
-			".....kkxwx......",
-			".....nkkx..kK...",
-			"....nkKkkkkK....",
-			"...nkK.KKK......",
-			"...kkK..........",
-			"..nkK...........",
-			".nkK............",
-			".kK.............",
-			"................",
-		],
-		PIECE_COLORS.merlin,
-	),
-	midas: icon(
-		[
-			"................",
-			".......y..y.....",
-			"....y..yY.yY....",
-			"....yY.yY.yY.y..",
-			"....yyYyyYyY.yY.",
-			".....yyyyyyYyY..",
-			".....wyyyyyyY...",
-			"...yywyyrryyY...",
-			"...yyyyyrryY....",
-			".....yyyyyYY....",
-			"......yyYY......",
-			".....wGG........",
-			"....yY..........",
-			"..wyY...........",
-			".yY.............",
-			"................",
-		],
-		PIECE_COLORS.midas,
-	),
-	arthur: icon(
-		[
-			"................",
-			"................",
-			"..wwwwwwwwwwww..",
-			"..wlylyllylylB..",
-			"..wlyyyllyyylB..",
-			"..wlYYYllYYYlB..",
-			"..wllllllllllB..",
-			"..wllllyLyLLLB..",
-			"..wllllyyyLLLB..",
-			"...wlllYYYLLB...",
-			"...wllLLLLLLB...",
-			"....wlLLLLLB....",
-			".....wLLLLB.....",
-			"......BLLB......",
-			".......BB.......",
-			"................",
-		],
-		PIECE_COLORS.arthur,
-	),
-	nights: icon(
-		[
-			"................",
-			"..mmmmmmmmmmm...",
-			".mgmmmmmmmmgmd..",
-			".mmmmggggmmmmw..",
-			".mmmgnnnngmmmd..",
-			".mmgnwnnnngmmw..",
-			".mmgnnnnwngmmd..",
-			".mmgnnynnngmmw..",
-			".mmgnyyynngmmd..",
-			".mmgyyyyyygmmw..",
-			".mmgyYyYyYgmmd..",
-			".mmggggggggmmw..",
-			".mgmmmmmmmmgmd..",
-			".MMMMMMMMMMMMd..",
-			"................",
-			"................",
-		],
-		PIECE_COLORS.nights,
-	),
-	morgana: icon(
-		[
-			"................",
-			".....xxxxxy.....",
-			"....xxwwyyyy....",
-			"...xxwyyyywyz...",
-			"...xwyywwyywz...",
-			"...xyywyywywz...",
-			"...xyywyyywyz...",
-			"...yywyywwyzz...",
-			"...yyywwyyyzz...",
-			".k..yyyyyzzz..k.",
-			".kk..yyzzzz..kK.",
-			"..kkK......kkK..",
-			"...kkkKkkkkKK...",
-			".....KkkkK......",
-			"....kkkKKKK.....",
-			"................",
-		],
-		PIECE_COLORS.morgana,
-	),
-	crystal: icon(
-		[
-			"................",
-			".....wwwwww.....",
-			"....wwwxxxxxx...",
-			"...wwwxxxyxxxx..",
-			"...wwxxxyyxxxy..",
-			"...wxxxyyxxxxy..",
-			"...wxxxxxxxxyy..",
-			"...xooooxooooy..",
-			"...xozzoxozzoy..",
-			"...xxoooxxooyy..",
-			"....xxxxoxxyy...",
-			".....xxxxxyy....",
-			".....wowowoy....",
-			".....xoxoxoy....",
-			"......zzzzz.....",
-			"................",
-		],
-		PIECE_COLORS.crystal,
-	),
-	rosetta: icon(
-		[
-			"................",
-			"....nnnnn.......",
-			"...nnnnnnnn.....",
-			"..nnyynynyynn...",
-			"..nnnnnnnnnnnn..",
-			"..nynyynyynynn..",
-			"..nnnnnnnnnnnm..",
-			"..ntntttnttntm..",
-			"..mnnnnnnnnnmm..",
-			"..mttntnttntmm..",
-			"..mmmmmmmmmmmm..",
-			"..mccmcmccmcmM..",
-			"..mmmmmmmmmmM...",
-			"...MMMMMMMMM....",
-			"................",
-			"................",
-		],
-		PIECE_COLORS.rosetta,
-	),
-	ironmask: icon(
-		[
-			"................",
-			"....bbaaaaaa....",
-			"...baaaaaaaaA...",
-			"..bararaararaA..",
-			"..baaaaaaaaaaA..",
-			"..baoooaaoooaA..",
-			"..baooraarooaA..",
-			"..baaaabAaaaaA..",
-			"..raaaabAaaaar..",
-			"..gggggggggggg..",
-			"..gogogogogogg..",
-			"..gogogogogogg..",
-			"..gggggggggggg..",
-			"...aaaaaaaaAA...",
-			"....AAAAAAAA....",
-			"................",
-		],
-		PIECE_COLORS.ironmask,
-	),
-	moctezuma: icon(
-		[
-			"................",
-			"....g..gg..g....",
-			".g..gG.gg.Gg..g.",
-			".gG.gGGggGGg.Gg.",
-			"..gGGgGbbGgGGg..",
-			".ggGgGbttbGgGgg.",
-			"..GGgbttttbgGG..",
-			".gggbtrrrrtbggg.",
-			"..Ggbtryyrtbgg..",
-			"...gtrryyrrtg...",
-			"...ybyybbyyby...",
-			"...yyyyyyyyyy...",
-			"....rYYrrYYr....",
-			"................",
-			"................",
-			"................",
-		],
-		{
-			g: "#40c870",
-			G: "#1c7848",
-			b: "#3890e8",
-			t: "#40e0d0",
-			r: "#e84850",
-			R: "#982840",
-			y: "#ffd850",
-			Y: "#c88820",
-		},
-	),
-	beowulf: icon(
-		[
-			"................",
-			"....aab..baa....",
-			"..aabaabbaabaA..",
-			".abaabaooabaabA.",
-			".baabaabaabaabA.",
-			".abA.abyyaba.AA.",
-			".aA..bayyabA.AA.",
-			".....abaabaA....",
-			".....baabaAA....",
-			".....kkggkkK....",
-			".....abaabaA....",
-			"....abaabaabA...",
-			"....baabaabaA...",
-			"....AAAAAAAAA...",
-			"................",
-			"................",
-		],
-		{
-			a: "#a8b8cc",
-			b: "#e4ecf8",
-			A: "#5c6c88",
-			y: "#ffd048",
-			k: "#8c5034",
-			K: "#5e3324",
-			g: "#e8a030",
-		},
-	),
-	puss: icon(
-		[
-			"................",
-			"..wwww...wwww...",
-			".wwwwWW.wwwwWW..",
-			"..rrrR...rrrR...",
-			"..rrrR...rrrR...",
-			"..rrrR...rrrR...",
-			"..ryyR...ryyR...",
-			"..rrrR...rrrR...",
-			"..rrrRR..rrrRR..",
-			"..rrrrrR.rrrrrR.",
-			".yrrrrrRyrrrrrR.",
-			"..kkkkkk.kkkkkk.",
-			"..k......k......",
-			"................",
-			"................",
-			"................",
-		],
-		{ w: "#fff4dc", W: "#c8b090", r: "#d84038", R: "#8c2430", y: "#ffd048", k: "#503028" },
-	),
-	aladdin: icon(
-		[
-			"................",
-			".........bb.....",
-			"..........bB....",
-			"......b..bB.....",
-			"......bbbB......",
-			".....ggbGg......",
-			".....gwggG......",
-			"....yygGGyY.....",
-			"...yy.yY..YY....",
-			"..yy.......YK...",
-			"..yy.......YK...",
-			"..yy.......YK...",
-			"...yy.....YK....",
-			"....yyYYYKK.....",
-			"................",
-			"................",
-		],
-		{
-			b: "#a8e8ff",
-			B: "#5098e0",
-			g: "#48e098",
-			G: "#208858",
-			w: "#e8fff0",
-			y: "#ffe070",
-			Y: "#e8a030",
-			K: "#a06018",
-		},
-	),
-	freya: icon(
-		[
-			"................",
-			"..y..........Y..",
-			"..y..........Y..",
-			"..ya........aY..",
-			"...ya......aY...",
-			"...yra....arY...",
-			"....yra..arY....",
-			"....aryaayrA....",
-			".....arwwrA.....",
-			"......wrrR......",
-			".....arRRrA.....",
-			"......aAAA......",
-			".......yY.......",
-			".......wy.......",
-			".......Y........",
-			"................",
-		],
-		{
-			y: "#ffe070",
-			Y: "#d09028",
-			a: "#ffc850",
-			A: "#a86820",
-			r: "#ff9030",
-			R: "#c04818",
-			w: "#fff4c0",
-		},
-	),
-	robin: icon(ROBIN_HOOD, PIECE_COLORS.robin),
-	oberon: icon(OBERON, {
-		...PIECE_COLORS.oberon,
-		e: "#58b850",
-		g: "#e8f0ff",
-		G: "#8898b8",
-		x: "#ffe060",
-		y: "#f0b040",
-	}),
-} as const satisfies Readonly<Record<string, Drawing>>;
+export const PIECE_ICONS = platesOf({
+	medea: MEDEA_ICON,
+	spartacus: SPARTACUS_ICON,
+	nuada: NUADA_ICON,
+	joyeuse: JOYEUSE_ICON,
+	dagda: DAGDA_ICON,
+	quixote: QUIXOTE_ICON,
+	triton: TRITON_ICON,
+	ayar: AYAR_ICON,
+	discobolus: DISCOBOLUS_ICON,
+	enkidu: ENKIDU_ICON,
+	merlin: MERLIN_ICON,
+	midas: MIDAS_ICON,
+	arthur: ARTHUR_ICON,
+	nights: NIGHTS_ICON,
+	morgana: MORGANA_ICON,
+	crystal: CRYSTAL_SKULL_ICON,
+	rosetta: ROSETTA_ICON,
+	ironmask: IRON_MASK_ICON,
+	moctezuma: MOCTEZUMA_ICON,
+	beowulf: BEOWULF_ICON,
+	puss: PUSS_ICON,
+	aladdin: ALADDIN_ICON,
+	freya: FREYA_ICON,
+	robin: ROBIN_ICON,
+	oberon: OBERON_ICON,
+});
