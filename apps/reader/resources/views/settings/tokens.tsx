@@ -148,10 +148,14 @@ export default function TokensSection(handle: Handle<TokensSection.Props>) {
 										{[
 											intl.t(`agent.scopes.${token.scope}`),
 											stateOf(intl, locale, token, now),
-											intl.t("agent.tokens.expires", {
-												date: exactDate(token.expiresAt, locale),
-											}),
-										].join(" · ")}
+											isLive(token, now)
+												? intl.t("agent.tokens.expires", {
+														date: exactDate(token.expiresAt, locale),
+													})
+												: null,
+										]
+											.filter((part) => part !== null)
+											.join(" · ")}
 									</SettingsSection.Help>
 									<SettingsSection.Control>
 										{isLive(token, now) && (
