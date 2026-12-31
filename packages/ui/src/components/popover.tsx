@@ -14,8 +14,9 @@
 import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
 import { raw, mergeMix } from "@sdxc/u/general";
-import { inset, positionArea, positionTryFallbacks } from "@sdxc/u/layout";
-import { m, marginLeft, marginRight, mbe, mbs } from "@sdxc/u/size";
+import { flex, flexCol, inset, positionArea, positionTryFallbacks } from "@sdxc/u/layout";
+import { overflow } from "@sdxc/u/overflow";
+import { m, marginLeft, marginRight, mbe, mbs, minBs } from "@sdxc/u/size";
 import { data, when } from "@sdxc/u/state";
 
 import type { AnchorPlacement } from "../utils/placement.js";
@@ -34,6 +35,12 @@ const DEFAULT_PLACEMENT: Popover.Placement = "bottom";
  * showing it closes any other `"auto"` popover already open.
  */
 const DEFAULT_MODE: NonNullable<Popover.Props["popover"]> = "auto";
+
+/** Matches a popover that holds an `OverlayArrow`, which draws outside the popover's own box. */
+const HAS_ARROW = ':has(> [data-slot="overlay-arrow"])';
+
+/** Matches a popover whose content is a block that can scroll in the popover's place. */
+const HAS_BLOCK = ":has(> :is(div, form, ul, ol, dl, p, section, article, nav, fieldset))";
 
 /**
  * Prop types for {@link Popover}.
@@ -129,6 +136,18 @@ export function Popover(handle: Handle<Popover.Props>) {
 						data("placement", "right", positionArea("right")),
 						data("placement", "right-start", positionArea("right span-bottom")),
 						data("placement", "right-end", positionArea("right span-top")),
+						/** Lets an arrow follow the surface to whichever side it is flipped to. */
+						raw({ containerType: "anchored" }),
+						/**
+						 * A scrolling box clips an arrow standing outside it, so a surface with one hands its
+						 * scrolling to the content: capped by a consumer's max size, the content shrinks and scrolls.
+						 */
+						when(`&${HAS_ARROW}`, overflow("visible")),
+						when(`&:popover-open:not([popover="hint"])${HAS_ARROW}${HAS_BLOCK}`, [
+							flex(),
+							flexCol(),
+							when('& > :not([data-slot="overlay-arrow"])', [minBs(0), overflow("auto")]),
+						]),
 						/**
 						 * Layout parts on this surface set `display` and beat the UA's closed `display: none`, so
 						 * the closed state is important to outrank a consumer's later sublayer. A `"hint"` surface
