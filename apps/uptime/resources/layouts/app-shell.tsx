@@ -58,7 +58,7 @@ import BillingBanner from "~/resources/components/billing-banner";
 import Logo from "~/resources/components/logo";
 import routes from "~/routes/web";
 
-namespace AppShell {
+export namespace AppShell {
 	export interface Props {
 		team: { id: string; slug: string; name: string; logo: string | null };
 		teams: Array<{ id: string; slug: string; name: string; logo: string | null }>;
@@ -101,9 +101,9 @@ namespace AppShell {
 		collapsed?: boolean;
 		/**
 		 * The session flash from the action that redirected here, shown as one toast; read from the
-		 * request's session when a screen passes none.
+		 * request's session when unset, and `null` shows none.
 		 */
-		toast?: { intent: "success" | "error"; message: string };
+		toast?: { intent: "success" | "error"; message: string } | null;
 		children: RemixNode;
 	}
 }
@@ -328,7 +328,7 @@ export default function AppShell(handle: Handle<AppShell.Props>) {
 				));
 
 		let teamLogo = <Logo src={teamLogoUrl(team.logo)} name={team.name} />;
-		let flashed = toast ?? sessionFlash();
+		let flashed = toast === undefined ? sessionFlash() : toast;
 		let flash = flashed
 			? [
 					{
