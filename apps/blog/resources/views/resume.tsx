@@ -227,7 +227,7 @@ export function ResumeView() {
 								p(0),
 								grid(),
 								gap(3),
-								gridTemplate({ columns: repeat("auto-fill", "minmax(min(100%, 16rem), 1fr)") }),
+								gridTemplate({ columns: repeat("auto-fill", "minmax(min(100%, 18rem), 1fr)") }),
 								raw({ listStyle: "none" }),
 							]}
 						>
@@ -248,7 +248,9 @@ export function ResumeView() {
 									<span mix={[text("sm")]}>{project.detail}</span>
 									{project.metric ? (
 										<span>
-											<Badge variant="secondary">{project.metric}</Badge>
+											<Badge variant="secondary" mix={[raw({ whiteSpace: "normal" })]}>
+												{project.metric}
+											</Badge>
 										</span>
 									) : null}
 								</li>
