@@ -12,8 +12,8 @@ import type { Handle } from "remix/component";
 import { BellIcon, PlusIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { fontSize } from "@sdxc/u/typography";
+import { is, m, maxIs } from "@sdxc/u/size";
+import { fontSize, overflowWrap, whiteSpace } from "@sdxc/u/typography";
 import { Badge, LinkButton } from "@sdxc/ui";
 import { Empty, Table } from "@sdxc/ui/app";
 
@@ -22,6 +22,7 @@ import type { SelectAlert } from "~/database/schema";
 
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import routes from "~/routes/web";
 
 export namespace AlertListView {
@@ -100,7 +101,9 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 								<Table.Row key={alert.id}>
 									<Table.Cell>
 										<div mix={[vstack({ gap: 1, align: "start" })]}>
-											<Table.RowLink href={editHref}>{alert.name}</Table.RowLink>
+											<Table.RowLink href={editHref}>
+												<ClippedText text={alert.name} />
+											</Table.RowLink>
 											{/**
 											 * A destination that answered it no longer exists stops receiving
 											 * deliveries, so the row says why until the channel is saved again.
@@ -110,7 +113,17 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 													<Badge {...badgeVariant("down")}>
 														{intl.t("page.alerts.table.broken.label")}
 													</Badge>
-													<p mix={[m(0), fontSize("0.8125rem"), fg("neutral.muted")]}>
+													<p
+														mix={[
+															m(0),
+															is("max-content"),
+															maxIs("32ch"),
+															fontSize("0.8125rem"),
+															fg("neutral.muted"),
+															whiteSpace("normal"),
+															overflowWrap("anywhere"),
+														]}
+													>
 														{intl.t("page.alerts.table.broken.description", {
 															reason: alert.broken_reason ?? "",
 														})}
@@ -119,7 +132,9 @@ export default function AlertListView(handle: Handle<AlertListView.Props>) {
 											)}
 										</div>
 									</Table.Cell>
-									<Table.Cell>{scopeLabel(alert)}</Table.Cell>
+									<Table.Cell>
+										<ClippedText text={scopeLabel(alert)} />
+									</Table.Cell>
 									<Table.Cell>
 										{intl.t(`page.alerts.table.types.${alert.config.strategy}`)}
 									</Table.Cell>

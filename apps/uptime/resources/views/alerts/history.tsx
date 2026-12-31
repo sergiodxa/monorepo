@@ -13,8 +13,8 @@ import type { Handle } from "remix/component";
 import { BellIcon, RotateCcwClockIcon } from "@sdxc/icons";
 import { fg } from "@sdxc/u/color";
 import { vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
-import { fontSize } from "@sdxc/u/typography";
+import { is, m, maxIs } from "@sdxc/u/size";
+import { fontSize, overflowWrap, whiteSpace } from "@sdxc/u/typography";
 import { Badge, LinkButton } from "@sdxc/ui";
 import { clearFiltersHref, Empty, paramValues, Table } from "@sdxc/ui/app";
 
@@ -22,6 +22,7 @@ import type { SelectAlert, SelectAlertEvent } from "~/database/schema";
 import type { BadgeTone } from "~/resources/components/badge";
 
 import { badgeVariant } from "~/resources/components/badge";
+import ClippedText from "~/resources/components/clipped-text";
 import { ListFilterBar } from "~/resources/views/shared/list-filter-bar";
 import ListKeys from "~/resources/views/shared/list-keys";
 import routes from "~/routes/web";
@@ -185,7 +186,9 @@ export default function AlertHistoryView(handle: Handle<AlertHistoryView.Props>)
 												{t(`page.alertHistory.table.eventType.${event.event_type}`)}
 											</Table.StatusCell>
 											<Table.Cell>
-												{event.monitor_name ?? t("page.alertHistory.table.unknownMonitor")}
+												<ClippedText
+													text={event.monitor_name ?? t("page.alertHistory.table.unknownMonitor")}
+												/>
 											</Table.Cell>
 											<Table.Cell>
 												{alert ? (
@@ -195,7 +198,7 @@ export default function AlertHistoryView(handle: Handle<AlertHistoryView.Props>)
 															alertId: alert.id,
 														})}
 													>
-														{alert.name}
+														<ClippedText text={alert.name} />
 													</Table.RowLink>
 												) : (
 													t("page.alertHistory.table.unknownAlert")
@@ -207,7 +210,17 @@ export default function AlertHistoryView(handle: Handle<AlertHistoryView.Props>)
 														{statusLabel(t, event.status)}
 													</Badge>
 													{event.error_message && (
-														<p mix={[m(0), fontSize("0.8125rem"), fg("neutral.muted")]}>
+														<p
+															mix={[
+																m(0),
+																is("max-content"),
+																maxIs("32ch"),
+																fontSize("0.8125rem"),
+																fg("neutral.muted"),
+																whiteSpace("normal"),
+																overflowWrap("anywhere"),
+															]}
+														>
 															{event.error_message}
 														</p>
 													)}
