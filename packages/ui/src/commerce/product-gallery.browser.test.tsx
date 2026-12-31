@@ -121,6 +121,12 @@ describe("ProductGallery wide", () => {
 		).toBe("none");
 	});
 
+	test("names its zoom button by its own slot", () => {
+		let zoom = mount().querySelector('[data-slot="product-gallery-zoom"]')!;
+		expect(zoom.tagName).toBe("BUTTON");
+		expect(zoom.getAttribute("commandfor")).toBe("poster-photos");
+	});
+
 	test("opens the Lightbox at the current picture", () => {
 		let gallery = mount("detail");
 		let zoom = gallery.querySelector<HTMLButtonElement>('[data-product-gallery-part="zoom"]')!;

@@ -582,11 +582,11 @@ Lightbox.Trigger = function LightboxTrigger(handle: Handle<Lightbox.TriggerProps
 		return (
 			<button
 				type="button"
+				data-slot="lightbox-trigger"
 				{...rest}
 				commandfor={lightbox}
 				command="show-modal"
 				data-lightbox-index={String(index ?? 0)}
-				data-slot="lightbox-trigger"
 				mix={mergeMix(
 					[
 						raw({
