@@ -334,6 +334,7 @@ function tableRules(nested: boolean) {
 			minInlineSize: "7rem",
 		},
 		'& > tbody > tr > td[data-cell="type"]': { minInlineSize: "7rem", maxInlineSize: "16rem" },
+		'& > tbody > tr > td[data-cell="default"]': { minInlineSize: "7rem" },
 		'& > tbody > tr > td[data-cell="description"]': { minInlineSize: "12rem" },
 		'& > tbody > tr > td[data-cell="required"][data-required]': {
 			color: "var(--ui-warning-fg)",

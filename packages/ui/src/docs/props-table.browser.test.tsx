@@ -250,4 +250,16 @@ describe("PropsTable columns", () => {
 			start(":scope > tbody > tr[data-row] > :first-child"),
 		);
 	});
+
+	test("keeps a quoted default in one piece", () => {
+		let table = mount(
+			<Fields
+				rows={[{ ...ROWS[0]!, default: '"neutral"', type: '"brand" | "neutral" | "success"' }]}
+			/>,
+		);
+		let cell = table.querySelector<HTMLElement>('[data-cell="default"]')!;
+		let text = document.createRange();
+		text.selectNodeContents(cell);
+		expect(new Set([...text.getClientRects()].map((rect) => Math.round(rect.top))).size).toBe(1);
+	});
 });
