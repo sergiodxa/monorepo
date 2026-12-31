@@ -157,6 +157,41 @@ describe("StatCard", () => {
 		expect(inverted!.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
 	});
 
+	for (let width of [380, 700, 900, 1100]) {
+		test(`keeps labels on one line above aligned values in a ${width}px group of four`, () => {
+			let host = mount(
+				<StatCard.Group aria-label="Overview">
+					{["Uptime", "p95 latency", "Open incidents", "Error rate"].map((metric) => (
+						<StatCard key={metric}>
+							<StatCard.Label>{metric}</StatCard.Label>
+							<StatCard.Value>2</StatCard.Value>
+							<StatCard.Delta trend="up">
+								<StatCard.Change>+0.02%</StatCard.Change>
+								<StatCard.Comparison>vs last week</StatCard.Comparison>
+							</StatCard.Delta>
+						</StatCard>
+					))}
+					<StatCard.Skeleton />
+				</StatCard.Group>,
+				width,
+			);
+			let labels = [...host.querySelectorAll<HTMLElement>('[data-slot="stat-card-label"]')];
+			let values = [...host.querySelectorAll<HTMLElement>('[data-slot="stat-card-value"]')];
+			let offsets = values.map((value) =>
+				Math.round(
+					value.getBoundingClientRect().top - value.parentElement!.getBoundingClientRect().top,
+				),
+			);
+			let bar = host.querySelector<HTMLElement>(
+				'[data-skeleton] [data-slot="stat-card-label"] > *',
+			)!;
+
+			expect(labels.map((label) => label.offsetHeight)).toEqual(labels.map(() => 20));
+			expect(new Set(offsets).size).toBe(1);
+			expect(bar.offsetWidth).toBeGreaterThan(50);
+		});
+	}
+
 	test("sets the delta at the end of the label's line in a card", () => {
 		let host = mount(<Latency />, 480);
 		let label = host.querySelector('[data-slot="stat-card-label"]')!.getBoundingClientRect();

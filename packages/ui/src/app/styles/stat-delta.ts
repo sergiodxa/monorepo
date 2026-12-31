@@ -21,10 +21,53 @@ export const STAT_GROUP_CONTAINER = "ui-stat-group";
  */
 export const STAT_COMPACT = `@container ${STAT_GROUP_CONTAINER} (min-width: 18rem) and (max-width: 27.9375rem)`;
 
+/** Narrowest card, in rem, whose first line holds a label beside a delta with its comparison. */
+const INLINE_DELTA_REM = 18;
+
+/** Space between two cards of a `cards` group, in rem. */
+export const STAT_CARDS_GAP_REM = 1;
+
+/** Where a delta sits under the value, at the start of a line of its own. */
+const DELTA_UNDER_VALUE = {
+	order: 3,
+	gridColumn: "1 / -1",
+	justifySelf: "start",
+	flexWrap: "wrap",
+};
+
+/** Width, in rem, below which a `cards` group of `columns` has cards too narrow for the line. */
+function narrowBelow(columns: number): number {
+	return columns * INLINE_DELTA_REM + (columns - 1) * STAT_CARDS_GAP_REM;
+}
+
+/**
+ * Moves every delta of a `cards` group under the value while its cards are too narrow for one
+ * beside a label, so the row's labels keep one line and its values line up.
+ *
+ * @param middle Columns from 18rem up to 52rem.
+ * @param wide Columns from 52rem.
+ * @returns Rules for the group's grid element.
+ * @example raw({ display: "grid", ...statNarrowCards(2, 4) })
+ */
+export function statNarrowCards(
+	middle: number,
+	wide: number,
+): Record<string, Record<string, typeof DELTA_UNDER_VALUE>> {
+	let ranges = [
+		`((width >= 18rem) and (width < 52rem) and (width < ${narrowBelow(middle)}rem))`,
+		`((width >= 52rem) and (width < ${narrowBelow(wide)}rem))`,
+	];
+	return {
+		[`@container ${STAT_GROUP_CONTAINER} ${ranges.join(" or ")}`]: {
+			'& > * > [data-slot="stat-card-delta"]': DELTA_UNDER_VALUE,
+		},
+	};
+}
+
 /**
  * Places the delta at the end of the label's line in a card, and on its own line under the
  * value in ruled columns, tabs and compact cards, where its comparison wraps under the pill
- * before it overflows.
+ * before it overflows. {@link statNarrowCards} does the same for a group of narrow cards.
  *
  * @returns A mixin for the delta's host element.
  * @example
@@ -44,12 +87,7 @@ export function statDeltaPlacement<Node extends Element = Element>(): MixinDescr
 			justifySelf: "start",
 		},
 		[STAT_COMPACT]: {
-			"[data-stat-split] > * > &": {
-				order: 3,
-				gridColumn: "1 / -1",
-				justifySelf: "start",
-				flexWrap: "wrap",
-			},
+			"[data-stat-split] > * > &": DELTA_UNDER_VALUE,
 		},
 	});
 }

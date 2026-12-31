@@ -19,7 +19,13 @@ import { bs, is, minIs, pi } from "@sdxc/u/size";
 import { data } from "@sdxc/u/state";
 import { nowrap, tabularNums, text, verticalAlign, weight } from "@sdxc/u/typography";
 
-import { STAT_COMPACT, STAT_GROUP_CONTAINER, statDeltaPlacement } from "./styles/stat-delta.js";
+import {
+	STAT_CARDS_GAP_REM,
+	STAT_COMPACT,
+	STAT_GROUP_CONTAINER,
+	statDeltaPlacement,
+	statNarrowCards,
+} from "./styles/stat-delta.js";
 
 /** Column count a group lays out at full width when `columns` is omitted. */
 const DEFAULT_COLUMNS = 4;
@@ -38,6 +44,9 @@ const FOOTER_LINE_WIDTHS = ["90%", "60%"];
 
 /** Whether a skeleton reserves a footer when `footer` is omitted. */
 const DEFAULT_SKELETON_FOOTER = true;
+
+/** Width of a label's placeholder: about "p95 latency", held to the label's own track. */
+const LABEL_BAR = "min(6em, 100%)";
 
 /** Width of a comparison's placeholder: about "vs previous 24 hours" in the comparison's text. */
 const COMPARISON_BAR = "10em";
@@ -296,7 +305,7 @@ StatCard.Group = function StatCardGroup(handle: Handle<StatCard.GroupProps>) {
 						 */
 						raw({
 							gridTemplateColumns: "minmax(0, 1fr)",
-							gap: tabs ? "0" : "1rem",
+							gap: tabs ? "0" : `${STAT_CARDS_GAP_REM}rem`,
 							columnGap: resolvedVariant === "ruled" ? "2rem" : undefined,
 							rowGap: resolvedVariant === "ruled" ? "1.5rem" : undefined,
 							marginInlineEnd: tabs ? "-1px" : undefined,
@@ -307,6 +316,7 @@ StatCard.Group = function StatCardGroup(handle: Handle<StatCard.GroupProps>) {
 							[`@container ${STAT_GROUP_CONTAINER} (min-width: 52rem)`]: {
 								gridTemplateColumns: `repeat(${wide}, minmax(0, 1fr))`,
 							},
+							...(resolvedVariant === "cards" ? statNarrowCards(middle, wide) : undefined),
 						}),
 					]}
 				>
@@ -391,7 +401,8 @@ StatCard.Value = function StatCardValue(handle: Handle<TagProps<"div">>) {
 
 /**
  * Renders the change: a {@link StatCard.Change} pill and a {@link StatCard.Comparison}, in the
- * order written. It sits at the end of the label's line in a card, and under the value elsewhere.
+ * order written. It sits at the end of the label's line in a card 18rem or wider, and under the
+ * value elsewhere.
  *
  * @param handle Runtime handle carrying the delta's props.
  * @returns The render function producing the delta's markup.
@@ -584,7 +595,7 @@ StatCard.Skeleton = function StatCardSkeleton(handle: Handle<StatCard.SkeletonPr
 					{label ? (
 						<StatCardGhostText slot="stat-card-skeleton-label">{label}</StatCardGhostText>
 					) : (
-						<StatCardBar width="40%" />
+						<StatCardBar width={LABEL_BAR} />
 					)}
 				</StatCard.Label>
 				<StatCard.Value>
