@@ -21,6 +21,7 @@ import { FilterBar } from "./filter-bar.js";
 import { rowNavigation } from "./mixins/row-navigation.js";
 import { ViewOptions } from "./view-options.js";
 
+import "../reset.css";
 import "@sdxc/u/theme.css";
 import "../theme.css";
 
@@ -801,5 +802,21 @@ describe("FilterBar parts", () => {
 		);
 
 		expect(carried.sort()).toEqual(["sort", "state"]);
+	});
+
+	test("keeps a chip's remove icon whole beside a value too long to fit", () => {
+		let host = mount("/monitors?status=down", 300, {
+			facets: [
+				{
+					name: "status",
+					label: "Status",
+					options: [{ value: "down", label: "Down since a deploy went out this morning" }],
+				},
+			],
+		});
+		for (let icon of host.querySelectorAll('[data-slot="remove"] svg')) {
+			expect(icon.getBoundingClientRect().width).toBe(14);
+		}
+		expect(host.querySelector('[data-slot="remove"] svg')).not.toBeNull();
 	});
 });

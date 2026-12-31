@@ -1356,6 +1356,7 @@ function FilterChip(handle: Handle<FilterChipProps>) {
 					data-slot="remove"
 					mix={[
 						...segment,
+						shrink(0),
 						pi(1.5),
 						fg("neutral.muted"),
 						hover([fg("neutral.emphasis"), bg("neutral.bg-tint-hover")]),
