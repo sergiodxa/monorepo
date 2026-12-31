@@ -239,6 +239,18 @@ describe("VideoShelf", () => {
 		).toBe("solo-title");
 	});
 
+	test("fades the cards under a paging button into the page's own background", () => {
+		let host = mount(800, <Shelf count={10} />);
+		let next = host.querySelector<HTMLElement>("[aria-label='Next titles']")!;
+		let lightness = (background: string) => {
+			host.style.setProperty("--ui-bg", background);
+			let [, first] = getComputedStyle(next).backgroundImage.match(/oklch\(([\d.]+)/) ?? [];
+			return Number(first);
+		};
+		expect(lightness("rgb(255 255 255)")).toBeCloseTo(1, 2);
+		expect(lightness("rgb(0 0 0)")).toBeCloseTo(0, 2);
+	});
+
 	test("leaves no paging button when every card fits", async () => {
 		let host = mount(1400, <Shelf count={2} />);
 		let next = host.querySelector<HTMLButtonElement>("[aria-label='Next titles']")!;

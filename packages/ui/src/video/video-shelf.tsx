@@ -289,8 +289,8 @@ VideoShelf.Item = function VideoShelfItem(handle: Handle<VideoShelf.ItemProps>) 
 };
 
 /**
- * A paging button over one edge of the shelf, tall enough to cover the art and shaded toward
- * the edge. It renders hidden: the island reveals it where a pointer can hover, and keeps it
+ * A paging button over one edge of the shelf, tall enough to cover the art, that fades the
+ * cards into the page's own background. It renders hidden: the island reveals it where a pointer can hover, and keeps it
  * disabled at the end it points to.
  */
 function ShelfStep(handle: Handle<{ direction: -1 | 1; label: string }>) {
@@ -316,8 +316,8 @@ function ShelfStep(handle: Handle<{ direction: -1 | 1; label: string }>) {
 						padding: "0",
 						border: "0",
 						cursor: "pointer",
-						color: "oklch(0.98 0 0)",
-						background: `linear-gradient(${start ? "to right" : "to left"}, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0))`,
+						color: "var(--ui-neutral-fg-emphasis)",
+						background: `linear-gradient(${start ? "to right" : "to left"}, color-mix(in oklch, var(--ui-bg, Canvas) 90%, transparent) 40%, transparent)`,
 						opacity: "0",
 						transition: "opacity 160ms ease",
 						"& > svg": { inlineSize: "1.75rem", blockSize: "1.75rem" },
