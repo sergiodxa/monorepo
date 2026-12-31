@@ -1,6 +1,7 @@
 /**
  * HTML document shell for the marketing landing: fonts, stylesheets, the page's
- * SEO tags and JSON-LD, and a full-bleed body that carries the page composition.
+ * SEO tags and JSON-LD, and a full-bleed body that carries the page composition. The app's
+ * tokens load after the theme they share names with, so its typefaces and palette apply.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -26,8 +27,8 @@ import {
 } from "~/config/site";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** Bunny Fonts origin for Outfit and IBM Plex Mono. */
 const FONTS_STYLESHEET =
