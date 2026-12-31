@@ -39,7 +39,9 @@ export function SearchTrigger(handle: Handle<{ appleKeyboard: boolean }>) {
 			<SearchIcon size={16} aria-hidden="true" />
 			Search
 			<Keyboard mix={[fg("inherit")]}>
-				{keyComboGlyphs("mod+k", handle.props.appleKeyboard).join("")}
+				{keyComboGlyphs("mod+k", handle.props.appleKeyboard).join(
+					handle.props.appleKeyboard ? "" : " ",
+				)}
 			</Keyboard>
 		</LinkButton>
 	);
