@@ -1,6 +1,6 @@
 /**
  * Renders a view to a complete HTML string with a given copy of Remix, resolving its islands to
- * compiled scripts and its frames to a note that names their route.
+ * compiled scripts and its frames to the HTML the caller has for them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

@@ -16,7 +16,7 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Stories, StoriesConfig } from "../index.js";
+import type { Stories, StoriesConfig, StoryFrames } from "../index.js";
 
 import type { Dirent } from "node:fs";
 
@@ -44,6 +44,8 @@ export interface StoryFile {
 	path: string;
 	/** In the order the file declares them; empty when the file failed to load. */
 	stories: Story[];
+	/** What the file's stories show in their frames, by path. */
+	frames: StoryFrames;
 	/** Why the file could not be used. */
 	error?: Error;
 }
@@ -151,12 +153,14 @@ async function storyPaths(root: string, folder: string): Promise<string[]> {
 async function loadStoryFile(root: string, path: string): Promise<StoryFile> {
 	let id = path.slice(0, -STORY_SUFFIX.length);
 	try {
-		let module: { default?: unknown } = await import(join(root, path));
+		let module: { default?: unknown; frames?: unknown } = await import(join(root, path));
 		let stories = readStories(id, module.default);
-		if (isFailure(stories)) return { id, path, stories: [], error: stories.error };
-		return { id, path, stories: stories.data };
+		if (isFailure(stories)) return { id, path, stories: [], frames: {}, error: stories.error };
+		let frames = readFrames(module.frames);
+		if (isFailure(frames)) return { id, path, stories: [], frames: {}, error: frames.error };
+		return { id, path, stories: stories.data, frames: frames.data };
 	} catch (thrown) {
-		return { id, path, stories: [], error: toError(thrown) };
+		return { id, path, stories: [], frames: {}, error: toError(thrown) };
 	}
 }
 
@@ -173,4 +177,18 @@ function readStories(id: string, exported: unknown): Result<Story[], Error> {
 		stories.push({ id: `${id}/${name}`, name, render });
 	}
 	return success(stories);
+}
+
+/** Checks a story file's `frames` export, which most files leave out. */
+function readFrames(exported: unknown): Result<StoryFrames, Error> {
+	if (exported === undefined) return success({});
+	if (typeof exported !== "object" || exported === null) {
+		return failure(new Error("`frames` has to be an object of functions by path"));
+	}
+	for (let [path, render] of Object.entries(exported)) {
+		if (typeof render !== "function") {
+			return failure(new Error(`The frame "${path}" is not a function that returns a view`));
+		}
+	}
+	return success(exported as StoryFrames);
 }

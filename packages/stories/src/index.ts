@@ -17,6 +17,15 @@ import type { RemixNode } from "@remix-run/component";
  */
 export type Stories = Readonly<Record<string, () => RemixNode>>;
 
+/**
+ * What a `*.stories.tsx` file may export as `frames`: the content of each `<Frame>` its stories
+ * show, by the path of the frame's `src`. A function gets the whole address, so it can answer
+ * by its query, also when an island reloads the frame.
+ *
+ * @example export const frames = { "/activity": () => <Activity items={[]} /> } satisfies StoryFrames;
+ */
+export type StoryFrames = Readonly<Record<string, (url: URL) => RemixNode>>;
+
 /** What `.config/stories.tsx` may export as `config`. */
 export interface StoriesConfig {
 	/**

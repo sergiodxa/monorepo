@@ -58,6 +58,7 @@ export async function checkStories(root: string): Promise<CheckReport> {
 			report.stories += 1;
 			let page = await renderStoryPage({
 				story,
+				frames: file.frames,
 				layout: config.data.layout,
 				remix: remix.data,
 				assets,

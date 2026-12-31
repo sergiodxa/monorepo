@@ -25,14 +25,14 @@ function run(cwd: string, ...args: string[]) {
 describe("check", () => {
 	test("passes when every story renders", () => {
 		let checked = run(writeApp(APP_FILES), "check");
-		expect(checked).toEqual({ code: 0, stdout: "✓ 4 stories in 3 files rendered.\n", stderr: "" });
+		expect(checked).toEqual({ code: 0, stdout: "✓ 6 stories in 3 files rendered.\n", stderr: "" });
 	});
 
 	test("lists a file that does not load once, and each story that throws", () => {
 		let checked = run(writeApp({ ...APP_FILES, ...BROKEN_FILES }), "check", "--json");
 		let report = JSON.parse(checked.stdout);
 		expect(checked.code).toBe(1);
-		expect(report).toMatchObject({ files: 5, stories: 6 });
+		expect(report).toMatchObject({ files: 5, stories: 8 });
 		expect(report.failures).toEqual([
 			{ file: "views/missing.stories.tsx", message: expect.stringContaining("./gone") },
 			{ file: "views/throws.stories.tsx", story: "bad", message: "No invoices given" },
@@ -56,7 +56,7 @@ describe("check", () => {
 		let checked = run(root, "check");
 		expect(checked.code).toBe(1);
 		expect(checked.stdout).toContain("✗ views/broken.stories.tsx, island");
-		expect(checked.stdout).toContain("5 stories in 4 files, 1 failure.");
+		expect(checked.stdout).toContain("7 stories in 4 files, 1 failure.");
 	});
 
 	test("passes an app without stories", () => {

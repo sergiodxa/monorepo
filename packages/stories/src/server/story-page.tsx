@@ -13,6 +13,8 @@ import type { Result } from "@sdxc/result";
 import { renderToString } from "@remix-run/component/server";
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
 
+import type { StoryFrames } from "../index.js";
+
 import { RUNTIME_META, STORY_SCRIPT_PATH } from "../browser/names.js";
 
 import type { Assets } from "./assets.js";
@@ -26,6 +28,7 @@ import { renderHTML } from "./render.js";
 /** Everything a story's page is built from. */
 export interface StoryPageOptions {
 	story: Story;
+	frames: StoryFrames;
 	layout?: StoriesLayout;
 	remix: RemixRuntime;
 	assets: Assets;
@@ -48,9 +51,44 @@ function StoryDocument(handle: Handle<{ children: RemixNode }>) {
 	);
 }
 
-/** What takes the place of a `<Frame>`'s content, whose route belongs to the app. */
-export function FramePlaceholder(handle: Handle<{ src: string }>) {
+/** What takes the place of a `<Frame>`'s content when its story file has none for it. */
+function FramePlaceholder(handle: Handle<{ src: string }>) {
 	return () => <p>Frame: {handle.props.src}</p>;
+}
+
+/** What a frame's content is rendered from. */
+export type FrameOptions = Pick<StoryPageOptions, "frames" | "remix" | "assets">;
+
+/**
+ * Renders what a story file has for the frame at `src`, or a note naming the route it would load.
+ * Frames inside it are answered from the same file.
+ */
+export async function renderFrame(
+	src: string,
+	options: FrameOptions,
+): Promise<Result<string, Error>> {
+	let { frames, remix, assets } = options;
+	try {
+		let url = new URL(src, "http://localhost");
+		let render = Object.hasOwn(frames, url.pathname) ? frames[url.pathname] : undefined;
+		if (render === undefined) {
+			return success(await renderToString(<FramePlaceholder src={src} />));
+		}
+		return await renderHTML(render(url), {
+			renderToStream: remix.renderToStream,
+			assets,
+			frame: (inner) => frameHTML(inner, options),
+		});
+	} catch (thrown) {
+		return failure(toError(thrown));
+	}
+}
+
+/** A frame's content for the page around it, which fails when its frame does. */
+async function frameHTML(src: string, options: FrameOptions): Promise<string> {
+	let frame = await renderFrame(src, options);
+	if (isFailure(frame)) throw frame.error;
+	return frame.data;
 }
 
 /** Whether a render worked and still needs a page around it. */
@@ -67,7 +105,7 @@ export async function renderStoryPage(options: StoryPageOptions): Promise<Result
 	let settings = {
 		renderToStream: remix.renderToStream,
 		assets,
-		frame: (src: string) => renderToString(<FramePlaceholder src={src} />),
+		frame: (src: string) => frameHTML(src, options),
 	};
 
 	try {

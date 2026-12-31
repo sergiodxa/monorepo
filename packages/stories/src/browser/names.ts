@@ -9,8 +9,11 @@
 /** Path of the socket that closes when the server restarts. */
 export const RELOAD_PATH = "/reload";
 
-/** Path that answers what a `<Frame>` shows in place of a route's content. */
+/** Path that answers what a `<Frame>` of a story shows. */
 export const FRAME_PATH = "/frame";
+
+/** Path every story's page sits under. */
+export const STORIES_PATH = "/stories/";
 
 /** Path of the script every story's page runs. */
 export const STORY_SCRIPT_PATH = "/story.js";

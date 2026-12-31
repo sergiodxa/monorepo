@@ -87,6 +87,14 @@ test("names the route a frame would load", async () => {
 	expect((await get("/frame?src=/activity")).body).toContain("/activity");
 });
 
+test("answers a frame with what the story's file has for it", async () => {
+	expect((await get("/stories/views/frame/answered")).body).toMatch(/Bill for .*40.* hours/);
+	expect((await get("/stories/views/frame/nested")).body).toMatch(/Bill for .*3.* hours/);
+	let reloaded = await get("/frame?src=/bill%3Fhours%3D55&story=views/frame/answered");
+	expect(reloaded.body).toMatch(/Bill for .*55.* hours/);
+	expect((await get("/frame?src=/bill&story=views/card/none")).body).toContain("Frame: ");
+});
+
 test("shows what failed in the story's place and keeps the others", async () => {
 	let thrown = await get("/stories/views/throws/bad");
 	expect(thrown.status).toBe(500);

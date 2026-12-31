@@ -79,6 +79,10 @@ The package exports types only, so nothing of it reaches the app.
 
 The type of a story file's default export: a record of names to functions that return a view. The first story is the one the file opens on.
 
+### `StoryFrames`
+
+The type of the `frames` a story file may export: functions that return a view, by the path of a `<Frame>`'s `src`.
+
 ### `StoriesConfig`
 
 The type of the `config` that `.config/stories.tsx` may export. Every field is optional.
@@ -136,6 +140,28 @@ export default {
 ```
 
 When the component renders that button itself, put the attribute on an element around it, with a selector for the button: `<div data-story-press="[aria-label=Menu]">`.
+
+## Pattern: Fill a frame
+
+A `<Frame>` loads a route of the app, so a story shows the route's name in its place. Export `frames` to answer it instead. Each function receives the frame's address.
+
+```tsx
+import type { Stories, StoryFrames } from "@sdxc/stories";
+
+import { Frame } from "remix/component";
+
+import { Bill } from "./bill";
+
+export const frames = {
+	"/bill": (url) => <Bill hours={Number(url.searchParams.get("hours"))} />,
+} satisfies StoryFrames;
+
+export default {
+	fortyHours: () => <Frame name="bill" src="/bill?hours=40" />,
+} satisfies Stories;
+```
+
+An island that reloads the frame with another `src` gets the answer for that address.
 
 ## Pattern: Reuse a story in a browser test
 

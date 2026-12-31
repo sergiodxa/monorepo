@@ -47,7 +47,15 @@ export const APP_FILES: Readonly<Record<string, string>> = {
 	`,
 	"views/frame.stories.tsx": `
 		import { Frame } from "@remix-run/component";
-		export default { framed: () => <Frame src="/activity" /> };
+		export let frames = {
+			"/bill": (url) => <p>Bill for {url.searchParams.get("hours")} hours</p>,
+			"/outer": () => <Frame src="/bill?hours=3" />,
+		};
+		export default {
+			framed: () => <Frame src="/activity" />,
+			answered: () => <Frame src="/bill?hours=40" />,
+			nested: () => <Frame src="/outer" />,
+		};
 	`,
 };
 

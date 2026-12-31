@@ -14,7 +14,7 @@ import type { Result } from "@sdxc/result";
 import { renderToStream, renderToString } from "@remix-run/component/server";
 import { isFailure } from "@sdxc/result";
 
-import { FRAME_PATH, STORY_SCRIPT_PATH } from "../browser/names.js";
+import { FRAME_PATH, STORIES_PATH, STORY_SCRIPT_PATH } from "../browser/names.js";
 import { BrowsePage } from "../ui/browse-page.js";
 import { ErrorPage } from "../ui/error-page.js";
 import { readView } from "../ui/view.js";
@@ -33,10 +33,7 @@ import {
 import { Project } from "./project.js";
 import { loadRemix } from "./remix.js";
 import { renderHTML } from "./render.js";
-import { FramePlaceholder, renderStoryPage } from "./story-page.js";
-
-/** Path every story's page sits under. */
-export const STORIES_PATH = "/stories/";
+import { renderFrame, renderStoryPage } from "./story-page.js";
 
 /**
  * Names this server answers to. A page of another site can point its own hostname at this
@@ -74,10 +71,7 @@ export class StoriesServer {
 			});
 		}
 		if (pathname === FRAME_PATH) {
-			let src = searchParams.get("src") ?? "";
-			return new Response(await renderToString(<FramePlaceholder src={src} />), {
-				headers: { "content-type": "text/html; charset=utf-8" },
-			});
+			return this.#frame(searchParams.get("src") ?? "", searchParams.get("story") ?? "");
 		}
 		if (pathname === STYLES_PATH || pathname.startsWith(STYLE_FILES_PATH)) {
 			return this.#styles(pathname);
@@ -127,12 +121,23 @@ export class StoriesServer {
 
 		let page = await renderStoryPage({
 			story,
+			frames: file.frames,
 			layout: config.data.layout,
 			remix: remix.data,
 			assets: this.#assets,
 		});
 		if (isFailure(page)) return failed(`${file.path}, ${story.name}`, page.error);
 		return htmlResponse(page.data);
+	}
+
+	/** What the file of the story `id` names shows in its frame at `src`. */
+	async #frame(src: string, id: string): Promise<Response> {
+		let [match, remix] = await Promise.all([this.#project.find(id), this.#remix]);
+		if (isFailure(remix)) return new Response(remix.error.message, { status: 500 });
+		let frames = match?.file.frames ?? {};
+		let html = await renderFrame(src, { frames, remix: remix.data, assets: this.#assets });
+		if (isFailure(html)) return new Response(html.error.message, { status: 500 });
+		return new Response(html.data, { headers: { "content-type": "text/html; charset=utf-8" } });
 	}
 
 	/** The app's stylesheet, or one of the files it names. */

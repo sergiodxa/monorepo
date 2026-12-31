@@ -9,7 +9,7 @@
 
 import type { run as runRemix } from "@remix-run/component";
 
-import { FRAME_PATH, RUNTIME_META } from "./names.js";
+import { FRAME_PATH, RUNTIME_META, STORIES_PATH } from "./names.js";
 import { stopNavigation } from "./navigation.js";
 import { pressMarked } from "./press.js";
 import { onServerChange } from "./reload.js";
@@ -32,7 +32,8 @@ async function start() {
 			return module[exportName];
 		},
 		async resolveFrame(src, options) {
-			let query = new URLSearchParams({ src });
+			let story = decodeURIComponent(window.location.pathname.slice(STORIES_PATH.length));
+			let query = new URLSearchParams({ src, story });
 			return await fetch(`${FRAME_PATH}?${query}`, { signal: options?.signal });
 		},
 	});
