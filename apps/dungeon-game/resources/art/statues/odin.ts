@@ -11,6 +11,8 @@ import type { Grid } from "../sprite";
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** A raven that looks to the left. */
 const RAVEN: Grid = [
 	"...oooo..",
@@ -26,7 +28,7 @@ const RAVEN: Grid = [
 ];
 
 /** Carves Odin. */
-export function carveOdin(): Sketch {
+function carveOdin(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch
 		.fill(7, 10, 3, 37, "o")
@@ -88,3 +90,6 @@ export function carveOdin(): Sketch {
 		"..y.yy.y..",
 	]);
 }
+
+/** The statue of Odin. */
+export const ODIN = statueOf(carveOdin());

@@ -24,7 +24,7 @@ const DOORSTEP = (TOWN_GROUND.findIndex((row) => row.includes("G")) - 1) * TILE 
 const HEIGHTS = [147, 192, 200, 240, 300, 383];
 
 /** How tall the statue of the church stands over its feet, from the wings to the base. */
-const STATUE = GUARDIAN.grid.length / 2;
+const STATUE = GUARDIAN.bitmap.height / 2;
 
 describe("the view of the town", () => {
 	test.each(HEIGHTS)("shows the foot of the gate in a window %i high", (height) => {

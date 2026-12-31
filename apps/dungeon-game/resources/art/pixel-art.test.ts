@@ -36,7 +36,7 @@ function figures(): Flat[] {
 
 test.each<[string, () => Flat[]]>([
 	["the character", figures],
-	["the statues", () => Object.values(GOD_STATUES)],
+	["the statues", () => Object.values(GOD_STATUES).map(writtenOf)],
 	["the shields", () => Object.values(SHIELDS).map((bitmap) => writtenOf({ bitmap }))],
 	["the pieces", () => Object.values(PIECE_ICONS).map(writtenOf)],
 	["the sets", () => Object.values(SET_ICONS).map(writtenOf)],

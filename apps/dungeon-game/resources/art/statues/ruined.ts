@@ -8,21 +8,22 @@
 
 import type { SeededRandom } from "@sdxc/random";
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { createRandom } from "@sdxc/random";
 
 import type { Idol } from "~/app/services/game/world/idols";
 import type { StyleId } from "~/app/services/game/world/types";
 
-import type { Drawing } from "../item";
-import type { Grid, Palette } from "../sprite";
+import type { Palette } from "../sprite";
 
 import { SIZE } from "../carving";
 import { GOD_STATUES } from "../gods";
 import { grain } from "../sketch";
 
 import type { Canvas } from "./growth";
+import type { Statue } from "./statue";
 
-import { grow, GROWTHS, growthColors } from "./growth";
+import { grow, GROWTH_KEYS, GROWTHS, growthColors } from "./growth";
 
 /** The size of the drawing, which leaves space around the base for what fell. */
 export const RUIN_SIZE = { width: 68, height: 78 } as const;
@@ -81,18 +82,19 @@ function isChipped(x: number, y: number, look: number): boolean {
 }
 
 /** The statue with what broke off taken away, and the fresh stone and dark edge of every break. */
-function breakOff(statue: Grid, idol: Idol): Canvas {
+function breakOff(statue: Bitmap, idol: Idol): Canvas {
 	let { look, state } = idol;
 	let cut = cutOf(idol);
 	let isLeft = (x: number, y: number): boolean => {
-		if ((statue[y]?.[x] ?? ".") === ".") return false;
+		if (statue.get(x, y) === null) return false;
 		if (state === "shattered" && isChipped(x, y, look)) return false;
 		return cut === null || y >= BASE || y >= cut(x);
 	};
-	let isGone = (x: number, y: number): boolean => (statue[y]?.[x] ?? ".") !== "." && !isLeft(x, y);
-	return statue.map((row, y) =>
-		Array.from(row, (key, x) => {
-			if (!isLeft(x, y)) return ".";
+	let isGone = (x: number, y: number): boolean => statue.get(x, y) !== null && !isLeft(x, y);
+	return Array.from({ length: statue.height }, (_row, y) =>
+		Array.from({ length: statue.width }, (_key, x) => {
+			let key = statue.get(x, y);
+			if (key === null || !isLeft(x, y)) return ".";
 			if (isGone(x, y - 1) || isGone(x - 1, y) || isGone(x + 1, y)) return "o";
 			if (key === "o") return key;
 			if (isGone(x, y - 2) || isGone(x, y - 3)) return "c";
@@ -168,14 +170,19 @@ function drop(
 }
 
 /** The head of a god as it stands on the floor where it fell, by how far each pixel is from its middle. */
-function headOf(statue: Grid): (across: number, down: number) => string | null {
+function headOf(statue: Bitmap): (across: number, down: number) => string | null {
 	return (across, down) => {
-		return statue[18 + down]?.[22 + across] ?? ".";
+		return statue.get(22 + across, 18 + down) ?? ".";
 	};
 }
 
 /** Leaves what fell around the base: the head beside a broken statue, and more and smaller pieces of a shattered one. */
-function scatter(canvas: Canvas, statue: Grid, { look, state }: Idol, random: SeededRandom): void {
+function scatter(
+	canvas: Canvas,
+	statue: Bitmap,
+	{ look, state }: Idol,
+	random: SeededRandom,
+): void {
 	if (state === "overgrown") return;
 	let side = look % 2 === 0 ? -1 : 1;
 	let middle = RUIN_SIZE.width / 2;
@@ -193,10 +200,24 @@ function scatter(canvas: Canvas, statue: Grid, { look, state }: Idol, random: Se
 /** How much grows on a statue in each state. */
 const AMOUNTS = { overgrown: 1, broken: 0.3, shattered: 0.2 } as const;
 
+/** The key of each color of a ruin: a statue has its colors named by them, and what grows has its own. */
+const KEYS = {
+	...Object.fromEntries(Object.keys(RUIN_COLORS).map((key) => [key, key])),
+	...GROWTH_KEYS,
+};
+
+/** The colors of a ruin in each style, so all the statues of a floor share them once worked out. */
+const PALETTES = new Map(
+	Object.entries(GROWTHS).map(([style, growth]) => [
+		style,
+		{ default: { ...RUIN_COLORS, ...growthColors(growth) } },
+	]),
+);
+
 /** Draws a statue as it is in a style, always the same for the same one. */
-export function drawRuin(idol: Idol, style: StyleId): Drawing {
+export function drawRuin(idol: Idol, style: StyleId): Statue {
 	let { god, look, state } = idol;
-	let statue = GOD_STATUES[god].grid;
+	let statue = GOD_STATUES[god].bitmap;
 	let random = createRandom(look).derive(`ruin-${god}-${state}`);
 	let left = clearLoose(breakOff(statue, idol));
 	let canvas: Canvas = Array.from({ length: RUIN_SIZE.height }, (_, y) =>
@@ -206,9 +227,7 @@ export function drawRuin(idol: Idol, style: StyleId): Drawing {
 	scatter(canvas, statue, idol, random);
 	let top = canvas.findIndex((row) => row.some((key) => key !== "."));
 	grow(canvas, GROWTHS[style], { amount: AMOUNTS[state], random, top });
-	return {
-		grid: canvas.map((row) => row.join("")),
-		palette: { ...RUIN_COLORS, ...growthColors(GROWTHS[style]) },
-		detail: 2,
-	};
+	let rows = canvas.map((row) => row.join(""));
+	let bitmap = Bitmap.parse(rows, { palettes: PALETTES.get(style)!, keys: KEYS });
+	return { bitmap: bitmap as unknown as Bitmap, detail: 2 };
 }

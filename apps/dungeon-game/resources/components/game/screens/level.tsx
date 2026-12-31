@@ -31,7 +31,7 @@ import {
 import { FRAME_TILE } from "~/resources/art/god-frames";
 import { GOD_STATUES } from "~/resources/art/gods";
 import { EM, LINE } from "~/resources/art/pixel-font";
-import { drawGrid } from "~/resources/art/sprite";
+import { showPixels } from "~/resources/art/sprite";
 
 import { Choice, Menu } from "../menu";
 import { INK } from "../panel";
@@ -91,17 +91,15 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 	async function play(canvas: HTMLCanvasElement): Promise<void> {
 		if (isBegun) return;
 		isBegun = true;
-		let { grid, palette } = GOD_STATUES[handle.props.god];
-		let [statue, frame] = await Promise.all([
-			wrap(() => drawGrid(grid, palette)),
-			pictureFrame(handle.props.god),
-		]);
+		let { god } = handle.props;
+		let statue = wrap(() => showPixels(GOD_STATUES[god].bitmap.toImage()));
+		let frame = await pictureFrame(god);
 		let altar = canvas.closest("dialog")?.querySelector<HTMLElement>("[data-altar]");
-		if (isFailure(statue) || isFailure(statue.data) || !altar) {
+		if (isFailure(statue) || !altar) {
 			reveal();
 			return;
 		}
-		let picture = statue.data.data;
+		let picture = statue.data;
 		let isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 		let canPlay = playScene(
 			canvas,

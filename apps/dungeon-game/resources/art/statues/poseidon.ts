@@ -11,6 +11,8 @@ import type { Grid } from "../sprite";
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** The trident, from its three points down to where the shaft begins. */
 const TRIDENT: Grid = [
 	".....o.....",
@@ -54,7 +56,7 @@ const WAVE: Grid = [
 ];
 
 /** Carves Poseidon. */
-export function carvePoseidon(): Sketch {
+function carvePoseidon(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch.fill(35, 10, 3, 37, "o").fill(36, 10, 1, 36, "y").stamp(TRIDENT, 31, 0);
 	robe(
@@ -114,3 +116,6 @@ export function carvePoseidon(): Sketch {
 		["y...yy...y", "y...yy...y", "yy..yy..yy", ".yyyyyyyy.", "....yy....", "....yy...."],
 	);
 }
+
+/** The statue of Poseidon. */
+export const POSEIDON = statueOf(carvePoseidon());

@@ -11,6 +11,8 @@ import type { Grid } from "../sprite";
 import { carveBase, engrave, limb, robe, SIZE, toneOf } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** The line down the middle of the figure, which its wings mirror. */
 const MIDDLE = 21.5;
 
@@ -110,7 +112,7 @@ function spread(sketch: Sketch): void {
 }
 
 /** Carves the guardian. */
-export function carveGuardian(): Sketch {
+function carveGuardian(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	spread(sketch);
 	robe(
@@ -151,3 +153,6 @@ export function carveGuardian(): Sketch {
 		"...yyyy...",
 	]);
 }
+
+/** The statue of the guardian. */
+export const GUARDIAN = statueOf(carveGuardian());

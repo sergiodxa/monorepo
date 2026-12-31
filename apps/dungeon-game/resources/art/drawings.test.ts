@@ -99,6 +99,12 @@ function expectDrawn(
 	expect([bitmap.width, bitmap.height]).toEqual([size.width, size.height]);
 }
 
+/** Whether a statue has fire in it. */
+function isBurning(statue: Bitmap): boolean {
+	let names = namesIn(statue);
+	return ["w", "f", "r", "R"].some((fire) => names.has(fire));
+}
+
 /** The names of the colors a bitmap has pixels of. */
 function namesIn(bitmap: Bitmap<any, any>): Set<string> {
 	let names = Array.from({ length: bitmap.pixelCount }, (_, at): string | null =>
@@ -286,32 +292,28 @@ test("the pieces of a place are drawn at full detail, and what is carried is not
 test("every statue is whole and of one size, and each god has an outline of its own", () => {
 	let statues = [...Object.values(GOD_STATUES), UNCARVED];
 
-	for (let { detail, grid, palette } of statues) {
+	for (let { bitmap, detail } of statues) {
 		expect(detail).toBe(2);
-		expectWhole(grid, palette, { width: 44, height: 66 });
+		expectDrawn(bitmap, { width: 44, height: 66 });
 	}
-	let outlines = statues.map(({ grid }) => grid.join("\n").replaceAll(/[^.\n]/g, "#"));
+	let outlines = statues.map(({ bitmap }) => outlineOf({ bitmap }));
 	expect(new Set(outlines).size).toBe(statues.length);
 });
 
 test("the guardian of the church stands apart from every god: wings on both sides, and a light and no fire", () => {
-	let { detail, grid, palette } = GUARDIAN;
+	let { bitmap, detail } = GUARDIAN;
 	expect(detail).toBe(2);
-	expectWhole(grid, palette, { width: 44, height: 66 });
+	expectDrawn(bitmap, { width: 44, height: 66 });
 
-	let outline = (rows: Grid) => rows.join("\n").replaceAll(/[^.\n]/g, "#");
-	let figure = outline(grid.slice(0, 46));
-	expect(figure).toBe(
-		outline(
-			grid.slice(0, 46).map((row) => Array.from(row, (_, x) => row[row.length - 1 - x]).join("")),
-		),
-	);
-	expect(Object.values(GOD_STATUES).map((god) => outline(god.grid))).not.toContain(outline(grid));
-	expect(grid.join("")).not.toMatch(/[wfrR]/);
+	let figure = bitmap.crop({ x: 0, y: 0, width: bitmap.width, height: 46 });
+	expect(outlineOf({ bitmap: figure })).toBe(outlineOf({ bitmap: figure.flipX() }));
+	let gods = Object.values(GOD_STATUES).map((god) => outlineOf({ bitmap: god.bitmap }));
+	expect(gods).not.toContain(outlineOf({ bitmap }));
+	expect(isBurning(bitmap)).toBe(false);
 });
 
 test("only Kagutsuchi and the torches of Hecate burn", () => {
-	let burning = Object.entries(GOD_STATUES).filter(([, { grid }]) => /[wfrR]/.test(grid.join("")));
+	let burning = Object.entries(GOD_STATUES).filter(([, { bitmap }]) => isBurning(bitmap));
 
 	expect(burning.map(([god]) => god)).toEqual(["kagutsuchi", "hecate"]);
 });

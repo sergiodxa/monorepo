@@ -9,8 +9,10 @@
 import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Shu. */
-export function carveShu(): Sketch {
+function carveShu(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch.each((x, y) => {
 		let top = 3 + ((x - 21.5) / 9.5) ** 2 * 1.3;
@@ -73,3 +75,6 @@ export function carveShu(): Sketch {
 		"yy........",
 	]);
 }
+
+/** The statue of Shu. */
+export const SHU = statueOf(carveShu());

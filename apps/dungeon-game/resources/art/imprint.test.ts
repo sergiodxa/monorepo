@@ -52,7 +52,7 @@ function figures(): Drawing[] {
 
 test.each<[string, Drawing[]]>([
 	["the character", figures()],
-	["the statues", Object.values(GOD_STATUES)],
+	["the statues", Object.values(GOD_STATUES).map(writtenOf)],
 	["the shields", Object.values(SHIELDS).map((bitmap) => writtenOf({ bitmap }))],
 	["the effects", [...EFFECTS.values()].map(({ draw, frames }) => draw(frames >> 1))],
 ])(

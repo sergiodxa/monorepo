@@ -28,7 +28,7 @@ import { drawBackdrop, LIGHTS, pictureFrame, PLAIN_LIGHT } from "~/resources/art
 import { GOD_STATUES } from "~/resources/art/gods";
 import { EM, LINE } from "~/resources/art/pixel-font";
 import { medalOf, signOf } from "~/resources/art/skill-signs";
-import { drawGrid } from "~/resources/art/sprite";
+import { showPixels } from "~/resources/art/sprite";
 
 import { Menu } from "../menu";
 import { More } from "../more";
@@ -406,13 +406,9 @@ export function SkillWindow(handle: Handle<SkillWindow.Props>) {
 		let { god } = handle.props;
 		let [statue, frame] = await iife(async () => {
 			if (god === null) return [null, null];
-			let { grid, palette } = GOD_STATUES[god];
-			let drawn = await wrap(() => drawGrid(grid, palette));
+			let drawn = wrap(() => showPixels(GOD_STATUES[god].bitmap.toImage()));
 			let around = await pictureFrame(god);
-			return [
-				isFailure(drawn) || isFailure(drawn.data) ? null : drawn.data.data,
-				isFailure(around) ? null : around.data,
-			];
+			return [isFailure(drawn) ? null : drawn.data, isFailure(around) ? null : around.data];
 		});
 		let isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 		playScene(

@@ -9,8 +9,10 @@
 import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Morrigan. */
-export function carveMorrigan(): Sketch {
+function carveMorrigan(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch.each((x, y) => {
 		let across = Math.abs(x - 21.5);
@@ -87,3 +89,6 @@ export function carveMorrigan(): Sketch {
 		"....yy.yyy",
 	]);
 }
+
+/** The statue of Morrigan. */
+export const MORRIGAN = statueOf(carveMorrigan());

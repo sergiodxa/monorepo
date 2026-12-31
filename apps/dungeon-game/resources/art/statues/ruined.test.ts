@@ -14,8 +14,8 @@ import { GODS } from "~/app/services/game/types";
 import { IDOL_STATES } from "~/app/services/game/world/idols";
 import { STYLE_IDS } from "~/app/services/game/world/types";
 
-import { drawRuin, RUIN_SIZE } from "./ruined";
-import { idolsLeft, withoutIdols } from "./standing";
+import { drawRuin, RUIN_FOOT, RUIN_SIZE } from "./ruined";
+import { idolsLeft, topOf, withoutIdols } from "./standing";
 
 /** A statue in the third row and the fifth column of a room. */
 function idolOf(state: IdolState, more: Partial<Idol> = {}): Idol {
@@ -23,8 +23,8 @@ function idolOf(state: IdolState, more: Partial<Idol> = {}): Idol {
 }
 
 /** The first row of a drawing with something in it. */
-function topOf(idol: Idol): number {
-	return drawRuin(idol, "caves").grid.findIndex((row) => /[^.]/.test(row));
+function heightLost(idol: Idol): number {
+	return topOf(drawRuin(idol, "caves").bitmap);
 }
 
 describe("the statues of the gods below", () => {
@@ -32,11 +32,9 @@ describe("the statues of the gods below", () => {
 		for (let state of IDOL_STATES) {
 			for (let [look, style] of STYLE_IDS.entries()) {
 				if ((look + GODS.indexOf(god)) % 4 !== 0) continue;
-				let { grid, palette } = drawRuin(idolOf(state, { god, look }), style);
-				expect(grid).toHaveLength(RUIN_SIZE.height);
-				expect(new Set(grid.map((row) => row.length))).toEqual(new Set([RUIN_SIZE.width]));
-				let keys = [...new Set(grid.join("").replaceAll(".", ""))];
-				expect(keys.filter((key) => palette[key] === undefined)).toEqual([]);
+				let { bitmap } = drawRuin(idolOf(state, { god, look }), style);
+				expect({ width: bitmap.width, height: bitmap.height }).toEqual(RUIN_SIZE);
+				expect(topOf(bitmap)).toBeLessThan(RUIN_FOOT);
 			}
 		}
 	});
@@ -44,7 +42,7 @@ describe("the statues of the gods below", () => {
 	test.each(GODS)("of %s stand lower the more of them is gone", (god) => {
 		for (let look of [0, 1, 2, 3]) {
 			let [whole, broken, shattered] = IDOL_STATES.map((state) =>
-				topOf(idolOf(state, { god, look })),
+				heightLost(idolOf(state, { god, look })),
 			);
 			expect(broken).toBeGreaterThan(whole!);
 			expect(shattered).toBeGreaterThan(broken!);
@@ -52,7 +50,8 @@ describe("the statues of the gods below", () => {
 	});
 
 	test("look the same every time", () => {
-		expect(drawRuin(idolOf("broken"), "reef")).toEqual(drawRuin(idolOf("broken"), "reef"));
+		let [once, again] = [1, 2].map(() => drawRuin(idolOf("broken"), "reef").bitmap.toImage());
+		expect(once).toEqual(again);
 	});
 
 	test("take the place of their own pillar, and go when something breaks it", () => {

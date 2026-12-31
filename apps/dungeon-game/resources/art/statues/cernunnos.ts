@@ -9,8 +9,10 @@
 import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Cernunnos. */
-export function carveCernunnos(): Sketch {
+function carveCernunnos(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	for (let way of [-1, 1]) {
 		let at = (across: number) => 21.5 + across * way;
@@ -80,3 +82,6 @@ export function carveCernunnos(): Sketch {
 		["y..y..y..y", "yy.y..y.yy", ".yyy..yyy.", "...yyyy...", "....yy....", "....yy...."],
 	);
 }
+
+/** The statue of Cernunnos. */
+export const CERNUNNOS = statueOf(carveCernunnos());

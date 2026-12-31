@@ -9,8 +9,10 @@
 import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Loki. */
-export function carveLoki(): Sketch {
+function carveLoki(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	limb(sketch, [18, 36, 3.4], [16.5, 45, 2.6]);
 	limb(sketch, [25, 36, 3.4], [27, 45, 2.6]);
@@ -83,3 +85,6 @@ export function carveLoki(): Sketch {
 		["yyyyyyyyyy", "y..y..y..y", "y........y", ".y.y..y.y.", "..y.yy.y..", "...yyyy..."],
 	);
 }
+
+/** The statue of Loki. */
+export const LOKI = statueOf(carveLoki());

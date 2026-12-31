@@ -11,8 +11,10 @@ import type { Grid } from "../sprite";
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Hades. */
-export function carveHades(): Sketch {
+function carveHades(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	sketch.fill(35, 8, 3, 39, "o").fill(36, 8, 1, 38, "y");
 	sketch.stamp(
@@ -90,3 +92,6 @@ export function carveHades(): Sketch {
 		"....yy....",
 	]);
 }
+
+/** The statue of Hades. */
+export const HADES = statueOf(carveHades());

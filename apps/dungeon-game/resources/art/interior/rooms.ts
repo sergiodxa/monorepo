@@ -13,8 +13,8 @@ import type { GodId, Side, Vector } from "~/app/services/game/types";
 
 import { ROOM, TILE } from "~/app/services/game/floor";
 
-import type { Drawing } from "../item";
 import type { Palette } from "../sprite";
+import type { Statue } from "../statues/statue";
 import type { TileSet } from "../tiles";
 
 import { GOD_STATUES, UNCARVED } from "../gods";
@@ -706,11 +706,10 @@ const STONES = {
 } as const;
 
 /** The statue of a god at home: sandstone, bronze, silver and at last gold. */
-export function statueAt(stage: "room" | keyof typeof STONES, god: GodId | null): Drawing {
+export function statueAt(stage: "room" | keyof typeof STONES, god: GodId | null): Statue {
 	let statue = god === null ? UNCARVED : GOD_STATUES[god];
 	if (stage === "room") return statue;
 	let [c, b, a, A, D] = STONES[stage];
-	let palette: Palette = { ...statue.palette, c, b, a, A, D };
-	if (stage === "mansion") Object.assign(palette, { z: "#ffffff", y: "#a8ecff", Y: "#4c94d0" });
-	return { ...statue, palette };
+	let gold = stage === "mansion" ? { z: "#ffffff", y: "#a8ecff", Y: "#4c94d0" } : {};
+	return { ...statue, bitmap: statue.bitmap.recolor({ c, b, a, A, D, ...gold }) };
 }

@@ -180,6 +180,7 @@ test("the statue of each stage is made of something else, and keeps its shape", 
 	let stages = ["room", "cottage", "house", "large-house", "mansion"] as const;
 	let statues = stages.map((stage) => statueAt(stage, "tyr"));
 
-	expect(new Set(statues.map(({ palette }) => palette["b"])).size).toBe(stages.length);
-	expect(statues.every(({ grid }) => grid === statues[0]!.grid)).toBe(true);
+	expect(new Set(statues.map(({ bitmap }) => bitmap.colors["b"])).size).toBe(stages.length);
+	let shapes = statues.map(({ bitmap }) => bitmap.recolor("default").toImage().data.join());
+	expect(new Set(shapes).size).toBe(1);
 });

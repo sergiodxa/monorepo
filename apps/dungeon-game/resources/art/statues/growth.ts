@@ -10,8 +10,6 @@ import type { SeededRandom } from "@sdxc/random";
 
 import type { StyleId } from "~/app/services/game/world/types";
 
-import type { Palette } from "../sprite";
-
 import { grain } from "../sketch";
 
 /** How a plant climbs: with leaves, bare, with thorns, waving in the water, or as threads between two points. */
@@ -131,11 +129,33 @@ export const GROWTHS: Readonly<Record<StyleId, Growth>> = {
 	dragons: { climb: "thorn", tints: CHARRED, cap: null, hangs: false },
 };
 
-/** The keys of what grows, which no statue uses. */
-export function growthColors({ cap, tints }: Growth): Palette {
+/** What each key of what grows stands for. No statue uses any of them. */
+export const GROWTH_KEYS = {
+	1: "light leaf",
+	2: "leaf",
+	3: "dark leaf",
+	4: "stem",
+	5: "bloom",
+	6: "cap",
+	7: "dark cap",
+} as const;
+
+/** The colors of what grows. */
+export function growthColors({
+	cap,
+	tints,
+}: Growth): Readonly<Record<(typeof GROWTH_KEYS)[keyof typeof GROWTH_KEYS], string>> {
 	let [light, middle, dark, stem, bloom = light] = tints;
 	let [over, under] = cap ?? [light, middle];
-	return { 1: light, 2: middle, 3: dark, 4: stem, 5: bloom, 6: over, 7: under };
+	return {
+		"light leaf": light,
+		leaf: middle,
+		"dark leaf": dark,
+		stem,
+		bloom,
+		cap: over,
+		"dark cap": under,
+	};
 }
 
 /** Whether a pixel is stone or something on it. */

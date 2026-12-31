@@ -9,8 +9,10 @@
 import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Pachamama. */
-export function carvePachamama(): Sketch {
+function carvePachamama(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	robe(sketch, 21.5, [
 		[30, 8],
@@ -90,3 +92,6 @@ export function carvePachamama(): Sketch {
 		"yzYzzzzYzy",
 	]);
 }
+
+/** The statue of Pachamama. */
+export const PACHAMAMA = statueOf(carvePachamama());

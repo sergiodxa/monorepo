@@ -9,8 +9,10 @@
 import { carveBase, engrave, FACE, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Hephaestus. */
-export function carveHephaestus(): Sketch {
+function carveHephaestus(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	limb(sketch, [17, 37, 3.8], [15.5, 45, 3.2]);
 	limb(sketch, [26, 37, 3.8], [26.5, 45, 3.2]);
@@ -87,3 +89,6 @@ export function carveHephaestus(): Sketch {
 		[".yyyyyy...", ".yyyyyy...", "...yy.....", "...yy.....", "yyyyyyyyyy", "..yyyyyy.."],
 	);
 }
+
+/** The statue of Hephaestus. */
+export const HEPHAESTUS = statueOf(carveHephaestus());

@@ -9,8 +9,10 @@
 import { carveBase, engrave, limb, robe, SIZE } from "../carving";
 import { Sketch } from "../sketch";
 
+import { statueOf } from "./statue";
+
 /** Carves Ogún. */
-export function carveOgun(): Sketch {
+function carveOgun(): Sketch {
 	let sketch = carveBase(new Sketch(SIZE.height, SIZE.width));
 	limb(sketch, [16, 38, 4], [14.5, 46, 3.6]);
 	limb(sketch, [27, 38, 4], [28.5, 46, 3.6]);
@@ -79,3 +81,6 @@ export function carveOgun(): Sketch {
 		".yyyyyyyy.",
 	]);
 }
+
+/** The statue of Ogun. */
+export const OGUN = statueOf(carveOgun());
