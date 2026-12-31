@@ -9,6 +9,7 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
+import type { Chapter } from "~/app/models/chapters";
 import type { Story } from "~/app/models/stories";
 import type { StoryImage } from "~/app/models/story-images";
 import type { DocumentLayout as DocumentLayoutTypes } from "~/resources/layouts/document";
@@ -102,4 +103,14 @@ export function StoryCover(handle: Handle<{ story: Story; cover: StoryImage | nu
 			</span>
 		);
 	};
+}
+
+/**
+ * A chapter's address: its number and slug under the story.
+ *
+ * @param slug The story's slug.
+ * @param chapter The chapter.
+ */
+export function chapterHref(slug: string, chapter: Pick<Chapter, "number" | "slug">): string {
+	return routes.chapter.href({ story: slug, chapter: `${chapter.number}-${chapter.slug}` });
 }

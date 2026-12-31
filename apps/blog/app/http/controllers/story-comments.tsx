@@ -49,7 +49,7 @@ import {
 import { commentsTag } from "~/app/services/stories/purges";
 import { blockAnchor } from "~/resources/components/stories/story-block";
 import { signInId, StoryCommentsView } from "~/resources/views/stories/comments";
-import { chapterHref } from "~/resources/views/stories/story";
+import { chapterHref } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /** A thread as one reader sees it, so no cache anywhere keeps it. */

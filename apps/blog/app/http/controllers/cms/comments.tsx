@@ -27,7 +27,7 @@ import { deleteComment, moderateComment } from "~/app/services/stories/comments"
 import { commentsTag } from "~/app/services/stories/purges";
 import { blockAnchor } from "~/resources/components/stories/story-block";
 import { CMSCommentsView } from "~/resources/views/cms/comments";
-import { chapterHref } from "~/resources/views/stories/story";
+import { chapterHref } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /** What the toast after each decision says, echoing the button the moderator pressed. */

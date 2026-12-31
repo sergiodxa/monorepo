@@ -28,7 +28,7 @@ import { commentTarget } from "~/app/services/stories/comments";
 import { giveKudos, kudosGiven, voterHashes } from "~/app/services/stories/kudos";
 import { KUDOS_ID } from "~/resources/components/stories/kudos-section";
 import { ChapterKudosView } from "~/resources/views/stories/kudos";
-import { chapterHref } from "~/resources/views/stories/story";
+import { chapterHref } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /** The button as one reader sees it, so no cache anywhere keeps it. */

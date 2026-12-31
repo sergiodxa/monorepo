@@ -36,8 +36,7 @@ import {
 	Pieces,
 	StoryBlock,
 } from "~/resources/components/stories/story-block";
-import { readingTime, StoryShell } from "~/resources/views/stories/parts";
-import { chapterHref } from "~/resources/views/stories/story";
+import { chapterHref, readingTime, StoryShell } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /**

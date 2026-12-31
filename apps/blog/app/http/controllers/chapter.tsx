@@ -19,7 +19,7 @@ import { TAGS } from "~/app/initializers/cache";
 import { sharedQuote } from "~/app/services/stories/quote";
 import { chapterPage, storyCacheControl } from "~/app/services/stories/reading";
 import { ChapterView } from "~/resources/views/stories/chapter";
-import { chapterHref } from "~/resources/views/stories/story";
+import { chapterHref } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /** Serves the chapter, cached under its story's tag, or redirects to its address. */

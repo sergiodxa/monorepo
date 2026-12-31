@@ -16,8 +16,7 @@ import type { CastPage } from "~/app/services/stories/reading";
 
 import { paragraphsOf, Pieces, Portrait } from "~/resources/components/stories/story-block";
 import { voiceStyles } from "~/resources/views/stories/chapter";
-import { StoryShell } from "~/resources/views/stories/parts";
-import { chapterHref } from "~/resources/views/stories/story";
+import { chapterHref, StoryShell } from "~/resources/views/stories/parts";
 import routes from "~/routes/web";
 
 /** Type contracts for the characters page. */
