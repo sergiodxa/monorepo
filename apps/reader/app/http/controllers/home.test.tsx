@@ -13,8 +13,8 @@ import type { AppRouter } from "~/app/test/controller";
 
 import home from "~/app/http/controllers/home";
 import { TIER_LIMITS } from "~/app/services/entitlement";
-import { HISTORY_ENTRY_LIMIT } from "~/app/services/history";
 import { createTestRouter, fetchRoute, VIEWER } from "~/app/test/controller";
+import { HISTORY_ENTRY_LIMIT } from "~/database/feed-schema";
 import routes from "~/routes/web";
 
 /** A router with the home mapped, as `viewer` or as nobody. */

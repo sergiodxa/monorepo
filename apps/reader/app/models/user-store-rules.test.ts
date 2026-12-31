@@ -36,9 +36,9 @@ import { FLAG_SET, flags } from "~/app/initializers/flags";
 import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
 import { limitsOf } from "~/app/services/entitlement";
-import { MAX_SUMMARY_LENGTH } from "~/app/services/refresh";
 import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
+import { MAX_SUMMARY_LENGTH } from "~/database/feed-schema";
 
 /** The bindings the modules under test read off `cloudflare:workers`. */
 let bindings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));

@@ -15,11 +15,8 @@ import type { LandingTranslate } from "~/resources/components/marketing/landing-
 
 import tools from "~/app/mcp/tools";
 import { GRACE_PERIOD_MS, TIER_LIMITS } from "~/app/services/entitlement";
-import { HISTORY_ENTRY_LIMIT } from "~/app/services/history";
-import { EMAIL_GAP_MS } from "~/app/services/notify";
-import { MAX_SUMMARY_LENGTH } from "~/app/services/refresh";
-import { POLL_FLOOR_MS } from "~/database/feed-schema";
-import { TAG_LIMIT } from "~/database/schema";
+import { HISTORY_ENTRY_LIMIT, MAX_SUMMARY_LENGTH, POLL_FLOOR_MS } from "~/database/feed-schema";
+import { EMAIL_GAP_MS, TAG_LIMIT } from "~/database/schema";
 import { bindFigures } from "~/resources/components/marketing/landing-translate";
 import { formatInterval } from "~/resources/components/marketing/scenes";
 

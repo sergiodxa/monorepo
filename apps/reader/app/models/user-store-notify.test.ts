@@ -29,9 +29,9 @@ import type { FeedStore } from "~/app/models/feed-store";
 import { headKey } from "~/app/models/feed-head";
 import { FeedDO } from "~/app/models/feed-store";
 import { UserDO } from "~/app/models/user-store";
-import { PUSH_GAP_MS } from "~/app/services/notify";
 import { openReaderStorage } from "~/app/test/reader-storage";
 import catalogSql from "~/database/catalog-migrations/0001-feeds.sql?raw";
+import { PUSH_GAP_MS } from "~/database/schema";
 
 /** Every wide event the object wrote, in the order it wrote them. */
 let emitted = vi.hoisted(() => ({ events: [] as Record<string, unknown>[] }));

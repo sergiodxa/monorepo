@@ -15,18 +15,7 @@ import type { HistoryStart } from "~/app/services/refresh";
 
 import { requestSigner } from "~/app/initializers/web-bot-auth";
 import { classifyFailure } from "~/app/services/refresh";
-
-/**
- * The most documents one walk requests. An archive is typically a month, so this reaches
- * most of a year back, which is history a reader opens rather than a site's whole past.
- */
-export const HISTORY_PAGE_LIMIT = 10;
-
-/**
- * The most entries one walk stores. It keeps a feed archiving a thousand posts a month from
- * filling every follower's timeline with posts they never asked for.
- */
-export const HISTORY_ENTRY_LIMIT = 500;
+import { HISTORY_ENTRY_LIMIT, HISTORY_PAGE_LIMIT } from "~/database/feed-schema";
 
 /** How long one document's fetch may take, the same budget a scheduled poll gets. */
 const PAGE_TIMEOUT_MS = 10_000;

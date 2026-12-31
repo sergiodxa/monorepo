@@ -24,22 +24,13 @@ import { translate } from "~/app/initializers/i18n";
 import { vapidKeys } from "~/app/initializers/vapid";
 import { textFrom } from "~/app/services/notification-text";
 import { unsubscribeUrl } from "~/app/services/unsubscribe";
-import { NOTIFY_FEED_TITLES, PUSH_FAILURE_LIMIT } from "~/database/schema";
+import {
+	EMAIL_GAP_MS,
+	NOTIFY_FEED_TITLES,
+	PUSH_FAILURE_LIMIT,
+	PUSH_GAP_MS,
+} from "~/database/schema";
 import routes from "~/routes/web";
-
-/**
- * The shortest time between two interruptions on the push channel. A gap bounds
- * notifications per day however the posts are distributed, which a count threshold does
- * not, and a check inside it does nothing because the summary was never about that check.
- */
-export const PUSH_GAP_MS = 15 * 60 * 1000;
-
-/**
- * The shortest time between two emails. It is what converts the channel's cost from a
- * function of how much the world publishes into a function of how many hours are in a
- * month, which is the only form of that cost a plan price can absorb.
- */
-export const EMAIL_GAP_MS = 4 * 60 * 60 * 1000;
 
 /** The zone quiet hours are computed in when nothing has said which one the reader is in. */
 export const DEFAULT_TIME_ZONE = "UTC";

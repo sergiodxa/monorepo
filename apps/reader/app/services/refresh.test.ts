@@ -28,11 +28,10 @@ import {
 	displayableOf,
 	DIGEST_PREFETCH,
 	FEED_ROW_ID,
-	MAX_SUMMARY_LENGTH,
 	pollFeed,
 } from "~/app/services/refresh";
 import { FEED_JOURNAL, FEED_MIGRATIONS } from "~/database/feed-migrations";
-import { feed as feedTable, items } from "~/database/feed-schema";
+import { MAX_SUMMARY_LENGTH, feed as feedTable, items } from "~/database/feed-schema";
 import { runMigrations } from "~/database/migrations";
 
 /** The epoch milliseconds every test measures against, threaded rather than mocked. */

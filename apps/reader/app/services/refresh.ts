@@ -19,7 +19,7 @@ import type { StoredDigest } from "~/app/models/feed/items";
 import type { InsertItem, SelectFeed, SelectItem } from "~/database/feed-schema";
 
 import { requestSigner } from "~/app/initializers/web-bot-auth";
-import { hubTopicFor } from "~/database/feed-schema";
+import { MAX_SUMMARY_LENGTH, hubTopicFor } from "~/database/feed-schema";
 
 /** The feed row's id, pinned by a `CHECK`, since an object holds exactly one feed. */
 export const FEED_ROW_ID = 1;
@@ -51,13 +51,6 @@ const feedBackoff = createBackoff({ base: BASE_BACKOFF_MS, max: MAX_BACKOFF_MS }
  * stored once, and anything this window did not answer for gets an exact point lookup on
  */
 export const DIGEST_PREFETCH = 1000;
-
-/**
- * The longest line a stored post keeps under its title. It is what a row actually
- * renders: the timeline draws the summary on the title's own line and clips it, so
- * storing a chapter to display a sentence makes the cost of a row unpredictable for no
- */
-export const MAX_SUMMARY_LENGTH = 280;
 
 /** Closes a shortened line, so the passage reads as cut rather than as a stopped sentence. */
 const SUMMARY_MARKER = "…";

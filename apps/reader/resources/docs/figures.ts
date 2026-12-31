@@ -10,10 +10,10 @@
 import { DEFAULT_MAX_QUERY_LENGTH, DEFAULT_MAX_QUERY_TERMS } from "@sdxc/search/query";
 
 import { TIER_LIMITS } from "~/app/services/entitlement";
-import { HISTORY_PAGE_LIMIT } from "~/app/services/history";
-import { PUSH_GAP_MS } from "~/app/services/notify";
+import { HISTORY_PAGE_LIMIT } from "~/database/feed-schema";
 import {
 	AGENT_DAILY_CALLS,
+	PUSH_GAP_MS,
 	SEARCH_NAME_LENGTH,
 	TAG_NAME_LENGTH,
 	TAGS_PER_ITEM,

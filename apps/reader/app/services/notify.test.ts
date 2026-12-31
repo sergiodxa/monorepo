@@ -13,16 +13,9 @@ import { beforeEach, describe, expect, test } from "vitest";
 
 import type { SelectSettings } from "~/database/schema";
 
-import {
-	EMAIL_GAP_MS,
-	gapFor,
-	insideQuietHours,
-	localHour,
-	pushOutcome,
-	PUSH_GAP_MS,
-	summarize,
-} from "~/app/services/notify";
+import { gapFor, insideQuietHours, localHour, pushOutcome, summarize } from "~/app/services/notify";
 import { runMigrations } from "~/database/migrations";
+import { EMAIL_GAP_MS, PUSH_GAP_MS } from "~/database/schema";
 
 let sql: ReturnType<typeof createSqlStorage>;
 let db: Awaited<ReturnType<typeof migrate>>;

@@ -112,6 +112,20 @@ export const QUIET_FROM_HOUR = 22;
 export const QUIET_TO_HOUR = 7;
 
 /**
+ * The shortest time between two interruptions on the push channel. A gap bounds
+ * notifications per day however the posts are distributed, which a count threshold does
+ * not, and a check inside it does nothing because the summary was never about that check.
+ */
+export const PUSH_GAP_MS = 15 * 60 * 1000;
+
+/**
+ * The shortest time between two emails. It is what converts the channel's cost from a
+ * function of how much the world publishes into a function of how many hours are in a
+ * month, which is the only form of that cost a plan price can absorb.
+ */
+export const EMAIL_GAP_MS = 4 * 60 * 60 * 1000;
+
+/**
  * Feed titles one notification names. Three is what a sentence carries before it becomes a
  * list, and the count beside them is what says how much the three stand for.
  */

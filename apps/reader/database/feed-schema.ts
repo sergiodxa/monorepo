@@ -36,6 +36,24 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 /**
+ * The most documents one walk requests. An archive is typically a month, so this reaches
+ * most of a year back, which is history a reader opens rather than a site's whole past.
+ */
+export const HISTORY_PAGE_LIMIT = 10;
+
+/**
+ * The most entries one walk stores. It keeps a feed archiving a thousand posts a month from
+ * filling every follower's timeline with posts they never asked for.
+ */
+export const HISTORY_ENTRY_LIMIT = 500;
+
+/**
+ * The longest line a stored post keeps under its title. A timeline row draws the summary on one
+ * line and clips it, so this holds everything a row can show and bounds what a row costs.
+ */
+export const MAX_SUMMARY_LENGTH = 280;
+
+/**
  * The shortest wait any feed serves, whatever it publishes. It is the only thing
  * bounding what the busiest feed in the system costs, and below it the gain stops being
  * visible anyway: the head a reader compares against is eventually consistent for up to
