@@ -5,11 +5,11 @@ section:
     title: Pixel art
     order: 1
 order: 2
-lastUpdated: 2026-12-30
+lastUpdated: 2026-12-31
 outcomes:
     - "How to make an animated sprite from several drawings"
     - "How to answer sprites from a route that browsers revalidate"
-    - "How to read, recolor and play them on a canvas"
+    - "How to read, recolor and play them on a canvas, with one image for all of them"
 ---
 
 Art built into a game's JavaScript changes only when players load a new build. Here the server draws
@@ -149,6 +149,50 @@ Make recolored and mirrored sprites once, before the loop, as `slimes` does. Eac
 
 The frames of a sprite are read-only, so what you painted stays right. To draw on one, call `clone()`
 first, or use `map`, which gives you a copy of each.
+
+## Put every drawing in one image
+
+A canvas for each frame is enough for a few sprites. With many, put them all in a `Sheet`, which makes
+one image and says where each frame is:
+
+```typescript {% title="resources/game/sheet.ts" %}
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+import type { Sprite } from "@sdxc/pixel-art/sprite";
+
+import { Sheet } from "@sdxc/pixel-art/sheet";
+
+export function createPainter(sprites: Record<string, Sprite>) {
+	let sheet = new Sheet(sprites);
+	let { data, height, width } = sheet.toImage();
+	let canvas = new OffscreenCanvas(width, height);
+	canvas.getContext("2d")?.putImageData(new ImageData(data, width, height), 0, 0);
+
+	return (
+		context: CanvasRenderingContext2D,
+		frame: Bitmap,
+		x: number,
+		y: number,
+	) => {
+		let { anchor, height, width, ...from } = sheet.region(frame);
+		let left = x - anchor.x;
+		let top = y - anchor.y;
+		context.drawImage(
+			canvas,
+			from.x,
+			from.y,
+			width,
+			height,
+			left,
+			top,
+			width,
+			height,
+		);
+	};
+}
+```
+
+Call the painter with `sprite.frameAt("idle", now)`. A recolored sprite has frames of its own, so give
+it to the sheet too.
 
 ## Put it on the page
 
