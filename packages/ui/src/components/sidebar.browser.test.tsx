@@ -14,7 +14,10 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
 import { afterEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
+
+import { rightToLeft } from "../test/direction.js";
+import { offCentre } from "../test/generated-box.js";
 
 import { Sidebar } from "./sidebar.js";
 
@@ -211,5 +214,23 @@ describe("Sidebar beside a page", () => {
 
 		expect(line.left - content.left).toBe(16);
 		expect(content.right - line.right).toBe(16);
+	});
+});
+
+describe("Sidebar.Rail", () => {
+	test("draws its line down the middle of its strip in a right-to-left page", async () => {
+		await page.viewport(1280, 800);
+		rightToLeft();
+		mounted = render(
+			<Sidebar.Provider>
+				<Sidebar>
+					<Sidebar.Rail htmlFor="toggle" />
+				</Sidebar>
+				<Sidebar.Inset>Page</Sidebar.Inset>
+			</Sidebar.Provider>,
+		);
+		let rail = document.querySelector('[data-slot="rail"]')!;
+
+		expect(offCentre(rail, "::after")).toBeCloseTo(0, 1);
 	});
 });
