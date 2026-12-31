@@ -18,6 +18,6 @@ export class BitmapParts {
 		readonly height: number,
 		readonly anchor: Point,
 		readonly look: Look,
-		readonly pixels: Uint8Array,
+		readonly pixels: Uint16Array,
 	) {}
 }

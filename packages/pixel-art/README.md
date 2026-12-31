@@ -83,7 +83,7 @@ let frame = sprite.frameAt("idle", 450); // the `low` bitmap
 
 ### `Bitmap`
 
-A picture of up to 255 named colors, one byte for each pixel. Drawing methods change it and return it; transformations return a new one.
+A picture of up to 65,535 named colors, two bytes for each pixel. Drawing methods change it and return it; transformations return a new one.
 
 #### `new Bitmap({ width, height, palettes, anchor? })`
 
@@ -352,7 +352,7 @@ let hero = Bitmap.compose({ width: 16, height: 24 }, [
 
 Both classes store plain JSON that any language can read:
 
-- `pixels`, and each of `frames`, is Base64 of one byte for each pixel, row by row from the top.
+- `pixels`, and each of `frames`, is Base64 of one byte for each pixel, row by row from the top. With over 255 `colors` it is two bytes for each pixel, the low one first.
 - `0` is transparent. Any other number is the place of a color in `colors`, counted from 1.
 - `colors` has the names of `palettes.default` in the order the pixels use.
 - Another palette replaces the colors it names, and the numbers stay those of `default`.

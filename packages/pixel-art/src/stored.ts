@@ -61,7 +61,7 @@ export interface FrameFields {
 	anchor: Point;
 	look: Look;
 	/** The number in `look` of each number of the file, or `null` when they are the same. */
-	renumber: Uint8Array | null;
+	renumber: Uint16Array | null;
 }
 
 /** The palettes read last and their text, since the drawings of a file tend to share them. */
@@ -102,10 +102,10 @@ function isPalettes(value: unknown): value is Palettes {
  * Matches the numbers of a file to those of its palettes, whose keys may have come in any order.
  * Answers `undefined` for a list that is not every color of `default`, each once.
  */
-function readColors(value: unknown, { book }: Look): Uint8Array | null | undefined {
+function readColors(value: unknown, { book }: Look): Uint16Array | null | undefined {
 	if (!Array.isArray(value) || value.length !== book.names.length) return undefined;
 	if (new Set(value).size !== value.length) return undefined;
-	let renumber = new Uint8Array(value.length + 1);
+	let renumber = new Uint16Array(value.length + 1);
 	for (let [index, name] of value.entries()) {
 		let number = book.numbers.get(name as string);
 		if (number === undefined) return undefined;
@@ -149,35 +149,55 @@ export function readFrame(
 	return success({ width, height, anchor: point, look, renumber });
 }
 
+/** The most colors whose numbers a file keeps in one byte. */
+const BYTE_COLORS = 255;
+
+/** The numbers of some bytes, one byte each or two with the low one first, on any machine. */
+function numbersOf(bytes: Uint8Array, size: 1 | 2): Uint16Array {
+	if (size === 1) return Uint16Array.from(bytes);
+	let numbers = new Uint16Array(bytes.length / 2);
+	for (let index = 0; index < numbers.length; index++)
+		numbers[index] = (bytes[index * 2] as number) | ((bytes[index * 2 + 1] as number) << 8);
+	return numbers;
+}
+
 /** Reads the pixels of a frame, each one a color its palette has. */
 export function readPixels(
 	field: string,
 	value: unknown,
 	{ height, look, renumber, width }: FrameFields,
-): Result<Uint8Array, PixelArtError> {
+): Result<Uint16Array, PixelArtError> {
 	let length = width * height;
-	if (typeof value !== "string" || value.length !== Math.ceil(length / 3) * 4)
+	let size: 1 | 2 = look.book.names.length > BYTE_COLORS ? 2 : 1;
+	if (typeof value !== "string" || value.length !== Math.ceil((length * size) / 3) * 4)
 		return invalid(`${field} must be base64 of ${length} pixels`);
-	let pixels = Base64.decode(value);
-	if (isFailure(pixels) || pixels.data.length !== length)
+	let bytes = Base64.decode(value);
+	if (isFailure(bytes) || bytes.data.length !== length * size)
 		return invalid(`${field} must be base64 of ${length} pixels`);
+	let pixels = numbersOf(bytes.data, size);
 	let last = look.book.names.length;
 	let highest = 0;
 	for (let index = 0; index < length; index++) {
-		let number = pixels.data[index] as number;
+		let number = pixels[index] as number;
 		if (number > highest) highest = number;
 	}
 	if (highest > last) return invalid(`${field} uses color ${highest} of a palette of ${last}`);
 	if (renumber !== null) {
 		for (let index = 0; index < length; index++)
-			pixels.data[index] = renumber[pixels.data[index] as number] as number;
+			pixels[index] = renumber[pixels[index] as number] as number;
 	}
-	return success(pixels.data);
+	return success(pixels);
 }
 
-/** Writes pixels as `readPixels` reads them. */
-export function writePixels(pixels: Uint8Array): string {
-	return Base64.encode(pixels as Uint8Array<ArrayBuffer>);
+/** Writes the pixels of a palette of some colors as `readPixels` reads them. */
+export function writePixels(pixels: Uint16Array, colors: number): string {
+	if (colors <= BYTE_COLORS) return Base64.encode(Uint8Array.from(pixels));
+	let bytes = new Uint8Array(pixels.length * 2);
+	for (let [index, number] of pixels.entries()) {
+		bytes[index * 2] = number & 255;
+		bytes[index * 2 + 1] = number >> 8;
+	}
+	return Base64.encode(bytes);
 }
 
 /**

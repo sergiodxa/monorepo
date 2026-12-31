@@ -31,8 +31,8 @@ export type PaletteOf<Original extends Palette> = Readonly<
 /** Every palette of a drawing: `default` colors every name, the others only what they change. */
 export type Palettes = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
-/** The most names a palette holds: each pixel is one byte, and 0 is the transparent one. */
-export const MAX_COLORS = 255;
+/** The most names a palette holds: each pixel is two bytes, and 0 is the transparent one. */
+export const MAX_COLORS = 65_535;
 
 /** The hex colors read here; every other notation goes through the CSS parser. */
 const HEX = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
@@ -59,7 +59,7 @@ export interface Look {
 	book: PaletteBook;
 	/** Every name with its color, in the order of the book. */
 	colors: Readonly<Record<string, string>>;
-	/** The RGBA of each number as one word; number 0 and the unused ones are transparent. */
+	/** The RGBA of each number as one word; number 0 is transparent. */
 	words: Uint32Array;
 }
 
@@ -89,7 +89,7 @@ export function hexOf(rgba: ReadonlyArray<number>): string {
 
 /** The look of a full set of colors. */
 function lookOf(book: PaletteBook, colors: Readonly<Record<string, string>>): Look {
-	let words = new Uint32Array(MAX_COLORS + 1);
+	let words = new Uint32Array(book.names.length + 1);
 	for (let [index, name] of book.names.entries()) {
 		BYTES.set(rgbaOf(colors[name] as string));
 		words[index + 1] = WORD[0] as number;

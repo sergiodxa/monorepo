@@ -49,6 +49,38 @@ const CORNERS = [
 	[-1, -1],
 ] as const;
 
+/** A rectangle of a bitmap and where it goes in a target, as places in the pixels of each. */
+interface Overlap {
+	from: number;
+	to: number;
+	/** How many pixels a row of the bitmap has. */
+	stride: number;
+	/** The size of the rectangle, 0 or less when nothing falls inside. */
+	columns: number;
+	rows: number;
+}
+
+/**
+ * Writes the color of each number of a rectangle, leaving what was there under a 0. It is one
+ * plain loop with everything as arguments, which engines turn into their fastest code.
+ */
+function writeColors(
+	target: Uint32Array,
+	width: number,
+	source: Uint16Array,
+	words: Uint32Array,
+	{ columns, from, rows, stride, to }: Overlap,
+): void {
+	for (let row = 0; row < rows; row++) {
+		let read = from + row * stride;
+		let write = to + row * width;
+		for (let column = 0; column < columns; column++) {
+			let number = source[read + column] as number;
+			if (number !== 0) target[write + column] = words[number] as number;
+		}
+	}
+}
+
 /** Builds a bitmap from finished parts. */
 function assemble<Color extends string, Name extends string>(
 	parts: BitmapParts,
@@ -81,7 +113,7 @@ function wordsOf(data: Uint8ClampedArray): Uint32Array {
 }
 
 /**
- * A picture of up to 255 named colors, one byte for each pixel.
+ * A picture of up to 65,535 named colors, two bytes for each pixel.
  *
  * @template Color - The color names of its palette
  * @template Name - The names of its palettes, `default` among them
@@ -96,7 +128,8 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	 */
 	readonly anchor: Readonly<Point>;
 	#look: Look;
-	#pixels: Uint8Array;
+	/** Two bytes for each pixel whatever its palette: engines run a loop over one kind of memory much faster. */
+	#pixels: Uint16Array;
 
 	/**
 	 * A transparent bitmap. Throws a `RangeError` for a size, a color or a palette it cannot use.
@@ -121,7 +154,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		this.height = height;
 		this.anchor = Object.freeze({ x: anchor.x, y: anchor.y });
 		this.#look = readPalettes(palettes as unknown as Palettes);
-		this.#pixels = new Uint8Array(width * height);
+		this.#pixels = new Uint16Array(width * height);
 	}
 
 	/**
@@ -262,14 +295,13 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		let data = new Uint8ClampedArray(width * height * 4);
 		let target = new Uint32Array(data.buffer);
 		for (let { bitmap, x, y } of pieces) {
-			let source = bitmap.#pixels;
-			let { words } = bitmap.#look;
-			bitmap.#overlap(width, height, x, y, (from, to, count) => {
-				for (let index = 0; index < count; index++) {
-					let number = source[from + index] as number;
-					if (number !== 0) target[to + index] = words[number] as number;
-				}
-			});
+			writeColors(
+				target,
+				width,
+				bitmap.#pixels,
+				bitmap.#look.words,
+				bitmap.#overlap(width, height, x, y),
+			);
 		}
 		return { width, height, data };
 	}
@@ -438,19 +470,22 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 	stamp<Stamped extends Color>(bitmap: Bitmap<Stamped, any>, x: number, y: number): this {
 		this.#checkOpen();
 		let { names } = bitmap.#look.book;
-		let numbers = new Uint8Array(names.length + 1);
+		let numbers = new Uint16Array(names.length + 1);
 		let used = new Set(bitmap.#pixels);
 		for (let [index, name] of names.entries()) {
 			if (used.has(index + 1)) numbers[index + 1] = this.#number(name as Color);
 		}
 		let source = bitmap === (this as unknown) ? this.#pixels.slice() : bitmap.#pixels;
 		let pixels = this.#pixels;
-		bitmap.#overlap(this.width, this.height, x, y, (from, to, count) => {
-			for (let index = 0; index < count; index++) {
+		let area = bitmap.#overlap(this.width, this.height, x, y);
+		for (let row = 0; row < area.rows; row++) {
+			let from = area.from + row * area.stride;
+			let to = area.to + row * this.width;
+			for (let index = 0; index < area.columns; index++) {
 				let number = source[from + index] as number;
 				if (number !== 0) pixels[to + index] = numbers[number] as number;
 			}
-		});
+		}
 		return this;
 	}
 
@@ -555,7 +590,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			throw new RangeError(`scale takes a whole number over 0, got ${times}`);
 		let { anchor, height, width } = this;
 		let wide = width * times;
-		let pixels = new Uint8Array(wide * height * times);
+		let pixels = new Uint16Array(wide * height * times);
 		for (let y = 0; y < height; y++) {
 			let start = y * times * wide;
 			for (let x = 0; x < width; x++) {
@@ -574,7 +609,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		checkSize(width, height);
 		if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y))
 			throw new RangeError(`crop starts at a whole pixel, got ${x}, ${y}`);
-		let pixels = new Uint8Array(width * height);
+		let pixels = new Uint16Array(width * height);
 		let left = Math.max(0, x);
 		let right = Math.min(this.width, x + width);
 		for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
@@ -636,7 +671,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 			anchor: { ...this.anchor },
 			colors: this.#look.book.names,
 			palettes: storedPalettes(this.#look),
-			pixels: writePixels(this.#pixels),
+			pixels: writePixels(this.#pixels, this.#look.book.names.length),
 		};
 	}
 
@@ -673,21 +708,18 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		if (from < to) this.#pixels.fill(number, y * this.width + from, y * this.width + to);
 	}
 
-	/** Calls with each run of a row that falls inside a target once the anchor is at `x, y`. */
-	#overlap(
-		width: number,
-		height: number,
-		x: number,
-		y: number,
-		copy: (from: number, to: number, count: number) => void,
-	): void {
+	/** The part of the bitmap that falls inside a target once its anchor is at `x, y`. */
+	#overlap(width: number, height: number, x: number, y: number): Overlap {
 		let [left, top] = wholes(x - this.anchor.x, y - this.anchor.y) as [number, number];
-		let first = Math.max(0, -left);
-		let count = Math.min(this.width, width - left) - first;
-		if (!(count > 0)) return;
-		let last = Math.min(this.height, height - top);
-		for (let row = Math.max(0, -top); row < last; row++)
-			copy(row * this.width + first, (top + row) * width + left + first, count);
+		let column = Math.max(0, -left);
+		let row = Math.max(0, -top);
+		return {
+			from: row * this.width + column,
+			to: (top + row) * width + left + column,
+			stride: this.width,
+			columns: Math.min(this.width, width - left) - column,
+			rows: Math.min(this.height, height - top) - row,
+		};
 	}
 
 	/** The same pixels in other colors. */
@@ -703,7 +735,7 @@ export class Bitmap<Color extends string = string, Name extends string = string>
 		anchor: Point,
 		from: (x: number, y: number) => number,
 	): Bitmap<Color, Name> {
-		let pixels = new Uint8Array(width * height);
+		let pixels = new Uint16Array(width * height);
 		for (let y = 0; y < height; y++) {
 			for (let x = 0; x < width; x++) pixels[y * width + x] = this.#pixels[from(x, y)] as number;
 		}
@@ -783,7 +815,7 @@ export namespace Bitmap {
 	export interface JSON extends StoredFrame {
 		/**
 		 * Base64 of one byte for each pixel, row by row: 0 is transparent and any other is the place
-		 * of its color in `colors`, counted from 1.
+		 * of its color in `colors`, counted from 1. With over 255 colors it is two bytes, the low one first.
 		 */
 		pixels: string;
 	}

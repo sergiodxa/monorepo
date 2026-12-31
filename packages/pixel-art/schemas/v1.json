@@ -93,7 +93,7 @@
 		"Colors": {
 			"description": "Every color name of `palettes.default`, each once. A pixel holds the place of its color here, counted from 1.",
 			"type": "array",
-			"maxItems": 255,
+			"maxItems": 65535,
 			"uniqueItems": true,
 			"items": { "type": "string" }
 		},
@@ -104,7 +104,7 @@
 				"default": {
 					"$ref": "#/$defs/Palette",
 					"description": "Every color of the drawing.",
-					"maxProperties": 255
+					"maxProperties": 65535
 				}
 			},
 			"required": ["default"],
@@ -119,7 +119,7 @@
 			}
 		},
 		"Pixels": {
-			"description": "Base64, with padding, of one byte for each pixel: row by row from the top, each from left to right. 0 is transparent, and any other number is the place of a color in `colors`, counted from 1.",
+			"description": "Base64, with padding, of one byte for each pixel: row by row from the top, each from left to right. 0 is transparent, and any other number is the place of a color in `colors`, counted from 1. With over 255 colors it is two bytes for each pixel, the low one first.",
 			"type": "string",
 			"contentEncoding": "base64",
 			"minLength": 4,

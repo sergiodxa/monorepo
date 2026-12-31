@@ -16,7 +16,7 @@
 
 1. `@sdxc/pixel-art` has two classes, `Bitmap` and `Sprite`, each with an entry point. It is one
    package, since a sprite is only frames and times.
-2. A `Bitmap` keeps one byte for each pixel: the number of a color name. Colors are named, never
+2. A `Bitmap` keeps two bytes for each pixel: the number of a color name. Colors are named, never
    letters; `Bitmap.parse` takes letters through a `keys` map for art written as text.
 3. `palettes.default` names every color. Other palettes hold only what they change, and
    `recolor` always completes from `default`.
@@ -51,7 +51,11 @@
 - `dungeon-game` keeps its own helpers, which some 400 files import. A test draws its art with the
   package and compares every pixel, so a later move starts from a known result.
 - Colors are read once per object, so changing a `palettes` object after using it throws.
-- A bitmap has at most 255 colors.
+- A bitmap has at most 65,535 colors. Keeping two bytes for every bitmap, and not only for those
+  that need them, lets an engine compile its loops for one kind of memory; mixing both was seven
+  times slower in JavaScriptCore.
+- A file keeps one byte for each pixel up to 255 colors and two past them, so files from before stay
+  as they were.
 - Shadows, dissolves, collisions and pixel fonts stay out until a game needs them.
 
 ## Alternatives Considered

@@ -222,8 +222,32 @@ describe("palettes", () => {
 		let make = (colors: Record<string, string>) =>
 			new Bitmap({ width: 1, height: 1, palettes: { default: colors } });
 		expect(() => make({ a: "nope" })).toThrow("Not a CSS color: nope");
-		let many = Object.fromEntries(Array.from({ length: 256 }, (_, index) => [`c${index}`, "#000"]));
-		expect(() => make(many)).toThrow("up to 255");
+		let many = Array.from({ length: 65_536 }, (_, index) => [`c${index}`, "#000"]);
+		expect(() => make(Object.fromEntries(many))).toThrow("up to 65535");
+	});
+
+	test("go past 255 with every method", () => {
+		let hex = (index: number) => `#${(index + 1).toString(16).padStart(6, "0")}`;
+		let colors = Array.from({ length: 300 }, (_, index) => [`c${index}`, hex(index)]);
+		let palettes = { default: Object.fromEntries(colors) as Record<string, string> };
+		let bitmap = new Bitmap({ width: 300, height: 2, palettes });
+		bitmap.paint((x, y) => (y === 0 ? `c${x}` : null));
+		let row = (from: Bitmap<string, any>, y = 0) =>
+			Array.from({ length: from.width }, (_, x) => from.get(x, y));
+		let names = colors.map(([name]) => name);
+		expect(row(bitmap)).toEqual(names);
+		expect(row(bitmap.flipX())).toEqual([...names].reverse());
+		expect(row(bitmap.flipY(), 1)).toEqual(names);
+		expect(bitmap.rotate(90).get(1, 299)).toBe("c299");
+		expect(bitmap.scale(2).get(599, 1)).toBe("c299");
+		expect(bitmap.crop({ x: 298, y: 0, width: 2, height: 1 }).get(1, 0)).toBe("c299");
+		expect(row(bitmap.clone().stamp(bitmap, 0, 1), 1)).toEqual(names);
+		expect(Array.from(bitmap.toImage().data.slice(299 * 4, 300 * 4))).toEqual([0, 1, 44, 255]);
+		expect(Bitmap.compose(bitmap, [{ bitmap, x: 0, y: 0 }])).toEqual(bitmap.toImage());
+		let back = unwrap(Bitmap.fromJSON(JSON.parse(JSON.stringify(bitmap))));
+		expect(back.toImage()).toEqual(bitmap.toImage());
+		let last = Bitmap.parse(["z"], { palettes, keys: { z: "c299" } });
+		expect(last.toJSON().pixels).toBe("LAE=");
 	});
 
 	test("tint and flatten every color, keeping what lets through", () => {

@@ -40,6 +40,16 @@ function stored(value: unknown): Record<string, unknown> {
 test.each([
 	["Bitmap", BITMAP],
 	["Bitmap", BITMAP.recolor("red").scale(5)],
+	[
+		"Bitmap",
+		new Bitmap({
+			width: 3,
+			height: 1,
+			palettes: {
+				default: Object.fromEntries(Array.from({ length: 300 }, (_, n) => [`c${n}`, "#f00"])),
+			},
+		}),
+	],
 	["Sprite", SPRITE],
 	["Sprite", new Sprite({ frames: { only: BITMAP } })],
 	["BitmapCollection", { one: BITMAP, two: BITMAP.flipX() }],
@@ -63,11 +73,11 @@ describe("agrees with fromJSON", () => {
 		["a color listed twice", { colors: ["a", "a"] }, false],
 		["a color listed as a number", { colors: ["a", 2] }, false],
 		[
-			"256 colors",
+			"65536 colors",
 			{
-				colors: Array.from({ length: 256 }, (_, n) => `c${n}`),
+				colors: Array.from({ length: 65_536 }, (_, n) => `c${n}`),
 				palettes: {
-					default: Object.fromEntries(Array.from({ length: 256 }, (_, n) => [`c${n}`, "red"])),
+					default: Object.fromEntries(Array.from({ length: 65_536 }, (_, n) => [`c${n}`, "#f00"])),
 				},
 			},
 			false,
