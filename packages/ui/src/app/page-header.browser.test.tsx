@@ -579,3 +579,44 @@ describe("PageHeader right to left", () => {
 		expect(facing(chevron, "left")).toBe("right");
 	});
 });
+
+describe("PageHeader status on a narrow pane", () => {
+	/** A badge that says a whole sentence on one line. */
+	const SENTENCE = (
+		<span style="white-space: nowrap; display: inline-block">Failing since Tuesday morning</span>
+	);
+
+	/** The title's box and the status's. */
+	function row() {
+		let box = (slot: string) =>
+			document.querySelector(`[data-slot="page-header-${slot}"]`)!.getBoundingClientRect();
+		return { header: box("title").left, title: box("title"), status: box("status") };
+	}
+
+	for (let [width, actions] of [
+		["20rem", undefined],
+		["20rem", ACTIONS],
+		["38rem", ACTIONS],
+	] as const) {
+		test(`puts a long status under a long title at ${width} ${actions ? "with" : "without"} actions`, () => {
+			let options = { title: "The Atlas of Small Coastal Stations", tabs: [], actions };
+			mountHeader(width, { ...options, status: undefined });
+			let alone = document.querySelector("h1")!.getBoundingClientRect().width;
+			mounted?.cleanup();
+			mountHeader(width, { ...options, status: SENTENCE });
+			let { title, status } = row();
+
+			expect(title.width).toBeCloseTo(alone, 0);
+			expect(status.top).toBeGreaterThanOrEqual(title.bottom);
+			expect(status.left).toBeCloseTo(title.left, 0);
+		});
+	}
+
+	test("keeps a short status beside a title it fits next to", () => {
+		mountHeader("20rem");
+		let { title, status } = row();
+
+		expect(status.left - title.right).toBeCloseTo(8, 0);
+		expect(status.top).toBeLessThan(title.bottom);
+	});
+});

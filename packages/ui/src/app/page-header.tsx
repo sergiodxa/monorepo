@@ -75,6 +75,25 @@ const ACTIONS = '[data-page-header-part="actions"]';
 /** Selects the tabs, the header's last row. */
 const TABS = '[data-page-header-part="tabs"]';
 
+/**
+ * The title's row on a narrow header with nothing at its end: the status sits beside a title it
+ * fits next to and moves under one it does not, so a long badge never takes the title's width.
+ */
+const WRAPPING_ROW = {
+	display: "flex",
+	flexWrap: "wrap",
+	columnGap: "0.5rem",
+	[`& > :not(${TITLE}, ${STATUS})`]: { flex: "1 0 100%" },
+	[`& > ${TITLE}`]: { flex: "0 1 auto" },
+	[`& > ${STATUS}`]: { flex: "0 1 auto", minInlineSize: "0", marginInlineStart: "0" },
+};
+
+/**
+ * The status on a narrow header whose actions share the title's row, where it takes a line of
+ * its own under the title rather than what little width the two leave.
+ */
+const STATUS_BELOW = { gridColumn: "1 / -2", minInlineSize: "0", marginInlineStart: "0" };
+
 /** Prop types for {@link PageHeader} and its parts. */
 export namespace PageHeader {
 	/** Props accepted by {@link PageHeader}; its children are the header's parts. */
@@ -238,6 +257,8 @@ export function PageHeader(handle: Handle<PageHeader.Props, PageHeader.Context>)
 								[`& > ${ACTIONS}`]: { alignSelf: "start" },
 								[`&:has(> ${DESCRIPTION}) > ${ACTIONS}`]: { gridRow: "span 2" },
 								[`&:has(> ${ACTIONS}) > ${DESCRIPTION}`]: { gridColumn: "1 / -2" },
+								[`&:has(> ${ACTIONS}) > ${STATUS}`]: STATUS_BELOW,
+								[`&:has(> ${STATUS}):not(:has(> ${ACTIONS}))`]: WRAPPING_ROW,
 							}),
 						),
 						when(
@@ -250,6 +271,7 @@ export function PageHeader(handle: Handle<PageHeader.Props, PageHeader.Context>)
 								},
 								[`&:has(> ${ACTIONS}) > ${DESCRIPTION}`]: { gridColumn: "1 / -1" },
 								[`& > ${TABS}`]: { order: "2" },
+								[`&:has(> ${STATUS})`]: WRAPPING_ROW,
 							}),
 						),
 						sticky ? [] : when(WIDE, raw({ [`& > ${ACTIONS}`]: { marginBlock: "-0.5rem" } })),
