@@ -26,7 +26,12 @@ export default {
 				]}
 				messages={[
 					{ from: 0, to: 1, label: "Open the sign-in page", code: "GET /login" },
-					{ from: 1, to: 1, label: "Make a code verifier" },
+					{
+						from: 1,
+						to: 1,
+						label: "Make a code verifier",
+						code: "sha256Base64Url(codeVerifier)",
+					},
 					{ from: 1, to: 0, label: "Redirect with its challenge", code: "302 /authorize" },
 					{ from: 0, to: 2, label: "Sign in and consent" },
 					{ from: 2, to: 1, label: "Return a one-time code", code: "GET /callback?code=…" },

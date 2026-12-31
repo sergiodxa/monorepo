@@ -153,6 +153,19 @@ describe("SequenceDiagram", () => {
 		expect(Math.abs(note.left + note.width / 2 - lifelineCentres(host)[1]!)).toBeLessThanOrEqual(2);
 	});
 
+	test("gives a note's code the room between the lifelines beside it", () => {
+		let code = "sha256Base64Url(codeVerifier)";
+		let host = mount([{ from: 1, to: 1, label: "Derive the challenge", code }], 480);
+		let text = document.createRange();
+		text.selectNodeContents(host.querySelector("ol code")!);
+		expect(text.getClientRects()).toHaveLength(1);
+
+		let [before, , after] = lifelineCentres(host);
+		let line = text.getBoundingClientRect();
+		expect(line.left).toBeGreaterThan(before!);
+		expect(line.right).toBeLessThan(after!);
+	});
+
 	test("wraps labels inside the card at 280px", () => {
 		let host = mount();
 		let card = host.querySelector('[data-slot="sequence-diagram"]')!;

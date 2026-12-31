@@ -204,7 +204,12 @@ export function SequenceDiagram(handle: Handle<SequenceDiagram.Props, SequenceDi
 										{actors[message.from]?.name}
 										{message.from === message.to ? null : <> → {actors[message.to]?.name}</>}:{" "}
 									</span>
-									<MessageRow message={message} timing={timing} index={index} />
+									<MessageRow
+										message={message}
+										timing={timing}
+										index={index}
+										actorCount={actors.length}
+									/>
 								</li>
 							))}
 						</ol>
@@ -313,16 +318,19 @@ interface MessageRowProps {
 	message: SequenceDiagram.Message;
 	timing: Timing;
 	index: number;
+	/** How many columns there are, which says whether a note has a neighbour on both sides. */
+	actorCount: number;
 }
 
 /**
  * A message's label, arrow and code, spanning the columns from sender to receiver. The
  * arrow's track is inset by half a column on each side, so it starts and ends on the two
- * lifelines' centres however wide the card is. A note to self is a pill on one lifeline.
+ * lifelines' centres however wide the card is. A note to self is a pill on one lifeline, as wide
+ * as the room up to the lifelines on both sides of it.
  */
 function MessageRow(handle: Handle<MessageRowProps>) {
 	return () => {
-		let { index, message, timing } = handle.props;
+		let { actorCount, index, message, timing } = handle.props;
 		let first = Math.min(message.from, message.to);
 		let last = Math.max(message.from, message.to);
 		let spanned = last - first + 1;
@@ -341,10 +349,17 @@ function MessageRow(handle: Handle<MessageRowProps>) {
 			);
 
 		if (message.from === message.to) {
+			let isBetween = first > 0 && last < actorCount - 1;
 			return (
 				<span
 					data-slot="sequence-diagram-message"
-					mix={[messageCell(first, last), raw({ justifyItems: "center" })]}
+					mix={[
+						isBetween ? messageCell(first - 1, last + 1) : messageCell(first, last),
+						raw({
+							justifyItems: "center",
+							paddingInline: isBetween ? "calc(100% / 6 + 0.25rem)" : "0",
+						}),
+					]}
 				>
 					<span data-slot="sequence-diagram-note" mix={[notePill(), noteFade(timing, index)]}>
 						{message.label}
