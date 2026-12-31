@@ -16,7 +16,8 @@ import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import type { Product } from "~/config/products";
-import type { BookLanding as BookLandingTypes, PriceView } from "~/resources/views/book/landing";
+import type { BookLanding as BookLandingTypes } from "~/resources/views/book/landing";
+import type { PriceView } from "~/resources/views/book/landing/pricing";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import { seo } from "~/app/initializers/seo";
