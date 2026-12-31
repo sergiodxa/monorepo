@@ -21,6 +21,7 @@ import { focusVisible, hover, when } from "@sdxc/u/state";
 import { tabularNums, text, truncate, weight } from "@sdxc/u/typography";
 
 import { Button } from "../components/button.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import type { AppShellSheetBelow } from "./mixins/app-shell-controls.js";
 
@@ -485,12 +486,17 @@ AppShell.Sidebar = function AppShellSidebar(handle: Handle<AppShell.SidebarProps
 								borderInlineEnd: "1px solid var(--ui-neutral-border)",
 								boxShadow: "var(--ui-shadow-surface)",
 								overflow: "hidden",
-								translate: "-100%",
+								"--app-shell-sheet-away": "-100%",
+								translate: "var(--app-shell-sheet-away)",
 								transition: `translate 250ms cubic-bezier(0.2, 0, 0, 1), display 250ms allow-discrete, overlay 250ms allow-discrete`,
 							}),
+							when("&:dir(rtl)", raw({ "--app-shell-sheet-away": "100%" })),
 							bg("neutral.tint"),
 							when("&:popover-open", raw({ display: "flex", translate: "0" })),
-							when("@starting-style", when("&:popover-open", raw({ translate: "-100%" }))),
+							when(
+								"@starting-style",
+								when("&:popover-open", raw({ translate: "var(--app-shell-sheet-away)" })),
+							),
 							when(
 								"&::backdrop",
 								raw({
@@ -1124,7 +1130,7 @@ AppShell.Back = function AppShellBack(handle: Handle<AppShell.BackProps>) {
 				mix={mergeMix([navRow(), fg("neutral.emphasis"), weight("semibold")], mix)}
 			>
 				<span aria-hidden="true" mix={[navIcon(), raw({ opacity: "1" })]}>
-					<ChevronLeftIcon size={16} />
+					<ChevronLeftIcon size={16} mix={[mirrorInRtl()]} />
 				</span>
 				<span data-app-shell-label mix={[truncate()]}>
 					{label}

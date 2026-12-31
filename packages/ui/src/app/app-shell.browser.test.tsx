@@ -22,6 +22,7 @@ import { cdp, page, userEvent } from "vitest/browser";
 import { Avatar } from "../components/avatar.js";
 import { Dialog } from "../components/dialog.js";
 import { Menu } from "../components/menu.js";
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { AppShellToggle } from "./app-shell-toggle.js";
 import { APP_SHELL_COOKIE, AppShell, readAppShellCookie } from "./app-shell.js";
@@ -1048,5 +1049,37 @@ describe("AppShell content scroll under the Remix runtime", () => {
 		await navigate("/monitors/checks", { target: "checks", src: "/checks", history: "replace" });
 		await settled("/monitors/new");
 		expect(panel().scrollTop).toBe(177);
+	});
+});
+
+describe("AppShell right to left", () => {
+	test("points the back link's chevron right", async () => {
+		await page.viewport(1280, 800);
+		rightToLeft();
+		mountShell({ nav: <AppShell.Back href="#overview" label="Settings" /> });
+
+		expect(facing(sidebar().querySelector('a[href="#overview"] svg')!, "left")).toBe("right");
+	});
+
+	test("slides the phone sheet in from the right edge", async () => {
+		await page.viewport(375, 800);
+		rightToLeft();
+		mountShell();
+		await userEvent.click(menuButton());
+		expect(sidebar().matches(":popover-open")).toBe(true);
+		await Promise.all(
+			sidebar()
+				.getAnimations()
+				.map((animation) => animation.finished),
+		);
+		expect(sidebar().getBoundingClientRect().right).toBeCloseTo(375, 0);
+
+		sidebar().hidePopover();
+		let slide = sidebar()
+			.getAnimations()
+			.find((animation) => (animation as CSSTransition).transitionProperty === "translate")!;
+		slide.pause();
+		slide.currentTime = 200;
+		expect(sidebar().getBoundingClientRect().right).toBeGreaterThan(376);
 	});
 });
