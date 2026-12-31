@@ -14,6 +14,7 @@ import type { SelectionModel } from "../behaviors/selection-model.js";
 
 import { whileLive } from "../../mixins/while-live.js";
 import { DISABLED_SELECTOR } from "../../utils/disabled-selector.js";
+import { logicalArrowKey } from "../../utils/writing-direction.js";
 
 /**
  * Attribute every GridList row exposes its {@link SelectionModel.Key} on;
@@ -249,7 +250,7 @@ export const gridListKeys = createMixin<HTMLElement, [model: SelectionModel]>((h
 					let { rowIndex, cellIndex } = position;
 					let row = rows[rowIndex]!;
 
-					switch (event.key) {
+					switch (logicalArrowKey(event.key, hostNode)) {
 						case "ArrowDown": {
 							let next = rows[rowIndex + 1];
 							if (!next) return;

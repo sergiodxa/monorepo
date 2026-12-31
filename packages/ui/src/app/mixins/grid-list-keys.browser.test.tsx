@@ -12,6 +12,7 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../../test/direction.js";
 import { SelectionModel } from "../behaviors/selection-model.js";
 
 import { gridListKeys } from "./grid-list-keys.js";
@@ -190,5 +191,18 @@ describe(gridListKeys.name, () => {
 		view.container.firstElementChild?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
 		expect(selection(model)).toEqual([]);
+	});
+});
+
+describe("gridListKeys right to left", () => {
+	test("enters a row's action cell with ← and returns to the row with →", () => {
+		rightToLeft();
+		let view = mountGrid(new SelectionModel({ keys: ROWS }));
+		row(view, "c").focus();
+
+		press("ArrowLeft");
+		expect(document.activeElement).toBe(view.$('[role="gridcell"]'));
+		press("ArrowRight");
+		expect(document.activeElement).toBe(row(view, "c"));
 	});
 });
