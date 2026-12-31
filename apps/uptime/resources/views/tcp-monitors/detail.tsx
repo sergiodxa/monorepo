@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 
 import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
-import { fontSize, weight } from "@sdxc/u/typography";
+import { fontSize, overflowWrap, weight } from "@sdxc/u/typography";
 import { Confirm, PropertyList, RelativeTime, StatusDot } from "@sdxc/ui";
 import { StatCard } from "@sdxc/ui/app";
 import { css, Frame } from "remix/component";
@@ -118,7 +118,7 @@ export default function TcpMonitorDetailView(handle: Handle<TcpMonitorDetailView
 									{intl.t("page.tcpMonitorDetail.info.endpoint")}
 								</PropertyList.Label>
 								<PropertyList.Value>
-									<code>{endpoint}</code>
+									<code mix={[overflowWrap("anywhere")]}>{endpoint}</code>
 								</PropertyList.Value>
 							</PropertyList.Item>
 							<PropertyList.Item>

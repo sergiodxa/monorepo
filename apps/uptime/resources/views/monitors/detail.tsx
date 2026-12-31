@@ -14,7 +14,7 @@ import { formatDate } from "@sdxc/dates";
 import { fg } from "@sdxc/u/color";
 import { gap, grid, gridTemplate, hstack, justify, vstack } from "@sdxc/u/layout";
 import { bs, m } from "@sdxc/u/size";
-import { font, fontSize, text, weight } from "@sdxc/u/typography";
+import { font, fontSize, overflowWrap, text, weight } from "@sdxc/u/typography";
 import { Badge, LinkButton, PropertyList, RelativeTime } from "@sdxc/ui";
 import { Skeleton, StatCard } from "@sdxc/ui/app";
 import { Frame } from "remix/component";
@@ -63,7 +63,7 @@ export function Section(handle: Handle<Section.Props>) {
 	};
 }
 
-namespace ConfigurationSection {
+export namespace ConfigurationSection {
 	export interface Props {
 		monitor: SelectMonitor;
 		intl: Intl;
@@ -77,7 +77,7 @@ namespace ConfigurationSection {
  * expects and from where, plus the last check's outcome. A never-checked monitor names
  * that in words instead of leaving the row blank.
  */
-function ConfigurationSection(handle: Handle<ConfigurationSection.Props>) {
+export function ConfigurationSection(handle: Handle<ConfigurationSection.Props>) {
 	return () => {
 		let { monitor, intl, locale, now } = handle.props;
 		let t = intl.t;
@@ -89,7 +89,9 @@ function ConfigurationSection(handle: Handle<ConfigurationSection.Props>) {
 					<PropertyList.Item>
 						<PropertyList.Label>{t("page.monitorDetail.properties.url")}</PropertyList.Label>
 						<PropertyList.Value>
-							<code mix={[font("mono"), fontSize("sm")]}>{monitor.url}</code>
+							<code mix={[font("mono"), fontSize("sm"), overflowWrap("anywhere")]}>
+								{monitor.url}
+							</code>
 						</PropertyList.Value>
 					</PropertyList.Item>
 					<PropertyList.Item>
