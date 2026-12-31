@@ -13,9 +13,10 @@
 
 import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component";
 
+import { CheckIcon } from "@sdxc/icons";
 import { borderEdge, fg, outline } from "@sdxc/u/color";
-import { mergeMix } from "@sdxc/u/general";
-import { mis, pb, pi, pie } from "@sdxc/u/size";
+import { mergeMix, raw } from "@sdxc/u/general";
+import { mis, pb, pi } from "@sdxc/u/size";
 import { not } from "@sdxc/u/state";
 import { tabularNums, text, weight } from "@sdxc/u/typography";
 
@@ -220,14 +221,12 @@ ContextMenu.Separator = Menu.Separator;
 
 /**
  * Renders a row that opens a nested {@link ContextMenu.SubContent} surface:
- * {@link Menu.Item} restyled with inline-end padding for a trailing chevron
- * icon; point `commandfor` at the nested surface's `id` with `command="toggle-popover"`.
+ * {@link Menu.Item} unchanged. Point `commandfor` at the nested surface's `id` with
+ * `command="toggle-popover"`, and let the label grow so a trailing chevron sits at the row's end.
  *
- * @param handle Runtime handle carrying the host row's props.
- * @returns The render function producing the row's markup.
  * @example
  * <ContextMenu.SubTrigger commandfor="row-menu-share" command="toggle-popover">
- * 	{t("actions.share")}
+ * 	<span mix={[grow()]}>{t("actions.share")}</span>
  * 	<ChevronRightIcon data-slot="icon" aria-hidden />
  * </ContextMenu.SubTrigger>
  * <ContextMenu.SubContent id="row-menu-share" aria-label={t("actions.share")}>
@@ -235,13 +234,7 @@ ContextMenu.Separator = Menu.Separator;
  * 	<ContextMenu.Item>{t("share.link")}</ContextMenu.Item>
  * </ContextMenu.SubContent>
  */
-ContextMenu.SubTrigger = function ContextMenuSubTrigger(handle: Handle<ContextMenu.ItemProps>) {
-	return () => {
-		let { mix, ...rest } = handle.props;
-
-		return <Menu.Item {...rest} mix={[pie(8), ...(mix ?? [])]} />;
-	};
-};
+ContextMenu.SubTrigger = Menu.Item;
 
 /**
  * Renders a nested surface opened by a {@link ContextMenu.SubTrigger} row:
@@ -267,24 +260,58 @@ ContextMenu.SubContent = function ContextMenuSubContent(
 };
 
 /**
- * Renders a row that toggles a checked state: {@link ContextMenu.Item}
- * unchanged — set `aria-selected="true"` directly to mark it checked, the
- * same contract {@link Menu.Item} documents.
+ * Renders a row that toggles a checked state: a `menuitemcheckbox` led by a check mark
+ * that shows while `aria-checked` is `"true"` and keeps its place while it is not.
  *
+ * @param handle Runtime handle carrying the host row's props.
+ * @returns The render function producing the row's markup.
  * @example
- * <ContextMenu.CheckboxItem aria-selected={showHidden ? "true" : undefined}>{t("view.showHidden")}</ContextMenu.CheckboxItem>
+ * <ContextMenu.CheckboxItem aria-checked={showHidden}>{t("view.showHidden")}</ContextMenu.CheckboxItem>
  */
-ContextMenu.CheckboxItem = ContextMenu.Item;
+ContextMenu.CheckboxItem = function ContextMenuCheckboxItem(handle: Handle<ContextMenu.ItemProps>) {
+	return () => (
+		<ContextMenuCheckedItem role="menuitemcheckbox" aria-checked="false" {...handle.props} />
+	);
+};
 
 /**
- * Renders a row belonging to a mutually exclusive set: {@link
- * ContextMenu.Item} unchanged — set `aria-selected="true"` directly on
- * whichever row is the current pick.
+ * Renders a row belonging to a mutually exclusive set: a `menuitemradio` led by a check mark
+ * on whichever row sets `aria-checked` to `"true"`, the current pick.
  *
+ * @param handle Runtime handle carrying the host row's props.
+ * @returns The render function producing the row's markup.
  * @example
- * <ContextMenu.RadioItem aria-selected={sort === "name" ? "true" : undefined}>{t("sort.name")}</ContextMenu.RadioItem>
+ * <ContextMenu.RadioItem aria-checked={sort === "name"}>{t("sort.name")}</ContextMenu.RadioItem>
  */
-ContextMenu.RadioItem = ContextMenu.Item;
+ContextMenu.RadioItem = function ContextMenuRadioItem(handle: Handle<ContextMenu.ItemProps>) {
+	return () => (
+		<ContextMenuCheckedItem role="menuitemradio" aria-checked="false" {...handle.props} />
+	);
+};
+
+/**
+ * The row behind {@link ContextMenu.CheckboxItem} and {@link ContextMenu.RadioItem}. The mark
+ * follows the host's `aria-checked`, so script that flips the attribute updates both at once.
+ */
+function ContextMenuCheckedItem(handle: Handle<ContextMenu.ItemProps>) {
+	return () => {
+		let { children, ...rest } = handle.props;
+
+		return (
+			<Menu.Item {...rest}>
+				<CheckIcon
+					data-slot="icon"
+					aria-hidden="true"
+					mix={raw({
+						visibility: "hidden",
+						'[aria-checked="true"] > &': { visibility: "visible" },
+					})}
+				/>
+				{children}
+			</Menu.Item>
+		);
+	};
+}
 
 /**
  * Renders a mutually exclusive set of {@link ContextMenu.RadioItem} rows:
@@ -293,7 +320,7 @@ ContextMenu.RadioItem = ContextMenu.Item;
  * @example
  * <ContextMenu.RadioGroup aria-labelledby="row-menu-sort-heading">
  * 	<ContextMenu.Label id="row-menu-sort-heading">{t("menu.sortBy")}</ContextMenu.Label>
- * 	<ContextMenu.RadioItem aria-selected="true">{t("sort.name")}</ContextMenu.RadioItem>
+ * 	<ContextMenu.RadioItem aria-checked="true">{t("sort.name")}</ContextMenu.RadioItem>
  * 	<ContextMenu.RadioItem>{t("sort.date")}</ContextMenu.RadioItem>
  * </ContextMenu.RadioGroup>
  */

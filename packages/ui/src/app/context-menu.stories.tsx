@@ -78,7 +78,7 @@ export const FileRow = clientEntry(import.meta.url, function FileRow() {
 						<span mix={[grow()]}>Send a copy</span>
 						<ChevronRightIcon data-slot="icon" size={16} aria-hidden="true" />
 					</ContextMenu.SubTrigger>
-					<ContextMenu.CheckboxItem aria-selected="true">
+					<ContextMenu.CheckboxItem aria-checked="true">
 						Anyone with the link
 					</ContextMenu.CheckboxItem>
 				</ContextMenu.Group>
