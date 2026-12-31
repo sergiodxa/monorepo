@@ -16,6 +16,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp, page } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { PageHeader } from "./page-header.js";
 
 let mounted: RenderResult | undefined;
@@ -565,5 +567,15 @@ describe("PageHeader", () => {
 		expect(document.querySelector('[data-slot="page-header-tabs-more"]')).toBeNull();
 		let nav = document.querySelector<HTMLElement>('[data-slot="page-header-tabs"]')!;
 		expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+	});
+});
+
+describe("PageHeader right to left", () => {
+	test("points the parent link's chevron right", () => {
+		rightToLeft();
+		mountHeader("390px");
+		let chevron = document.querySelector('[data-slot="page-header-parent"] svg')!;
+
+		expect(facing(chevron, "left")).toBe("right");
 	});
 });

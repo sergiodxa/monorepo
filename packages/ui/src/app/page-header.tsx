@@ -19,6 +19,7 @@ import { generateUUID } from "@sdxc/uuid/v4";
 
 import { Breadcrumbs } from "../components/breadcrumbs.js";
 import { Menu } from "../components/menu.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 /** The container the header measures and, when sticky, the one whose stuck state it reads. */
 const CONTAINER = "ui-page-header";
@@ -364,7 +365,7 @@ PageHeader.Parent = function PageHeaderParent(handle: Handle<PageHeader.ParentPr
 						mix,
 					)}
 				>
-					<ChevronLeftIcon size={16} aria-hidden="true" />
+					<ChevronLeftIcon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
 					{children}
 				</a>
 			</Fold>
