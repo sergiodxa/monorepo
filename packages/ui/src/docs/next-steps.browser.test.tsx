@@ -12,10 +12,11 @@ import type {} from "@vitest/browser-playwright";
 
 import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { HeadingScope } from "../components/heading-scope.js";
 import { Typeset } from "../components/typeset.js";
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { NextSteps } from "./next-steps.js";
 
@@ -189,5 +190,17 @@ describe("NextSteps card height", () => {
 			heights,
 		);
 		expect(new Set(heights).size).toBe(1);
+	});
+});
+
+describe("NextSteps right to left", () => {
+	test("points a link's arrow left and nudges it left on hover", async () => {
+		rightToLeft();
+		let host = mount(<Block />);
+		let arrow = host.querySelector('[data-slot="next-steps-arrow"]')!;
+
+		expect(facing(arrow, "right")).toBe("left");
+		await userEvent.hover(arrow.closest("a")!);
+		await expect.poll(() => getComputedStyle(arrow).translate).toBe("-2px");
 	});
 });

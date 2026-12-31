@@ -23,6 +23,7 @@ import { leading, overflowWrap, pretty, text, textDecoration, weight } from "@sd
 import type { HeadingLevel } from "../components/heading-scope.js";
 
 import { readAmbientLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 /** Look {@link NextSteps} draws when `variant` is omitted. */
 const DEFAULT_VARIANT: NextSteps.Variant = "cards";
@@ -253,6 +254,12 @@ NextSteps.Link = function NextStepsLink(handle: Handle<NextSteps.LinkProps>) {
 							: [pb(3), transition("color")],
 						when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
 						motionSafe(when("&:hover, &:focus-visible", when(ARROW, translateProperty("2px 0")))),
+						motionSafe(
+							when(
+								"&:dir(rtl):hover, &:dir(rtl):focus-visible",
+								when(ARROW, translateProperty("-2px 0")),
+							),
+						),
 					],
 					mix,
 				)}
@@ -285,7 +292,7 @@ NextSteps.LinkTitle = function NextStepsLinkTitle(handle: Handle<NextSteps.LinkT
 					size={14}
 					aria-hidden="true"
 					data-slot="next-steps-arrow"
-					mix={[transition("translate")]}
+					mix={[mirrorInRtl(), transition("translate")]}
 				/>
 			</span>
 		);
