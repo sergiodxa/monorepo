@@ -178,7 +178,11 @@ export default createAction(routes.tag, {
 			cursors: page.cursors,
 		});
 
-		let paging = await ctx.flags.get(features.infinitePagination);
+		let [paging, saving] = await Promise.all([
+			ctx.flags.get(features.infinitePagination),
+			ctx.flags.get(features.savedPosts),
+		]);
+
 		let placement = paging ? place : { ...place, continueSrc: null, resumeSrc: null };
 
 		/** Every label the reader has, which the field on each row offers by name. */
@@ -200,6 +204,7 @@ export default createAction(routes.tag, {
 					<Timeline
 						entries={entries}
 						copy={timelineCopy(ctx.intl)}
+						saving={saving}
 						tagging={tagging}
 						{...placement}
 					/>
@@ -230,6 +235,7 @@ export default createAction(routes.tag, {
 					count={count}
 					entries={entries}
 					placement={placement}
+					saving={saving}
 					tagging={tagging}
 					changes={changes}
 					note={note && { message: note.text(ctx.intl.t), color: note.color }}

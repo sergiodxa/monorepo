@@ -160,6 +160,8 @@ export namespace TagPage {
 		entries: TimelineView.Entry[];
 		/** Where this page sits in the list, and the ways off both ends of it. */
 		placement: ListPaging.Placement;
+		/** Whether each row carries the mark that keeps a post, which goes with saving. */
+		saving: boolean;
 		/** What the strip of labels under each post prints. */
 		tagging: TimelineView.Tagging;
 		/** Whether whoever is here may change the label. */
@@ -174,7 +176,8 @@ export namespace TagPage {
 /** Renders the posts of one label under its header, and the prompt that deletes it. */
 export default function TagPage(handle: Handle<TagPage.Props>) {
 	return () => {
-		let { changes, count, entries, intl, isStale, note, placement, tag, tagging } = handle.props;
+		let { changes, count, entries, intl, isStale, note, placement, saving, tag, tagging } =
+			handle.props;
 
 		return (
 			<div mix={[vstack({ gap: 6 })]}>
@@ -215,7 +218,13 @@ export default function TagPage(handle: Handle<TagPage.Props>) {
 				{isStale && <StalePlace intl={intl} href={routes.tag.href({ tag: tag.id })} />}
 
 				{entries.length > 0 ? (
-					<Timeline entries={entries} copy={timelineCopy(intl)} tagging={tagging} {...placement} />
+					<Timeline
+						entries={entries}
+						copy={timelineCopy(intl)}
+						saving={saving}
+						tagging={tagging}
+						{...placement}
+					/>
 				) : (
 					/** Level 2, since the layout's own page heading is the document's only `h1`. */
 					<HeadingScope level={2}>

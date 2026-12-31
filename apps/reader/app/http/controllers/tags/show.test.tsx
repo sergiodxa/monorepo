@@ -14,7 +14,9 @@ import type { UserStore } from "~/app/models/user-store";
 import type { AppRouter } from "~/app/test/controller";
 
 import { createTestRouter, fetchRoute, VIEWER } from "~/app/test/controller";
-import { createUserStoreDouble } from "~/app/test/store";
+import { restoreFlags, serveFlags } from "~/app/test/flags";
+import { createUserStoreDouble, EMPTY_TIMELINE } from "~/app/test/store";
+import { storyItem } from "~/app/test/story-library";
 import routes from "~/routes/web";
 
 let store = createUserStoreDouble();
@@ -37,9 +39,10 @@ function readsAs(html: string): string {
 	return html.replace(/<[^>]*>/g, "");
 }
 
-beforeEach(() => {
+beforeEach(async () => {
 	store = createUserStoreDouble();
 	store.getTag.mockResolvedValue(TAG);
+	await restoreFlags();
 });
 
 describe("GET /tags/:tag", () => {
@@ -56,6 +59,24 @@ describe("GET /tags/:tag", () => {
 		expect(response.status).toBe(200);
 		expect(readsAs(await response.text())).toContain("Rust");
 		expect(store.taggedQueue).toHaveBeenCalledWith(TAG.id, { cursor: null, limit: 25 });
+	});
+
+	test.each([
+		["the page", "", true],
+		["the page", "", false],
+		["a piece of its list", "?frame=older", true],
+		["a piece of its list", "?frame=older", false],
+	])("lets %s save a post%s while saving is on: %s", async (_answer, query, on) => {
+		await serveFlags({ "saved-posts": on });
+		store.taggedQueue.mockResolvedValue({
+			...EMPTY_TIMELINE,
+			items: [storyItem({ id: "item_ferry" })],
+		});
+
+		let html = await (await get(`${routes.tag.href({ tag: TAG.id })}${query}`)).text();
+
+		expect(html).toContain(routes.items.read.href({ itemId: "item_ferry" }));
+		expect(html.includes(routes.items.save.href({ itemId: "item_ferry" }))).toBe(on);
 	});
 
 	test("says how many posts lose the label before deleting it, on this page or not", async () => {

@@ -20,7 +20,7 @@ import type { Article } from "~/app/services/article";
 import type { AppRouter } from "~/app/test/controller";
 
 import { createTestRouter, fetchRoute, VIEWER } from "~/app/test/controller";
-import { restoreFlags } from "~/app/test/flags";
+import { restoreFlags, serveFlags } from "~/app/test/flags";
 import { createUserStoreDouble } from "~/app/test/store";
 import routes from "~/routes/web";
 
@@ -152,6 +152,16 @@ describe("GET /reading/:feed/:item", () => {
 		expect(readsAs(body)).not.toContain(SUMMARY);
 		expect(body).toContain('href="https://daringfireball.net/post"');
 		expect(readsAs(body)).toContain("The whole of the article");
+	});
+
+	test.each([true, false])("offers to save the post while saving is on: %s", async (on) => {
+		await serveFlags({ "saved-posts": on });
+		store.openPost.mockResolvedValue(opened());
+
+		let body = await (await get(PATH)).text();
+
+		expect(body).toContain("Markdown and the web");
+		expect(body.includes(routes.items.save.href({ itemId: ITEM_ID }))).toBe(on);
 	});
 
 	test("carries a policy that permits this origin and no other", async () => {

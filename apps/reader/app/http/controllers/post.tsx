@@ -14,6 +14,7 @@ import { chrome } from "~/app/http/controllers/chrome";
 import { FRAME_PARAM, isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
+import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
 import { peekArticle, readArticle } from "~/app/services/article";
 import { offers } from "~/app/services/support/visited-viewer";
@@ -109,6 +110,9 @@ export default createAction(routes.post, {
 		 */
 		let held = mayExtract && item.url !== null ? await peekArticle(item.url) : null;
 
+		/** Keeping a post goes with the switch every list follows, whoever is here. */
+		let saving = await ctx.flags.get(features.savedPosts);
+
 		return ctx.render(
 			<AppLayout
 				assets={ctx.assets}
@@ -122,7 +126,7 @@ export default createAction(routes.post, {
 					intl={ctx.intl}
 					locale={ctx.locale}
 					post={opened}
-					changesPosts={offers("posts:write")}
+					changesPosts={saving && offers("posts:write")}
 					returnTo={ctx.url.pathname}
 					article={held}
 					articleSrc={articleSrc(feedId, item.id)}

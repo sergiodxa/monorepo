@@ -64,6 +64,7 @@ function Tag(handle: Handle<Tag.Props>) {
 						{ tagging: true },
 					)}
 					placement={STORY_PLACEMENT}
+					saving
 					tagging={STORY_TAGGING}
 					note={null}
 					isStale={false}
