@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Bitmap } from "@sdxc/pixel-art/bitmap";
+import { Sheet } from "@sdxc/pixel-art/sheet";
 import { Canvas, color, radialGradient, withAlpha } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
@@ -23,32 +23,20 @@ import { laySurroundings, layRoom } from "./layout";
 import { TILE as CELL } from "./sketch";
 import { DETAIL, showPixels, toPixels } from "./sprite";
 
-/** How many tiles a row of the sheet holds. */
-const SHEET_COLUMNS = 16;
-
-/** The upper left corner of a tile on its sheet, by its turn. */
-function placeOnSheet(index: number): Vector {
-	return { x: (index % SHEET_COLUMNS) * CELL, y: Math.floor(index / SHEET_COLUMNS) * CELL };
-}
-
-/** A sheet as numbers, with the names of its tiles in their order on it. */
+/** A sheet as numbers any thread can send, with the upper left corner of each tile on it. */
 export interface PaintedSheet {
-	names: string[];
+	places: Array<readonly [tile: string, corner: Vector]>;
 	pixels: Pixels;
 }
 
-/** Paints a whole sheet. A tile cut from a larger drawing keeps its anchor there, so each is placed by its own corner. */
+/** Paints a whole sheet. Tiles that look the same share a place. */
 export function paintSheet(tiles: Tiles): PaintedSheet {
-	let entries = Object.entries(tiles);
-	let pieces = entries.map(([, bitmap], index) => {
-		let { x, y } = placeOnSheet(index);
-		return { bitmap, x: x + bitmap.anchor.x, y: y + bitmap.anchor.y };
+	let sheet = new Sheet(tiles);
+	let places = Object.entries(tiles).map(([name, tile]) => {
+		let { x, y } = sheet.region(tile);
+		return [name, { x, y }] as const;
 	});
-	let pixels = Bitmap.compose(
-		{ width: SHEET_COLUMNS * CELL, height: Math.ceil(entries.length / SHEET_COLUMNS) * CELL },
-		pieces,
-	);
-	return { names: entries.map(([name]) => name), pixels };
+	return { places, pixels: sheet.toImage() };
 }
 
 /** The tiles of one place in one set of colors, ready to draw. */
@@ -63,8 +51,7 @@ export class Tilesheet {
 	}
 
 	/** Makes the sheet that was painted, on this thread or on another. */
-	static from({ names, pixels }: PaintedSheet): Tilesheet {
-		let places = names.map((name, index) => [name, placeOnSheet(index)] as const);
+	static from({ pixels, places }: PaintedSheet): Tilesheet {
 		return new Tilesheet(showPixels(pixels), new Map(places));
 	}
 

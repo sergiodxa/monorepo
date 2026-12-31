@@ -19,6 +19,7 @@ import { Glob } from "bun";
 import type { FoeSpecies } from "~/app/services/game/types";
 import type { FoeCoat } from "~/resources/art/foe";
 import type { Outfit } from "~/resources/art/hero";
+import type { PaintedSheet } from "~/resources/art/room";
 import type { Palette, Pixels } from "~/resources/art/sprite";
 import type { StratumLook } from "~/resources/art/strata/paint";
 import type { CreatureId } from "~/resources/art/studio/sheet";
@@ -32,6 +33,7 @@ import { CREATURES } from "~/resources/art/creatures/index";
 import { DEN_LOOKS } from "~/resources/art/dens/index";
 import { fightFrames, heroFrames, heroPalette } from "~/resources/art/hero";
 import { paintGrid } from "~/resources/art/imprint";
+import { TILE } from "~/resources/art/sketch";
 import { STRATUM_IDS } from "~/resources/art/strata/index";
 import { knownLook, paintStratum } from "~/resources/art/strata/paint";
 import { EFFECTS } from "~/resources/art/studio/effects";
@@ -59,6 +61,19 @@ function markOf(...parts: Array<string | Uint8ClampedArray>): string {
 /** The mark of a picture: its size and its pixels. */
 function markPixels({ data, height, width }: Pixels): string {
 	return markOf(`${width}x${height}`, data);
+}
+
+/** The marks of the tiles of a sheet by their names, wherever each one is on it. */
+function markTiles({ pixels, places }: PaintedSheet): string {
+	let { data, width } = pixels;
+	let marks = places.map(([name, { x, y }]) => {
+		let rows = Array.from({ length: TILE }, (_, row) => {
+			let from = ((y + row) * width + x) * 4;
+			return data.subarray(from, from + TILE * 4);
+		});
+		return markOf(name, ...rows);
+	});
+	return markOf(...marks);
 }
 
 /** Whether a value is an object to look inside of. */
@@ -173,10 +188,10 @@ async function* paintStrata(): AsyncGenerator<Marked> {
 			look.isLair,
 			look.isDyed,
 		];
-		let pictures = [sheet.pixels, ...Object.values(ways)];
+		let pictures = Object.values(ways);
 		if (grounds !== null) pictures.push(...grounds.others, grounds.path);
 		if (carpet !== null) pictures.push(carpet);
-		yield [name.join(" "), markOf(sheet.names.join(), ...pictures.map(markPixels))];
+		yield [name.join(" "), markOf(markTiles(sheet), ...pictures.map(markPixels))];
 	}
 }
 

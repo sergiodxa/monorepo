@@ -71,15 +71,15 @@ test.each([
 	["the dungeon", DUNGEON_TILES, DUNGEON_PALETTES[0]!],
 	["the town", TOWN_TILES, TOWN_PALETTE],
 ])("the tiles of %s come out as on a canvas, each in its place", async (_, tiles, palette) => {
-	let { names, pixels } = paintSheet(tiles);
-	let grids = Object.values(tiles).map((tile) => rowsIn(tile, palette));
-	let cell = grids[0]!.length;
+	let { pixels, places } = paintSheet(tiles);
 	let canvas = new Canvas(pixels.width, pixels.height);
-	let columns = pixels.width / cell;
-	for (let [index, grid] of grids.entries()) {
-		stamp(canvas, grid, palette, (index % columns) * cell, Math.floor(index / columns) * cell);
+	let corners = new Set<string>();
+	for (let [name, { x, y }] of places) {
+		if (corners.has(`${x},${y}`)) continue;
+		corners.add(`${x},${y}`);
+		stamp(canvas, rowsIn(tiles[name]!, palette), palette, x, y);
 	}
-	expect(names).toEqual(Object.keys(tiles));
+	expect(places.map(([name]) => name)).toEqual(Object.keys(tiles));
 	expect(isSame(pixels, unwrap(await toPixels(canvas)))).toBe(true);
 });
 
