@@ -14,10 +14,12 @@ import { minBs, m } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
 import { HeadingScope } from "@sdxc/ui";
 
+import type { PageLocale } from "~/app/services/page-locale";
 import type { EncoreLocale } from "~/config/encore";
 
 import { STORY_ASSETS } from "~/app/test/stories";
 import { ENCORE_COPY } from "~/resources/content/encore";
+import { BlogLayout } from "~/resources/layouts/blog";
 import DocumentLayout from "~/resources/layouts/document";
 import { EncoreLanguage } from "~/resources/views/encore/parts";
 import { WAKABA_COPY, WakabaLanguage } from "~/resources/views/wakaba/parts";
@@ -86,5 +88,22 @@ export function puzzleBand(band: RemixNode, locale: BandLocale = "en"): RemixNod
 		<AppPage scope="malfoid-puzzle" locale={locale}>
 			{band}
 		</AppPage>
+	);
+}
+
+/** Shows a band of the apps showcase in the wide page of the blog it belongs to. */
+export function showcaseBand(band: RemixNode, locale: PageLocale): RemixNode {
+	return (
+		<BlogLayout
+			assets={STORY_ASSETS}
+			locale={locale}
+			title="A band"
+			description="A band of the apps showcase"
+			activePath="/apps"
+			translated
+			wide
+		>
+			<main>{band}</main>
+		</BlogLayout>
 	);
 }
