@@ -1,7 +1,8 @@
 /**
  * Renders ghost and outline link buttons in a real browser with theme variables on the
  * host, and checks the resting fill is transparent while hover paints the variant's
- * hover token whatever the page rendered first.
+ * hover token whatever the page rendered first. Also checks a button's icon is free of the page
+ * reset's width cap, which WebKit resolves to zero in a squeezed button.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,12 +11,15 @@
 import type { RemixNode } from "@remix-run/component";
 
 import { render } from "@remix-run/component/test";
+import { PlusIcon } from "@sdxc/icons";
 import { bg } from "@sdxc/u/color";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { Button } from "./button.js";
 import { LinkButton } from "./link-button.js";
+
+import "../reset.css";
 
 /** Theme values the hover fills resolve to, distinct enough to tell apart in a computed style. */
 const THEME = {
@@ -116,5 +120,29 @@ describe("Button fills", () => {
 		await userEvent.hover(button);
 		settle();
 		expect(getComputedStyle(button).backgroundColor).toBe("rgb(41, 51, 61)");
+	});
+});
+
+describe("Button icons", () => {
+	test.each([
+		[
+			"LinkButton",
+			<LinkButton href="/a" size="sm" aria-label="Add">
+				<PlusIcon />
+			</LinkButton>,
+		],
+		[
+			"Button",
+			<Button size="sm" aria-label="Add">
+				<PlusIcon />
+			</Button>,
+		],
+	])("%s holds its icon at size however narrow its container", (_, node) => {
+		let button = mount(node);
+		button.parentElement!.style.inlineSize = "0";
+		let icon = button.querySelector("svg")!;
+
+		expect(getComputedStyle(icon).maxInlineSize).toBe("none");
+		expect(icon.getBoundingClientRect().width).toBe(12);
 	});
 });

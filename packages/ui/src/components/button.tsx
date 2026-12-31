@@ -25,7 +25,7 @@ import {
 	relative,
 	shrink,
 } from "@sdxc/u/layout";
-import { bs, is, minBs, p, pb, pi, pie, pis } from "@sdxc/u/size";
+import { bs, is, maxIs, minBs, p, pb, pi, pie, pis } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { text } from "@sdxc/u/typography";
 
@@ -172,9 +172,11 @@ export function Button(handle: Handle<Button.Props>) {
 						 * whatever an icon set draws at, so the row keeps the height its text and
 						 * padding ask for. It never shrinks either: squeeze the row and the default
 						 * `flex-shrink: 1` compresses the glyph rather than the words, and a squashed
-						 * icon reads as a rendering fault.
+						 * icon reads as a rendering fault. The page reset caps an svg at 100% of its
+						 * container, which WebKit resolves to zero where the button is squeezed to its
+						 * smallest width, so the glyph lifts that cap.
 						 */
-						when("& > svg", [shrink(), is(4), bs(4)]),
+						when("& > svg", [shrink(), is(4), bs(4), maxIs("none")]),
 						raw({
 							borderRadius: "var(--ui-button-radius, var(--ui-radius-md, 0.375rem))",
 							fontWeight: "var(--ui-button-weight, 500)",
