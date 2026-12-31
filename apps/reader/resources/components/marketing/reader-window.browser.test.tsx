@@ -76,6 +76,19 @@ describe("ReaderWindow", () => {
 		},
 	);
 
+	test("starts a post's time where its title starts when no feed is named", async () => {
+		await page.viewport(375, 812);
+		let mockup = mountWindow("feed", "343px");
+		let [title, time] = [...mockup.querySelectorAll("li p")];
+		if (!title || !time) throw new Error("The feed drew no post");
+		let words = document.createRange();
+		words.selectNodeContents(time.lastElementChild ?? time);
+
+		expect(
+			Math.abs(words.getBoundingClientRect().left - title.getBoundingClientRect().left),
+		).toBeLessThanOrEqual(1);
+	});
+
 	test("shows the sidebar on a wide stage and hides it on a narrow one", async () => {
 		await page.viewport(1440, 900);
 		expect(searchBox(mountWindow("queue", "72rem")).checkVisibility()).toBe(true);

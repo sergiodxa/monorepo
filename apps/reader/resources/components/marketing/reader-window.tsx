@@ -450,11 +450,8 @@ export function QueueRows(handle: Handle<QueueRows.Props>) {
 								{showSource ? <span>{post.feed}</span> : null}
 								<span
 									mix={[
-										raw({
-											fontVariantNumeric: "tabular-nums",
-											minInlineSize: "4.5rem",
-											textAlign: "end",
-										}),
+										raw({ fontVariantNumeric: "tabular-nums" }),
+										at(WIDE_ROW_AT, WINDOW, raw({ minInlineSize: "4.5rem", textAlign: "end" })),
 									]}
 								>
 									{post.time}
