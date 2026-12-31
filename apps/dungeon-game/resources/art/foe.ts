@@ -1,6 +1,6 @@
 /**
- * The foes' drawings and the colors that tell a common one from a stronger or a rare one. Archers and
- * guards are the skeleton carrying something else, and the bat is a figure of its own.
+ * The looks that tell a common foe from a stronger or a rare one, which every creature has colors for. The
+ * drawings of the first foes are in the files of `foe/`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
