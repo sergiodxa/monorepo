@@ -16,7 +16,7 @@ import { ArrowRightIcon, CheckIcon } from "@sdxc/icons";
 import { iife } from "@sdxc/iife";
 import { fg } from "@sdxc/u/color";
 import { listStyle } from "@sdxc/u/general";
-import { flex, flexWrap, gap, grid, items, justify, vstack } from "@sdxc/u/layout";
+import { flex, flexWrap, gap, grid, items, justify, shrink, vstack } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { is, m, maxIs, mbs, mi, minBs, p, pb, pi, pis } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
@@ -353,7 +353,7 @@ export default function TrialChecker(handle: Handle<TrialChecker.Props>) {
 										size={16}
 										strokeWidth={2}
 										aria-hidden="true"
-										mix={[fg("brand"), mbs("2px")]}
+										mix={[shrink(0), fg("brand"), mbs("2px")]}
 									/>
 									<span mix={[wordBreak("break-word")]}>{item}</span>
 								</li>
