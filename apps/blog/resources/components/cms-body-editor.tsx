@@ -492,6 +492,7 @@ export function BodyEditor(handle: Handle<BodyEditorProps>) {
 							"wysiwyg-min-height": minHeight,
 							"wysiwyg-line-height": "1.7",
 						}),
+						minIs(0),
 						fg("neutral.emphasis"),
 						text("lg"),
 						raw({ "& img": { maxInlineSize: "100%", blockSize: "auto" } }),

@@ -83,4 +83,15 @@ describe("CmsBodyEditor", () => {
 
 		expect(posted(form)).toBe(BODY.replace("Hello", "**Hello**"));
 	});
+
+	test("keeps a wide code block inside a narrow column", async () => {
+		let { form, editable } = mount(
+			'Before.\n\n```tsx {% path="app/http/controllers/feed.tsx" %}\n' +
+				"export default createAction(routes.feed, async (ctx) => ctx.render(<Feed />));\n```\n",
+		);
+		form.style.inlineSize = "340px";
+		await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+		expect(editable.getBoundingClientRect().width).toBeLessThanOrEqual(340);
+	});
 });
