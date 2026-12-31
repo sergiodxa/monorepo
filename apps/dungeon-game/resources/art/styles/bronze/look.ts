@@ -333,10 +333,10 @@ function drawBelts(): TileSet {
 	let ways = (name: string, right: Grid): TileSet => {
 		let left = flip(right);
 		return {
-			[name.replace("*", "right")]: right,
-			[name.replace("*", "left")]: left,
-			[name.replace("*", "down")]: turn(right),
-			[name.replace("*", "up")]: turn(left),
+			[name.replaceAll("*", "right")]: right,
+			[name.replaceAll("*", "left")]: left,
+			[name.replaceAll("*", "down")]: turn(right),
+			[name.replaceAll("*", "up")]: turn(left),
 		};
 	};
 	return Object.assign(
