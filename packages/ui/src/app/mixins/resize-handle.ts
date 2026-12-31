@@ -20,6 +20,7 @@ import type { ResizeSession } from "../behaviors/resize-session.js";
 import { trackHostNode } from "../../mixins/track-host-node.js";
 import { whileLive } from "../../mixins/while-live.js";
 import { isNewPrimaryPress } from "../../utils/is-new-primary-press.js";
+import { isRightToLeft, logicalArrowKey } from "../../utils/writing-direction.js";
 
 /**
  * Axis a Resizable panel group lays its panels out along, and the direction
@@ -73,7 +74,7 @@ export const RESIZABLE_PANEL_SIZE_PROPERTY = "--ui-resizable-panel-size";
 /** How far one arrow press moves a handle, as a percentage of the group's main-axis size. */
 const KEY_STEP = 2;
 
-/** The arrow keys that move a handle along each axis, with the direction each one moves it. */
+/** The arrow keys, by reading order, that move a handle along each axis, with its direction. */
 const ARROW_DIRECTIONS: Record<ResizableAxis, Record<string, number>> = {
 	horizontal: { ArrowLeft: -1, ArrowRight: 1 },
 	vertical: { ArrowUp: -1, ArrowDown: 1 },
@@ -201,15 +202,17 @@ function readPanelInputs(
 }
 
 /**
- * Reads the pointer coordinate `ResizeSession.move()` solves against,
- * matching whichever axis the group resizes on: `clientX` for
- * `"horizontal"`, `clientY` for `"vertical"`.
+ * Reads the pointer coordinate `ResizeSession.move()` solves against, growing from the first
+ * panel to the last: `clientY` for `"vertical"`, and `clientX` for `"horizontal"`, negated
+ * where the panels lay out right to left.
  *
  * @param event Pointer event to read a coordinate from.
  * @param axis Axis the enclosing group resizes along.
+ * @param node Handle being dragged, whose writing direction the panels follow.
  */
-function axisPointerPosition(event: PointerEvent, axis: ResizableAxis): number {
-	return axis === "horizontal" ? event.clientX : event.clientY;
+function axisPointerPosition(event: PointerEvent, axis: ResizableAxis, node: Element): number {
+	if (axis === "vertical") return event.clientY;
+	return isRightToLeft(node) ? -event.clientX : event.clientX;
 }
 
 /**
@@ -360,13 +363,13 @@ export const resizeHandle = createMixin<HTMLElement, [axis: ResizableAxis, sessi
 						session.start({
 							handleIndex,
 							panels: readPanelInputs(panelNodes, axis),
-							pointerPosition: axisPointerPosition(event, axis),
+							pointerPosition: axisPointerPosition(event, axis, hostNode),
 							groupSize: measureSize(groupNode, axis),
 						});
 					}),
 					on<HTMLElement, "pointermove">("pointermove", (event) => {
 						if (event.pointerId !== activePointerId || !session.isActive) return;
-						session.move(axisPointerPosition(event, axis));
+						session.move(axisPointerPosition(event, axis, event.currentTarget));
 					}),
 					on<HTMLElement, "pointerup">("pointerup", (event) => {
 						let hostNode = getHostNode();
@@ -388,7 +391,7 @@ export const resizeHandle = createMixin<HTMLElement, [axis: ResizableAxis, sessi
 							return;
 						}
 
-						let direction = ARROW_DIRECTIONS[axis][event.key];
+						let direction = ARROW_DIRECTIONS[axis][logicalArrowKey(event.key, event.currentTarget)];
 						if (direction === undefined || event.defaultPrevented || session.isActive) return;
 						if (event.metaKey || event.ctrlKey || event.altKey) return;
 

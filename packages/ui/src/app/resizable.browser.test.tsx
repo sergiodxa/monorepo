@@ -12,6 +12,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { ResizeSession } from "./behaviors/resize-session.js";
 import { resizeHandle } from "./mixins/resize-handle.js";
 import { Resizable } from "./resizable.js";
@@ -144,5 +146,43 @@ describe("Resizable.Handle", () => {
 		fire("pointermove", at.clientX + 50);
 		fire("pointerup", at.clientX + 50);
 		expect(handle.getAttribute("aria-valuenow")).toBe("60");
+	});
+});
+
+describe("Resizable.Handle right to left", () => {
+	test("moves a horizontal handle the way the arrow key points", async () => {
+		rightToLeft();
+		let { handle, panel } = await mount("horizontal", { size: 50 });
+		let before = panel.offsetWidth;
+		handle.focus();
+
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(handle.getAttribute("aria-valuenow")).toBe("52");
+		expect(panel.offsetWidth).toBeGreaterThan(before);
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+		expect(handle.getAttribute("aria-valuenow")).toBe("48");
+	});
+
+	test("keeps a horizontal handle under the pointer that drags it", async () => {
+		rightToLeft();
+		let { handle } = await mount("horizontal", { size: 50 });
+		let box = handle.getBoundingClientRect();
+		let fire = (type: string, clientX: number) =>
+			handle.dispatchEvent(
+				new PointerEvent(type, {
+					pointerId: 1,
+					isPrimary: true,
+					buttons: type === "pointerup" ? 0 : 1,
+					bubbles: true,
+					clientX,
+					clientY: box.top + 10,
+				}),
+			);
+		fire("pointerdown", box.left);
+		fire("pointermove", box.left - 50);
+		fire("pointerup", box.left - 50);
+
+		expect(handle.getAttribute("aria-valuenow")).toBe("60");
+		expect(handle.getBoundingClientRect().left).toBeCloseTo(box.left - 50, -1);
 	});
 });
