@@ -241,7 +241,9 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 		editor.disabled = disabled;
 		let names = anchorsOf(editor);
 		return (
-			<div mix={css({ display: "grid", position: "relative" })}>
+			<div
+				mix={css({ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", position: "relative" })}
+			>
 				<span
 					aria-hidden="true"
 					data-wysiwyg-anchor="caret"
@@ -304,6 +306,9 @@ export function WysiwygEditor(handle: Handle<WysiwygEditorProps>) {
 							lineHeight: "var(--wysiwyg-line-height, 1.6)",
 							whiteSpace: "pre-wrap",
 							overflowWrap: "anywhere",
+							'&[aria-invalid="true"]': {
+								borderColor: "var(--wysiwyg-invalid-border, var(--ui-danger-border, #dc2626))",
+							},
 							"&:focus-visible": {
 								borderColor: "var(--wysiwyg-focus-border, var(--ui-accent-border, #2563eb))",
 								boxShadow:

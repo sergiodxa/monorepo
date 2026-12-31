@@ -523,6 +523,21 @@ describe("views", () => {
 });
 
 describe("forms", () => {
+	test("scrolls a wide code block inside the editor's own column", () => {
+		let { root, form } = mount(`Before.\n\n\`\`\`\n${"wide ".repeat(80)}\n\`\`\`\n`);
+		form.style.inlineSize = "320px";
+		expect(root.getBoundingClientRect().width).toBeLessThanOrEqual(320);
+	});
+
+	test("draws its border in the danger color while invalid", () => {
+		let { root } = mount("Hello");
+		root.blur();
+		root.style.setProperty("--wysiwyg-invalid-border", "rgb(200, 0, 0)");
+		expect(getComputedStyle(root).borderColor).not.toBe("rgb(200, 0, 0)");
+		root.setAttribute("aria-invalid", "true");
+		expect(getComputedStyle(root).borderColor).toBe("rgb(200, 0, 0)");
+	});
+
 	test("holds the starting Markdown before anything is typed", () => {
 		let { markdown } = mount("Hello **there**");
 		expect(markdown()).toBe("Hello **there**\n");
