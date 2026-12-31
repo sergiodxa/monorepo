@@ -95,6 +95,28 @@ describe("MonthView", () => {
 		expect(more.getAttribute("href")).toBe("#2026-11-18");
 	});
 
+	test("lists a day's events in the order given, whatever their times read as", () => {
+		mounted = render(
+			<MonthView
+				id="nov"
+				month="2026-11"
+				events={["9a", "11a", "5p"].map((time) => ({
+					id: time,
+					start: "2026-11-18",
+					time,
+					title: "Meeting",
+				}))}
+				labels={{ more: "+{count} more", count: "{count} events" }}
+			/>,
+		);
+		let entries = [...mounted.container.querySelectorAll('[data-slot="month-view-entry"]')];
+		expect(entries.map((entry) => entry.getAttribute("aria-label"))).toEqual([
+			"9a Meeting",
+			"11a Meeting",
+			"5p Meeting",
+		]);
+	});
+
 	test("lists a week's events right under its day numbers when no bar crosses it", () => {
 		let view = mount(900, 900);
 		let first = view.querySelectorAll('[data-slot="month-view-week"]')[3]!;

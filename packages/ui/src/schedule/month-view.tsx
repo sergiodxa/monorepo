@@ -64,6 +64,7 @@ export namespace MonthView {
 		id: string;
 		/** The month, as `YYYY-MM`. */
 		month: string;
+		/** A day lists its timed events in the order given here, so pass them earliest first. */
 		events: Event[];
 		/** Today, as `YYYY-MM-DD`. */
 		today?: string;
@@ -254,7 +255,7 @@ function Entry(
 
 /**
  * Renders the month: a header of weekday names over one grid per week. Bars take the week's top
- * rows, stacked so none overlap, and each day lists its timed events under them until `max`,
+ * rows, stacked so none overlap, and each day lists its timed events in order until `max`,
  * where a "+N more" link to the day takes over.
  *
  * @example
@@ -400,9 +401,7 @@ export function MonthView(handle: Handle<MonthView.Props>) {
 									let hiddenBars = dayBars.filter(
 										(entry) => (lane.rows.get(entry.event.id) ?? 0) >= shownRows,
 									);
-									let timed = events
-										.filter((event) => !isBar(event) && event.start === date)
-										.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+									let timed = events.filter((event) => !isBar(event) && event.start === date);
 									let room = Math.max(0, max - Math.min(dayBars.length, shownRows));
 									let visible =
 										timed.length + hiddenBars.length > room
