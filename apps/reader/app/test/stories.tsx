@@ -140,10 +140,25 @@ export function StoryLanding(
 }
 
 /** One band of a public page across the window, in the register its layout sets. */
-export function StoryBand(handle: Handle<{ children: RemixNode }>) {
+export function StoryBand(
+	handle: Handle<{
+		spanish?: boolean;
+		/** Whether to give a piece of a band the room its band would. */
+		padded?: boolean;
+		children: RemixNode;
+	}>,
+) {
 	return () => (
-		<StoryPage>
-			<main mix={raw({ ...MARKETING_TOKENS, overflowX: "clip" })}>{handle.props.children}</main>
+		<StoryPage locale={handle.props.spanish ? STORY_LOCALE_ES : STORY_LOCALE}>
+			<main
+				mix={raw({
+					...MARKETING_TOKENS,
+					overflowX: "clip",
+					padding: handle.props.padded ? "1.5rem" : undefined,
+				})}
+			>
+				{handle.props.children}
+			</main>
 		</StoryPage>
 	);
 }
