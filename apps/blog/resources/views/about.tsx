@@ -26,6 +26,7 @@ import {
 	items,
 	relative,
 	repeat,
+	shrink,
 	vstack,
 } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
@@ -40,7 +41,6 @@ import {
 	minIs,
 	p,
 	pb,
-	pbe,
 	pi,
 	pis,
 	width,
@@ -203,7 +203,7 @@ function Hero(handle: Handle<{ page: AboutPage }>) {
 								text("sm"),
 							]}
 						>
-							<dt mix={[fg("neutral.muted")]}>{fact.label}</dt>
+							<dt mix={[shrink(0), fg("neutral.muted")]}>{fact.label}</dt>
 							<dd mix={[m(0), weight("medium")]}>{fact.value}</dd>
 						</div>
 					))}
@@ -449,7 +449,7 @@ export function AboutView() {
 									mix={[
 										grid(),
 										gap(1),
-										pbe(3),
+										pb(3),
 										m(0),
 										borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
 										at("md", gridTemplate({ columns: "13rem minmax(0, 1fr)" })),
