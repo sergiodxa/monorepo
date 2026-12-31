@@ -61,6 +61,15 @@ export function StoryDocument(handle: Handle<{ children: RemixNode }>) {
 	);
 }
 
+/** The document around one band of a page, which spans the window as it does on its page. */
+export function StoryBand(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<StoryDocument>
+			<main>{handle.props.children}</main>
+		</StoryDocument>
+	);
+}
+
 /** The document with the header and footer every page of the book has. */
 export function StoryBookPage(handle: Handle<{ children: RemixNode }>) {
 	return () => (

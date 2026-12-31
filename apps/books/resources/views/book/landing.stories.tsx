@@ -1,6 +1,6 @@
 /**
- * A book's landing: at its list prices, with a campaign that lowers one package and both, and for a
- * book with no free chapter, no upgrade and no quote.
+ * A book's landing whole: with a campaign that lowers one package, and for a book with no free
+ * chapter, no upgrade and no quote. Each band shows its own states beside it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,28 +33,11 @@ const PAGE = {
 };
 
 export default {
-	listPrices: () => (
-		<StoryBookPage>
-			<BookLanding {...PAGE} />
-		</StoryBookPage>
-	),
 	launchPriceOnOne: () => (
 		<StoryBookPage>
 			<BookLanding
 				{...PAGE}
 				prices={{ ...PAGE.prices, [Product.Complete]: { price: "$99", discounted: "$69" } }}
-			/>
-		</StoryBookPage>
-	),
-	launchPriceOnBoth: () => (
-		<StoryBookPage>
-			<BookLanding
-				{...PAGE}
-				from="$29"
-				prices={{
-					[Product.Complete]: { price: "$99", discounted: "$79" },
-					[Product.Essentials]: { price: "$49", discounted: "$29" },
-				}}
 			/>
 		</StoryBookPage>
 	),
