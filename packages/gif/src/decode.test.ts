@@ -19,7 +19,7 @@ import type { GIF } from "./gif.js";
 import { decodeAnimation } from "./decode-animation.js";
 import { decode } from "./decode.js";
 import { encodeAnimation } from "./encode-animation.js";
-import { fileOf, noise, randomFrom } from "./images.testing.js";
+import { fileOf, noise, randomFrom } from "./images.cases.js";
 
 /** Files of other encoders, and the SHA-256 of the RGBA of all their frames as Pillow reads them. */
 const FIXTURES = [

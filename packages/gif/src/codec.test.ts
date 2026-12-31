@@ -9,7 +9,7 @@ import { Images } from "@sdxc/image";
 import { isFailure, success, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { fileOf, noise } from "./images.testing.js";
+import { fileOf, noise } from "./images.cases.js";
 
 import { gif } from "./index.js";
 

@@ -16,7 +16,7 @@ import { decodeAnimation } from "./decode-animation.js";
 import { decode } from "./decode.js";
 import { encodeAnimation } from "./encode-animation.js";
 import { encode } from "./encode.js";
-import { colorsIn, draw, fileOf, gradient, noise } from "./images.testing.js";
+import { colorsIn, draw, fileOf, gradient, noise } from "./images.cases.js";
 
 /** A square of 4 by 4 at `x` on a transparent or colored ground. */
 function square(x: number, ground: ReadonlyArray<number>): Image {
