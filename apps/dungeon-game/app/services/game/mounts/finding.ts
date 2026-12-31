@@ -12,7 +12,7 @@ import type { SeededRandom } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../engine";
-import type { Progress, Room } from "../types";
+import type { Progress, Room, Vector } from "../types";
 import type { WorldFixture } from "../world/types";
 
 import { findQuietSpot } from "../guildmates/quiet";
@@ -26,6 +26,7 @@ import type { WaitingMount } from "./state";
 import { MET_FROM, MET_ON, PAIRS } from "./balance";
 import { isApproachable } from "./meeting";
 import { restedMount } from "./riding";
+import { isClear } from "./steps";
 
 /** A floor as it was just made. */
 interface Made {
@@ -69,6 +70,19 @@ function animalFor(random: SeededRandom, progress: Progress, floor: number): Mou
 	return null;
 }
 
+/** How far a boar has to be able to run, and in how many of the directions around it at least. */
+const RUN = { far: 60, ways: 16, least: 4 } as const;
+
+/** Whether a boar would have where to charge from a spot, which a room full of pillars lacks. */
+function hasRun(room: Room, { x, y }: Vector): boolean {
+	let ways = Array.from({ length: RUN.ways }, (_, index) => (index / RUN.ways) * Math.PI * 2);
+	let open = ways.filter((turn) => {
+		let end = { x: x + Math.cos(turn) * RUN.far, y: y + Math.sin(turn) * RUN.far };
+		return isClear(room, { x, y }, end);
+	});
+	return open.length >= RUN.least;
+}
+
 /** A room with its tall grass counted as ground nobody stands on, so what waits there is seen. */
 function openGround(room: Room): Room {
 	let world = room.world!;
@@ -80,9 +94,10 @@ function openGround(room: Room): Room {
 
 /**
  * Puts the animal of a floor in it when it is walked for the first time in a trip. It prefers a
- * room without the traps of the style, and ground where the grass does not cover it.
+ * room without the traps of the style, which a boar always gets since it pushes, and ground without tall grass.
  */
-export function placeAnimal(seed: number, progress: Progress, { floor, rooms }: Made): void {
+export function placeAnimal(seed: number, progress: Progress, made: Made): void {
+	let { floor } = made;
 	let { mounts } = progress;
 	mounts.waiting = mounts.waiting.filter((one) => one.floor !== floor);
 	if (floor < MET_FROM) return;
@@ -92,12 +107,13 @@ export function placeAnimal(seed: number, progress: Progress, { floor, rooms }: 
 	if (kind === null) return;
 	let taken = takenOn(progress, floor);
 	let shelters = random
-		.shuffle(withoutHall(rooms).filter(kind === "armadillo" ? isFight : isShelter))
+		.shuffle(withoutHall(made.rooms).filter(kind === "armadillo" ? isFight : isShelter))
 		.filter(({ id }) => !taken.includes(id));
 	let plain = shelters.filter(({ world }) => world!.detail === null);
-	for (let room of [...[...plain, ...shelters].map(openGround), ...shelters]) {
+	let rooms = kind === "boar" ? plain : [...plain, ...shelters];
+	for (let room of [...rooms.map(openGround), ...rooms]) {
 		let spot = findQuietSpot(room, random);
-		if (spot === null) continue;
+		if (spot === null || (kind === "boar" && !hasRun(room, spot))) continue;
 		mounts.waiting.push({ kind, floor, room: room.id, x: spot.x, y: spot.y });
 		return;
 	}

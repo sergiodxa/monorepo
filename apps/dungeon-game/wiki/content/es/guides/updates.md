@@ -7,15 +7,21 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
-## 30 de diciembre de 2026, cuatro animales y un rancho
+## 30 de diciembre de 2026, diez animales y un rancho
 
 **Nuevo**
 
-- Cuatro animales más para montar. Cuando ya tenés el carpincho, algunos pisos tienen uno de ellos:
+- Diez animales más para montar. Cuando ya tenés el carpincho, algunos pisos tienen uno de ellos:
   - La liebre es la más rápida, pero se cansa pronto y solo aguanta {{mounts.TRAITS.hare.hearts}} golpes. Se escapa de vos: seguila, y calmala cuando para a respirar.
   - El armadillo es más lento, pero dura más y aguanta {{mounts.TRAITS.armadillo.hearts}} golpes. Está hecho una bola en una sala con enemigos: vencelos, y quedate al lado hasta que se abra.
   - El lagarto, desde el piso 16, es el que recupera su barra más rápido, pero su esquive es corto. Se esconde en una grieta cuando te movés: quedate quieto, y viene hasta vos.
   - La nutria, desde el piso 16, es la que esquiva más lejos, pero cada esquive gasta más de su barra. Quiere jugar: rodá después de cada una de sus deslizadas, {{mounts.OTTER.rolls}} veces.
+  - La llama, desde el piso 31, aguanta {{mounts.TRAITS.llama.hearts}} golpes, más que ningún otro. Te da vuelta la cara: alejate caminando, y te sigue.
+  - El zorrino, desde el piso 31, larga su olor cuando te pegan, y los enemigos comunes se escapan. Hace lo mismo la primera vez que te acercás: esperá a que se vaya la nube.
+  - Al zorro, desde el piso 46, los enemigos casi no lo oyen. Sale disparado si corrés, rodás o pegás: acercate caminando.
+  - El escarabajo luminoso, desde el piso 46, alumbra más lejos en la oscuridad, y los enemigos te ven desde más lejos. Seguí su luz de rincón en rincón.
+  - El jabalí, desde el piso 61, empuja a los enemigos con su esquive, pero todos lo oyen. Te embiste: esquivalo {{mounts.BOAR.dodges}} veces.
+  - El puercoespín, desde el piso 61, pincha a quien te pega de cerca. Esperá al lado hasta que baje las púas.
 - El pueblo tiene un rancho, donde estaba el taller cerrado. Abre con tu primer animal: viven ahí sueltos y juntos, y te acercás a uno para elegirlo. Mirá [[Montar]].
 
 Si ya tenías el carpincho, te está esperando en el rancho.

@@ -129,7 +129,9 @@ import { chiselOn, isShielded, shatter } from "./magic/branches/protection/fight
 import { hearBlow } from "./magic/branches/sound/ringing";
 import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit, steadied } from "./magic/branches/war/fight";
-import { scareMount } from "./mounts/riding";
+import { reek } from "./mounts/aid";
+import { PRICK, TRAITS as MOUNT_TRAITS } from "./mounts/balance";
+import { riddenBy, scareMount } from "./mounts/riding";
 import { isCounter } from "./named/feats";
 import { takeColor } from "./named/heads";
 import {
@@ -309,6 +311,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 
 	sicken(hero, eased(game, hit.effects ?? {}));
 	drag(hero, hit);
+	reek(game);
 	scareMount(game);
 	hero.safe = HURT.safe;
 	let isKept = isUnmoved(game) && !outcome.broken;
@@ -570,6 +573,18 @@ export function returnHit(game: Game, foe: Foe, direction: Vector): void {
 		marks: ["returned"],
 	});
 	foe.turning = 0;
+}
+
+/** Pricks a foe that hit the rider of a porcupine from up close, for a small share of a blow. It never holds the foe. */
+export function prick(game: Game, foe: Foe, direction: Vector): void {
+	let mount = riddenBy(game.hero);
+	if (mount === null || MOUNT_TRAITS[mount.kind].aid !== "prick" || isBeaten(foe)) return;
+	let { attributes, gear, growth } = game.progress;
+	let weapon = strongestOf(gear, worthOf(growth, attributes));
+	let power = PRICK.power * game.effects.power * Math.max(1, bladeOf(weapon).power);
+	let back = { x: -direction.x, y: -direction.y };
+	game.emit("mount-pricked", foe);
+	hurt(game, foe, { damage: "pierce", power, direction: back }, 0, { bite: PRICK.bite });
 }
 
 /** What an answer leaves out: the shield's effects, or the stun of all of them. */

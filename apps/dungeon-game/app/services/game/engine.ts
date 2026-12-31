@@ -129,9 +129,10 @@ import { stepLuck } from "./luck";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
+import { TRAITS as MOUNT_TRAITS } from "./mounts/balance";
 import { createHerd, stepHerd } from "./mounts/herd";
 import { stepMeeting } from "./mounts/meeting";
-import { stepMount, switchMount } from "./mounts/riding";
+import { riddenBy, stepMount, switchMount } from "./mounts/riding";
 import { stepFeats } from "./named/feats";
 import { stepHeads } from "./named/heads";
 import { chillAround, withNamed } from "./named/named";
@@ -155,6 +156,7 @@ import {
 	ailHero,
 	alert,
 	answerBlow,
+	prick,
 	returnHit,
 	stepSign,
 	strikeFoe,
@@ -400,7 +402,9 @@ export class Game {
 	/** What the place where the character stands does to them; its `sight` counts their skills too. */
 	get conditions(): Conditions {
 		let conditions = conditionsOf(this);
-		return { ...conditions, sight: conditions.sight * this.#fitness.light };
+		let mount = riddenBy(this.hero);
+		let light = mount === null ? 1 : MOUNT_TRAITS[mount.kind].light;
+		return { ...conditions, sight: conditions.sight * this.#fitness.light * light };
 	}
 
 	/** Whether a menu the character opened holds the game still. */
@@ -619,7 +623,8 @@ export class Game {
 		stepMount(this, FIXED_STEP);
 		stepMeeting(this, FIXED_STEP);
 		if (helpUp(this, controls)) presses.dodge = false;
-		if (presses.dodge && (this.#talk() || this.#use())) return;
+		let isPlaying = this.room.animal?.isPlaying === true;
+		if (presses.dodge && !isPlaying && (this.#talk() || this.#use())) return;
 		if (presses.dodge && switchMount(this, controls)) presses.dodge = false;
 		if (this.weaponsAway) {
 			this.#walkUnarmed(controls, presses.dodge);
@@ -701,6 +706,11 @@ export class Game {
 	/** Answers a foe that struck from up close with what the armor and the shield have. */
 	answerBlow(foe: Foe, direction: Vector, answer?: Answer): number | null {
 		return answerBlow(this, foe, direction, answer);
+	}
+
+	/** Has the porcupine the character rides answer a foe that struck from up close. */
+	prick(foe: Foe, direction: Vector): void {
+		prick(this, foe, direction);
 	}
 
 	/** Lands a trap of the dungeon on a foe. */

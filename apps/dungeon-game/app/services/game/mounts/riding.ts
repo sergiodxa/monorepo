@@ -27,6 +27,8 @@ export interface Mount {
 	/** Whether its bar ran out, which keeps it at a walk until it has rested a little. */
 	isSpent: boolean;
 	hearts: number;
+	/** Seconds before a skunk has more of its smell. */
+	reek: number;
 	/** Whether it ran away, and is out of reach until the next place without fights. */
 	hasFled: boolean;
 }
@@ -48,6 +50,7 @@ export function restedMount(kind: MountId): Mount {
 		breath: 0,
 		isSpent: false,
 		hearts: TRAITS[kind].hearts,
+		reek: 0,
 		hasFled: false,
 	};
 }
@@ -157,6 +160,7 @@ export function stepMount(game: Game, seconds: number): void {
 	let { hearts, recovery, vigor } = TRAITS[kind];
 	if (hero.action.kind === "fallen") mount.isRidden = false;
 	mount.breath = Math.max(0, mount.breath - seconds);
+	mount.reek = Math.max(0, mount.reek - seconds);
 	if (mount.breath === 0) {
 		let pace = mount.isRidden ? recovery : (recovery * VIGOR.resting) / VIGOR.ridden;
 		mount.vigor = Math.min(vigor, mount.vigor + pace * seconds);

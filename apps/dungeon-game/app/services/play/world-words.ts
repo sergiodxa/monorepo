@@ -143,8 +143,8 @@ export function worldNotice(
 		case "mount-back":
 		case "mount-chosen":
 		case "mount-same":
-			return (t) => t(`mounts.notices.${kind}`, { name: t(`mounts.${mount}.name`) });
 		case "mount-away":
+			return (t) => t(`mounts.notices.${kind}`, { name: t(`mounts.${mount}.name`) });
 		case "ranch-opened":
 			return (t) => t(`mounts.notices.${kind}`);
 		case "golden":

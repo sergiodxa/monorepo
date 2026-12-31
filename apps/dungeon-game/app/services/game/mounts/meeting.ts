@@ -1,6 +1,6 @@
 /**
  * How each animal is met, which shows what it is good at: the capybara only waits, the hare runs, the armadillo
- * stays in a ball until its room is quiet, the lizard hides and the otter plays. None of them can be hurt.
+ * stays in a ball until its room is quiet, and each of the others has its own file. None of them can be hurt.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,32 +14,44 @@ import { move } from "../movement";
 import type { WaitingMount } from "./state";
 
 import { ARMADILLO, HARE } from "./balance";
+import { stepBeetle } from "./beetle";
+import { stepBoar } from "./boar";
 import { animalIn } from "./finding";
+import { stepFox } from "./fox";
 import { stepLizard } from "./lizard";
+import { stepLlama } from "./llama";
 import { stepOtter } from "./otter";
-import { between, isGood } from "./steps";
+import { stepPorcupine } from "./porcupine";
+import { stepSkunk } from "./skunk";
+import { between, isGood, isStriking, wayOut } from "./steps";
 
 /** What an animal is doing while the character is in its room. It begins again whenever they come back. */
 export interface Meeting {
-	/** Where it is: waiting, in its crack, in the middle of a dash, on its way to the character, or open to be calmed. */
-	mood: "waiting" | "hidden" | "dashing" | "coming" | "open";
+	/**
+	 * What it is at: waiting, in its crack, about to charge, in the middle of a dash or a flight, on its way to the
+	 * character, in its own smell, with its quills up, or open to be calmed.
+	 */
+	mood: "waiting" | "hidden" | "aiming" | "dashing" | "coming" | "reeking" | "bristling" | "open";
 	/** Seconds in this mood. */
 	time: number;
 	/** Seconds since it first ran from the character, or null while it never did. */
 	startled: number | null;
-	/** How many times it ran, which is how tired it is. */
+	/** How many times it was startled, which tires the hare and ends the patience of the fox. */
 	dashes: number;
-	/** Where a dash of the hare goes. */
+	/** Where a dash goes in a straight line. */
 	heading: Vector;
-	/** Where the crack of the lizard is. */
+	/** Where the crack of the lizard is, or where the beetle took off. */
 	home: Vector;
 	/** Where a slide of the otter ends. */
 	goal: Vector;
-	/** How many of its slides the character answered with a roll, and whether they did with the last one. */
+	/** How many slides of the otter or charges of the boar the character dodged, and whether the last one is settled. */
 	rolls: number;
 	isAnswered: boolean;
 	/** Whether it wants the character to roll, so the button does that even standing still. */
 	isPlaying: boolean;
+	/** Whether the llama has noticed them, and the seconds it has walked after them. */
+	hasNoticed: boolean;
+	trust: number;
 	isFacingLeft: boolean;
 }
 
@@ -56,46 +68,19 @@ function undisturbed({ x, y }: Vector): Meeting {
 		rolls: 0,
 		isAnswered: false,
 		isPlaying: false,
+		hasNoticed: false,
+		trust: 0,
 		isFacingLeft: false,
 	};
 }
 
-/** How many ways a hare looks before it dashes. */
-const WAYS = 16;
-
-/** How close to the character a hare never passes, in pixels. */
-const BERTH = 22;
-
-/**
- * The way that leaves a hare the furthest from the character after one dash, without going through them. In a
- * corner it comes back past them, and it only stays when there is nowhere to run.
- */
-function wayOut({ hero, room }: Game, from: Vector): Vector {
-	let best = { x: 0, y: 0 };
-	let furthest = 0;
-	for (let index = 0; index < WAYS; index++) {
-		let turn = (index / WAYS) * Math.PI * 2;
-		let way = { x: Math.cos(turn), y: Math.sin(turn) };
-		let end = { x: from.x, y: from.y };
-		for (let far = 4; far <= HARE.speed * HARE.dash; far += 4) {
-			let next = { x: from.x + way.x * far, y: from.y + way.y * far };
-			if (!isGood(room, from, next) || between(next, hero) < BERTH) break;
-			end = next;
-		}
-		if (between(from, end) < HARE.least || between(end, hero) <= furthest) continue;
-		best = way;
-		furthest = between(end, hero);
-	}
-	return best;
-}
-
 /** Loses the animal of a room, which waits again on another floor. */
-function lose(game: Game, { room }: WaitingMount): void {
+function lose(game: Game, { kind, room }: WaitingMount): void {
 	let { floor, hero, progress, rooms } = game;
 	let { mounts } = progress;
 	mounts.waiting = mounts.waiting.filter((one) => one.floor !== floor || one.room !== room);
 	delete rooms[room]?.animal;
-	game.emit("mount-away", hero);
+	game.emit("mount-away", hero, { mount: kind });
 }
 
 /** Runs from whoever comes near, one dash at a time, until it is caught or tired of it. */
@@ -119,7 +104,7 @@ function stepHare(game: Game, hare: WaitingMount, meeting: Meeting, seconds: num
 	if (isBreathing || between(hare, hero) > HARE.near) return;
 	meeting.startled ??= 0;
 	meeting.time = 0;
-	meeting.heading = wayOut(game, hare);
+	meeting.heading = wayOut(game, hare, HARE);
 	if (meeting.heading.x === 0 && meeting.heading.y === 0) {
 		meeting.mood = "open";
 		return;
@@ -134,7 +119,7 @@ function stepHare(game: Game, hare: WaitingMount, meeting: Meeting, seconds: num
 function stepArmadillo(game: Game, armadillo: WaitingMount, meeting: Meeting): void {
 	let { hero, room, running } = game;
 	let far = between(armadillo, hero);
-	let isLoud = running || hero.action.kind === "swing" || hero.action.kind === "spin";
+	let isLoud = running || isStriking(hero);
 	let isAlone = room.foes.length > 0 || far > ARMADILLO.far;
 	if (meeting.mood === "open") {
 		if (isAlone || isLoud) Object.assign(meeting, { mood: "waiting", time: 0 });
@@ -173,5 +158,18 @@ export function stepMeeting(game: Game, seconds: number): void {
 			return stepLizard(game, animal, meeting, seconds);
 		case "otter":
 			return stepOtter(game, animal, meeting, seconds);
+		case "llama":
+			return stepLlama(game, animal, meeting, seconds);
+		case "skunk":
+			return stepSkunk(game, animal, meeting);
+		case "fox":
+			if (stepFox(game, animal, meeting, seconds)) lose(game, animal);
+			return;
+		case "beetle":
+			return stepBeetle(game, animal, meeting);
+		case "boar":
+			return stepBoar(game, animal, meeting, seconds);
+		case "porcupine":
+			return stepPorcupine(game, animal, meeting);
 	}
 }

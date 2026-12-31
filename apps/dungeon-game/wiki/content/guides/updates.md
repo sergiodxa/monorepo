@@ -7,15 +7,21 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
-## 30 December 2026, four animals and a ranch
+## 30 December 2026, ten animals and a ranch
 
 **New**
 
-- Four more animals to ride. Once you have the capybara, some floors have one of them:
+- Ten more animals to ride. Once you have the capybara, some floors have one of them:
   - The hare is the fastest, but it tires soon and only takes {{mounts.TRAITS.hare.hearts}} hits. It runs from you: follow it, and calm it when it stops to breathe.
   - The armadillo is slower, but it lasts longer and takes {{mounts.TRAITS.armadillo.hearts}} hits. It is rolled up in a room with enemies: beat them, and stay beside it until it opens.
   - The lizard, from floor 16 on, gets its bar back the soonest, but its dodge is short. It hides in a crack from anybody who moves: stand still, and it comes up to you.
   - The otter, from floor 16 on, dodges the furthest, but each dodge takes more of its bar. It wants to play: roll after each of its slides, {{mounts.OTTER.rolls}} times.
+  - The llama, from floor 31 on, takes {{mounts.TRAITS.llama.hearts}} hits, more than any other. It looks away from you: walk away slowly, and it follows you.
+  - The skunk, from floor 31 on, lets out its smell when you are hit, and common enemies run from it. It does the same when you first get close: wait for the cloud to go.
+  - The fox, from floor 46 on, is hardly heard by enemies. It darts away from whoever runs, rolls or strikes: walk up to it.
+  - The glowing beetle, from floor 46 on, lights further in the dark, and enemies see you from further away. Follow its light from corner to corner.
+  - The boar, from floor 61 on, pushes enemies aside with its dodge, but everybody hears it. It charges at you: dodge it {{mounts.BOAR.dodges}} times.
+  - The porcupine, from floor 61 on, pricks whoever hits you from up close. Wait beside it until its quills go down.
 - The town has a ranch, where the closed workshop was. It opens with your first animal: they live there loose and together, and you go up to one to pick it. See [[Riding]].
 
 If you already had the capybara, it is waiting at the ranch.

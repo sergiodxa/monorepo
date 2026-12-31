@@ -46,6 +46,8 @@ import { heedOf, live } from "./life/living";
 import { VEIL } from "./magic/branches/illusion/balance";
 import { drawShot } from "./magic/branches/metal/shots";
 import { holdBack, landSent, meetShields } from "./magic/branches/protection/fight";
+import { TRAITS } from "./mounts/balance";
+import { riddenBy } from "./mounts/riding";
 import { move } from "./movement";
 import { craftOf } from "./styles/crafts";
 import { touchAt, touchDetail } from "./styles/detail";
@@ -101,14 +103,19 @@ function notices(game: Game, foe: Foe): boolean {
 	if (isLost(foe)) return false;
 	if (Math.hypot(hero.x - foe.x, hero.y - foe.y) < noiseOf(game)) return true;
 	if (isSentry(game, foe)) return isInView(game, foe);
-	if (!isVeiled(hero) && sees(game, foe, hero)) return true;
+	let mount = riddenBy(hero);
+	let seen = mount === null ? 1 : TRAITS[mount.kind].seen;
+	if (!isVeiled(hero) && sees(game, foe, hero, seen)) return true;
 	return allies.some((ally) => ally.mate === null && isNoticed(ally) && sees(game, foe, ally));
 }
 
-/** Whether a foe sees somebody: near enough for the heed it pays, anywhere but behind it, with nothing between. */
-function sees({ room }: Game, foe: Foe, one: Vector): boolean {
-	if (Math.hypot(one.x - foe.x, one.y - foe.y) > statsOf(foe.species).sight * heedOf(foe))
-		return false;
+/**
+ * Whether a foe sees somebody: near enough for the heed it pays, anywhere but behind it, with nothing between. Whoever
+ * shines is `seen` from so many times as far.
+ */
+function sees({ room }: Game, foe: Foe, one: Vector, seen = 1): boolean {
+	let sight = statsOf(foe.species).sight * heedOf(foe) * seen;
+	if (Math.hypot(one.x - foe.x, one.y - foe.y) > sight) return false;
 	let way = directionTo(foe, one);
 	let front = FACINGS[foe.facing];
 	return way.x * front.x + way.y * front.y > -0.3 && isInSight(room, foe, one);

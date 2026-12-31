@@ -39,6 +39,7 @@ import { isBurdened } from "./gear";
 import { HANDS } from "./items";
 import { rhythmOf } from "./magic/branches/body/fight";
 import { leaveTrace } from "./magic/branches/runes/craft";
+import { shoveAside } from "./mounts/aid";
 import { TRAITS } from "./mounts/balance";
 import { canGallop, gallop, getOff, payLeap, riddenBy, ridingSpeed } from "./mounts/riding";
 import { move } from "./movement";
@@ -621,6 +622,7 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			let distance = DODGE.speed * leap * speed * roll * game.conditions.slide * seconds;
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);
+			shoveAside(game, action);
 			hero.rolled = 0;
 			if (action.time < dodgeTime(game)) break;
 			hero.action = { kind: "free" };

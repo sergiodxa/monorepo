@@ -37,13 +37,48 @@ export default {
 		found:
 			"Perla, the otter, trusts you. Its dodge goes further than any other, and each one tires it more.",
 	},
+	llama: {
+		name: "the llama",
+		calm: "Calm it",
+		found:
+			"Nube, the llama, trusts you. It is a little slow, and it takes more hits than anybody before it runs off.",
+	},
+	skunk: {
+		name: "the skunk",
+		calm: "Calm it",
+		found:
+			"Menta, the skunk, trusts you. When you are hit, its smell drives enemies away for a moment. It tires sooner than others.",
+	},
+	fox: {
+		name: "the fox",
+		calm: "Calm it",
+		found: "Brasa, the fox, trusts you. Enemies hardly hear it, but it tires sooner than others.",
+	},
+	beetle: {
+		name: "the glowing beetle",
+		calm: "Calm it",
+		found:
+			"Farol, the glowing beetle, trusts you. It lights further in the dark, and enemies see you from further away.",
+	},
+	boar: {
+		name: "the boar",
+		calm: "Calm it",
+		found:
+			"Trufa, the boar, trusts you. Its dodge pushes enemies aside, but everybody hears it coming.",
+	},
+	porcupine: {
+		name: "the porcupine",
+		calm: "Calm it",
+		found:
+			"Cardo, the porcupine, trusts you. Whoever hits you from up close gets pricked. It is a little slow.",
+	},
 	grazer: "Go with {$name}",
 	notices: {
 		"mount-fled": "Too many scares: {$name} ran off. It waits in the next place without fights.",
 		"mount-back": "You have {$name} back.",
 		"mount-chosen": "From now on you ride {$name}.",
 		"mount-same": "You already ride {$name}.",
-		"mount-away": "The hare got away. You may meet it again on another floor.",
+		"mount-away": "You lost {$name}. You may meet it again on another floor.",
 		"ranch-opened":
 			"The town has a ranch now, where the workshop was. The animals that trust you live there.",
 	},

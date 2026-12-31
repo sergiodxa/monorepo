@@ -10,7 +10,7 @@ import { BRASS, CELESTA, HORN } from "../music/instruments";
 
 import type { Recipe } from "./recipe";
 
-import { burst, chime, clang, crackle, noise, rush, thump } from "./recipe";
+import { burst, chime, clang, crackle, growl, noise, rush, thump } from "./recipe";
 
 /** What loot plays, from its first note up; a rarer one goes further. */
 const LOOT = [67, 74, 79, 83, 86, 91, 98] as const;
@@ -79,6 +79,28 @@ export const world = {
 			{ instrument: clang(0.06, 0.3), pitch: 72 + v, at: 0.16 },
 			{ instrument: clang(0.1, 0.35), pitch: 77 + v, at: 0.28 },
 			{ instrument: thump(0.07, 0.4, 6), pitch: 45 + v, at: 0.28 },
+		],
+		loudness: -16,
+	}),
+	"skunk-puff": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.02, decay: 0.3, gain: 0.7, cutoff: 520, from: 5, time: 0.3 }),
+				pitch: 41 + v,
+			},
+			{
+				instrument: growl({
+					attack: 0.01,
+					decay: 0.12,
+					gain: 0.5,
+					cutoff: 640,
+					from: -4,
+					time: 0.1,
+				}),
+				pitch: 46 + v,
+				at: 0.3,
+			},
+			rush(0.05, { attack: 0.06, decay: 0.5, gain: 0.45, cutoff: 1100, opens: 900 }),
 		],
 		loudness: -16,
 	}),

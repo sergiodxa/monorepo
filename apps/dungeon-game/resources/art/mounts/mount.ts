@@ -29,6 +29,8 @@ export interface Moment {
 	isWild?: boolean;
 	/** Whether it is out of reach: in its ball, or in its crack. */
 	isHidden?: boolean;
+	/** Whether its quills are up. */
+	isBristling?: boolean;
 }
 
 /** Where the moments of each gait are in the drawings of a mount. */

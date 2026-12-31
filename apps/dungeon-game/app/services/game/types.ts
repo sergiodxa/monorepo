@@ -1221,6 +1221,12 @@ export interface GameEvent extends Vector {
 		/** An animal runs from the character, plays with them, opens for them, or leaves for another floor. */
 		| "mount-startled"
 		| "mount-played"
+		/** A skunk lets its smell out, a boar takes aim or pushes somebody, and a porcupine raises its quills or pricks a foe. */
+		| "mount-reeked"
+		| "mount-aimed"
+		| "mount-bumped"
+		| "mount-bristled"
+		| "mount-pricked"
 		| "mount-opened"
 		| "mount-away"
 		/** The ranch opens, and the character picks who comes along or the one who already does. */

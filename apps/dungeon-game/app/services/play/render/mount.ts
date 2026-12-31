@@ -15,6 +15,8 @@ import type { Drawing } from "~/resources/art/item";
 import type { Picture } from "~/resources/art/sprite";
 
 import { dodgeTime } from "~/app/services/game/hero";
+import { SKUNK } from "~/app/services/game/mounts/balance";
+import { beetleAt } from "~/app/services/game/mounts/beetle";
 import { animalIn } from "~/app/services/game/mounts/finding";
 import { mountOf, riddenBy } from "~/app/services/game/mounts/riding";
 import { isWall, TILE } from "~/app/services/game/world/geometry";
@@ -265,6 +267,42 @@ function isHidden(kind: MountId, meeting: Room["animal"]): boolean {
 	return kind === "lizard" && meeting?.mood === "hidden";
 }
 
+/** A puff of the smell of a skunk. */
+const SMELL: Drawing = {
+	grid: [
+		"...aabb...",
+		"..aaabbb..",
+		".aaabbbbc.",
+		"aaabbbbbcc",
+		"aabbbbbccc",
+		".bbbbbccc.",
+		"..bbcccc..",
+		"....cc....",
+	],
+	palette: { a: "#dcf8a0", b: "#a8d850", c: "#6ca034" },
+};
+
+/** The cloud of a skunk: its puffs, how far they get, how they turn each second, and the seconds they take to fade. */
+const CLOUD = { puffs: 11, turns: 0.5, fades: 0.8, opacity: 0.62, rises: 8 } as const;
+
+/** Draws the smell around a skunk, which spreads at once and fades at its end. */
+function drawSmell({ context }: Brush, artwork: Scene["artwork"], at: Vector, time: number): void {
+	let puff = artwork.plain("skunk-smell", () => SMELL);
+	if (puff === null) return;
+	let { height, width } = sizeOf(puff);
+	let spread = SKUNK.radius * (1 - Math.exp(-time * 5));
+	context.save();
+	context.globalAlpha = CLOUD.opacity * Math.min(1, (SKUNK.lasts - time) / CLOUD.fades);
+	for (let index = 0; index < CLOUD.puffs; index++) {
+		let turn = index * 2.4 + time * CLOUD.turns;
+		let far = spread * Math.sqrt((index + 0.5) / CLOUD.puffs);
+		let x = at.x + Math.cos(turn) * far - width / 2;
+		let y = at.y - CLOUD.rises + Math.sin(turn) * far * 0.7 - height / 2;
+		place(context, puff, snap(x), snap(y));
+	}
+	context.restore();
+}
+
 /** The moment of its gait an animal that is met is drawn at. */
 function momentMet(meeting: Room["animal"]): number {
 	if (meeting?.mood !== "dashing" && meeting?.mood !== "coming") return GAITS.stand[0];
@@ -273,14 +311,19 @@ function momentMet(meeting: Room["animal"]): number {
 	return moments[Math.floor(meeting.time / (isRunning ? STRIDE : STROLL)) % moments.length]!;
 }
 
-/** Draws the hearts an otter gained, in a row over it. */
-function drawHearts({ context }: Brush, artwork: Scene["artwork"], at: Vector, count: number) {
+/** Draws the hearts an otter or a boar gained, in a row over it. */
+function drawHearts(
+	{ context }: Brush,
+	artwork: Scene["artwork"],
+	{ kind, x, y }: Vector & { kind: MountId },
+	count: number,
+): void {
 	let sign = artwork.plain("grazer-sign", () => CHOSEN);
 	if (sign === null) return;
 	let { width } = sizeOf(sign);
 	for (let index = 0; index < count; index++) {
-		let left = at.x + (index - count / 2) * (width + 1);
-		place(context, sign, snap(left), snap(at.y) - heightAtRest("otter") - HEART_OVER);
+		let left = x + (index - count / 2) * (width + 1);
+		place(context, sign, snap(left), snap(y) - heightAtRest(kind) - HEART_OVER);
 	}
 }
 
@@ -291,13 +334,15 @@ function drawHearts({ context }: Brush, artwork: Scene["artwork"], at: Vector, c
 export function animalStands(brush: Brush, { artwork, game, time }: Scene, room: Room): Standing[] {
 	let animal = animalIn(game, room);
 	if (animal === null) return [];
-	let { kind, x, y } = animal;
+	let { kind } = animal;
 	let meeting = room.animal;
+	let { high, x, y } = kind === "beetle" ? beetleAt(animal, meeting) : { ...animal, high: 0 };
+	let isBristling = meeting?.mood === "bristling";
 	let isAway = isHidden(kind, meeting);
 	let isRunning = meeting?.mood === "dashing";
 	let pictureAt = (at: number, isIn: boolean) =>
-		artwork.plain(`wild-${kind}-${isIn ? "hidden" : at}`, () =>
-			edged(wildDrawing(kind, { ...MOMENTS[at]!, isHidden: isIn })),
+		artwork.plain(`wild-${kind}-${isIn ? "hidden" : at}${isBristling ? "-up" : ""}`, () =>
+			edged(wildDrawing(kind, { ...MOMENTS[at]!, isHidden: isIn, isBristling })),
 		);
 	let picture = pictureAt(momentMet(meeting), isAway) ?? pictureAt(0, kind === "armadillo");
 	let stands: Standing[] = [];
@@ -312,18 +357,22 @@ export function animalStands(brush: Brush, { artwork, game, time }: Scene, room:
 		stands.push({ y: home.y - TILE, draw });
 	}
 	if (picture === null) return stands;
+	let isAiming = meeting?.mood === "aiming";
 	let isShivering =
 		!isRunning &&
-		meeting?.isPlaying !== true &&
-		time % SHIVER.every < SHIVER.lasts &&
+		(isAiming || meeting?.isPlaying !== true) &&
+		(isAiming || time % SHIVER.every < SHIVER.lasts) &&
 		Math.floor(time * 24) % 2 === 0;
-	let isFacingLeft = isRunning ? meeting!.isFacingLeft : game.hero.x < x;
+	let isProud = kind === "llama" && meeting?.mood === "waiting" && meeting.hasNoticed;
+	let isFacingLeft = isRunning ? meeting!.isFacingLeft : game.hero.x < x !== isProud;
 	let draw = () => {
-		let at = { x: snap(x) + (isShivering ? 1 : 0), y };
+		let at = { x: snap(x) + (isShivering ? 1 : 0), y: y - high };
 		if (!isAway) castShadow(brush, x, y, SHADOW);
 		else if (kind === "armadillo") castShadow(brush, x, y, BALL_SHADOW);
 		drawWild(brush.context, picture, at, isFacingLeft);
-		if (kind === "otter") drawHearts(brush, artwork, at, meeting?.rolls ?? 0);
+		if (meeting === undefined) return;
+		if (meeting.rolls > 0) drawHearts(brush, artwork, { ...at, kind }, meeting.rolls);
+		if (meeting.mood === "reeking") drawSmell(brush, artwork, at, meeting.time);
 	};
 	return [...stands, { y, draw }];
 }

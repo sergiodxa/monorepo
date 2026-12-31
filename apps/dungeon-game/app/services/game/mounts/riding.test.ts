@@ -16,11 +16,13 @@ import { arena, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
 import { FIXED_STEP, SPEED, STONE } from "../balance";
 import { Game } from "../engine";
 import { createFoe } from "../floor";
+import { isAfraid } from "../foes/fear";
+import { strike as strikeWith } from "../foes/marks";
 import { plainShield } from "../gear";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
 import { isFinisher } from "../weapons/chain";
-import { noiseOf } from "../weapons/noise";
+import { NOISE, noiseOf } from "../weapons/noise";
 
 import type { MountId } from "./kinds";
 import type { Mount } from "./riding";
@@ -191,6 +193,93 @@ describe("what tells one from another", () => {
 		expect(otter!.spent).toBeGreaterThan(capybara!.spent);
 		expect(otter!.back).toBeCloseTo(capybara!.back, 0);
 	});
+
+	/** A character on one of the animals, among foes who are awake. */
+	function riding(kind: MountId, foes: Foe[]): Game {
+		let game = mounted({}, foes);
+		game.progress.mounts = { ...noMounts(), found: [kind] };
+		hold(game, {}, FIXED_STEP);
+		mountOf(game).isRidden = true;
+		return game;
+	}
+
+	/** A foe who hunts the character. */
+	function hunter(across: number): Foe {
+		let foe = createFoe(across, "skeleton", { x: 160 + across, y: 120 });
+		foe.action = { kind: "hunt", time: 0 };
+		return foe;
+	}
+
+	test("the llama bears more hits than anybody", () => {
+		expect(mountOf(riding("llama", [])).hearts).toBeGreaterThan(HEARTS + 1);
+	});
+
+	test("the fox is hardly heard, and the boar is from the furthest", () => {
+		let [fox, capybara, boar] = (["fox", "capybara", "boar"] as const).map((kind) => {
+			let game = riding(kind, []);
+			hold(game, { move: { x: 1, y: 0 }, run: true }, 0.2);
+			return noiseOf(game);
+		});
+		expect(fox!).toBeLessThan(NOISE.run);
+		expect(boar!).toBeGreaterThan(capybara!);
+	});
+
+	test("the beetle lights further, only while it is ridden", () => {
+		let game = riding("beetle", []);
+		let lit = game.conditions.sight;
+		mountOf(game).isRidden = false;
+		expect(lit).toBeGreaterThan(game.conditions.sight * 1.3);
+	});
+
+	test("the smell of the skunk scares awake foes as its rider is hit, once every few seconds", () => {
+		let [near, asleep] = [hunter(30), hunter(-30)];
+		let game = riding("skunk", [near, asleep]);
+		asleep.action = { kind: "idle", time: 0 };
+		strike(game);
+		expect(isAfraid(near)).toBe(true);
+		expect(isAfraid(asleep)).toBe(false);
+		near.mind!.afraid = null;
+		strike(game);
+		expect(isAfraid(near)).toBe(false);
+	});
+
+	test("the dodge of the boar pushes whoever it passes, for no wound", () => {
+		let foe = hunter(0);
+		let game = riding("boar", []);
+		Object.assign(foe, { x: game.hero.x + 24, y: game.hero.y });
+		game.room.foes = [foe];
+		let { life } = foe;
+		let from = foe.x;
+		let events = hold(game, { move: { x: 1, y: 0 }, dodge: true }, 0.2);
+		expect(events).toContain("mount-bumped");
+		expect(foe.x).toBeGreaterThan(from + 5);
+		expect(foe.life).toBe(life);
+	});
+
+	test("whoever hits the rider of the porcupine from up close is pricked, and nobody from afar", () => {
+		for (let [kind, isPricked] of [
+			["porcupine", true],
+			["capybara", false],
+		] as const) {
+			let foe = sturdy(hunter(20));
+			let game = riding(kind, [foe]);
+			game.takeEvents();
+			let direction = { x: -1, y: 0 };
+			game.hero.safe = 0;
+			strikeWith(game, foe, { direction, power: 1, effects: null });
+			let kinds = game.takeEvents().map((event) => event.kind);
+			expect(kinds.includes("mount-pricked")).toBe(isPricked);
+		}
+	});
+
+	test.each(["skunk", "boar", "porcupine"] as const)(
+		"the %s wins no room while its rider stands still",
+		(kind) => {
+			let foes = [hunter(30), hunter(-30)];
+			hold(riding(kind, foes), {}, 40);
+			expect(foes.some(({ life }) => life > 0)).toBe(true);
+		},
+	);
 });
 
 describe("fighting on it", () => {

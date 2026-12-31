@@ -79,8 +79,7 @@ a little of something else, so the capybara stays a fair choice. Every number st
 ### How each one is met
 
 **Agreed**: every animal is met in its own way, and the meeting shows what that animal is good at. The capybara only has to be
-calmed, because it is the first. **Built**: the hare, the armadillo, the lizard
-and the otter. **Proposed**: what each of the other six asks, and the order of the pairs.
+calmed, because it is the first. **Built, to try**: all ten below, with the pairs in this order.
 
 | Stratum | Animal         | What it does in its room                                | How it is won                                              |
 | ------- | -------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
@@ -98,6 +97,10 @@ and the otter. **Proposed**: what each of the other six asks, and the order of t
 - The lizard walks up to whoever stands still for a moment where it sees them, and goes back if they move before it arrives.
 - The otter counts one roll for each slide, and shows a heart for each. While it plays the button rolls, also standing still, and
   it remembers the rolls of somebody who goes far and comes back.
+- The llama has to be led for about two seconds, and a run or a blow puts it off. The skunk smells again if somebody is loud beside it.
+- The fox leaves at the third scare. It listens to runs, dodges and blows, so heavy armor or riding at a walk do not scare it.
+- The beetle only flies to corners that can be walked to. A charge of the boar that touches the character pushes them and does not count.
+- The porcupine keeps its quills up for two seconds and down for a little over one and a half.
 - None of them is a fight. They cannot be wounded, and what they do pushes or stops the character without wounding.
 - A failed meeting loses nothing: the animal leaves, and waits again on another floor of its stratum.
 - Each is short, about ten seconds once it is understood, and what the animal does is the only explanation.
@@ -118,7 +121,7 @@ The skunk lets out a small green cloud with a funny puff, which ordinary foes ne
 happens at most once every few seconds. Bosses do not mind the smell. The sound follows the volume of the game, and nothing about the cloud
 is needed to play without sound.
 
-The measures of balance add one: with the character still, the animal alone never wins a room.
+**Built, to try**, with a test for each: with the character still, the animal alone never wins a room.
 
 ## Getting on and off
 
@@ -293,7 +296,8 @@ found scared in a quiet room of every common floor from the fourth on, until the
 one that comes along after. The floor says there is one when it is reached. A switch of the cheats, "Capybara to ride", gives it from the start. A rider
 strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further.
 Each weapon, spell, potion and way between rooms has been tried from the saddle. The ranch, the hare, the armadillo,
-the lizard and the otter are in too, each with its own meeting. The other six wait for a yes.
+the lizard, the otter, the llama, the skunk, the fox, the glowing beetle, the boar and the porcupine are in too, each with its own meeting and what
+it is good at. None of the last six has been tried on a phone.
 
 Each one can be played before the next.
 

@@ -18,11 +18,17 @@ import { enlarge } from "../sprite";
 import type { Moment, MountLook } from "./mount";
 
 import { ARMADILLO } from "./armadillo";
+import { BEETLE } from "./beetle";
+import { BOAR } from "./boar";
 import { CAPYBARA } from "./capybara";
+import { FOX } from "./fox";
 import { HARE } from "./hare";
 import { LIZARD } from "./lizard";
+import { LLAMA } from "./llama";
 import { FRAME, MOMENTS } from "./mount";
 import { OTTER } from "./otter";
+import { PORCUPINE } from "./porcupine";
+import { SKUNK } from "./skunk";
 
 /** The drawing of each animal. */
 export const MOUNT_LOOKS: Readonly<Record<MountId, MountLook>> = {
@@ -31,6 +37,12 @@ export const MOUNT_LOOKS: Readonly<Record<MountId, MountLook>> = {
 	armadillo: ARMADILLO,
 	lizard: LIZARD,
 	otter: OTTER,
+	llama: LLAMA,
+	skunk: SKUNK,
+	fox: FOX,
+	beetle: BEETLE,
+	boar: BOAR,
+	porcupine: PORCUPINE,
 };
 
 /** The leg of whoever rides, from the side and from the front, in the colors of what they wear. */

@@ -22,6 +22,8 @@ import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
 import { othersIn } from "~/app/services/game/guildmates/others/meeting";
 import { isKing } from "~/app/services/game/kings/kinds";
+import { beetleAt } from "~/app/services/game/mounts/beetle";
+import { animalIn } from "~/app/services/game/mounts/finding";
 import { lookOf } from "~/app/services/game/neighborhood/town";
 import { waitingIn } from "~/app/services/game/pack";
 import { darknessAt } from "~/app/services/game/time";
@@ -247,6 +249,9 @@ const GLOWS = { lamp: 0.24, lava: 0.9 } as const;
 
 /** How much of the color of the lights stays over a room that can be seen whole, which would wash its people out. */
 const WARMTH = 0.45;
+
+/** How large the light of a glowing beetle that waits is, as a share of a fire. */
+const BEETLE_LIGHT = 0.8;
 
 /** How fast the character's eyes get used to a place that is darker or lighter. */
 const EYES = 0.06;
@@ -516,6 +521,14 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		open(lights.fire, at, LANTERN);
 		let strength = 0.7 + 0.15 * Math.sin(time * 9 + x);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
+	}
+	let animal = animalIn(game, room);
+	if (animal?.kind === "beetle") {
+		let { high, x, y } = beetleAt(animal, room.animal);
+		let at = { x: origin.x + x, y: origin.y + y - high - 6 };
+		open(lights.fire, at, BEETLE_LIGHT);
+		let strength = 0.6 + 0.2 * Math.sin(time * 3);
+		glows.push({ glow: lights.crystalGlow, at, size: BEETLE_LIGHT, strength });
 	}
 	let hurt = [lostIn(game, room) ?? [], othersIn(game, room)].flat();
 	for (let { x, y } of hurt.filter(({ kind }) => kind === "lost" || kind === "hurt")) {
