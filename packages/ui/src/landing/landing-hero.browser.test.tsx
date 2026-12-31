@@ -91,3 +91,62 @@ describe("LandingHero on a phone", () => {
 		expect(getComputedStyle(note).textWrap).toContain("pretty");
 	});
 });
+
+describe("LandingHero.Media", () => {
+	/** Mounts `node` in a 1000px column and returns the host. */
+	function mountWide(node: RemixNode): HTMLElement {
+		let host = document.createElement("div");
+		host.style.width = "1000px";
+		document.body.appendChild(host);
+		render(node, { container: host });
+		return host;
+	}
+
+	test("starts its text at the inline start under a centered header", () => {
+		let host = mountWide(
+			<LandingHero>
+				<LandingHero.Header layout="center">
+					<LandingHeader.Title>Plan the week</LandingHeader.Title>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<p>Monday</p>
+				</LandingHero.Media>
+			</LandingHero>,
+		);
+
+		expect(getComputedStyle(host.querySelector("p")!).textAlign).toBe("start");
+		expect(getComputedStyle(host.querySelector("h1")!).textAlign).toBe("center");
+	});
+
+	test.each(["stack", "split"] as const)(
+		"covers a %s hero's whole band as a background, under its copy",
+		(layout) => {
+			let host = mountWide(
+				<LandingHero layout={layout}>
+					<LandingHero.Header>
+						<LandingHeader.Title>Watch every region</LandingHeader.Title>
+					</LandingHero.Header>
+					<LandingHero.Media variant="background">
+						<img alt="" />
+					</LandingHero.Media>
+				</LandingHero>,
+			);
+			let band = host.querySelector("section")!.getBoundingClientRect();
+			let media = host.querySelector('[data-slot="landing-hero-media"]')!.getBoundingClientRect();
+			let title = host.querySelector("h1")!;
+			let box = title.getBoundingClientRect();
+
+			expect([media.top, media.left, media.width, media.height]).toEqual([
+				band.top,
+				band.left,
+				band.width,
+				band.height,
+			]);
+			title.scrollIntoView({ block: "center" });
+			box = title.getBoundingClientRect();
+			expect(
+				title.contains(document.elementFromPoint(box.left + 8, box.top + box.height / 2)),
+			).toBe(true);
+		},
+	);
+});

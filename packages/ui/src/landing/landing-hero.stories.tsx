@@ -1,6 +1,7 @@
 /**
- * The first screen of a landing: over a staged product, beside it with rings turning behind,
- * centered and rising part by part with a release pin, and over a faded picture.
+ * The first screen of a landing: over a staged product at the start or centered, beside it
+ * with rings turning behind, centered and rising part by part with a release pin, and over a
+ * faded picture.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -186,6 +187,36 @@ export default {
 					<LandingHeader.Note>Five monitors free, no card required.</LandingHeader.Note>
 					<LandingHeader.Proof>
 						<LogoCloud muted>
+							<LogoCloud.Marks>
+								{WORDMARKS.slice(0, 4).map((mark) => (
+									<Wordmark key={mark.name} {...mark} />
+								))}
+							</LogoCloud.Marks>
+						</LogoCloud>
+					</LandingHeader.Proof>
+				</LandingHero.Header>
+				<LandingHero.Media>
+					<Product />
+				</LandingHero.Media>
+			</LandingHero>
+		</StoryPage>
+	),
+	centered: () => (
+		<StoryPage>
+			<LandingHero>
+				<LandingHero.Header layout="center">
+					<LandingHeader.Title>Know it is down before your users do</LandingHeader.Title>
+					<LandingHeader.Description>
+						Checks from six regions, and a status page your customers trust.
+					</LandingHeader.Description>
+					<LandingHeader.Actions>
+						<Button color="brand" mix={landingCtaChrome()}>
+							Start free
+						</Button>
+					</LandingHeader.Actions>
+					<LandingHeader.Proof>
+						<LogoCloud muted>
+							<LogoCloud.Label>Trusted by on-call teams at</LogoCloud.Label>
 							<LogoCloud.Marks>
 								{WORDMARKS.slice(0, 4).map((mark) => (
 									<Wordmark key={mark.name} {...mark} />

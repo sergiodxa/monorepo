@@ -17,7 +17,7 @@ import { overflow } from "@sdxc/u/overflow";
 import { at } from "@sdxc/u/responsive";
 import { minIs } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { leading, text } from "@sdxc/u/typography";
+import { leading, text, textAlign } from "@sdxc/u/typography";
 
 import type { HeadingLevel } from "../components/heading-scope.js";
 
@@ -29,6 +29,9 @@ import { LandingSection } from "./landing-section.js";
 
 /** The marker attribute the hero's layout selects its parts by. */
 const PART = "data-landing-hero-part";
+
+/** Selects a media laid behind the header. */
+const BACKGROUND = `[${PART}=media][data-variant=background]`;
 
 /** Container the split columns read; the hero body spans its band's measure. */
 const CONTAINER = "ui-landing-hero";
@@ -90,7 +93,7 @@ export namespace LandingHero {
 	export interface MediaProps extends TagProps<"div"> {
 		/**
 		 * `framed` draws the media in the flow; `background` lays it faded behind the
-		 * header, cropped to cover the hero.
+		 * header, cropped to cover the hero's whole band, or its rails in a `frame` one.
 		 * @default "framed"
 		 */
 		variant?: "framed" | "background";
@@ -129,6 +132,7 @@ export function LandingHero(handle: Handle<LandingHero.Props, LandingHero.Contex
 			entrance: hasEntrance = false,
 			layout = "stack",
 			level,
+			mix,
 			spacing = "hero",
 			tone = "grid",
 			...rest
@@ -145,6 +149,7 @@ export function LandingHero(handle: Handle<LandingHero.Props, LandingHero.Contex
 				tone={tone}
 				spacing={spacing}
 				level={level ?? readAmbientLevel(handle) ?? 1}
+				mix={mergeMix([backgroundBand()], mix)}
 			>
 				<div
 					data-slot="landing-hero-body"
@@ -153,15 +158,10 @@ export function LandingHero(handle: Handle<LandingHero.Props, LandingHero.Contex
 					<div
 						data-slot="landing-hero-layout"
 						mix={[
-							relative(),
 							isSplit ? splitGrid() : vstack({ align: "stretch", gap: 0 }),
 							when(
 								`&:has(> [${PART}=header][data-layout=center])`,
 								raw({ alignItems: "center", textAlign: "center" }),
-							),
-							when(
-								`&:has(> [${PART}=media][data-variant=background]) > [${PART}=header]`,
-								raw({ position: "relative", zIndex: "1" }),
 							),
 						]}
 					>
@@ -215,7 +215,8 @@ LandingHero.Header = function LandingHeroHeader(handle: Handle<LandingHero.Heade
 /**
  * The product media: a framed screenshot, a rendered component, a device. Under the
  * header in a `stack` it spans the measure 3–4rem down; in a `split` it fills its column,
- * centred on the header; as a `background` it fades to 30% behind the header.
+ * centred on the header; as a `background` it covers the band at 30%, behind every part.
+ * Its text starts at the inline start under a centered header too.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the media.
@@ -242,13 +243,13 @@ LandingHero.Media = function LandingHeroMedia(handle: Handle<LandingHero.MediaPr
 									inset(0),
 									overflow("hidden"),
 									opacity(30),
-									raw({ pointerEvents: "none", zIndex: "0" }),
+									raw({ pointerEvents: "none", zIndex: "-1" }),
 									when("& img, & video", [
 										raw({ inlineSize: "100%", blockSize: "100%", objectFit: "cover" }),
 									]),
 									when(`& > [${PART}=backdrop]`, raw({ display: "none" })),
 								]
-							: [relative(), raw({ isolation: "isolate" })],
+							: [relative(), textAlign("start"), raw({ isolation: "isolate" })],
 						isBackground || !isSplit
 							? []
 							: [
@@ -340,6 +341,28 @@ LandingHero.Below = function LandingHeroBelow(handle: Handle<LandingHero.BoxProp
 function readContext(handle: Handle<object>): LandingHero.Context {
 	let context = handle.context.get(LandingHero) as LandingHero.Context | undefined;
 	return context ?? { layout: "stack", entrance: false };
+}
+
+/**
+ * Lets a `background` media fill the band: the band becomes the box it is placed against and
+ * the container the split columns read, and an inset band clips it to its corners. A framed
+ * band keeps it inside its rails.
+ */
+function backgroundBand() {
+	return [
+		when(
+			`&:has(${BACKGROUND})`,
+			raw({
+				containerName: `ui-landing-section ${CONTAINER}`,
+				"& [data-slot=landing-hero-body]": { containerType: "normal", containerName: "none" },
+			}),
+		),
+		when(
+			`&:not([data-variant=frame]):has(${BACKGROUND}) :has(> [data-slot=landing-hero-body])`,
+			raw({ position: "static" }),
+		),
+		when(`&[data-inset]:has(${BACKGROUND})`, raw({ overflow: "clip" })),
+	];
 }
 
 /**
