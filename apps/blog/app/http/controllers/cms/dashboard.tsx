@@ -9,6 +9,7 @@
 
 import type { AppContext } from "~/app/initializers/router";
 
+import { readCMSShell } from "~/app/http/middleware/cms-shell";
 import { CMSDashboardView } from "~/resources/views/cms/dashboard";
 
 /**
@@ -25,8 +26,14 @@ export default async function dashboard(ctx: AppContext) {
 		ctx.models.glossary.query().count(),
 	]);
 
+	let shell = readCMSShell();
+
 	return ctx.render(CMSDashboardView, {
 		stats: { articles, likes, tutorials, glossary },
+		queues: {
+			webmentions: shell?.pendingWebmentions ?? 0,
+			bookmarks: shell?.openBookmarkFlags ?? 0,
+		},
 		purgeResult: readPurgeResult(ctx.url),
 	});
 }

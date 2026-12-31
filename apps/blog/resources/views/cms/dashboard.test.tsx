@@ -18,11 +18,15 @@ import { CMSDashboardView } from "./dashboard";
 
 const STATS = { articles: 1, likes: 2, tutorials: 3, glossary: 4 };
 
+const QUEUES = { webmentions: 0, bookmarks: 0 };
+
 /** Renders the dashboard through the renderer production hands the controller. */
 async function renderDashboard(purgeResult?: CMSDashboardView.PurgeResult) {
 	let router = createRouter({ middleware: pageRenderer() });
 
-	router.get("/cms", (ctx) => ctx.render(CMSDashboardView, { stats: STATS, purgeResult }));
+	router.get("/cms", (ctx) =>
+		ctx.render(CMSDashboardView, { stats: STATS, queues: QUEUES, purgeResult }),
+	);
 
 	let response = await router.fetch(new Request("https://blog.test/cms"));
 	return await response.text();

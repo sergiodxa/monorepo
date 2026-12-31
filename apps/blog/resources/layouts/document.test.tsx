@@ -21,6 +21,7 @@ async function renderPage() {
 	router.get("/cms", (ctx) =>
 		ctx.render(CMSDashboardView, {
 			stats: { articles: 0, likes: 0, tutorials: 0, glossary: 0 },
+			queues: { webmentions: 0, bookmarks: 0 },
 		}),
 	);
 

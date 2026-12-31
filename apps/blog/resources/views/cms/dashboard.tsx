@@ -27,7 +27,6 @@ import { menuKeys } from "@sdxc/ui/mixins";
 
 import type { CMSToast } from "~/app/http/toast";
 
-import { readCMSShell } from "~/app/http/middleware/cms-shell";
 import { CMS_CREATE, CMSLayout } from "~/resources/layouts/cms";
 import { QuickBookmarkForm } from "~/resources/views/cms/bookmarks";
 import routes from "~/routes/web";
@@ -46,6 +45,12 @@ export namespace CMSDashboardView {
 		glossary: number;
 	}
 
+	/** How many items wait on the author in each queue the dashboard links to. */
+	export interface Queues {
+		webmentions: number;
+		bookmarks: number;
+	}
+
 	/** How the last purge went, when the operator has just run one. */
 	export type PurgeResult = "ok" | "failed";
 
@@ -54,6 +59,7 @@ export namespace CMSDashboardView {
 	 */
 	export interface Props {
 		stats: Stats;
+		queues: Queues;
 		purgeResult?: PurgeResult;
 	}
 }
@@ -177,17 +183,16 @@ function QueueRow(handle: Handle<QueueRowProps>) {
 export function CMSDashboardView() {
 	return ({ model, assets }: { model: CMSDashboardView.Props; assets: DocumentAssets }) => {
 		let { stats, purgeResult } = model;
-		let shell = readCMSShell();
 		let queues = [
 			{
 				href: `${routes.cms.webmentions.index.href()}?status=pending`,
 				label: "Webmentions to moderate",
-				count: shell?.pendingWebmentions ?? 0,
+				count: model.queues.webmentions,
 			},
 			{
 				href: `${routes.cms.bookmarks.index.href()}?status=review`,
 				label: "Bookmarks to review",
-				count: shell?.openBookmarkFlags ?? 0,
+				count: model.queues.bookmarks,
 			},
 		].filter((queue) => queue.count > 0);
 
