@@ -30,6 +30,7 @@ import { data, focusVisible, hover, when } from "@sdxc/u/state";
 import { font, tabularNums, text, weight } from "@sdxc/u/typography";
 
 import { spin } from "../animations/keyframes.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import type { LogViewerBehavior } from "./mixins/log-viewer.js";
 import type { AnsiSpan } from "./utils/ansi.js";
@@ -571,6 +572,7 @@ LogViewer.Step = function LogViewerStep(handle: Handle<LogViewer.StepProps>) {
 						data-slot="log-step-chevron"
 						mix={[
 							raw({ flexShrink: "0" }),
+							mirrorInRtl(),
 							motionSafe(raw({ transition: "transform 150ms ease" })),
 							fg("neutral.muted"),
 						]}

@@ -25,6 +25,8 @@ import {
 } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import type { LogLine } from "./utils/log-lines.js";
 
 import { LogViewer } from "./log-viewer.js";
@@ -493,5 +495,20 @@ describe("LogViewer", () => {
 
 		expect(safe.href).toBe(new URL("/lines/3", location.href).href);
 		expect(unsafe.hasAttribute("href")).toBe(false);
+	});
+});
+
+describe("LogViewer right to left", () => {
+	test("points a closed step's chevron left and an open one's down", async () => {
+		rightToLeft();
+		let root = await mount({ steps: smallJob() });
+		let chevron = root.querySelector<SVGElement>('[data-slot="log-step-chevron"]')!;
+		chevron.style.transition = "none";
+		let section = chevron.closest("details")!;
+
+		section.open = false;
+		expect(facing(chevron, "right")).toBe("left");
+		section.open = true;
+		expect(facing(chevron, "right")).toBe("down");
 	});
 });
