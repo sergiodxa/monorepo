@@ -9,6 +9,8 @@
 import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
+import { raw } from "@sdxc/u/general";
+
 import { SITE_DESCRIPTION, SITE_ORIGIN, SITE_TITLE } from "~/config/site";
 import DocumentLayout from "~/resources/layouts/document";
 
@@ -29,5 +31,14 @@ export function StoryDocument(handle: Handle<{ children: RemixNode }>) {
 		>
 			{handle.props.children}
 		</DocumentLayout>
+	);
+}
+
+/** The landing's column around one of its sections, with the page's margins and reading width. */
+export function StorySection(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<main mix={[raw({ padding: "clamp(1.5rem, 4vw, 3rem)", maxWidth: "56rem" })]}>
+			{handle.props.children}
+		</main>
 	);
 }
