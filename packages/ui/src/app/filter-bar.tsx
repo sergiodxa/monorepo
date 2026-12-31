@@ -524,7 +524,8 @@ FilterBar.Tab = function FilterBarTab(handle: Handle<FilterBar.TabProps>) {
 };
 
 /**
- * The search field, between 14rem and 20rem wide, part of the bar's form; a query in the URL
+ * The search field, between 14rem and 20rem wide, or all a narrow bar's row has left beside what
+ * fits next to it, part of the bar's form; a query in the URL
  * fills it and shows as a chip. Its input's id is `id`, or `<bar id>-search`, so a list's `/`
  * key can focus it (`<Table.Keys search="monitors-search" />`).
  *
@@ -544,7 +545,18 @@ FilterBar.Search = function FilterBarSearch(handle: Handle<FilterBar.SearchProps
 			<SearchField
 				aria-label={label}
 				data-filter-bar-part="search"
-				mix={[grow(), basis("14rem"), minIs("10rem"), maxIs("20rem")]}
+				mix={[
+					grow(),
+					basis("14rem"),
+					minIs("10rem"),
+					maxIs("20rem"),
+					raw({
+						[`@container ${CONTAINER} (max-width: calc(${COLLAPSE_WIDTH} - 1px))`]: {
+							flexBasis: "10rem",
+							maxInlineSize: "none",
+						},
+					}),
+				]}
 			>
 				<SearchField.Input
 					id={id ?? `${context.id}-search`}

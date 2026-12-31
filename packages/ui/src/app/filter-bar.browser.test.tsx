@@ -703,6 +703,17 @@ describe("FilterBar layout", () => {
 		expect(width).toBeGreaterThanOrEqual(160);
 	});
 
+	test("fills a phone's row with the search, Filters beside it", () => {
+		let host = mount("/monitors", 343, { collapse: true, tabs: [] });
+		let row = host.querySelector('[data-slot="filter-bar-row"]')!.getBoundingClientRect();
+		let search = host.querySelector('[data-slot="search-field"]')!.getBoundingClientRect();
+		let filters = host.querySelector('[data-slot="filter-bar-collapse"]')!.getBoundingClientRect();
+
+		expect(filters.top).toBeLessThan(search.bottom);
+		expect(filters.left - search.right).toBeCloseTo(12, 0);
+		expect(search.left).toBeCloseTo(row.left, 0);
+	});
+
 	test("fits two rows at 768 and drops the status first", async () => {
 		await page.viewport(768, 800);
 		let host = mountFull("/monitors", 736);
