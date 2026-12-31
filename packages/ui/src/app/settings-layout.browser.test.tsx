@@ -13,6 +13,8 @@ import type {} from "@vitest/browser-playwright";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { SettingsLayout } from "./settings-layout.js";
 
 /** One section of a test's nav. */
@@ -214,5 +216,14 @@ describe("SettingsLayout", () => {
 		expect(links.length).toBeGreaterThan(1);
 		for (let link of links) expect(link.dataset.rmxTarget).toBe("main");
 		expect(mount(640).querySelector("[data-rmx-target]")).toBeNull();
+	});
+});
+
+describe("SettingsLayout right to left", () => {
+	test("points the back link's chevron right", () => {
+		rightToLeft();
+		let chevron = mount(390).querySelector('[data-slot="settings-back"] svg')!;
+
+		expect(facing(chevron, "left")).toBe("right");
 	});
 });

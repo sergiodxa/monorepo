@@ -19,6 +19,8 @@ import { is, m, minIs, p, pi } from "@sdxc/u/size";
 import { hover, when } from "@sdxc/u/state";
 import { text, textDecoration, truncate, weight } from "@sdxc/u/typography";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 /** Container the layout measures its own width against. */
 const LAYOUT_CONTAINER = "ui-settings-layout";
 
@@ -375,7 +377,7 @@ SettingsLayout.Back = function SettingsLayoutBack(handle: Handle<SettingsLayout.
 					mix,
 				)}
 			>
-				<ChevronLeftIcon size={16} aria-hidden="true" />
+				<ChevronLeftIcon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
 				{children}
 			</a>
 		);
