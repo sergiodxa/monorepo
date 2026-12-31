@@ -16,7 +16,7 @@ import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
 import { createAction } from "remix/router";
 
 import { chrome } from "~/app/http/controllers/chrome";
-import { agentEndpoint, NEW_TOKEN_ANCHOR } from "~/app/http/controllers/tokens/section";
+import { agentEndpoint } from "~/app/http/controllers/tokens/section";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { userStore } from "~/app/models/user-store";
@@ -27,6 +27,7 @@ import {
 	settingsNav,
 } from "~/resources/components/settings-area";
 import AppLayout from "~/resources/layouts/app";
+import { NEW_TOKEN_ANCHOR } from "~/resources/views/settings/tokens";
 import routes from "~/routes/web";
 
 /** The three things the page says about connecting, each one sentence in the dictionary. */
