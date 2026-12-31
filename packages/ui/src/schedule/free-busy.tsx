@@ -12,6 +12,7 @@ import type { Handle, Props as TagProps, RemixElement, RemixNode } from "@remix-
 import { Fragment } from "@remix-run/component";
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
+import { at } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
 
 /** The container the grid queries to narrow its names column on a small screen. */
@@ -40,6 +41,12 @@ const NARROW_SLOT = "@container (max-width: 2.25rem)";
 
 /** The column granularity when `step` is unset. */
 const DEFAULT_STEP = 30;
+
+/** The room one hour's label needs beside its neighbours, in rem; under it, every other one shows. */
+const HOUR_LABEL_ROOM = 3.25;
+
+/** The container the hour labels measure their room in. */
+const AXIS_CONTAINER = "ui-free-busy-axis";
 
 /** A minute as `H:MM` on a 24-hour clock, the formatter used when none is given. */
 function defaultFormatTime(minute: number): string {
@@ -268,6 +275,8 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 								position: "relative",
 								gridRow: `${axisRow}`,
 								gridColumn: "2",
+								containerName: AXIS_CONTAINER,
+								containerType: "inline-size",
 								blockSize: "1.5rem",
 								borderBlockEnd: "1px solid var(--ui-neutral-border)",
 								fontSize: "0.6875rem",
@@ -276,8 +285,11 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 							}),
 						]}
 					>
-						{hours.map((hour) => (
+						{hours.map((hour, index) => (
 							<span
+								data-spare={
+									isSpare(index, hours.length) && !isCrossed(hour.minute, slots) ? "" : undefined
+								}
 								data-minute={hour.minute}
 								data-crossed={isCrossed(hour.minute, slots) ? "" : undefined}
 								style={`inset-inline-start: ${percent(hour.minute)}`}
@@ -293,6 +305,14 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 										"&[data-minute]:first-child": { justifyContent: "start" },
 										"&[data-minute]:last-child": { justifyContent: "end" },
 									}),
+									when("&[data-spare]", [
+										raw({ visibility: "hidden" }),
+										at(
+											`${(hours.length - 1) * HOUR_LABEL_ROOM}rem`,
+											AXIS_CONTAINER,
+											raw({ visibility: "visible" }),
+										),
+									]),
 								]}
 							>
 								{hour.label}
@@ -404,6 +424,14 @@ function summarize(
 		})
 		.join(", ");
 	return labels.busy.replace("{times}", times);
+}
+
+/**
+ * True for a label that gives way when the hours crowd: every other one, keeping the first and
+ * the last, whose neighbour gives way too.
+ */
+function isSpare(index: number, count: number): boolean {
+	return index !== 0 && index !== count - 1 && (index % 2 === 1 || index === count - 2);
 }
 
 /** True where the outline of the selected band would strike through an hour's label. */

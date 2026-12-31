@@ -326,4 +326,21 @@ describe("FreeBusy", () => {
 		);
 		expect(document.documentElement.scrollWidth).toBe(375);
 	});
+
+	test("thins crowded hour labels, keeping the first and the last apart from the rest", () => {
+		let host = mount();
+		let axis = host.querySelector<HTMLElement>('[data-slot="free-busy-axis"]')!;
+		let shown = () =>
+			[...axis.querySelectorAll<HTMLElement>("[data-minute]")]
+				.filter((label) => !label.hasAttribute("data-crossed"))
+				.filter((label) => getComputedStyle(label).visibility === "visible")
+				.map((label) => label.textContent);
+		axis.style.inlineSize = "60rem";
+		expect(shown()).toContain("9:00");
+		axis.style.inlineSize = "20rem";
+		expect(shown()).toContain("8:00");
+		expect(shown()).toContain("19:00");
+		expect(shown()).not.toContain("9:00");
+		expect(shown()).not.toContain("18:00");
+	});
 });
