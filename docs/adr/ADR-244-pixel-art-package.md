@@ -33,7 +33,8 @@
    `https://sdxc.dev/schemas/pixel-art/v1.json`, so another library can read and write it. The schema
    is written by hand, and a test compares its answers with those of `fromJSON`.
 10. Each version of the format has its own URL and its own file in the package. A URL never changes
-    to another version.
+    to another version. The version goes up only when a valid file would stop being valid, so a new
+    optional field updates the current one. The other schemas on sdxc.dev follow the same rule.
 11. The file lists its color names in `colors`, and pixels point into that list. JSON objects have no
     order in many languages, so the keys of a palette cannot number the colors.
 

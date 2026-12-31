@@ -162,8 +162,8 @@ export default route({
 	/** Whether every store and service the site reads answers, for an uptime monitor to poll. */
 	health: get("/health"),
 	/**
-	 * JSON Schema documents. A versioned address keeps its content: a schema that changes gets
-	 * the next version, and the page lists every one.
+	 * JSON Schema documents. A versioned address accepts for good every file it ever accepted: a
+	 * new option updates it in place, and a change that refuses a valid file gets the next version.
 	 */
 	schemas: {
 		/** Every schema below, with its package and its URL, as a page. */

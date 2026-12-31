@@ -14,9 +14,9 @@ import { createAction } from "remix/router";
 import routes from "~/routes/web";
 
 /**
- * A version keeps its content, so every cache may keep it for a day and serve it for a week
- * more while refreshing. Any origin may read it, since schema tools in a browser fetch it
- * cross-origin.
+ * The schema changes only with a deploy that upgrades `@sdxc/kit`, so every cache may keep it
+ * for a day and serve it for a week more while refreshing. Any origin may read it, since schema
+ * tools in a browser fetch it cross-origin.
  */
 export default createAction(routes.schemas.kitLock, () => {
 	let cacheControl = policy({

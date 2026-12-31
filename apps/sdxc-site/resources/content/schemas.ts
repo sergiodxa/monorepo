@@ -16,7 +16,7 @@ export interface PublishedSchema {
 	description: string;
 	/** The workspace directory of the package that ships it, which names its `/pkg` page. */
 	package: string;
-	/** The path of every version, newest first; each keeps answering the same content. */
+	/** The path of every version, newest first; each keeps accepting every file it ever accepted. */
 	hrefs: string[];
 }
 
