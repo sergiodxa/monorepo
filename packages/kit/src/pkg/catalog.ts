@@ -43,6 +43,7 @@ export const PACKAGE_COMMAND_LINES: Readonly<Record<string, string>> = {
 	"security-headers": "audit and parse security response headers",
 	semver: "SemVer 2.0.0 validation, comparison and sorting",
 	sitemap: "read and check sitemaps",
+	stories: "browse a Remix app's views in every state, and check that each one renders",
 	typeid: "generate, parse and encode TypeIDs",
 	"user-agent": "read User-Agent strings",
 	uuid: "generate and validate UUIDs",
