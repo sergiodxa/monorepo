@@ -10,6 +10,9 @@
 
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { Feature } from "./feature.js";
 
@@ -186,5 +189,17 @@ describe("Feature.Link", () => {
 		expect(
 			document.elementFromPoint(inlineBox.left + 2, inlineBox.top + inlineBox.height / 2),
 		).toBe(inline);
+	});
+});
+
+describe("Feature.Link right to left", () => {
+	test("points its arrow left and nudges it left on hover", async () => {
+		rightToLeft();
+		let host = mount(<Feature.Grid>{linked("alerts", "Copy")}</Feature.Grid>, 600);
+		let arrow = host.querySelector('[data-slot="feature-link-arrow"]')!;
+
+		expect(facing(arrow, "right")).toBe("left");
+		await userEvent.hover(links(host)[0]!);
+		await expect.poll(() => getComputedStyle(arrow).translate).toBe("-2px");
 	});
 });

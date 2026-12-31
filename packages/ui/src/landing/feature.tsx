@@ -23,6 +23,7 @@ import { balance, leading, pretty, text, textDecoration, weight } from "@sdxc/u/
 import { HeadingScope, resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
 import { interactiveTransition } from "../styles/interactive-transition.js";
 import { landingEmphasis } from "../styles/landing.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import { cardGrid, cardMedia, cardPadding, ICON_TILE_SIDE, iconTile } from "./styles/card-grid.js";
 
@@ -204,6 +205,10 @@ export function Feature(handle: Handle<Feature.Props>) {
 							'&:hover [data-slot="feature-link-arrow"]',
 							motionSafe(raw({ translate: "2px 0" })),
 						),
+						when(
+							'&:hover:dir(rtl) [data-slot="feature-link-arrow"]',
+							motionSafe(raw({ translate: "-2px 0" })),
+						),
 						when('&[data-variant="panel"]', [
 							bg("neutral.tint"),
 							border({ color: "neutral", width: 1, style: "solid" }),
@@ -379,7 +384,7 @@ Feature.Link = function FeatureLink(handle: Handle<Feature.LinkProps>) {
 					size={14}
 					aria-hidden="true"
 					data-slot="feature-link-arrow"
-					mix={[motionSafe(raw({ transition: "translate 150ms" }))]}
+					mix={[mirrorInRtl(), motionSafe(raw({ transition: "translate 150ms" }))]}
 				/>
 			</a>
 		);
