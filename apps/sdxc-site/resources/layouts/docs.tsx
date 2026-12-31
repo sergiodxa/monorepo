@@ -243,13 +243,16 @@ function FeedbackSent(handle: Handle<FeedbackSent.Props>) {
 	return () => (
 		<Callout kind="tip" mix={[raw({ marginBlockEnd: "1.5rem" })]}>
 			<Callout.Title>Feedback sent</Callout.Title>
-			Thanks for the feedback. Have a question it didn’t answer?{" "}
-			<a
-				href={`${routes.docs.contact.index.href()}?${new URLSearchParams({ page: handle.props.path })}`}
-			>
-				Contact us
-			</a>
-			.
+			<p mix={[m(0)]}>
+				Thanks for the feedback. Have a question it didn’t answer?{" "}
+				<a
+					href={`${routes.docs.contact.index.href()}?${new URLSearchParams({ page: handle.props.path })}`}
+					mix={[fg("brand")]}
+				>
+					Contact us
+				</a>
+				.
+			</p>
 		</Callout>
 	);
 }

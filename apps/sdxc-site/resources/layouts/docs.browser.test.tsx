@@ -264,4 +264,21 @@ describe("DocsLayout", () => {
 			"/docs/contact?page=%2Fpkg%2Fui%2Fcomponents%2Fbento",
 		);
 	});
+
+	test("writes the thank-you as one sentence, its contact link and full stop in line", async () => {
+		await page.viewport(1280, 900);
+		mounted = render(
+			<DocsLayout tree={TREE} activePath="/pkg/ui/components/bento" feedback={{ sent: true }}>
+				<h1>Bento</h1>
+			</DocsLayout>,
+		);
+
+		let link = mounted.$('[data-slot="callout"] a') as HTMLElement;
+		let sentence = document.createRange();
+		sentence.selectNodeContents(link.parentElement!);
+		let bottoms = [...sentence.getClientRects()].map((rect) => Math.round(rect.bottom));
+
+		expect(link.parentElement!.textContent).toMatch(/^Thanks for the feedback\..*Contact us\.$/);
+		expect(new Set(bottoms).size).toBe(1);
+	});
 });
