@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import {
 	SPLIT_VIEW_ITEM_ATTRIBUTE,
 	SplitView,
@@ -440,5 +442,46 @@ describe("SplitView sidebar on a wide view", () => {
 		expect(pane("sidebar").getBoundingClientRect().right).toBeLessThanOrEqual(
 			pane("list").getBoundingClientRect().left,
 		);
+	});
+});
+
+describe("SplitView right to left", () => {
+	test("points the back link right and mirrors the pane toggle", () => {
+		rightToLeft();
+		mount({ selected: 3 });
+
+		expect(facing(pane("detail").querySelector('a[href="#inbox"] svg')!, "left")).toBe("right");
+		expect(facing(document.querySelector("[data-split-view-toggle] svg")!, "left")).toBe("right");
+	});
+
+	test("moves a divider the way the arrow key and the pointer go", async () => {
+		rightToLeft();
+		mount({ selected: 3 });
+		let width = () => pane("list").getBoundingClientRect().width;
+		let before = width();
+		let node = divider("list");
+
+		node.focus();
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(width() - before).toBeCloseTo(1280 * 0.02, -1);
+
+		let box = node.getBoundingClientRect();
+		let x = box.left + box.width / 2;
+		let from = width();
+		let fire = (type: string, clientX: number) =>
+			node.dispatchEvent(
+				new PointerEvent(type, {
+					pointerId: 1,
+					isPrimary: true,
+					buttons: type === "pointerup" ? 0 : 1,
+					bubbles: true,
+					clientX,
+					clientY: box.top + 100,
+				}),
+			);
+		fire("pointerdown", x);
+		fire("pointermove", x - 64);
+		fire("pointerup", x - 64);
+		expect(width() - from).toBeCloseTo(64, -1);
 	});
 });

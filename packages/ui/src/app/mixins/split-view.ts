@@ -18,6 +18,7 @@ import type { SplitViewPane } from "../utils/split-view-layout.js";
 import { isClaimedKeystroke } from "../../mixins/keymap.js";
 import { matchesKeyCombo } from "../../utils/key-combo.js";
 import { writeCookie } from "../../utils/write-cookie.js";
+import { logicalArrowKey } from "../../utils/writing-direction.js";
 import { ResizeSession } from "../behaviors/resize-session.js";
 import { serializeSplitViewLayout } from "../utils/split-view-layout.js";
 
@@ -213,7 +214,9 @@ export const splitViewHandle: MixinFactory<HTMLElement, [pane: SplitViewPane]> =
 						setSplitViewCollapsed(root, pane, !collapsedPanes(root).includes(pane));
 						return;
 					}
-					let step = { ArrowLeft: -KEY_STEP, ArrowRight: KEY_STEP }[event.key];
+					let step = { ArrowLeft: -KEY_STEP, ArrowRight: KEY_STEP }[
+						logicalArrowKey(event.key, node)
+					];
 					if (step === undefined) return;
 					event.preventDefault();
 					kept = seedSizes(group, root);

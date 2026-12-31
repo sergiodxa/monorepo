@@ -20,6 +20,7 @@ import { before, focusVisible, hover, when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 
 import { hitArea } from "../styles/hit-area.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import type { SplitViewKeyScope } from "./mixins/split-view.js";
 import type { SplitViewLayout, SplitViewPane } from "./utils/split-view-layout.js";
@@ -288,7 +289,7 @@ export const SplitViewToggle: EntryComponent<SplitViewToggleProps> = clientEntry
 						focusVisible(outline({ color: "brand.ring", width: 2, offset: -2 })),
 					]}
 				>
-					<Icon size={16} aria-hidden="true" />
+					<Icon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
 				</button>
 			);
 		};
@@ -529,7 +530,7 @@ SplitView.Back = function SplitViewBack(handle: Handle<SplitView.BackProps>) {
 					mix,
 				)}
 			>
-				<ArrowLeftIcon size={16} aria-hidden="true" />
+				<ArrowLeftIcon size={16} aria-hidden="true" mix={[mirrorInRtl()]} />
 				{children}
 			</a>
 		);
