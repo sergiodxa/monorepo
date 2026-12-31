@@ -13,6 +13,7 @@ import { PlusIcon } from "@sdxc/icons";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { motionReduce } from "@sdxc/u/responsive";
 import { when } from "@sdxc/u/state";
+import { lineClamp } from "@sdxc/u/typography";
 
 /** The marker attribute the card's layout selects its parts by. */
 const PART = "data-menu-item-card-part";
@@ -182,11 +183,8 @@ MenuItemCard.Description = function MenuItemCardDescription(
 				data-menu-item-card-part="text"
 				mix={mergeMix(
 					[
+						lineClamp(2),
 						raw({
-							display: "-webkit-box",
-							WebkitLineClamp: "2",
-							WebkitBoxOrient: "vertical",
-							overflow: "hidden",
 							fontSize: "0.875rem",
 							lineHeight: "1.45",
 							color: "var(--ui-neutral-fg-muted)",

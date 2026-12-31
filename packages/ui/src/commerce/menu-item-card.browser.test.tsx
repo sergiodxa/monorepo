@@ -56,7 +56,30 @@ function marks(card: HTMLElement): DOMRect[] {
 		.filter((box) => box.width > 0);
 }
 
+/** The line clamp as the stylesheet states it for `element`. */
+function statedClamp(element: Element): string | undefined {
+	return document.adoptedStyleSheets
+		.flatMap((sheet) => [...sheet.cssRules])
+		.flatMap((rule) => (rule instanceof CSSLayerBlockRule ? [...rule.cssRules] : [rule]))
+		.filter((rule) => rule instanceof CSSStyleRule)
+		.find((rule) => element.matches(rule.selectorText) && rule.style.webkitLineClamp !== "")?.style
+		.webkitLineClamp;
+}
+
 describe("MenuItemCard", () => {
+	test("clamps a long description to two lines, in a form Safari keeps after hydration", () => {
+		let card = mount(
+			<MenuItemCard dialog="horchata">
+				<MenuItemCard.Description>{"Rice and cinnamon. ".repeat(20)}</MenuItemCard.Description>
+			</MenuItemCard>,
+		);
+		let description = card.querySelector('[data-slot="menu-item-card-description"]')!;
+		let line = Number.parseFloat(getComputedStyle(description).lineHeight);
+
+		expect(description.getBoundingClientRect().height).toBeCloseTo(line * 2, 0);
+		expect(statedClamp(description)).toMatch(/^var\(/);
+	});
+
 	test("spaces its text the same with a picture as without one", () => {
 		let gap = (card: HTMLElement) =>
 			card.querySelector('[data-slot="menu-item-card-meta"]')!.getBoundingClientRect().top -
