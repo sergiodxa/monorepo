@@ -415,6 +415,7 @@ function SubIssues(handle: Handle<{ issue: IssueView; items: IssueView[]; return
 								<span
 									mix={[
 										raw({
+											flex: "none",
 											fontFamily: "var(--ui-font-mono)",
 											fontSize: "0.75rem",
 											color: "var(--ui-neutral-fg-muted)",
