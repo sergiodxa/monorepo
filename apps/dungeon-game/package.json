@@ -34,6 +34,7 @@
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
 		"@pitlane/vite-plugin-remix": "0.9.1",
+		"@sdxc/pixel-art": "workspace:*",
 		"cf": "1.0.0-beta.5",
 		"vite": "npm:@voidzero-dev/vite-plus-core@1.5.1"
 	}
