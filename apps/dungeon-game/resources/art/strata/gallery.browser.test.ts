@@ -69,6 +69,17 @@ test("draws a place with the stone of its floor until its own is ready", async (
 	expect(gallery.near(FROZEN)).toBeNull();
 });
 
+test("draws the den of a dragon with the stone around it until its own is ready", async () => {
+	let gallery = new Gallery();
+	let abyss: StratumLook = { ...CAVES, isAbyss: true, stratum: "forest" };
+	gallery.find(abyss);
+	await vi.waitFor(() => expect(gallery.find(abyss)).not.toBeNull(), 20_000);
+
+	let den: StratumLook = { ...abyss, stratum: "frozen", den: "fafnir" };
+	expect(gallery.near(den)).toBe(gallery.find(abyss));
+	expect(gallery.near({ ...den, den: null })).toBeNull();
+});
+
 test("paints the place the character is in before the ones that wait", async () => {
 	vi.stubGlobal("Worker", DeadWorker);
 	vi.useFakeTimers();

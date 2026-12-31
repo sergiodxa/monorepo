@@ -117,12 +117,14 @@ export class Gallery {
 
 	/**
 	 * What a place can be drawn with until its own stratum is ready: one of the same stone, of the same style when
-	 * there is one, or null when none is.
+	 * there is one. The den of a dragon and the lair have a stone of their own, so any of the Abyss does for them.
 	 */
-	near({ isAbyss, stratum, style }: StratumLook): StratumPictures | null {
-		let alike = [...this.#ready.values()].filter(
-			({ look }) => !look.isLair && look.isAbyss === isAbyss && look.stratum === stratum,
+	near({ den, isAbyss, isLair, stratum, style }: StratumLook): StratumPictures | null {
+		let usual = [...this.#ready.values()].filter(
+			({ look }) => !look.isLair && look.isAbyss === isAbyss,
 		);
+		let alike = usual.filter(({ look }) => look.stratum === stratum);
+		if (alike.length === 0 && (den !== null || isLair)) alike = usual;
 		let best = alike.find(({ look }) => look.style === style && look.den === null) ?? alike[0];
 		return best?.pictures ?? null;
 	}
