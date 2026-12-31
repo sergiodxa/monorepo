@@ -208,7 +208,7 @@ AuthorCard.Details = function AuthorCardDetails(handle: Handle<AuthorCard.Detail
 };
 
 /**
- * The author's name, a quiet link when given an `href`. Restyle its type through
+ * The author's name, a link in the same ink when given an `href`. Restyle its type through
  * {@link AuthorCard.CustomProperties} on the card.
  *
  * @param handle Runtime handle carrying the host `<p>`'s props.
@@ -238,7 +238,7 @@ AuthorCard.Name = function AuthorCardName(handle: Handle<AuthorCard.NameProps>) 
 				{href === undefined ? (
 					children
 				) : (
-					<Link href={href} color="neutral">
+					<Link href={href} color="neutral" mix={fg("inherit")}>
 						{children}
 					</Link>
 				)}
@@ -309,8 +309,13 @@ AuthorCard.Links = function AuthorCardLinks(handle: Handle<AuthorCard.LinksProps
 					[
 						m(0),
 						p(0),
-						raw({ marginBlockStart: "0.5rem", flexWrap: "wrap", columnGap: "1rem" }),
-						hstack({ gap: 1, align: "baseline" }),
+						hstack({ align: "baseline" }),
+						raw({
+							marginBlockStart: "0.5rem",
+							flexWrap: "wrap",
+							columnGap: "1rem",
+							rowGap: "0.25rem",
+						}),
 						listStyle("none"),
 						text("sm"),
 					],

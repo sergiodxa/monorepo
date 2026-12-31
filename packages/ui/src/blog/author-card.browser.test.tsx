@@ -11,7 +11,7 @@ import type { RemixNode } from "@remix-run/component";
 import type { RenderResult } from "@remix-run/component/test";
 
 import { render } from "@remix-run/component/test";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
 
 import { AuthorCard } from "./author-card.js";
 
@@ -222,5 +222,33 @@ describe("AuthorCard parts", () => {
 		expect(root.getAttribute("data-slot")).toBe("post-author");
 		let portrait = part(root, "photo").getBoundingClientRect();
 		expect(part(root, "about").getBoundingClientRect().left).toBeGreaterThan(portrait.right);
+	});
+});
+
+describe("AuthorCard link styles", () => {
+	test("sets the links 1rem apart", () => {
+		let root = mount(
+			<AuthorCard>
+				<AuthorCard.Details>
+					<AuthorCard.Links>
+						<AuthorCard.Link href="https://ada.example.com">Website</AuthorCard.Link>
+						<AuthorCard.Link href="https://social.example.com/@ada">Mastodon</AuthorCard.Link>
+					</AuthorCard.Links>
+				</AuthorCard.Details>
+			</AuthorCard>,
+		);
+		let [first, second] = [...part(root, "author-card-links").querySelectorAll("a")].map((link) =>
+			link.getBoundingClientRect(),
+		);
+		expect(second!.left - first!.right).toBeCloseTo(16, 1);
+	});
+
+	test("draws a linked name in the colour of an unlinked one", () => {
+		document.documentElement.style.setProperty("--ui-neutral-fg", "rgb(90, 90, 90)");
+		document.documentElement.style.setProperty("--ui-neutral-fg-emphasis", "rgb(10, 10, 10)");
+		onTestFinished(() => document.documentElement.removeAttribute("style"));
+		let name = part(card(), "author-card-name");
+		expect(getComputedStyle(name).color).toBe("rgb(10, 10, 10)");
+		expect(getComputedStyle(name.querySelector("a")!).color).toBe("rgb(10, 10, 10)");
 	});
 });
