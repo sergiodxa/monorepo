@@ -14,12 +14,14 @@ import { page } from "vitest/browser";
 import { mountStory } from "~/app/test/mount-story";
 import alertHistory from "~/resources/views/alerts/history.stories";
 import alerts from "~/resources/views/alerts/list.stories";
+import apiKeys from "~/resources/views/api-keys/list.stories";
 import cronJobs from "~/resources/views/cron-jobs/list.stories";
 import dashboard from "~/resources/views/dashboard/panel.stories";
 import dnsMonitors from "~/resources/views/dns-monitors/list.stories";
 import flowMonitors from "~/resources/views/flow-monitors/list.stories";
 import maintenanceWindows from "~/resources/views/maintenance-windows/list.stories";
 import httpMonitors from "~/resources/views/monitors/list.stories";
+import settings from "~/resources/views/settings/settings-view.stories";
 import statusPages from "~/resources/views/status-pages/list.stories";
 import tcpMonitors from "~/resources/views/tcp-monitors/list.stories";
 
@@ -80,6 +82,27 @@ describe("on a phone", () => {
 			);
 		}
 	});
+
+	/** Lists whose records have no page of their own keep every column, the main one first. */
+	test.each([
+		["members, invites and domains", settings.owner],
+		["API keys", apiKeys.usual],
+	] as [string, () => RemixNode][])(
+		"the list of %s starts with its main column",
+		async (_name, story) => {
+			await page.viewport(390, 800);
+			let host = mountStory(story(), PHONE_CONTENT_WIDTH);
+			let rows = [...host.querySelectorAll("tbody tr")];
+
+			expect(rows.length).toBeGreaterThan(0);
+			for (let row of rows) {
+				let actions = row.querySelector('[data-slot="row-actions"]')!;
+				expect(row.children[1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
+					actions.getBoundingClientRect().left,
+				);
+			}
+		},
+	);
 
 	test("every column stays on a wider table", async () => {
 		await page.viewport(1280, 800);

@@ -26,7 +26,7 @@ import { fg } from "@sdxc/u/color";
 import { grow, hstack, vstack } from "@sdxc/u/layout";
 import { m, minIs } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
-import { fontSize, textDecoration, weight } from "@sdxc/u/typography";
+import { fontSize, textDecoration, weight, overflowWrap } from "@sdxc/u/typography";
 import { Button, Confirm, Dialog, FieldError, Input, LinkButton, Menu, TextField } from "@sdxc/ui";
 import { DangerZone, Empty, SettingsLayout, SettingsSection, Table } from "@sdxc/ui/app";
 import { menuKeys } from "@sdxc/ui/mixins";
@@ -39,6 +39,7 @@ import { fieldIssue, submittedText } from "~/app/http/validators/form-submission
 import { teamLogoUrl } from "~/app/services/team-logo";
 import Avatar from "~/resources/components/avatar";
 import WrappingCode from "~/resources/components/wrapping-code";
+import { wrapWhenNarrow } from "~/resources/views/shared/narrow-table";
 import routes from "~/routes/web";
 
 const INVITE_EXPIRATION_DAYS = 7;
@@ -264,7 +265,7 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 
 											return (
 												<Table.Row key={member.id}>
-													<Table.Cell>
+													<Table.Cell mix={[wrapWhenNarrow(), overflowWrap("anywhere")]}>
 														<div mix={[hstack({ gap: 3, align: "center" })]}>
 															<Avatar src={subject?.avatar || null} name={displayName} size={32} />
 															<div mix={[vstack({ gap: 0, align: "start" }), minIs(0)]}>
@@ -455,7 +456,9 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 
 												return (
 													<Table.Row key={invite.id}>
-														<Table.Cell>{invite.email}</Table.Cell>
+														<Table.Cell mix={[wrapWhenNarrow(), overflowWrap("anywhere")]}>
+															{invite.email}
+														</Table.Cell>
 														{expiresAt.getTime() <= now ? (
 															<Table.Cell mix={[fg("danger")]}>
 																{t("page.settings.members.invitedTable.expires.expired")}
@@ -542,10 +545,10 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 												<Table.Column>
 													{t("page.settings.domains.table.columns.hostname")}
 												</Table.Column>
-												<Table.Column>{t("page.settings.domains.table.columns.id")}</Table.Column>
 												<Table.Column>
 													{t("page.settings.domains.table.columns.verifiedAt")}
 												</Table.Column>
+												<Table.Column>{t("page.settings.domains.table.columns.id")}</Table.Column>
 												<Table.ActionsColumn
 													label={t("page.settings.domains.table.columns.actions")}
 												/>
@@ -558,16 +561,18 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 
 												return (
 													<Table.Row key={domain.id}>
-														<Table.Cell mix={[weight("medium")]}>{domain.hostname}</Table.Cell>
-														{isPending ? (
-															<Table.Cell>
-																<WrappingCode text={`ping_${domain.id}`} />
-															</Table.Cell>
-														) : (
-															<Table.IdCell value={null} />
-														)}
+														<Table.Cell
+															mix={[
+																weight("medium"),
+																minIs("10rem"),
+																wrapWhenNarrow(),
+																overflowWrap("anywhere"),
+															]}
+														>
+															{domain.hostname}
+														</Table.Cell>
 														{domain.verified_at === null ? (
-															<Table.Cell mix={[fg("neutral.muted")]}>
+															<Table.Cell mix={[fg("neutral.muted"), wrapWhenNarrow()]}>
 																{t("page.settings.domains.table.verifiedAt.pending")}
 															</Table.Cell>
 														) : (
@@ -577,6 +582,13 @@ export default function TeamSettingsView(handle: Handle<TeamSettingsView.Props>)
 																locale={locale}
 																local
 															/>
+														)}
+														{isPending ? (
+															<Table.Cell>
+																<WrappingCode text={`ping_${domain.id}`} />
+															</Table.Cell>
+														) : (
+															<Table.IdCell value={null} />
 														)}
 														<Table.Actions>
 															<RowActions

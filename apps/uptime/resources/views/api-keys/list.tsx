@@ -85,11 +85,11 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 							<Table.Header>
 								<Table.Row>
 									<Table.Column>{t("page.apiKeys.table.columns.name")}</Table.Column>
+									<Table.Column>{t("page.apiKeys.table.columns.expires")}</Table.Column>
 									<Table.Column>{t("page.apiKeys.table.columns.prefix")}</Table.Column>
 									<Table.Column>{t("page.apiKeys.table.columns.scopes")}</Table.Column>
 									<Table.Column>{t("page.apiKeys.list.created")}</Table.Column>
 									<Table.Column>{t("page.apiKeys.table.columns.lastUsed")}</Table.Column>
-									<Table.Column>{t("page.apiKeys.table.columns.expires")}</Table.Column>
 									<Table.ActionsColumn label={t("page.apiKeys.table.columns.actions")} />
 								</Table.Row>
 							</Table.Header>
@@ -103,6 +103,19 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 											<Table.Cell mix={[fg("neutral.emphasis")]}>
 												<ClippedText text={apiKey.name} />
 											</Table.Cell>
+											{apiKey.expires_at ? (
+												<Table.DateCell
+													date={apiKey.expires_at}
+													now={now}
+													locale={locale}
+													local
+													mix={isExpired ? [fg("danger")] : undefined}
+												/>
+											) : (
+												<Table.Cell mix={[fg("neutral.muted")]}>
+													{t("page.apiKeys.table.expires.never")}
+												</Table.Cell>
+											)}
 											<Table.IdCell value={apiKey.key_prefix} />
 											<Table.Cell>
 												<div
@@ -126,19 +139,6 @@ export default function ApiKeyListView(handle: Handle<ApiKeyListView.Props>) {
 											) : (
 												<Table.Cell mix={[fg("neutral.muted")]}>
 													{t("page.apiKeys.table.lastUsed.never")}
-												</Table.Cell>
-											)}
-											{apiKey.expires_at ? (
-												<Table.DateCell
-													date={apiKey.expires_at}
-													now={now}
-													locale={locale}
-													local
-													mix={isExpired ? [fg("danger")] : undefined}
-												/>
-											) : (
-												<Table.Cell mix={[fg("neutral.muted")]}>
-													{t("page.apiKeys.table.expires.never")}
 												</Table.Cell>
 											)}
 											<Table.Actions>
