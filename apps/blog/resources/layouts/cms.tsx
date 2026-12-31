@@ -41,6 +41,7 @@ import { menuKeys } from "@sdxc/ui/mixins";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { Auth } from "remix/middleware/auth";
 
+import type { CMSShellData } from "~/app/http/middleware/cms-shell";
 import type { CMSToast } from "~/app/http/toast";
 
 import { currentRequest } from "~/app/http/current-request";
@@ -69,6 +70,33 @@ export namespace CMSLayout {
 		assets: DocumentAssets;
 		/** A toast this render reports itself, shown after the one the last write flashed. */
 		toast?: CMSToast;
+	}
+}
+
+/** Types of the frame a CMS page draws around its content. */
+export namespace CMSFrame {
+	/** The signed-in author, as the sidebar's foot shows them. */
+	export interface Viewer {
+		name: string;
+		email: string;
+		avatar: string;
+		/** Their own account at the identity provider, or `null` when there is no way back from it. */
+		accountHref: string | null;
+	}
+
+	/** Everything the frame shows, so it draws the same with sample data as in a request. */
+	export interface Props {
+		title: string;
+		activePath?: string | undefined;
+		children: RemixNode;
+		assets: DocumentAssets;
+		/** Whether the author left the sidebar folded to its icons. */
+		collapsed: boolean;
+		/** The size of each queue the sidebar counts, or `null` to draw it without counts. */
+		counts: CMSShellData | null;
+		/** `null` leaves the sidebar's foot out. */
+		viewer: Viewer | null;
+		toasts: Array<{ id: string } & CMSToast>;
 	}
 }
 
@@ -155,15 +183,18 @@ export const CMS_CREATE = [
 
 /**
  * The stories screen and the ones that keep the library and the site in order, with each
- * queue counted from `cms-shell`: characters to review, flagged bookmarks, waiting comments and
+ * queue counted: characters to review, flagged bookmarks, waiting comments and
  * mentions.
  */
-function libraryAndSite(): { stories: Destination; library: Destination[]; site: Destination[] } {
-	let shell = readCMSShell();
-	let flags = shell?.openBookmarkFlags ?? 0;
-	let mentions = shell?.pendingWebmentions ?? 0;
-	let characters = shell?.charactersToReview ?? 0;
-	let comments = shell?.pendingComments ?? 0;
+function libraryAndSite(counts: CMSShellData | null): {
+	stories: Destination;
+	library: Destination[];
+	site: Destination[];
+} {
+	let flags = counts?.openBookmarkFlags ?? 0;
+	let mentions = counts?.pendingWebmentions ?? 0;
+	let characters = counts?.charactersToReview ?? 0;
+	let comments = counts?.pendingComments ?? 0;
 
 	return {
 		stories: {
@@ -236,25 +267,58 @@ function libraryAndSite(): { stories: Destination; library: Destination[]; site:
 }
 
 /**
- * Wraps a CMS screen in the app shell. The sidebar's collapsed state comes from its cookie, so
- * the first paint is the width the author left it; the toast stack shows the flash the last
- * write left, then any toast the screen reports itself.
- *
- * @returns A renderer that wraps page content in the CMS shell.
+ * Wraps a CMS screen in the app shell, reading what the shell shows from the request. The
+ * sidebar's collapsed state comes from its cookie, so the first paint is the width the author
+ * left it; the toasts are the flash the last write left, then any the screen reports itself.
  */
 export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 	return () => {
 		let { activePath, assets, children, title, toast } = handle.props;
 		let context = currentRequest();
-		let collapsed = readAppShellCookie(context?.request.headers.get("Cookie") ?? null);
 		let user = context?.has(Auth) ? getAuthUser() : null;
+		let toasts = [readToast(), toast]
+			.filter((entry): entry is CMSToast => entry != null)
+			.map((entry) => ({ id: generateUUID(), ...entry }));
+
+		return (
+			<CMSFrame
+				title={title}
+				activePath={activePath}
+				assets={assets}
+				collapsed={readAppShellCookie(context?.request.headers.get("Cookie") ?? null)}
+				counts={readCMSShell()}
+				viewer={
+					user && {
+						name: user.display_name,
+						email: user.email,
+						avatar: user.avatar,
+						accountHref:
+							context &&
+							accountPortalUrl(
+								getEnv("CLIENT_ID"),
+								new URL(routes.cms.dashboard.href(), context.url),
+							),
+					}
+				}
+				toasts={toasts}
+			>
+				{children}
+			</CMSFrame>
+		);
+	};
+}
+
+/** The shell itself: sidebar, top bar, command palette, keyboard help and toasts. */
+export function CMSFrame(handle: Handle<CMSFrame.Props>) {
+	return () => {
+		let { activePath, assets, children, collapsed, counts, title, toasts, viewer } = handle.props;
 		let dashboard: Destination = {
 			href: routes.cms.dashboard.href(),
 			label: "Dashboard",
 			icon: <LayoutDashboardIcon />,
 			shortcut: "g d",
 		};
-		let { stories, library, site } = libraryAndSite();
+		let { stories, library, site } = libraryAndSite(counts);
 		let write = [...WRITE, stories];
 
 		/** A row is current on its own list and on the forms under it. */
@@ -275,10 +339,6 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 					countLabel={item.count === undefined ? undefined : item.countLabel}
 				/>
 			));
-
-		let toasts = [readToast(), toast]
-			.filter((entry): entry is CMSToast => entry != null)
-			.map((entry) => ({ id: generateUUID(), color: entry.color, title: entry.message }));
 
 		return (
 			<DocumentLayout assets={assets} title={`${title} · CMS`} bodyMix={[m(0), font("sans")]}>
@@ -305,17 +365,17 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 							<AppShell.Group title="Library">{items(library)}</AppShell.Group>
 							<AppShell.Group title="Site">{items(site)}</AppShell.Group>
 						</AppShell.Nav>
-						{user === null ? null : (
+						{viewer === null ? null : (
 							<AppShell.SidebarFooter>
 								<AppShell.Identity
 									avatar={
 										<Avatar>
-											<Avatar.Image src={user.avatar} alt="" />
-											<Avatar.Fallback>{user.display_name.slice(0, 2)}</Avatar.Fallback>
+											<Avatar.Image src={viewer.avatar} alt="" />
+											<Avatar.Fallback>{viewer.name.slice(0, 2)}</Avatar.Fallback>
 										</Avatar>
 									}
-									name={user.display_name}
-									detail={user.email}
+									name={viewer.name}
+									detail={viewer.email}
 									commandfor="cms-user-menu"
 									command="toggle-popover"
 									aria-label="Account"
@@ -327,15 +387,8 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 									mix={[menuKeys()]}
 								>
 									<Menu.Item href={routes.feed.href()}>View the site</Menu.Item>
-									{context && (
-										<Menu.Item
-											href={accountPortalUrl(
-												getEnv("CLIENT_ID"),
-												new URL(routes.cms.dashboard.href(), context.url),
-											)}
-										>
-											Manage account
-										</Menu.Item>
+									{viewer.accountHref && (
+										<Menu.Item href={viewer.accountHref}>Manage account</Menu.Item>
 									)}
 									<Menu.Item href={routes.auth.logout.index.href()}>Sign out</Menu.Item>
 								</Menu>
@@ -360,7 +413,10 @@ export function CMSLayout(handle: Handle<CMSLayout.Props>) {
 						</AppShell.Topbar>
 						<AppShell.Main>
 							{children}
-							<Toasts labels={{ region: "Notifications", dismiss: "Dismiss" }} initial={toasts} />
+							<Toasts
+								labels={{ region: "Notifications", dismiss: "Dismiss" }}
+								initial={toasts.map(({ id, color, message }) => ({ id, color, title: message }))}
+							/>
 							<CommandPalette
 								id={PALETTE_ID}
 								remember="blog-cms:palette"
