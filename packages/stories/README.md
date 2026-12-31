@@ -2,15 +2,15 @@
 
 See any view of a Remix app in any state, and check that every one still renders.
 
-A story is a view with sample props: a refused form, an empty list, a secret that shows once. `sdxc-stories` finds every `*.stories.tsx` file in an app and serves a page to browse them, with no database, session or controller behind it.
+A story is a view with sample props: a refused form, an empty list, a secret that shows once. `sdxc pkg stories` finds every `*.stories.tsx` file in an app and serves a page to browse them, with no database, session or controller behind it.
 
 ## Installation
 
 ```sh
-npm add -D @sdxc/stories @sdxc/cli @remix-run/data-schema
+npm add -D @sdxc/stories @sdxc/kit
 ```
 
-The command line reads its flags with [`@sdxc/cli`](https://www.npmjs.com/package/@sdxc/cli) and `@remix-run/data-schema`, and runs on [Bun](https://bun.com), so install Bun too. The app needs Remix v3 and may run anywhere.
+[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) brings the `sdxc` command that runs it. Install [Bun](https://bun.com) too, since the stories server runs on it. The app needs Remix v3 and may run anywhere.
 
 ## Usage
 
@@ -33,15 +33,17 @@ export default {
 ### Browse them
 
 ```sh
-npx sdxc-stories --port 4000
+sdxc pkg stories --port 4000
 ```
 
 Run it from the app's folder. Every story opens in an iframe with its own width and color scheme, at a URL you can share, and the page reloads when you save.
 
+Links and forms point at routes the stories server does not have, so the story stays where it is. A line under it says where the link or form was going, and opens to show each field it would have sent.
+
 ### Check them
 
 ```sh
-npx sdxc-stories check
+sdxc pkg stories check
 ```
 
 It renders each story once and compiles the browser code of its interactive components, without a browser or a server.
@@ -112,23 +114,24 @@ export default {
 
 A layout may render its own `<html>` too, for a theme that has to be on the root element.
 
-## Pattern: See what a form sends
+## Pattern: Reuse a story in a browser test
 
-Links and forms point at routes the stories server does not have, so the story stays where it is. A line under it says where the link or form was going, and opens to show each field it would have sent.
-
-## Pattern: Reuse a story in a test
-
-A story file is a plain module, so a test renders the same state you look at.
+A story file is a plain module, so a [Vitest browser test](https://vitest.dev/guide/browser/) mounts the same state you look at and checks what a person sees.
 
 ```tsx
+// invoice-list.browser.test.tsx
 import { render } from "remix/component/test";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
+import { page } from "vitest/browser";
 
 import stories from "./invoice-list.stories";
 
-test("marks an overdue invoice", () => {
-	let { container } = render(stories.overdue());
-	expect(container.textContent).toContain("Overdue");
+test("marks an overdue invoice", async () => {
+	let { cleanup } = render(stories.overdue());
+	onTestFinished(cleanup);
+
+	await expect.element(page.getByText("INV-1")).toBeVisible();
+	await expect.element(page.getByText("Overdue")).toBeVisible();
 });
 ```
 
@@ -158,13 +161,27 @@ Render `<UsernameTaken />` beside the component in the story that needs it.
 - Two stories open at once share one service worker, and can get each other's answers.
 - A worker file in the static folder is deployed with the app unless its build leaves it out.
 
+## Pattern: Take a screenshot of a story
+
+Every story is a page of its own at `/stories/<path>/<name>`, so any browser tool can open one while the server runs.
+
+```ts
+import { chromium } from "playwright";
+
+let browser = await chromium.launch();
+let page = await browser.newPage({ colorScheme: "dark" });
+await page.goto("http://localhost:4000/stories/app/invoice-list/overdue");
+await page.screenshot({ path: "invoice-list-overdue.png" });
+await browser.close();
+```
+
 ## Pattern: Fail a build on a broken story
 
 ```json
 {
 	"scripts": {
-		"stories": "sdxc-stories",
-		"test": "sdxc-stories check && vitest run"
+		"stories": "sdxc pkg stories",
+		"test": "sdxc pkg stories check && vitest run"
 	}
 }
 ```
