@@ -17,7 +17,7 @@ account with nothing in it. [`@sdxc/stories`](/pkg/stories) opens each of those 
 You write the state down once, as a view with sample props.
 
 ```bash
-npm add -D @sdxc/stories @sdxc/cli @remix-run/data-schema
+npm add -D @sdxc/stories @sdxc/kit
 ```
 
 The command runs on [Bun](https://bun.com), so install it too. Your app can keep running on
@@ -46,7 +46,7 @@ A view that renders its own `<html>` works the same way, so a full page can have
 ## Open it
 
 ```bash
-npx sdxc-stories
+sdxc pkg stories
 ```
 
 Open `http://localhost:4000` and pick a story. You can change its width and color scheme, and the

@@ -16,13 +16,13 @@ A story already holds the props for a state worth checking. Reuse it in a test i
 them again, and let [`@sdxc/stories`](/pkg/stories) check that every story still renders.
 
 ```bash
-npm add -D @sdxc/stories @sdxc/cli @remix-run/data-schema vitest
+npm add -D @sdxc/stories @sdxc/kit vitest
 ```
 
 ## Check every story in CI
 
 ```bash
-npx sdxc-stories check
+sdxc pkg stories check
 ```
 
 This renders each story once and compiles the browser code of its interactive components. It needs no
@@ -36,13 +36,16 @@ A story file is a plain module, so a test imports it. In a
 
 ```tsx {% title="resources/components/invoice-list.browser.test.tsx" %}
 import { render } from "remix/component/test";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
+import { page } from "vitest/browser";
 
 import stories from "~/resources/components/invoice-list.stories";
 
-test("marks an overdue invoice", () => {
-	let { container } = render(stories.overdue());
-	expect(container.textContent).toContain("Overdue");
+test("marks an overdue invoice", async () => {
+	let { cleanup } = render(stories.overdue());
+	onTestFinished(cleanup);
+
+	await expect.element(page.getByText("Overdue")).toBeVisible();
 });
 ```
 
@@ -52,7 +55,7 @@ A misspelled story name is a type error, because `satisfies Stories` keeps the n
 
 | To check                                 | Use                                 |
 | ---------------------------------------- | ----------------------------------- |
-| That every story still renders           | `sdxc-stories check`                |
+| That every story still renders           | `sdxc pkg stories check`            |
 | A component's behavior or layout         | its story, mounted in a browser     |
 | What the app saves, refuses or redirects | a test that goes through the router |
 

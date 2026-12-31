@@ -17,7 +17,7 @@ free. Your routes do not run in [`@sdxc/stories`](/pkg/stories), so that request
 the field say "Taken", let the story answer with [MSW](https://mswjs.io).
 
 ```bash
-npm add -D @sdxc/stories @sdxc/cli @remix-run/data-schema msw
+npm add -D @sdxc/stories @sdxc/kit msw
 npx msw init public
 ```
 

@@ -17,7 +17,7 @@ with `.css` files, a theme or a provider needs them around the story too. One op
 `.config/stories.tsx`, gives [`@sdxc/stories`](/pkg/stories) all three.
 
 ```bash
-npm add -D @sdxc/stories @sdxc/cli @remix-run/data-schema
+npm add -D @sdxc/stories @sdxc/kit
 ```
 
 ## Import your stylesheets and theme
