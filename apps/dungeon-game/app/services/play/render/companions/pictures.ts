@@ -27,16 +27,18 @@ import { AXE_IN_HAND, escortedFrames, fighterFrames, personPalette } from "~/res
 import { showPixels } from "~/resources/art/sprite";
 import { fistIn } from "~/resources/art/weapons";
 
+import type { Edge } from "./axe";
+
 /** Every pose of a companion, ready to draw. */
 type Poses = {
 	readonly [Pose in keyof FighterFrames]: Record<keyof FighterFrames[Pose], Picture[]>;
 };
 
-/** What a companion is drawn with: their poses, a closed hand, and the axe of whoever has one. */
+/** What a companion is drawn with: their poses, a closed hand, and the axe of whoever has one, by where its edge is. */
 export interface CompanionPictures {
 	poses: Poses;
 	fist: Picture;
-	axe: Picture;
+	axes: Readonly<Record<Edge, Picture>>;
 }
 
 /** The pictures of each companion, or null while they are being painted. */
@@ -69,7 +71,10 @@ async function paintAll(who: GuildmateId): Promise<CompanionPictures> {
 	return {
 		poses: (await paintPoses(fighterFrames(who))) as Poses,
 		fist: await paint({ bitmap: fistIn(personPalette(who)) }),
-		axe: await paint({ bitmap: AXE_IN_HAND }),
+		axes: {
+			left: await paint({ bitmap: AXE_IN_HAND }),
+			right: await paint({ bitmap: AXE_IN_HAND.flipX() }),
+		},
 	};
 }
 

@@ -8,9 +8,8 @@
 
 import type { Companion } from "~/app/services/game/allies/state";
 import type { SpellElement } from "~/app/services/game/magic/spells";
-import type { Hero, HeroAction, Vector } from "~/app/services/game/types";
+import type { Hand, Hero, HeroAction, Vector } from "~/app/services/game/types";
 import type { View } from "~/resources/art/hero";
-import type { Picture } from "~/resources/art/sprite";
 import type { Stance } from "~/resources/art/wield";
 
 import { DODGE } from "~/app/services/game/balance";
@@ -33,6 +32,7 @@ import { drawEffectAt, toned } from "../studio";
 
 import type { CompanionPictures } from "./pictures";
 
+import { axeIn } from "./axe";
 import { drawForerunner } from "./forerunner";
 import { drawHelper } from "./helpers";
 import { gearOf, picturesOf } from "./pictures";
@@ -143,8 +143,11 @@ function drawCompanion(brush: Brush, scene: Scene, ally: Companion): void {
 	let gear = gearOf(who);
 	let posing = { hero, progress: { ...scene.game.progress, gear }, weaponsAway: false };
 	let stance = stanceFor(posing, scene.time);
-	let tone = (picture: Picture) => (ally.mate.style.weapon === "axe" ? pictures.axe : picture);
-	let arming = { arms: scene.artwork.arms, gear, hero, stance, tone };
+	let wielded =
+		ally.mate.style.weapon === "axe"
+			? (hand: Hand) => axeIn(pictures.axes, hand, hero.facing)
+			: undefined;
+	let arming = { arms: scene.artwork.arms, gear, hero, stance, wielded };
 	let blinks =
 		ally.safe > 0 && ally.action.kind === "free" && Math.floor(scene.time * 18) % 2 === 0;
 	context.save();

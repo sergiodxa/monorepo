@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Facing, Gear, HeldItem, Hero, Vector } from "~/app/services/game/types";
+import type { Facing, Gear, Hand, HeldItem, Hero, Vector } from "~/app/services/game/types";
 import type { Arms, StandPictures } from "~/resources/art/artwork";
 import type { Picture } from "~/resources/art/sprite";
 import type { Held, Stance } from "~/resources/art/wield";
@@ -24,6 +24,12 @@ import type { Brush } from "./scene";
 import { hold } from "./brush";
 import { restOf, shieldPlace } from "./stance";
 
+/** A weapon with a drawing apart, and the point of it that stays in the hand. */
+export interface Wielded {
+	picture: Picture;
+	from: readonly [x: number, y: number];
+}
+
 /** Who holds what, and how. */
 interface Arming {
 	arms: Arms;
@@ -32,6 +38,8 @@ interface Arming {
 	stance: Stance;
 	/** Another look for the weapons, such as the light of an enchanted one. */
 	tone?: (picture: Picture) => Picture;
+	/** The drawing each hand holds instead of its weapon, for whoever has one the character cannot carry. */
+	wielded?: (hand: Hand) => Wielded;
 }
 
 /** The drawing of its own a piece is held with, or null for one that looks like the rest of its kind. */
@@ -98,7 +106,7 @@ export function belongingsOf(arms: Arms, gear: Gear): { weapons: Picture[]; othe
 /** Draws what the hands hold on one side of the body, with the arrow on the string of a drawn bow. */
 export function drawArms(
 	brush: Pick<Brush, "context">,
-	{ arms, gear, hero, stance, tone = (picture) => picture }: Arming,
+	{ arms, gear, hero, stance, tone = (picture) => picture, wielded }: Arming,
 	isFront: boolean,
 ): void {
 	let hand = shieldHand(gear);
@@ -114,6 +122,11 @@ export function drawArms(
 	drawObject(brush, { arms, gear, hero, stance }, isFront);
 	for (let held of stance.held.filter((one) => one.isFront === isFront)) {
 		let grip = { x: hero.x + held.x, y: hero.y + held.y, turn: held.turn };
+		if (wielded !== undefined) {
+			let { from, picture } = wielded(held.hand);
+			hold(brush, picture, { ...grip, from });
+			continue;
+		}
 		let picture = pictureOf(arms, gear, held, stance);
 		let bow = twoHanderOf(gear);
 		let piece = bow ?? weaponIn(gear, held.hand);
