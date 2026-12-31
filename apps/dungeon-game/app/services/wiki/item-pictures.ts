@@ -46,7 +46,7 @@ const DRAWINGS: ReadonlyMap<string, Art> = new Map<string, Art>([
 	["lost-bag", BAG],
 	["campfire", CAMPFIRE_1],
 	["passage", PASSAGE],
-	["glow", GLOW_ICON],
+	["glow", { bitmap: GLOW_ICON }],
 	...Object.entries(TROPHY_ICONS),
 	...Object.entries(PIECE_ICONS),
 	...Object.entries(SET_ICONS),

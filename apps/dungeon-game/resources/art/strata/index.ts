@@ -6,35 +6,38 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { NewStyleId } from "~/app/services/game/world/types";
 
 import type { Palette } from "../sprite";
-import type { TileSet } from "../tiles";
 
+import { readerOf } from "../bitmap";
 import { drawOddities } from "../oddities/index";
 import { STYLE_LOOKS } from "../styles/looks";
 import { DUNGEON_PALETTES, DUNGEON_TILES } from "../tiles";
+import { join, repaint, wear } from "../tileset";
 
 import type { DoorLook } from "./doors";
-import type { Swatch, Swatches } from "./grounds/index";
-import type { Kit } from "./kit";
+import type { Swatches } from "./grounds/index";
 import type { Glow, Stratum, StratumId } from "./stratum";
 import type { TerrainId } from "./terrain";
 import type { Ways } from "./ways";
 
 import { drawCrystal } from "./crystal";
-import { doorOf, drawDoors, drawFrames, drawSeals } from "./doors";
+import { doorOf, drawDoors, drawFrames } from "./doors";
 import { dyeFloor } from "./dye";
 import { createForest } from "./forest";
 import { createForge } from "./forge";
 import { createFrozen } from "./frozen";
 import { drawGrounds } from "./grounds/index";
 import { drawHazards } from "./hazards";
-import { joinKits, mixPaint } from "./kit";
+import { mixPaint } from "./kit";
 import { drawRemains } from "./remains";
 import { drawBreaking } from "./rubble";
 import { createRuins } from "./ruins";
-import { drawStory } from "./story";
+import { drawSeals } from "./seal";
+import { STORY_TILES } from "./story";
 import { drawTerrain } from "./terrain";
 import { drawWays } from "./ways";
 
@@ -49,9 +52,10 @@ export const STRATUM_TERRAINS: Readonly<Record<StratumId, ReadonlyArray<TerrainI
 
 /** The caves as a stratum, with today's tiles and today's light, in one of their sets of colors. */
 function createCaves(colors = 0): Stratum {
+	let palette = DUNGEON_PALETTES[colors % DUNGEON_PALETTES.length]!;
 	return {
-		tiles: DUNGEON_TILES,
-		palette: DUNGEON_PALETTES[colors % DUNGEON_PALETTES.length]!,
+		tiles: wear(Object.entries(DUNGEON_TILES), palette),
+		palette,
 		light: {
 			night: { color: "#1a1733", strength: 0.95 },
 			vein: {
@@ -107,7 +111,12 @@ function drawPlace(
 	let drawn = look?.draw() ?? DRAWN[id](colors);
 	if (!isDyed) return { ...drawn, grounds: null };
 	let kit = dyeFloor(drawn, style ?? id, { isBelow });
-	return { ...kit, light: drawn.light, grounds: drawGrounds(style ?? id, kit, { isBelow }) };
+	return {
+		palette: kit.palette,
+		tiles: kit.tiles,
+		light: drawn.light,
+		grounds: drawGrounds(style ?? id, kit.floor, { isBelow }),
+	};
 }
 
 /** A stratum with everything its rooms can hold. */
@@ -122,21 +131,20 @@ function complete(
 	door: DoorLook,
 	terrains: ReadonlyArray<TerrainId>,
 ): WholeStratum {
-	let kit = joinKits(
-		{
-			tiles: { ...tiles, ...drawBreaking(tiles), ...drawFrames(tiles) },
-			palette,
-		},
+	let whole = join(
+		tiles,
+		drawBreaking({ palette, tiles }),
+		drawFrames({ palette, tiles }),
 		...terrains.map(drawTerrain),
 		drawHazards(palette),
 		drawDoors(door),
 		drawSeals(),
-		drawStory(),
+		STORY_TILES,
 		drawCrystal(),
 		drawRemains(),
 		drawOddities(),
 	);
-	return { ...kit, grounds, light, terrains, ways: drawWays(palette) };
+	return { tiles: whole, palette, grounds, light, terrains, ways: drawWays(palette) };
 }
 
 /**
@@ -173,9 +181,15 @@ function sink(palette: Palette, share: number): Palette {
 	);
 }
 
+/** The color the crystal of a tile takes in the Abyss, by the names it has in a bitmap; none for tiles without crystal. */
+function redden(colors: Palette): Palette {
+	let { default: red } = readerOf(ABYSS_CRYSTAL).palettes;
+	return Object.fromEntries(Object.entries(red).filter(([name]) => name in colors));
+}
+
 /** Darkens the other grounds of a style as much as its floor. */
 function sinkGrounds({ others: [one, other], path }: Swatches): Swatches {
-	let dark = ({ grid, palette }: Swatch) => ({ grid, palette: sink(palette, ABYSS.floor) });
+	let dark = (swatch: Bitmap) => swatch.recolor(sink(swatch.colors, ABYSS.floor));
 	return { others: [dark(one), dark(other)], path: dark(path) };
 }
 
@@ -197,20 +211,19 @@ export function createAbyss(
 ): WholeStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
 	let { grounds, light, palette, tiles } = drawPlace(stratum, { isBelow: true, isDyed, style });
-	let pick = (isFloor: boolean): TileSet =>
-		Object.fromEntries(
-			Object.entries(tiles).filter(([name]) => FLOOR_TILES.test(name) === isFloor),
-		);
-	let mixed: Kit = joinKits(
-		{ tiles: pick(false), palette: { ...sink(palette, ABYSS.walls), ...ABYSS_CRYSTAL } },
-		{ tiles: pick(true), palette: sink(palette, ABYSS.floor) },
-	);
+	let pick = (isFloor: boolean) =>
+		Object.entries(tiles).filter(([name]) => FLOOR_TILES.test(name) === isFloor);
+	let dark: Palette = { ...sink(palette, ABYSS.walls), ...ABYSS_CRYSTAL };
 	let vein: Glow = { ...light.vein, tint: "#ff4c90", pace: 0.09 };
 	let terrains = [...new Set(rules.flatMap((id) => STRATUM_TERRAINS[id]))];
 	let floor = rules.map((id) => DRAWN[id]().light.floor).find((glow) => glow !== null);
 	return complete(
 		{
-			...mixed,
+			tiles: join(
+				repaint(pick(false), (colors) => ({ ...sink(colors, ABYSS.walls), ...redden(colors) })),
+				repaint(pick(true), (colors) => sink(colors, ABYSS.floor)),
+			),
+			palette: dark,
 			grounds: grounds === null ? null : sinkGrounds(grounds),
 			light: {
 				night: { color: "#251038", strength: 0.96 },
@@ -223,7 +236,8 @@ export function createAbyss(
 	);
 }
 
-export { DOOR_FRAMES, DOOR_PLACES, layDoor, layFrame, SEAL_FRAMES } from "./doors";
+export { DOOR_FRAMES, DOOR_PLACES, layDoor, layFrame } from "./doors";
+export { SEAL_FRAMES } from "./seal";
 export { SLITS, SPIKES } from "./hazards";
 export { createRefuge, layCity, layHall, laySafeZone, laySanctuary, REFUGE_SIZES } from "./refuge";
 export type { CityPlan, RefugeLayout } from "./refuge";

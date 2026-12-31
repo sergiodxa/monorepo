@@ -6,11 +6,12 @@
  */
 
 import type { Fullness } from "../home";
-import type { Drawing } from "../item";
 import type { Palette } from "../sprite";
+import type { Family } from "../tileset";
 
 import { FULLNESS } from "../home";
 import { Sketch } from "../sketch";
+import { familyOf } from "../tileset";
 
 /** The wood, the gold, the velvet behind the glass and what stands before it. */
 const COLORS: Palette = {
@@ -156,7 +157,7 @@ function drawShowcase(fullness: Fullness): Sketch {
 }
 
 /** The case at each fullness, from empty to full. */
-export const SHOWCASES: ReadonlyArray<Drawing> = FULLNESS.map((fullness) => ({
-	grid: drawShowcase(fullness).grid(),
-	palette: COLORS,
-}));
+export const SHOWCASES: Family = familyOf(
+	Object.fromEntries(FULLNESS.map((fullness) => [fullness, drawShowcase(fullness)])),
+	COLORS,
+);

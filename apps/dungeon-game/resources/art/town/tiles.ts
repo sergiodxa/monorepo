@@ -6,10 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { TileSet } from "../tiles";
+import type { Family, Tiles } from "../tileset";
 
 import { BOARD_TILES } from "../interior/board";
-import { VEINS } from "../tiles";
+import { VEINS } from "../tiles/veins";
+import { familyOf, join } from "../tileset";
 
 import { BUILDING_TILES } from "./buildings";
 import { FEAST_TILES } from "./feast";
@@ -18,6 +19,7 @@ import { GROUND_TILES } from "./ground";
 import { INN_TILES } from "./inn";
 import { KEEPSAKE_TILES } from "./keepsakes";
 import { litTiles } from "./lights";
+import { TOWN_PALETTE } from "./palette";
 import { PLACE_TILES } from "./places";
 import { PROP_TILES } from "./props";
 import { RANCH_TILES } from "./ranch";
@@ -29,30 +31,33 @@ import { WALL_TILES } from "./wall";
 const CRYSTAL: Readonly<Record<string, string>> = { 1: "g", 2: "!", 3: "?" };
 
 /** The crystals of the dungeon, which also grow on the rock over its entrance. */
-const CRYSTALS: TileSet = Object.fromEntries(
-	Object.entries(VEINS).map(([name, grid]) => [
-		name,
-		grid.map((row) => row.replace(/[123]/g, (key) => CRYSTAL[key]!)),
-	]),
+const CRYSTALS: Family = familyOf(
+	Object.fromEntries(
+		Object.entries(VEINS).map(([name, grid]) => [
+			name,
+			grid.map((row) => row.replace(/[123]/g, (key) => CRYSTAL[key]!)),
+		]),
+	),
+	TOWN_PALETTE,
 );
 
 /** The tiles of the town, by name, without their lit glass. */
-const UNLIT: TileSet = {
-	...GROUND_TILES,
-	...BUILDING_TILES,
-	...PROP_TILES,
-	...BOARD_TILES,
-	...ROCK_TILES,
-	...WALL_TILES,
-	...GARDEN_TILES,
-	...CRYSTALS,
-	...SERVICE_TILES,
-	...INN_TILES,
-	...FEAST_TILES,
-	...KEEPSAKE_TILES,
-	...PLACE_TILES,
-	...RANCH_TILES,
-};
+const UNLIT: Tiles = join(
+	GROUND_TILES,
+	BUILDING_TILES,
+	PROP_TILES,
+	BOARD_TILES,
+	ROCK_TILES,
+	WALL_TILES,
+	GARDEN_TILES,
+	CRYSTALS,
+	SERVICE_TILES,
+	INN_TILES,
+	FEAST_TILES,
+	KEEPSAKE_TILES,
+	PLACE_TILES,
+	RANCH_TILES,
+);
 
 /** The tiles of the town, by name, with the ones that show its windows and lamps lit. */
-export const TOWN_TILES: TileSet = { ...UNLIT, ...litTiles(UNLIT) };
+export const TOWN_TILES: Tiles = join(UNLIT, litTiles(UNLIT));

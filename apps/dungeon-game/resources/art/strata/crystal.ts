@@ -14,10 +14,10 @@ import { TILE } from "~/app/services/game/floor";
 
 import type { Layout, Placement } from "../layout";
 import type { Palette } from "../sprite";
+import type { Family } from "../tileset";
 
 import { grain, Sketch, TILE as CELL } from "../sketch";
-
-import type { Kit } from "./kit";
+import { familyOf } from "../tileset";
 
 /** The rows of a vein, which takes the whole height of the far wall. */
 const ROWS = 2;
@@ -151,7 +151,7 @@ function drawVein(shards: ReadonlyArray<Shard>, width: Width): Sketch {
 }
 
 /** Draws every vein, asleep and awake. */
-export function drawCrystal(): Kit {
+export function drawCrystal(): Family {
 	let tiles: Record<string, string[]> = {};
 	for (let width of WIDTHS) {
 		for (let [index, shards] of VEINS[width].entries()) {
@@ -163,7 +163,7 @@ export function drawCrystal(): Kit {
 			Object.assign(tiles, asleep.cut(name), awake.cut(`${name}-awake`));
 		}
 	}
-	return { tiles, palette: COLORS };
+	return familyOf(tiles, COLORS);
 }
 
 /** A vein in the wall of a room. */
@@ -188,7 +188,7 @@ function layTiles(name: string, from: Vector, width: Width): Placement[] {
 }
 
 /** The tiles the drawings have. */
-const NAMES: ReadonlySet<string> = new Set(Object.keys(drawCrystal().tiles));
+const NAMES: ReadonlySet<string> = new Set(drawCrystal().frames);
 
 /** The kinds of room whose far wall is taken by what people or lords put on it. */
 const COVERED: ReadonlyArray<RoomWorld["kind"]> = ["safe", "city", "hall", "sanctuary", "lair"];

@@ -25,7 +25,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** Where each column of basalt begins across a tile, and where the last one ends. */
 const COLUMNS = [0, 7, 16, 24, 32] as const;
@@ -291,7 +292,7 @@ function drawTiles(): TileSet {
 		"step-h": drawBridge(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "r", b: "d" })),
+			CRACKS.map((crack) => rekey(crack, { d: "r", b: "d" })),
 		),
 		...nameMarks("moss", [
 			drawScatter([
@@ -388,7 +389,7 @@ const PALETTE: Palette = {
 /** The look of the Rivers of Lava. */
 export const RIVERS_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#380f0d", strength: 0.93 },

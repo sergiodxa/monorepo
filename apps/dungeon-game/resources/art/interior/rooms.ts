@@ -15,7 +15,7 @@ import { ROOM, TILE } from "~/app/services/game/floor";
 
 import type { Palette } from "../sprite";
 import type { Statue } from "../statues/statue";
-import type { TileSet } from "../tiles";
+import type { Tiles } from "../tileset";
 
 import { GOD_STATUES, UNCARVED } from "../gods";
 import { FULLNESS, SHELF_CORNER } from "../home";
@@ -542,7 +542,7 @@ function hasCounter(id: RoomId): id is keyof typeof COUNTERS {
 }
 
 /** The counter of a building, with bars over the bank's. */
-function placeCounter(id: keyof typeof COUNTERS, sheet: TileSet): Furniture {
+function placeCounter(id: keyof typeof COUNTERS, sheet: Tiles): Furniture {
 	let { cloth, from, goods, to } = COUNTERS[id];
 	let tiles = Array.from({ length: to - from + 1 }, (_, index) =>
 		placePiece(`counter-${cloth}`, from + index, COUNTER_FOOT - 2, sheet),
@@ -628,7 +628,7 @@ function isShowcase([name]: Standing): boolean {
 /** What fills up at home, by the cases it is made of and their upper left corner in tiles, at each fullness. */
 function placeCases(
 	cases: ReadonlyArray<readonly [...piece: Flat, foot: number]>,
-	sheet: TileSet,
+	sheet: Tiles,
 ): Furniture[] {
 	return FULLNESS.map((fullness) => ({
 		foot: Math.max(...cases.map(([, , , foot]) => foot)) * TILE,
@@ -639,12 +639,12 @@ function placeCases(
 }
 
 /** The shelf of the first room at each fullness; the rest of that room is in its picture. */
-export function firstShelf(sheet: TileSet): Furniture[] {
+export function firstShelf(sheet: Tiles): Furniture[] {
 	return placeCases([["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6]], sheet);
 }
 
 /** Furnishes a room with the pieces of the sheet that `createFurniture` draws. */
-export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
+export function furnishRoom(id: RoomId, sheet: Tiles): FurnishedRoom {
 	let { flat, spots, standing } = PLANS[id];
 	let placesOf = (kind: string) =>
 		flat

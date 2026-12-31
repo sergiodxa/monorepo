@@ -17,7 +17,7 @@ import type { Kit } from "../strata/kit";
 import type { Stand } from "../town/build";
 import type { TownLight } from "../town/lights";
 
-import { joinKits } from "../strata/kit";
+import { cutWhole, join } from "../tileset";
 import { Stack } from "../town/build";
 
 import type { Prop, Scenery } from "./scenery";
@@ -54,13 +54,8 @@ export function withHandmade(kit: Kit, style: StyleId): Kit {
 		let { flat, stands } = SCENERIES[id];
 		return [...flat, ...stands].map((prop) => ({ id, prop }));
 	});
-	return joinKits(
-		kit,
-		...props.map(({ id, prop }) => {
-			let drawing = prop.draw();
-			return { tiles: drawing.cut(tileOf(id, prop)), palette: drawing.palette };
-		}),
-	);
+	let made = props.map(({ id, prop }) => cutWhole(tileOf(id, prop), prop.draw()));
+	return { palette: kit.palette, tiles: join(kit.tiles, ...made) };
 }
 
 /** Where everything of a room made by hand goes, or nothing in any other room. */

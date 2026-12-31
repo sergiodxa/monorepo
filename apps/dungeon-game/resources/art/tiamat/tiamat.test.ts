@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { expectWhole, keysOn } from "~/app/test/tiles";
+
 import { DUNGEON_PALETTES } from "../tiles";
 
 import type { DoorState } from "./door";
@@ -60,8 +62,8 @@ describe("the door of the lair", () => {
 describe("the lair", () => {
 	test("has a color for every key of its tiles", () => {
 		let { palette, tiles } = createLair();
-		let keys = new Set(Object.values(tiles).flatMap((grid) => Array.from(grid.join(""))));
-		keys.delete(".");
+		for (let [name, tile] of Object.entries(tiles)) expectWhole(tile, name);
+		let keys = keysOn(...Object.values(tiles));
 		expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
 	});
 

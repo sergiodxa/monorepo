@@ -6,11 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Vector } from "~/app/services/game/types";
 
-import type { Grid, Palette } from "../sprite";
+import type { Palette } from "../sprite";
 
-import { grain, Sketch, TILE } from "../sketch";
+import { bitmapOf } from "../bitmap";
+import { grain, TILE } from "../sketch";
 
 /** The six colors of a material, from its darkest to its lightest. */
 export type Material = readonly [string, string, string, string, string, string];
@@ -182,7 +185,7 @@ export class Sculpture {
 	#keys: string[][];
 	#names: ReadonlyArray<string>;
 	/** The colors of its keys. */
-	readonly palette: Palette;
+	#palette: Palette;
 
 	/** Starts empty, of a size in tiles and with the materials its shapes are made of. */
 	constructor(
@@ -193,7 +196,7 @@ export class Sculpture {
 		this.#keys = Array.from({ length: rows * TILE }, () => Array(columns * TILE).fill("."));
 		this.#names = Object.keys(materials);
 		let colors = Object.values(materials).flat();
-		this.palette = {
+		this.#palette = {
 			...SHARED,
 			...Object.fromEntries(
 				colors.map((paint, at) => [String.fromCharCode(FIRST_KEY + at), paint]),
@@ -233,16 +236,8 @@ export class Sculpture {
 		return this;
 	}
 
-	/** Its tiles by their column and row, the empty ones too, so whoever lays it needs only its size. */
-	cut(name: string): Record<string, Grid> {
-		let sketch = new Sketch(this.rows * TILE, this.columns * TILE);
-		let tiles = sketch.each((x, y) => this.#keys[y]![x]!).cut(name);
-		let empty = Array.from({ length: TILE }, () => ".".repeat(TILE));
-		for (let row = 0; row < this.rows; row++) {
-			for (let column = 0; column < this.columns; column++) {
-				tiles[`${name}-${column}-${row}`] ??= empty;
-			}
-		}
-		return tiles;
+	/** What is drawn so far, whole and in the colors of its materials. */
+	bitmap(): Bitmap {
+		return bitmapOf({ grid: this.#keys.map((row) => row.join("")), palette: this.#palette });
 	}
 }

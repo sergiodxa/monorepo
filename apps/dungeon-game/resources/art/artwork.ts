@@ -9,9 +9,6 @@
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Sprite } from "@sdxc/pixel-art/sprite";
 
-import { Canvas } from "@sdxc/raster";
-import { unwrap } from "@sdxc/result";
-
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { HomeStage } from "~/app/services/game/economy/state";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
@@ -23,7 +20,6 @@ import type { GodId, Room, Vector } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { HOME_STAGES } from "~/app/services/game/economy/state";
-import { SCREEN } from "~/app/services/game/floor";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 import { homeRoomOf, stageOf } from "~/app/services/game/homes";
 import { SANCTUARIES } from "~/app/services/game/lords/balance";
@@ -48,7 +44,7 @@ import type { Grid, Palette, Picture } from "./sprite";
 import type { StratumPictures } from "./strata/gallery";
 import type { LookedAt } from "./strata/paint";
 import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
-import type { TileSet } from "./tiles";
+import type { Tiles } from "./tileset";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
 import type { HeldTrophy } from "./trophies";
@@ -70,7 +66,7 @@ import {
 import { SHIELDS } from "./gear";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroPalette, heroPoses } from "./hero";
-import { furnish } from "./home";
+import { paintFurniture } from "./home";
 import { paintGrid } from "./imprint";
 import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
@@ -89,12 +85,13 @@ import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { platesOf } from "./plates";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
-import { DETAIL, enlarge, showPixels, toPicture } from "./sprite";
+import { DETAIL, enlarge, showPixels } from "./sprite";
 import * as stairs from "./stairs";
 import { Gallery } from "./strata/gallery";
 import { lookOf } from "./strata/paint";
 import { assembleWorldRoom, pillarsOf, sketchOf, stateOf } from "./strata/pictures";
-import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./tiles";
+import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_TILES } from "./tiles";
+import { wear } from "./tileset";
 import { MOMENTS, paintFlame, paintWarmth } from "./torch";
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
@@ -147,9 +144,11 @@ async function render(art: Art): Promise<Picture> {
 }
 
 /** Paints a tilesheet when it is its turn. */
-async function createSheet(tiles: TileSet, palette: Palette): Promise<Tilesheet> {
+async function createSheet(tiles: Tiles, palette?: Palette): Promise<Tilesheet> {
 	await breathe();
-	return await Tilesheet.create(tiles, palette);
+	return await Tilesheet.create(
+		palette === undefined ? tiles : wear(Object.entries(tiles), palette),
+	);
 }
 
 /** The elements that have a sanctuary. */
@@ -581,10 +580,8 @@ async function renderLights(): Promise<Lights> {
 }
 
 /** Renders the furniture of the home on a picture the size of its room. */
-async function renderFurniture(): Promise<Picture> {
-	let canvas = new Canvas(SCREEN.width * DETAIL, SCREEN.height * DETAIL);
-	furnish(canvas);
-	return unwrap(await toPicture(canvas));
+function renderFurniture(): Picture {
+	return showPixels(paintFurniture());
 }
 
 /** Paints the homes and the bank: the sheet of all furniture, and the walls of each. */
@@ -594,14 +591,14 @@ async function renderRooms(): Promise<{
 	shelf: Furniture[];
 	walls: Record<WallsId, Tilesheet>;
 }> {
-	let kit = createFurniture();
-	let furnished = ROOM_IDS.map((id) => [id, furnishRoom(id, kit.tiles)] as const);
+	let furniture = createFurniture();
+	let furnished = ROOM_IDS.map((id) => [id, furnishRoom(id, furniture)] as const);
 	let walls = Object.entries(WALLS).map(
 		async ([id, palette]) => [id, await createSheet(HOME_TILES, palette)] as const,
 	);
 	return {
-		sheet: await createSheet(kit.tiles, kit.palette),
-		shelf: firstShelf(kit.tiles),
+		sheet: await createSheet(furniture),
+		shelf: firstShelf(furniture),
 		rooms: Object.fromEntries(furnished.map(([id, { interior }]) => [id, interior])) as Record<
 			RoomId,
 			Interior
@@ -631,12 +628,11 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		...Object.entries(single).map(async ([name, item]) => [name, await render(item)]),
 		...Object.entries(stairs).map(async ([name, stair]) => [
 			name,
-			await render({ ...stair, detail: 2 }),
+			await render({ bitmap: stair, detail: 2 }),
 		]),
 	];
 	let [
 		home,
-		furniture,
 		dungeon,
 		lights,
 		skeletons,
@@ -652,8 +648,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		shop,
 		church,
 	] = await Promise.all([
-		createSheet(HOME_TILES, HOME_PALETTE),
-		renderFurniture(),
+		createSheet(HOME_TILES),
 		Promise.all(DUNGEON_PALETTES.map((palette) => createSheet(DUNGEON_TILES, palette))),
 		renderLights(),
 		renderFoe(SKELETON_FRAMES, FOE_PALETTES),
@@ -669,6 +664,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		createSheet(HOME_TILES, INTERIOR_PALETTES.shop),
 		createSheet(DUNGEON_TILES, CHURCH_PALETTE),
 	]);
+	let furniture = renderFurniture();
 	let allies = Object.fromEntries(
 		await Promise.all(
 			Object.entries(ALLY_LOOKS).map(async ([kind, look]) => [kind, await renderAlly(look)]),

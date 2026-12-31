@@ -11,7 +11,8 @@ import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
-import { DUNGEON_TILES } from "../tiles";
+import { CRACKS } from "../tiles/marks";
+import { familyOf, join } from "../tileset";
 
 import type { Stratum } from "./stratum";
 import type { Skin } from "./walls";
@@ -284,7 +285,7 @@ function drawTiles(): TileSet {
 		"step-h": drawStep(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, AS_ROOT)),
+			CRACKS.map((crack) => rekey(crack, AS_ROOT)),
 		),
 		...nameMarks("moss", [
 			drawScatter([
@@ -399,7 +400,7 @@ const PALETTE: Palette = {
 /** The buried forest. */
 export function createForest(): Stratum {
 	return {
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#0b231a", strength: 0.95 },

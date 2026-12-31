@@ -7,8 +7,8 @@
  */
 
 import type { Ring } from "../room";
-import type { Palette } from "../sprite";
-import type { TileSet } from "../tiles";
+
+import type { Kit } from "./kit";
 
 /** The strata by name, in no order: the seed decides which one comes first. */
 export const STRATUM_IDS = ["caves", "forest", "ruins", "forge", "frozen"] as const;
@@ -42,9 +42,7 @@ export interface StratumLight {
 	floor: Glow | null;
 }
 
-/** A stratum, ready to paint. */
-export interface Stratum {
-	tiles: TileSet;
-	palette: Palette;
+/** The walls and the floor of a stratum. */
+export interface Stratum extends Kit {
 	light: StratumLight;
 }

@@ -24,7 +24,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** The measures of a mushroom of the wall: its middle, the line of its rim, and half its width and its height. */
 interface Cap {
@@ -317,7 +318,7 @@ function drawTiles(): TileSet {
 		"step-h": drawStep(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "d", b: "e" })),
+			CRACKS.map((crack) => rekey(crack, { d: "d", b: "e" })),
 		),
 		...nameMarks("moss", [
 			drawScatter([
@@ -443,7 +444,7 @@ const DOOR: DoorLook = {
 export const MARSH_LOOK: StyleLook = {
 	door: DOOR,
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#0e2322", strength: 0.95 },

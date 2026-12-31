@@ -6,12 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { DenId } from "~/app/services/game/world/types";
 
 import type { Pixels } from "../sprite";
 import type { Kit } from "../strata/kit";
 
-import { joinKits } from "../strata/kit";
+import { halves, join } from "../tileset";
 
 import { DenPaper } from "./brush";
 import { FAFNIR_DEN } from "./fafnir";
@@ -25,10 +27,8 @@ import { TYPHON_DEN } from "./typhon";
 export interface DenLook {
 	/** Paints what lies on its floor and hangs from its far wall. */
 	paint: (paper: DenPaper) => void;
-	/** Draws its pillar, a tile wide and two tall. */
-	pillar: () => Kit["tiles"][string];
-	/** The colors of its pillar. */
-	palette: Kit["palette"];
+	/** Its pillar, a tile wide and two tall. */
+	pillar: Bitmap;
 }
 
 /** The look of each den. */
@@ -50,9 +50,6 @@ export function paintDen(id: DenId): Pixels {
 
 /** Puts the pillar of a den in the place of the ones of its style. */
 export function dressDen<T extends Kit>(stratum: T, id: DenId): T {
-	let { palette, pillar } = DEN_LOOKS[id];
-	let grid = pillar();
-	let half = grid.length / 2;
-	let tiles = { "pillar-upper": grid.slice(0, half), "pillar-lower": grid.slice(half) };
-	return { ...stratum, ...joinKits(stratum, { tiles, palette }) };
+	let { pillar } = DEN_LOOKS[id];
+	return { ...stratum, tiles: join(stratum.tiles, halves("pillar", pillar)) };
 }

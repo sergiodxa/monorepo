@@ -23,7 +23,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** A skull that looks out of the wall. */
 const SKULL: Grid = [
@@ -229,10 +230,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawSlab),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[rib, 5, 6],
@@ -324,7 +322,7 @@ const PALETTE: Palette = {
 /** The look of the style. */
 export const CATACOMBS_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#141b30", strength: 0.95 },

@@ -1,40 +1,40 @@
 /**
- * Joins drawings made apart on one tilesheet. Every kit keeps its own colors, because the keys of the
- * ones that join are written again with keys that nothing else has.
+ * Joins drawings made apart on one tilesheet, where every one keeps its own colors, and mixes the colors that places
+ * are painted with.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
+import type { Tiles } from "../tileset";
 
-import { rekey } from "./texture";
+import { bitmapOf } from "../bitmap";
 
-/** Some tiles with their colors. */
+/** Some tiles, each one with its own colors. */
 export interface Kit {
-	tiles: TileSet;
+	tiles: Tiles;
+	/** The colors of the first ones by their keys, for whatever is made in the same stone. */
 	palette: Palette;
 }
 
-/** The first key given to a kit that joins, in the block Unicode keeps for private use. */
-const FIRST_KEY = 0xe000;
+/** Some tiles that may still be written as rows with the keys of a palette. */
+interface Drawn {
+	tiles: TileSet | Tiles;
+	palette: Palette;
+}
 
-/** Joins some kits in one. The first keeps its keys, so what is drawn with them stays readable. */
-export function joinKits(first: Kit, ...others: ReadonlyArray<Kit>): Kit {
-	let next = FIRST_KEY;
-	for (let key of Object.keys(first.palette)) next = Math.max(next, key.charCodeAt(0) + 1);
+/** Joins some kits in one, which keeps the palette of the first. A tile takes the place of an earlier one with its name. */
+export function joinKits(first: Kit, ...others: ReadonlyArray<Drawn>): Kit {
 	let tiles = { ...first.tiles };
-	let palette = { ...first.palette };
-	for (let kit of others) {
-		let keys: Record<string, string> = {};
-		for (let [key, paint] of Object.entries(kit.palette)) {
-			keys[key] = String.fromCharCode(next++);
-			palette[keys[key]] = paint;
-		}
-		for (let [name, grid] of Object.entries(kit.tiles)) tiles[name] = rekey(grid, keys);
+	for (let { palette, tiles: more } of others) {
+		for (let [name, tile] of Object.entries(more))
+			tiles[name] = tile instanceof Bitmap ? tile : bitmapOf({ grid: tile, palette });
 	}
-	return { tiles, palette };
+	return { tiles, palette: first.palette };
 }
 
 /** The red, green and blue of a color written as `#rrggbb`, and the rest of it as it is. */

@@ -6,11 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { grain, Sketch, TILE } from "../sketch";
+import { grain } from "../sketch";
 
 import type { DenPaper, Spot } from "./brush";
 
-import { curve, MIDDLE, SIZE } from "./brush";
+import { MIDDLE, SIZE, curve } from "./brush";
+import { NIDHOGG_PILLAR } from "./pillars/nidhogg";
 
 import type { DenLook } from "./index";
 
@@ -102,6 +103,7 @@ const SKULL = [
 	"...0a0a00...",
 	"...000000...",
 ];
+
 const LONG_BONE = [
 	".00.........00..",
 	"0aa0.......0aa0.",
@@ -111,6 +113,7 @@ const LONG_BONE = [
 	"0bb0.......0bb0.",
 	".00.........00..",
 ];
+
 const BONES = { 0: "#1c1220", a: "#e0d0b4", b: "#a08c84" };
 
 /** Where they lie. */
@@ -180,24 +183,6 @@ function twistRoot(paper: DenPaper, [from, to]: Spot): void {
 	});
 }
 
-/** The pillar of the den: a root that goes up, almost gnawed through at its waist. */
-function drawStump(): string[] {
-	return new Sketch(TILE * 2)
-		.each((x, y) => {
-			let waist = Math.abs(y - 30) / 30;
-			let half = 4 + waist * waist * 9 + Math.sin(y * 0.6) * 0.8;
-			let across = x - 15.5 - Math.sin(y * 0.1) * 1.5;
-			if (y > 61 || Math.abs(across) > half) return null;
-			if (Math.abs(across) > half - 1 || y === 61) return "0";
-			if (y > 21 && y < 39) return (y + Math.floor(x / 3)) % 5 === 0 ? "f" : "e";
-			let fiber = (across / half) * 3 + Math.sin(y * 0.16);
-			if (Math.abs(fiber - Math.round(fiber)) < 0.14) return "c";
-			if (across < -half * 0.35) return "a";
-			return across < half * 0.4 ? "b" : "c";
-		})
-		.grid();
-}
-
 /** The den of Nidhogg. */
 export const NIDHOGG_DEN: DenLook = {
 	paint(paper) {
@@ -216,13 +201,5 @@ export const NIDHOGG_DEN: DenLook = {
 		twistRoot(paper.onWall(), [292, 418]);
 		twistRoot(paper, [570, 784]);
 	},
-	pillar: drawStump,
-	palette: {
-		0: "#180e18",
-		a: "#b48a68",
-		b: "#7c5848",
-		c: "#4c3438",
-		e: "#e4c48c",
-		f: "#a87c50",
-	},
+	pillar: NIDHOGG_PILLAR,
 };

@@ -39,7 +39,7 @@ export function colorsOf<Color extends string>(
 }
 
 /** What a bitmap reads the rows of a palette with. */
-interface Reader {
+export interface Reader {
 	palettes: { default: Record<string, string> };
 	keys: Record<string, string>;
 }
@@ -48,7 +48,7 @@ interface Reader {
 const READERS = new WeakMap<Palette, Reader>();
 
 /** What reads the rows of a palette. A color is named after its key, with a word before it since a digit alone cannot name one. */
-function readerOf(palette: Palette): Reader {
+export function readerOf(palette: Palette): Reader {
 	let known = READERS.get(palette);
 	if (known !== undefined) return known;
 	let named = Object.entries<string | undefined>(palette)

@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { TILE } from "~/app/services/game/floor";
 import { BUILDINGS as BASES, PROPS, ROOF_ROWS, TOWN_GROUND } from "~/app/services/game/town";
+import { expectWhole, keysOn } from "~/app/test/tiles";
 
 import { TILE as CELL } from "../sketch";
 
@@ -32,13 +33,13 @@ function standingAt(column: number, row: number) {
 }
 
 describe("the tilesheet of the town", () => {
-	test.each(Object.entries(TOWN_TILES))("%s is whole and has a color for each key", (_, grid) => {
-		expect(grid).toHaveLength(CELL);
-		for (let row of grid) {
-			expect(row).toHaveLength(CELL);
-			for (let key of row) expect(key === "." || key in TOWN_PALETTE).toBe(true);
-		}
-	});
+	test.each(Object.entries(TOWN_TILES))(
+		"%s is whole and has a color for each key",
+		(name, tile) => {
+			expectWhole(tile, name, { width: CELL, height: CELL });
+			for (let key of keysOn(tile)) expect(key in TOWN_PALETTE).toBe(true);
+		},
+	);
 });
 
 describe.each(HOME_STAGES)("the town with the %s", (stage) => {

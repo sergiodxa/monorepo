@@ -7,10 +7,10 @@
  */
 
 import type { Grid, Palette } from "../sprite";
+import type { Family } from "../tileset";
 
 import { grain, Sketch, TILE } from "../sketch";
-
-import type { Kit } from "./kit";
+import { familyOf } from "../tileset";
 
 /** Stone and earth. */
 const COLORS: Palette = {
@@ -47,7 +47,7 @@ function drawGrave(isOpen: boolean): Sketch {
 }
 
 /** Draws a grave before and after someone took what was left in it. */
-export function drawRemains(): Kit {
+export function drawRemains(): Family {
 	let tiles: Record<string, Grid> = {};
 	for (let [name, isOpen] of [
 		["grave", false],
@@ -57,5 +57,5 @@ export function drawRemains(): Kit {
 		tiles[`${name}-upper`] = sketch.tile(0);
 		tiles[`${name}-lower`] = sketch.tile(1);
 	}
-	return { tiles, palette: COLORS };
+	return familyOf(tiles, COLORS);
 }

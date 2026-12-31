@@ -18,11 +18,11 @@ import { stratumOfStyle } from "~/app/services/game/world/strata";
 import { NEW_STYLES } from "~/app/services/game/world/types";
 import { readyProgress } from "~/app/test/game";
 import { MATTERS, MOST_LOST, standsOut } from "~/app/test/seen";
+import { paintsOf } from "~/app/test/tiles";
 
 import type { Pixels } from "../../sprite";
 import type { WholeStratum } from "../index";
 
-import { paintGrid } from "../../imprint";
 import { layRoom } from "../../layout";
 import { TILE as CELL } from "../../sketch";
 import { createStratum } from "../index";
@@ -81,22 +81,23 @@ function draw(style: StyleId, isDyed: boolean): WholeStratum {
 /** The grounds of a style as numbers. */
 function paint({ grounds }: WholeStratum): PaintedGrounds {
 	let [one, other] = grounds!.others;
-	return { others: [paintGrid(one), paintGrid(other)], path: paintGrid(grounds!.path) };
+	return { others: [one.toImage(), other.toImage()], path: grounds!.path.toImage() };
 }
 
 /** How many pixels go by between two that are looked at, a number no drawing repeats at. */
 const LOOKED = 5;
 
 /** Adds the paints of a room to the ones of its usual floor, which shows wherever the others are clear. */
-function coversOf({ palette, tiles }: WholeStratum, room: Grounded, laid: Pixels | null): Covers {
+function coversOf({ tiles }: WholeStratum, room: Grounded, laid: Pixels | null): Covers {
 	let counts = new Map<string, number>();
 	for (let { tile, x, y } of floorOf(room)) {
 		if (!tile.startsWith("slab-")) continue;
-		for (let [row, line] of tiles[tile]!.entries()) {
-			for (let column = row % LOOKED; column < line.length; column += LOOKED) {
+		let slab = paintsOf(tiles[tile]!);
+		for (let row = 0; row < CELL; row++) {
+			for (let column = row % LOOKED; column < CELL; column += LOOKED) {
 				let at =
 					laid && (((y / UNITS) * CELL + row) * laid.width + (x / UNITS) * CELL + column) * 4;
-				let under = palette[line[column]!]!;
+				let under = slab[row * CELL + column]!;
 				let paint = laid === null ? under : over(under, laid.data.subarray(at!, at! + 4));
 				counts.set(paint, (counts.get(paint) ?? 0) + 1);
 			}

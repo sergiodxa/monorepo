@@ -26,7 +26,8 @@ import {
 	swell,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** The creepers that hang from the top of a wall: the column of each, how far down it comes and how wide it is. */
 const CREEPERS = [
@@ -288,10 +289,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawMud),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawPatch(
 				[
@@ -417,7 +415,7 @@ const DOOR: DoorLook = {
 export const SWAMP_LOOK: StyleLook = {
 	door: DOOR,
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#0d2022", strength: 0.95 },

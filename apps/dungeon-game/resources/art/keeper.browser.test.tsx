@@ -25,6 +25,7 @@ import { Keeper, KEEPER } from "./keeper";
 import { pack } from "./packing";
 import { renderLight, Tilesheet } from "./room";
 import { drawGrid, showPixels } from "./sprite";
+import { drawn } from "./tileset";
 import { gather } from "./town/pictures";
 
 /** Every canvas made in this file, the ones nobody else can reach included. */
@@ -81,10 +82,12 @@ test("brings back a drawing, its tones, a light, and what is put together from t
 	let figure = unwrap(await drawGrid(["ab", ".a"], { a: "#ff0000", b: "#00ff00" }));
 	let flash = toned(figure, "flash");
 	let light = await renderLight([[4, 0.5]], "#58c8ff");
-	let sheet = await Tilesheet.create(
-		{ stone: Array.from({ length: 32 }, () => "a".repeat(32)) },
+	let row = "a".repeat(32);
+	let stone = drawn(
+		Array.from({ length: 32 }, () => row),
 		{ a: "#8080a0" },
 	);
+	let sheet = await Tilesheet.create({ stone });
 	let wall = gather(sheet, [{ tile: "stone", x: 0, y: 0 }], { x: 0, y: 0 }, { x: 32, y: 16 });
 	expectBack(KEEPER, [figure, flash, light, wall]);
 });

@@ -9,9 +9,11 @@
 import { describe, expect, test } from "vitest";
 
 import { createChurch, isSolid, SCREEN, TILE } from "~/app/services/game/floor";
+import { expectWhole, keysOn } from "~/app/test/tiles";
+
+import type { Tiles } from "../tileset";
 
 import { layRoom } from "../layout";
-import { TILE as CELL } from "../sketch";
 import { DUNGEON_TILES, HOME_TILES } from "../tiles";
 import { TOWN_PALETTE } from "../town/palette";
 
@@ -25,17 +27,13 @@ import { INTERIOR_TILES } from "./tiles";
 const TRADES: ReadonlyArray<Trade> = ["guild", "smith", "shop"];
 
 /** The keys of some tiles that have no color. */
-function uncolored(tiles: Readonly<Record<string, ReadonlyArray<string>>>, palette: object) {
-	let keys = new Set(Object.values(tiles).flatMap((grid) => Array.from(grid.join(""))));
-	return [...keys].filter((key) => key !== "." && !(key in palette));
+function uncolored(tiles: Tiles, palette: object) {
+	return [...keysOn(...Object.values(tiles))].filter((key) => !(key in palette));
 }
 
 describe("the furniture of the trades", () => {
 	test("every tile is a whole square with a color for each key", () => {
-		for (let [name, grid] of Object.entries(INTERIOR_TILES)) {
-			expect(grid, name).toHaveLength(CELL);
-			for (let row of grid) expect(row, name).toHaveLength(CELL);
-		}
+		for (let [name, tile] of Object.entries(INTERIOR_TILES)) expectWhole(tile, name);
 		expect(uncolored(INTERIOR_TILES, { ...TOWN_PALETTE, ...SUNBEAM_COLORS })).toEqual([]);
 	});
 

@@ -9,6 +9,9 @@
 import { expect, test } from "vitest";
 
 import { BOARD } from "~/app/services/game/companions/balance";
+import { paintsOf } from "~/app/test/tiles";
+
+import { TOWN_PALETTE } from "../town/palette";
 
 import { BOARD_TILES, boardTile, MOST_PAPERS } from "./board";
 import { INTERIOR_TILES } from "./tiles";
@@ -17,8 +20,8 @@ import { INTERIOR_TILES } from "./tiles";
 function paperOn(papers: number): number {
 	return Object.keys(BOARD_TILES)
 		.filter((name) => name.startsWith(`pinned-${papers}-`))
-		.flatMap((name) => [...BOARD_TILES[name]!].flatMap((row) => Array.from(row)))
-		.filter((key) => key === "A").length;
+		.flatMap((name) => paintsOf(BOARD_TILES[name]!))
+		.filter((paint) => paint === TOWN_PALETTE["A"]).length;
 }
 
 test("there is a paper for each of as many as can offer themselves", () => {

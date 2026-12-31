@@ -15,6 +15,7 @@ import type { TownLight } from "../town/lights";
 
 import { drawWays } from "../strata/ways";
 import { DUNGEON_PALETTES } from "../tiles";
+import { familyOf, join } from "../tileset";
 
 import { NEST_LIGHTS } from "./nests";
 import { drawLairTiles, LAIR_PALETTE } from "./stone";
@@ -43,7 +44,7 @@ const PILLARS = [4, 5, 34, 35] as const;
 /** Draws everything the lair is built with. It has none of the ways between floors, which stay as the caves have them. */
 export function createLair(): WholeStratum {
 	return {
-		tiles: drawLairTiles(),
+		tiles: join(familyOf(drawLairTiles(), LAIR_PALETTE)),
 		palette: LAIR_PALETTE,
 		light: LIGHT,
 		grounds: null,

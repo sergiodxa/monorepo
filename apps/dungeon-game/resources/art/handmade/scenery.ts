@@ -6,9 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { TownLight } from "../town/lights";
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-import type { Sculpture } from "./sculpture";
+import type { TownLight } from "../town/lights";
 
 /** A drawing with the box of tiles it takes in its room, whose last row is where it stands. */
 export interface Prop {
@@ -18,7 +18,8 @@ export interface Prop {
 	row: number;
 	columns: number;
 	rows: number;
-	draw: () => Sculpture;
+	/** Draws it whole, which takes a while, so only the sheets of the styles that can have it ask. */
+	draw: () => Bitmap;
 }
 
 /** Everything a room made by hand has over its walls and its floor. */

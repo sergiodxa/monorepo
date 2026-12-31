@@ -11,44 +11,21 @@ import type { PlaceId } from "~/app/services/game/neighborhood/state";
 import { HOUSES } from "~/app/services/game/neighborhood/places";
 import { BUILDINGS } from "~/app/services/game/town";
 
-import type { TileSet } from "../tiles";
+import type { Tiles } from "../tileset";
 
-import { Sketch } from "../sketch";
+import { join } from "../tileset";
 
 import type { Stand } from "./build";
 
 import { Stack } from "./build";
-import { outline } from "./props";
-
-/** The pole of a barber, on the wall beside the door: red, white and blue that go around it. */
-function drawPole(): string[] {
-	let sketch = new Sketch().fill(12, 3, 8, 4, "7").fill(12, 3, 8, 1, "g").fill(12, 25, 8, 4, "7");
-	sketch.each((x, y) => {
-		if (x < 13 || x > 18 || y < 7 || y > 24) return null;
-		let turn = (x + y) % 12;
-		if (turn < 3) return "3";
-		return turn > 5 && turn < 9 ? "β" : "g";
-	});
-	return outline(sketch).tile();
-}
-
-/** A board on its feet with the dish of the day written in chalk. */
-function drawSlate(): string[] {
-	let sketch = new Sketch().fill(6, 5, 20, 22, "E").fill(8, 7, 16, 17, "G").fill(9, 8, 14, 15, "8");
-	for (let [x, y, width] of [
-		[11, 10, 9],
-		[11, 14, 6],
-		[11, 17, 10],
-		[11, 20, 4],
-	] as const) {
-		sketch.fill(x, y, width, 1, "g");
-	}
-	sketch.fill(7, 27, 3, 3, "F").fill(22, 27, 3, 3, "F");
-	return outline(sketch).tile();
-}
+import { BARBER_POLE } from "./places/barber-pole";
+import { KITCHEN_SLATE } from "./places/kitchen-slate";
 
 /** The tiles only these places use. */
-export const PLACE_TILES: TileSet = { "barber-pole": drawPole(), "kitchen-slate": drawSlate() };
+export const PLACE_TILES: Tiles = join({
+	"barber-pole": BARBER_POLE,
+	"kitchen-slate": KITCHEN_SLATE,
+});
 
 /** What each place puts on its front, from its door and its foot, in tiles. */
 const FRONTS = {

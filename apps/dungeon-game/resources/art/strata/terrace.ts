@@ -6,11 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { TileSet } from "../tiles";
+import type { Tiles } from "../tileset";
 import type { RoofColor } from "../town/palette";
 
 import { grain, Sketch, TILE } from "../sketch";
-import { ROOFS } from "../town/palette";
+import { cut, drawn, join } from "../tileset";
+import { ROOFS, TOWN_PALETTE } from "../town/palette";
 
 /** What a terrace is like. */
 interface Terrace {
@@ -92,8 +93,9 @@ function drawTerrace({ color, columns, isGrand, rows }: Terrace): Sketch {
 	return sketch;
 }
 
-/** The pieces of the terrace of every building, by the name of the building. */
-export const TERRACE_TILES: TileSet = Object.assign(
-	{},
-	...Object.entries(TERRACES).map(([id, terrace]) => drawTerrace(terrace).cut(`terrace-${id}`)),
+/** The terraces, each as wide as its building, in one set of colors. */
+export const TERRACE_TILES: Tiles = join(
+	...Object.entries(TERRACES).map(([id, terrace]) =>
+		cut(`terrace-${id}`, drawn(drawTerrace(terrace), TOWN_PALETTE)),
+	),
 );

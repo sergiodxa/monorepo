@@ -165,7 +165,7 @@ ones say how the game does it today, which playtesting may still change.
   the style of A Link to the Past; `drawings.test.ts` fails on a row of another length or a key without a
   color.
 - MUST draw places (tiles, stairs, furniture, the campfire) at 32 pixels for each tile, twice the
-  detail of figures, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own. The lair of Tiamat and the dens of the
+  detail of figures, as bitmaps made with `tileset.ts`, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own. The lair of Tiamat and the dens of the
   dragons are the exception: something is painted over their tiles.
 - MUST change the town through its map in `app/services/game/town.ts` and lay it from the pieces in
   `resources/art/town/`; a building is put together from walls, roofs, doors and windows by its size,

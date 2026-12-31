@@ -15,7 +15,8 @@ import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
 import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** The width of a column of stone, in pixels; four of them fill a tile. */
 const COLUMN = 8;
@@ -277,10 +278,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawStone),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[coin, 5, 6],
@@ -369,7 +367,7 @@ const PALETTE: Palette = {
 /** The look of the lair of the dragons. */
 export const DRAGONS_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#25132b", strength: 0.94 },

@@ -24,6 +24,7 @@ import { fitPage } from "~/app/services/play/page";
 import { FRAME } from "~/resources/art/farewell/scene";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 import { Tilesheet } from "~/resources/art/room";
+import { drawn } from "~/resources/art/tileset";
 
 import { px } from "./pixel-icon";
 import { RunOver } from "./run-over";
@@ -44,10 +45,8 @@ let chosen: string[] = [];
 beforeAll(async () => {
 	await loadFont();
 	let gear = { right: null, left: null, head: null, body: null, feet: null, accessory: null };
-	let sheet = await Tilesheet.create(
-		{ "face-0-lower": Array(32).fill("a".repeat(32)) },
-		{ a: "#808080" },
-	);
+	let face = drawn(Array(32).fill("a".repeat(32)), { a: "#808080" });
+	let sheet = await Tilesheet.create({ "face-0-lower": face });
 	let night = "#06050f";
 	stage = {
 		look: DEFAULT_LOOK,

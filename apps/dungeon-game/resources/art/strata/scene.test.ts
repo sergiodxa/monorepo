@@ -17,7 +17,7 @@ import { isLitRoom } from "~/app/services/game/world/lit";
 import { newWorld } from "~/app/services/game/world/memory";
 import { readyProgress } from "~/app/test/game";
 
-import type { Grid } from "../sprite";
+import type { Tiles } from "../tileset";
 
 import { clearOf } from "../enormous/index";
 import { withHandmade } from "../handmade/index";
@@ -43,7 +43,7 @@ function roomsOf(floor: number): (Room & { world: RoomWorld })[] {
 }
 
 /** Every tile the stratum of a floor comes with. */
-function tilesOf(floor: number): Readonly<Record<string, Grid>> {
+function tilesOf(floor: number): Tiles {
 	let look = lookOf(roomsOf(floor)[0]!.world, floor);
 	let stratum = look.isAbyss
 		? createAbyss(look.rules, look)

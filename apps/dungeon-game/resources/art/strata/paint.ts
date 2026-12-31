@@ -20,7 +20,6 @@ import type { Stone } from "../tiamat/door";
 import { DEN_LOOKS, dressDen, paintDen } from "../dens/index";
 import { withEnormous } from "../enormous/index";
 import { withHandmade } from "../handmade/index";
-import { paintGrid } from "../imprint";
 import { paintLight, paintSheet } from "../room";
 import { STYLE_LOOKS } from "../styles/looks";
 import { stoneOf } from "../tiamat/door";
@@ -143,7 +142,7 @@ async function paintGlow({ pace, reach, rings, tint }: Glow): Promise<PaintedGlo
 
 /** Paints the other grounds of a style. */
 function paintGrounds({ others: [one, other], path }: Swatches): PaintedGrounds {
-	return { others: [paintGrid(one), paintGrid(other)], path: paintGrid(path) };
+	return { others: [one.toImage(), other.toImage()], path: path.toImage() };
 }
 
 /** Draws what a look is built with. */
@@ -170,14 +169,14 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 	let { floor, night, vein } = stratum.light;
 	let grounds = look.den === null ? stratum.grounds : null;
 	return {
-		sheet: paintSheet(tiles, palette),
+		sheet: paintSheet(tiles),
 		night,
 		vein: await paintGlow(vein),
 		floor: floor === null ? null : await paintGlow(floor),
 		ways: {
-			stairsUp: paintGrid(stratum.ways.stairsUp),
-			stairsDown: paintGrid(stratum.ways.stairsDown),
-			passage: paintGrid(stratum.ways.passage),
+			stairsUp: stratum.ways.stairsUp.toImage(),
+			stairsDown: stratum.ways.stairsDown.toImage(),
+			passage: stratum.ways.passage.toImage(),
 		},
 		grounds: grounds === null ? null : paintGrounds(grounds),
 		stone: stoneOf(palette),

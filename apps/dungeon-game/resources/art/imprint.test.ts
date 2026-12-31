@@ -24,6 +24,7 @@ import { paintSheet } from "./room";
 import { stamp, toPixels } from "./sprite";
 import { EFFECTS } from "./studio/effects";
 import { DUNGEON_PALETTES, DUNGEON_TILES } from "./tiles";
+import { rowsIn } from "./tileset";
 import { TOWN_PALETTE } from "./town/palette";
 import { TOWN_TILES } from "./town/tiles";
 
@@ -70,8 +71,8 @@ test.each([
 	["the dungeon", DUNGEON_TILES, DUNGEON_PALETTES[0]!],
 	["the town", TOWN_TILES, TOWN_PALETTE],
 ])("the tiles of %s come out as on a canvas, each in its place", async (_, tiles, palette) => {
-	let { names, pixels } = paintSheet(tiles, palette);
-	let grids = Object.values(tiles);
+	let { names, pixels } = paintSheet(tiles);
+	let grids = Object.values(tiles).map((tile) => rowsIn(tile, palette));
 	let cell = grids[0]!.length;
 	let canvas = new Canvas(pixels.width, pixels.height);
 	let columns = pixels.width / cell;

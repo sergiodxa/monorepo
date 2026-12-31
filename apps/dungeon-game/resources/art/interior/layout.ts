@@ -10,7 +10,7 @@ import { CHURCH_DOOR, COLUMNS, DAIS, FAR_ALTAR, MEMORIAL } from "~/app/services/
 import { TILE } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
-import type { TileSet } from "../tiles";
+import type { Tiles } from "../tileset";
 
 import { DETAIL } from "../sprite";
 
@@ -140,7 +140,7 @@ export function placePiece(
 	name: string,
 	column: number,
 	row: number,
-	sheet: TileSet = INTERIOR_TILES,
+	sheet: Tiles = INTERIOR_TILES,
 ): Placement[] {
 	let at = (x: number, y: number) => ({
 		x: Math.round((column + x) * TILE),

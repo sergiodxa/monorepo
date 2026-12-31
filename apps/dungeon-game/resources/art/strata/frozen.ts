@@ -10,7 +10,9 @@ import type { Grid, Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { grain, Sketch, TILE } from "../sketch";
-import { DUNGEON_TILES, VEINS } from "../tiles";
+import { CRACKS } from "../tiles/marks";
+import { VEINS } from "../tiles/veins";
+import { familyOf, join } from "../tileset";
 
 import type { Stratum } from "./stratum";
 import type { Skin } from "./walls";
@@ -264,7 +266,7 @@ function drawTiles(): TileSet {
 		"step-h": drawStep(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "f", b: "d" })),
+			CRACKS.map((crack) => rekey(crack, { d: "f", b: "d" })),
 		),
 		...nameMarks("moss", [
 			drawPatch(
@@ -303,10 +305,7 @@ function drawTiles(): TileSet {
 		...drawWalls(SKIN),
 		...halves("face-0", drawFace()),
 		...halves("face-1", glint(drawFace(), 38)),
-		...halves(
-			"face-2",
-			drawFace().stamp(rekey(DUNGEON_TILES["crack-3"]!, { d: "E", b: "T" }), 0, 19),
-		),
+		...halves("face-2", drawFace().stamp(rekey(CRACKS[3]!, { d: "E", b: "T" }), 0, 19)),
 		...halves("face-3", drawFace().stamp(SPIKE, 5, 53).stamp(SPIKE, 12, 55).stamp(SHARD, 21, 56)),
 		...halves("post", drawPost()),
 		...halves("niche", drawFallen()),
@@ -357,7 +356,7 @@ const PALETTE: Palette = {
 /** The frozen underworld. */
 export function createFrozen(): Stratum {
 	return {
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#0d1a44", strength: 0.94 },

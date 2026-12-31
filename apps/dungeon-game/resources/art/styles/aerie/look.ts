@@ -25,7 +25,8 @@ import {
 	swell,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** A feather caught between the sticks. */
 const FEATHER: Grid = [
@@ -278,10 +279,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawBed),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[STRAW, 5, 6],
@@ -393,7 +391,7 @@ const DOOR: DoorLook = {
 /** The look of the style. */
 export const AERIE_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#0e1f2e", strength: 0.92 },

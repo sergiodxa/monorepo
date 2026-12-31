@@ -18,6 +18,7 @@ import {
 	furnishSafeZone,
 	layOutSafeZone,
 } from "~/app/services/game/world/places";
+import { expectWhole } from "~/app/test/tiles";
 
 import {
 	ABYSS_DOOR,
@@ -77,10 +78,7 @@ test.each(STRATUM_IDS)("the safe places are drawn whole in the stone of %s", (id
 		let tiles = [...ground, ...lit, ...stands.flatMap((stand) => stand.tiles)];
 		expect(tiles.filter(({ tile }) => !isDrawn(tile))).toEqual([]);
 	}
-	for (let grid of Object.values(kit.tiles)) {
-		let keys = new Set(grid.join("").replaceAll(".", ""));
-		expect([...keys].filter((key) => kit.palette[key] === undefined)).toEqual([]);
-	}
+	for (let [name, tile] of Object.entries(kit.tiles)) expectWhole(tile, name);
 });
 
 test("the city covers its whole map, with walls only where the rules have them", () => {

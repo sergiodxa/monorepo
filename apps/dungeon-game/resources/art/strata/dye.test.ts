@@ -14,8 +14,9 @@ import type { Covers } from "~/app/test/seen";
 import { stratumOfStyle } from "~/app/services/game/world/strata";
 import { NEW_STYLES, STYLE_IDS } from "~/app/services/game/world/types";
 import { MATTERS, MOST_LOST, partsOf, seen, standsOut } from "~/app/test/seen";
+import { paintsOf } from "~/app/test/tiles";
 
-import { countSlabs, FLOOR_DYES, lightOf } from "./dye";
+import { FLOOR_DYES, lightOf } from "./dye";
 import { lookOf } from "./paint";
 
 import type { WholeStratum } from "./index";
@@ -23,11 +24,13 @@ import type { WholeStratum } from "./index";
 import { createAbyss, createStratum } from "./index";
 
 /** The paints of the slabs of a floor. */
-function slabsOf({ palette, tiles }: WholeStratum): Covers {
+function slabsOf({ tiles }: Pick<WholeStratum, "tiles">): Covers {
 	let counts = new Map<string, number>();
-	for (let [name, grid] of Object.entries(tiles)) {
+	for (let [name, tile] of Object.entries(tiles)) {
 		if (!name.startsWith("slab-")) continue;
-		for (let key of grid.join("")) counts.set(palette[key]!, (counts.get(palette[key]!) ?? 0) + 1);
+		for (let paint of paintsOf(tile)) {
+			if (paint !== null) counts.set(paint, (counts.get(paint) ?? 0) + 1);
+		}
 	}
 	return counts;
 }
@@ -51,13 +54,12 @@ describe.each(STYLE_IDS)("the floor of the style %s", (style) => {
 	);
 
 	test("takes its color and leaves everything else as it was", () => {
-		let paintsOf = ({ palette, tiles }: WholeStratum, name: string) =>
-			Array.from(tiles[name]!.join(""), (key) => palette[key] ?? null);
+		let paintsIn = ({ tiles }: WholeStratum, name: string) => paintsOf(tiles[name]!);
 
 		expect(Object.keys(dyed.tiles)).toEqual(expect.arrayContaining(Object.keys(plain.tiles)));
-		expect(paintsOf(dyed, "slab-single-0")).not.toEqual(paintsOf(plain, "slab-single-0"));
+		expect(paintsIn(dyed, "slab-single-0")).not.toEqual(paintsIn(plain, "slab-single-0"));
 		for (let name of ["face-0-upper", "cap-0", "step-v", "spikes-0", "rubble"]) {
-			expect(paintsOf(dyed, name), name).toEqual(paintsOf(plain, name));
+			expect(paintsIn(dyed, name), name).toEqual(paintsIn(plain, name));
 		}
 	});
 });
@@ -89,12 +91,14 @@ describe("the floors of the Abyss", () => {
 	/** How light the floor of a style is there. */
 	function lightBelow(style: StyleId, isDyed: boolean): number {
 		let worn = NEW_STYLES.find((id) => id === style) ?? null;
-		let { palette, tiles } = createAbyss(["caves", "frozen"], {
+		let below = createAbyss(["caves", "frozen"], {
 			isDyed,
 			stratum: stratumOfStyle(style),
 			style: worn,
 		});
-		return lightOf(palette, countSlabs(tiles));
+		let counts = slabsOf(below);
+		let palette = Object.fromEntries([...counts.keys()].map((paint) => [paint, paint]));
+		return lightOf(palette, counts);
 	}
 
 	test.each(["caves", "catacombs", "garden", "frozen"] as const)(

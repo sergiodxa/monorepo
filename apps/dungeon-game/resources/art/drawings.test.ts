@@ -24,6 +24,7 @@ import {
 	SKINS,
 } from "~/app/services/game/look";
 import { MOUNTS } from "~/app/services/game/mounts/kinds";
+import { expectWhole as expectColored } from "~/app/test/tiles";
 
 import type { AllyLook } from "./allies/look";
 import type { BodyLook, FeetLook, HandsLook, HeadLook } from "./attire/index";
@@ -46,7 +47,7 @@ import {
 	GUARD_FRAMES,
 	SKELETON_FRAMES,
 } from "./foe";
-import { GLOW_GRID, GLOW_ICON, GLOW_PALETTES } from "./glow";
+import { GLOW, GLOW_ICON } from "./glow";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette, heroPoses } from "./hero";
 import * as home from "./home";
@@ -350,9 +351,11 @@ test("the flames of a foe on fire are whole and wide enough to wrap it", () => {
 test("every item is whole", () => {
 	let { CRYSTALS, ...single } = items;
 	let { CHEST, PLANT, RUG, SHELVES, WINDOW } = home;
-	let furniture = [CHEST, PLANT, RUG, WINDOW, ...SHELVES];
-	let drawings = [...CRYSTALS, ...Object.values(single), ...furniture];
-	for (let drawing of drawings) expectPainted(drawing);
+	let shelves = [...SHELVES].map(([, shelf]) => shelf);
+	for (let piece of [CHEST, PLANT, RUG, WINDOW, ...shelves]) {
+		expectColored(piece, "", { width: piece.width, height: piece.height });
+	}
+	for (let drawing of [...CRYSTALS, ...Object.values(single)]) expectPainted(drawing);
 });
 
 test("every trophy is whole in the hand and in the menus", () => {
@@ -369,9 +372,10 @@ test("every legendary piece with a drawing of its own is whole in the hand and i
 });
 
 test("the glow is whole at work, over something that does not fit and in the menus", () => {
-	for (let palette of Object.values(GLOW_PALETTES))
-		expectWhole(GLOW_GRID, palette, { width: 13, height: 13 });
-	expectWhole(GLOW_ICON.grid, GLOW_ICON.palette, { width: 16, height: 16 });
+	for (let glow of [GLOW, GLOW.recolor("red")]) {
+		expectColored(glow, "", { width: 13, height: 13 });
+	}
+	expectColored(GLOW_ICON, "", { width: 16, height: 16 });
 });
 
 test("layers keep what is under their dots, and mirroring turns a row around", () => {

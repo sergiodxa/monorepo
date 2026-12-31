@@ -13,6 +13,7 @@ import type { NewStyleId } from "~/app/services/game/world/types";
 import { buildTiles, ROOM } from "~/app/services/game/floor";
 import { stratumOfStyle } from "~/app/services/game/world/strata";
 import { NEW_STYLES } from "~/app/services/game/world/types";
+import { expectWhole, keysOn, paintsOf } from "~/app/test/tiles";
 
 import { layRoom } from "../layout";
 import { TILE as CELL } from "../sketch";
@@ -58,11 +59,10 @@ const STRATA: [string, WholeStratum][] = [
 ];
 
 /** The average red, green, blue and lightness of some tiles, without their empty pixels. */
-function colorOf({ palette, tiles }: WholeStratum, names: string[]) {
-	let paints = names.flatMap((name) => Array.from(tiles[name]!.join("").replaceAll(".", "")));
+function colorOf({ tiles }: WholeStratum, names: string[]) {
+	let paints = names.flatMap((name) => paintsOf(tiles[name]!).filter((paint) => paint !== null));
 	let sum = [0, 0, 0, 0];
-	for (let key of paints) {
-		let paint = palette[key]!;
+	for (let paint of paints) {
 		for (let part of [0, 1, 2]) {
 			sum[part]! += Number.parseInt(paint.slice(part * 2 + 1, part * 2 + 3), 16);
 		}
@@ -73,11 +73,8 @@ function colorOf({ palette, tiles }: WholeStratum, names: string[]) {
 
 describe.each(STRATA)("the stratum %s", (name, stratum) => {
 	test("has whole tiles and a color for each key", () => {
-		for (let grid of Object.values(stratum.tiles)) {
-			expect(grid).toHaveLength(CELL);
-			expect(grid.every((row) => row.length === CELL)).toBe(true);
-			let keys = new Set(grid.join("").replaceAll(".", ""));
-			expect([...keys].filter((key) => stratum.palette[key] === undefined)).toEqual([]);
+		for (let [tile, bitmap] of Object.entries(stratum.tiles)) {
+			expectWhole(bitmap, tile, { width: CELL, height: CELL });
 		}
 	});
 
@@ -108,23 +105,21 @@ describe.each(STRATA)("the stratum %s", (name, stratum) => {
 		let names = [...Object.values(SPIKES), ...slits, "pillar-cracked-upper", "rubble"];
 
 		expect(names.filter((name) => !(name in stratum.tiles))).toEqual([]);
-		for (let { grid, palette } of [passage, stairsDown, stairsUp]) {
-			let keys = new Set(grid.join("").replaceAll(".", ""));
-			expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
+		for (let way of [passage, stairsDown, stairsUp]) {
+			expectWhole(way, "", { width: way.width, height: way.height });
 		}
 	});
 
 	test("frames the doorways of every wall with its own stone", () => {
-		let keys = new Set(
-			["jamb-w-upper", "jamb-w-lower"].flatMap((tile) => stratum.tiles[tile]!.join("")).join(""),
-		);
+		let keys = keysOn(...["jamb-w-upper", "jamb-w-lower"].map((tile) => stratum.tiles[tile]!));
 		for (let side of Object.keys(DOOR_PLACES) as (keyof typeof DOOR_PLACES)[]) {
 			let frame = layFrame(side);
 			expect(frame).toHaveLength(side === "up" ? 0 : 2);
 			for (let { tile } of frame) {
-				let drawn = stratum.tiles[tile]!.join("");
-				expect(drawn.replaceAll(".", "").length).toBeGreaterThan(200);
-				expect(Array.from(drawn).filter((key) => key !== "." && !keys.has(key))).toEqual([]);
+				let drawn = stratum.tiles[tile]!;
+				let painted = paintsOf(drawn).filter((paint) => paint !== null);
+				expect(painted.length).toBeGreaterThan(200);
+				expect([...keysOn(drawn)].filter((key) => !keys.has(key))).toEqual([]);
 			}
 		}
 	});

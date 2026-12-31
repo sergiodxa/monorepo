@@ -26,7 +26,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** How tall the point of each log of the palisade stands under the top of the wall, in pixels. */
 const POINTS = [5, 9, 6, 11] as const;
@@ -264,7 +265,7 @@ function drawTiles(): TileSet {
 		"step-h": drawPlanks(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "c", b: "e" })),
+			CRACKS.map((crack) => rekey(crack, { d: "c", b: "e" })),
 		),
 		...nameMarks("moss", [
 			drawScatter([
@@ -388,7 +389,7 @@ const DOOR: DoorLook = {
 /** The look of the Orc Fortress. */
 export const FORTRESS_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#2f140f", strength: 0.93 },

@@ -21,6 +21,7 @@ import {
 	homeRoomOf,
 	keeperSpotOf,
 } from "~/app/services/game/homes";
+import { expectWhole, keysOn, paintsOf } from "~/app/test/tiles";
 
 import { layRoom } from "../layout";
 import { HOME_TILES } from "../tiles";
@@ -64,10 +65,8 @@ function reachable(tiles: ReadonlyArray<string>, from: [number, number]): Set<st
 }
 
 test("the sheet of furniture has whole tiles and a color for each key", () => {
-	for (let grid of Object.values(KIT.tiles)) {
-		expect(grid.map((row) => row.length)).toEqual(Array.from({ length: 32 }, () => 32));
-		let keys = new Set(grid.join("").replaceAll(".", ""));
-		expect([...keys].filter((key) => KIT.palette[key] === undefined)).toEqual([]);
+	for (let [name, tile] of Object.entries(KIT)) {
+		expectWhole(tile, name, { width: 32, height: 32 });
 	}
 });
 
@@ -76,18 +75,18 @@ test("every room of every home is furnished, and nothing else is", () => {
 });
 
 describe.each(ROOM_IDS)("%s", (id: RoomId) => {
-	let { interior, spots, tiles } = furnishRoom(id, KIT.tiles);
+	let { interior, spots, tiles } = furnishRoom(id, KIT);
 
 	test("has all its pieces on the sheet", () => {
 		expect(interior.flat.length).toBeGreaterThan(0);
 		for (let piece of interior.standing) expect(piece.tiles.length).toBeGreaterThan(0);
 		let drawn = [...interior.flat, ...interior.standing.flatMap((piece) => piece.tiles)];
-		expect(drawn.filter(({ tile }) => !(tile in KIT.tiles))).toEqual([]);
+		expect(drawn.filter(({ tile }) => !(tile in KIT))).toEqual([]);
 	});
 
 	test.runIf(spots.bookcase !== undefined)("has a bookcase that fills up in steps", () => {
 		let looks = interior.bookcase!.map(({ tiles: pieces }) =>
-			pieces.flatMap(({ tile }) => KIT.tiles[tile]!).join(),
+			pieces.flatMap(({ tile }) => paintsOf(KIT[tile]!)).join(),
 		);
 		expect(looks).toHaveLength(LIBRARY.steps.length + 1);
 		expect(new Set(looks).size).toBe(looks.length);
@@ -95,7 +94,7 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 
 	test.runIf(spots.showcase !== undefined)("has a showcase that fills up in steps", () => {
 		let looks = interior.showcase!.map(({ tiles: pieces }) =>
-			pieces.flatMap(({ tile }) => KIT.tiles[tile]!).join(),
+			pieces.flatMap(({ tile }) => paintsOf(KIT[tile]!)).join(),
 		);
 		expect(looks).toHaveLength(COLLECTION.steps.length + 1);
 		expect(new Set(looks).size).toBe(looks.length);
@@ -122,13 +121,11 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 		for (let column of postsOf(id)) {
 			let left = column * TILE + 4;
 			let covered = pieces.filter(({ tile, x, y }) =>
-				KIT.tiles[tile]!.some((row, down) =>
-					Array.from(row).some((key, across) => {
-						let at = { x: x + across / 2, y: y + down / 2 };
-						if (key === "." || at.y < 3 * TILE || at.y >= 5 * TILE) return false;
-						return at.x >= left && at.x < left + 8;
-					}),
-				),
+				paintsOf(KIT[tile]!).some((paint, index) => {
+					let at = { x: x + (index % 32) / 2, y: y + Math.floor(index / 32) / 2 };
+					if (paint === null || at.y < 3 * TILE || at.y >= 5 * TILE) return false;
+					return at.x >= left && at.x < left + 8;
+				}),
 			);
 			expect(covered).toEqual([]);
 			for (let spot of [spots.statue, spots.chest]) {
@@ -140,8 +137,8 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 	test("has walls and a floor with colors", () => {
 		let palette = WALLS[isVisit(id) ? id : (roomUnder(id).home as WallsId)];
 		let { ground } = layRoom({ id: 0, tiles }, { place: "home", seed: 1, floor: 0, posts: [10] });
-		let keys = new Set(ground.flatMap(({ tile }) => Array.from(HOME_TILES[tile]!.join(""))));
-		expect([...keys].filter((key) => key !== "." && palette[key] === undefined)).toEqual([]);
+		let keys = keysOn(...new Set(ground.map(({ tile }) => HOME_TILES[tile]!)));
+		expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
 	});
 
 	test("is as solid as the room the rules walk through", () => {

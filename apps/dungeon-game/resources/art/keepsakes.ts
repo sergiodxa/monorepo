@@ -8,12 +8,11 @@
 
 import type { KeepsakeId } from "~/app/services/game/neighborhood/state";
 
-import type { Drawing } from "./item";
+import type { Plate } from "./bitmap";
 
-import { keepsakeGrid } from "./town/keepsakes";
-import { TOWN_PALETTE } from "./town/palette";
+import { KEEPSAKE_SETS } from "./town/keepsakes/things";
 
 /** The drawing of one thing of a set, by its place in it. */
-export function keepsakeDrawing(set: KeepsakeId, index: number): Drawing {
-	return { grid: keepsakeGrid(set, index), palette: TOWN_PALETTE, detail: 2 };
+export function keepsakeDrawing(set: KeepsakeId, index: number): Plate {
+	return { bitmap: KEEPSAKE_SETS[set].frame(String(index)), detail: 2 };
 }

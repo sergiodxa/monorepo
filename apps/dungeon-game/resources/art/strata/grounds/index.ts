@@ -7,12 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { StyleId } from "~/app/services/game/world/types";
 
-import type { Drawing } from "../../item";
 import type { Palette } from "../../sprite";
-import type { Kit } from "../kit";
 
+import { drawn } from "../../tileset";
 import { countSlabs, dyePaints, lightOf } from "../dye";
 import { mixPaint } from "../kit";
 
@@ -45,13 +46,10 @@ export interface Grounds {
 	path: Material;
 }
 
-/** A square of ground as a drawing, which repeats without a seam. */
-export type Swatch = Pick<Drawing, "grid" | "palette">;
-
-/** The other grounds of a style, drawn. */
+/** The other grounds of a style, each as a square that repeats without a seam. */
 export interface Swatches {
-	others: readonly [Swatch, Swatch];
-	path: Swatch;
+	others: readonly [Bitmap, Bitmap];
+	path: Bitmap;
 }
 
 /** The grounds of every style that has them. */
@@ -78,7 +76,7 @@ function drawSwatch(
 	{ below, color, light = 1, pattern }: Material,
 	style: StyleId,
 	{ floor, isBelow }: { floor: number; isBelow: boolean },
-): Swatch {
+): Bitmap {
 	let grid = Array.from({ length: SWATCH }, (_row, y) =>
 		Array.from({ length: SWATCH }, (_column, x) => pattern(x, y)).join(""),
 	);
@@ -90,17 +88,17 @@ function drawSwatch(
 	};
 	let counts = countSlabs({ "slab-swatch": grid });
 	let kept = (floor * (isBelow ? (below ?? light) : light)) / lightOf(palette, counts);
-	return { grid, palette: dyePaints(palette, counts, style, { kept, part: MIXED }) };
+	return drawn(grid, dyePaints(palette, counts, style, { kept, part: MIXED }));
 }
 
-/** Draws the other grounds of a style for its floor, which can be one of the Abyss. */
+/** Draws the other grounds of a style for a floor as light as its own, which can be one of the Abyss. */
 export function drawGrounds(
 	style: StyleId,
-	{ palette, tiles }: Kit,
+	floor: number,
 	{ isBelow = false }: { isBelow?: boolean } = {},
 ): Swatches {
 	let grounds = GROUNDS[style];
-	let place = { floor: lightOf(palette, countSlabs(tiles)), isBelow };
+	let place = { floor, isBelow };
 	let [one, other] = grounds.others;
 	return {
 		others: [drawSwatch(one, style, place), drawSwatch(other, style, place)],

@@ -24,7 +24,6 @@ import type { LitTile, TownLight } from "./lights";
 
 import { layTown } from "./layout";
 import { lightsOf, litOver } from "./lights";
-import { TOWN_PALETTE } from "./palette";
 import { DUMMY_FRAMES } from "./services";
 import { TOWN_TILES } from "./tiles";
 
@@ -83,7 +82,7 @@ export function pinnedOn(
 
 /** Paints the tilesheet of the town. */
 export async function createTownSheet(): Promise<Tilesheet> {
-	return await Tilesheet.create(TOWN_TILES, TOWN_PALETTE);
+	return await Tilesheet.create(TOWN_TILES);
 }
 
 /** Puts the whole town together as it looks today. Things made of the same tiles share one picture. */

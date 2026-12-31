@@ -10,7 +10,8 @@ import type { Grid, Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
-import { DUNGEON_TILES } from "../tiles";
+import { CRACKS } from "../tiles/marks";
+import { familyOf, join } from "../tileset";
 
 import type { Stratum } from "./stratum";
 import type { SlabShape } from "./texture";
@@ -312,7 +313,7 @@ function drawTiles(): TileSet {
 		"step-h": drawStep(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "r", b: "0" })),
+			CRACKS.map((crack) => rekey(crack, { d: "r", b: "0" })),
 		),
 		...nameMarks("moss", [
 			drawPatch(
@@ -357,7 +358,7 @@ function drawTiles(): TileSet {
 		...halves("face-1", drawGrate(drawFace(1))),
 		...halves(
 			"face-2",
-			drawFace(2).stamp(rekey(DUNGEON_TILES["crack-2"]!, { d: "0", b: "A" }).slice(0, 26), 2, 27),
+			drawFace(2).stamp(rekey(CRACKS[2]!, { d: "0", b: "A" }).slice(0, 26), 2, 27),
 		),
 		...halves(
 			"face-3",
@@ -433,7 +434,7 @@ const PALETTE: Palette = {
 /** The forge of the deep. */
 export function createForge(): Stratum {
 	return {
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#33120e", strength: 0.93 },

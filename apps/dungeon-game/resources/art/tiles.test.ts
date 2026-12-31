@@ -14,22 +14,22 @@ import { createFloor, createHome, TILE } from "~/app/services/game/floor";
 import { createHomeOf } from "~/app/services/game/homes";
 import { knownRooms } from "~/app/services/play/hud-layout";
 import { kindle } from "~/app/services/play/render/light";
+import { expectWhole, keysOn } from "~/app/test/tiles";
 
 import type { Placement } from "./layout";
-import type { Palette } from "./sprite";
-import type { TileSet } from "./tiles";
+import type { Tiles } from "./tileset";
 
 import { layRoom, laySurroundings } from "./layout";
 import { DETAIL } from "./sprite";
 import * as stairs from "./stairs";
-import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./tiles";
+import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_TILES } from "./tiles";
+import { wear } from "./tileset";
 
-const SETS: [string, TileSet, Palette][] = [
-	["home", HOME_TILES, HOME_PALETTE],
-	...DUNGEON_PALETTES.map((palette, index): [string, TileSet, Palette] => [
+const SETS: [string, Tiles][] = [
+	["home", HOME_TILES],
+	...DUNGEON_PALETTES.map((palette, index): [string, Tiles] => [
 		`dungeon ${index + 1}`,
-		DUNGEON_TILES,
-		palette,
+		wear(Object.entries(DUNGEON_TILES), palette),
 	]),
 ];
 
@@ -39,21 +39,15 @@ function tileAt(tiles: Placement[], column: number, row: number): string | undef
 }
 
 describe("the tilesheet", () => {
-	test.each(SETS)("%s has whole tiles and a color for each key", (_, tiles, palette) => {
-		for (let grid of Object.values(tiles)) {
-			expect(grid).toHaveLength(TILE * DETAIL);
-			expect(grid.every((row) => row.length === TILE * DETAIL)).toBe(true);
-			let keys = new Set(grid.join("").replaceAll(".", ""));
-			expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
-		}
+	test.each(SETS)("%s has whole tiles and a color for each key", (_, tiles) => {
+		for (let [name, tile] of Object.entries(tiles)) expectWhole(tile, name);
 	});
 });
 
 test("both stairs are whole", () => {
-	for (let { grid, palette } of Object.values(stairs)) {
-		expect(new Set(grid.map((row) => row.length)).size).toBe(1);
-		let keys = new Set(grid.join("").replaceAll(".", ""));
-		expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
+	for (let [name, stair] of Object.entries(stairs)) {
+		expect(stair.height, name).toBeGreaterThan(0);
+		expectWhole(stair, name, { width: stair.width, height: stair.height });
 	}
 });
 
@@ -105,7 +99,10 @@ describe("the layout", () => {
 
 	test("closes the end of a wall at home with one band from side to side", () => {
 		let end = (name: string, from: number) =>
-			HOME_TILES[name]!.slice(-5).map((row) => [...new Set(row.slice(from, from + 24))].join(""));
+			Array.from({ length: 5 }, (_, line) => {
+				let band = { x: from, y: TILE * DETAIL - 5 + line, width: 24, height: 1 };
+				return [...keysOn(HOME_TILES[name]!.crop(band))].join("");
+			});
 		expect(end("wall-0210", 0)).toEqual(["U", "U", "T", "T", "0"]);
 		expect(end("wall-0012", 8)).toEqual(["U", "U", "T", "T", "0"]);
 	});

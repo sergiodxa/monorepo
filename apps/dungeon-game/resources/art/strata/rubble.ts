@@ -7,10 +7,13 @@
  */
 
 import type { Grid } from "../sprite";
-import type { TileSet } from "../tiles";
+import type { Family } from "../tileset";
 
 import { grain, Sketch, TILE } from "../sketch";
-import { DUNGEON_TILES } from "../tiles";
+import { CRACKS } from "../tiles/marks";
+import { familyOf, rowsIn } from "../tileset";
+
+import type { Kit } from "./kit";
 
 /** The pieces that fell, from the one furthest back: center, half sizes and how high it lies. */
 const PIECES = [
@@ -34,9 +37,9 @@ function stoneAt(pillar: Grid, x: number, y: number): string {
 }
 
 /** Draws a pillar cracked and in pieces from the two tiles of the whole one. */
-export function drawBreaking(tiles: TileSet): TileSet {
-	let pillar = [...tiles["pillar-upper"]!, ...tiles["pillar-lower"]!];
-	let cracks = [DUNGEON_TILES["crack-0"]!, DUNGEON_TILES["crack-3"]!];
+export function drawBreaking({ palette, tiles }: Kit): Family {
+	let pillar = ["upper", "lower"].flatMap((half) => rowsIn(tiles[`pillar-${half}`]!, palette));
+	let cracks = [CRACKS[0], CRACKS[3]];
 	let cracked = new Sketch(TILE * 2).each((x, y) => pillar[y]![x]!);
 	cracked.each((x, y) => {
 		let isStone = pillar[y]![x] !== ".";
@@ -70,9 +73,10 @@ export function drawBreaking(tiles: TileSet): TileSet {
 			return edge ? "0" : stoneAt(pillar, 24, 34 + ((x + y) % 12));
 		});
 	}
-	return {
+	let rows = {
 		"pillar-cracked-upper": cracked.tile(0),
 		"pillar-cracked-lower": cracked.tile(1),
 		rubble: rubble.tile(),
 	};
+	return familyOf(rows, palette);
 }

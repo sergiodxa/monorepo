@@ -14,6 +14,7 @@ import type { StratumId, WorldRoom } from "~/app/services/game/world/types";
 import { createFloor, TILE } from "~/app/services/game/floor";
 import { newWorld } from "~/app/services/game/world/memory";
 import { canBeOdd, ODDITY_IDS, placesFor, shapeOf } from "~/app/services/game/world/oddities";
+import { expectWhole } from "~/app/test/tiles";
 
 import { createStratum } from "../strata/index";
 import { layWorld } from "../strata/scene";
@@ -48,14 +49,11 @@ function roomFor(id: OddityId): { room: WorldRoom; at: { x: number; y: number } 
 
 describe.each(ODDITY_IDS)("the detail %s", (id) => {
 	test("has its drawing on the sheet, with a color for each key", () => {
-		let { palette, tiles } = sheetOf(shapeOf(id).fits[0]!);
+		let { tiles } = sheetOf(shapeOf(id).fits[0]!);
 		let laid = layOddity({ id, x: 0, y: 0 });
 
 		expect(laid.length).toBeGreaterThan(0);
-		for (let { tile } of laid) {
-			let keys = new Set(tiles[tile]!.join("").replaceAll(".", ""));
-			expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
-		}
+		for (let { tile } of laid) expectWhole(tiles[tile]!, tile);
 	});
 
 	test("leaves no more to draw in a frame than its room had, but for the one picture of a table", () => {

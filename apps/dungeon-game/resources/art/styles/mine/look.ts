@@ -23,7 +23,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** The keys across a beam as thick as a hand, from its lit edge to its shaded one. */
 const BEAM = "0TUUUUVUV0";
@@ -369,10 +370,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawDirt),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[coal, 5, 6],
@@ -497,7 +495,7 @@ const PALETTE: Palette = {
 /** The look of the mine. */
 export const MINE_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#291425", strength: 0.95 },

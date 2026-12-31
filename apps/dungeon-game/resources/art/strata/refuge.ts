@@ -13,16 +13,17 @@ import type { CityBuilding } from "~/app/services/game/world/types";
 import { ROOM, TILE as UNITS } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
-import type { Grid, Palette } from "../sprite";
-import type { TileSet } from "../tiles";
+import type { Palette } from "../sprite";
+import type { Tiles } from "../tileset";
 import type { Front, Stand, Style } from "../town/build";
 import type { LitTile, TownLight } from "../town/lights";
 
 import { HIRING_BOARD } from "../interior/board";
 import { INTERIOR_TILES } from "../interior/tiles";
 import { layRoom } from "../layout";
-import { grain, Sketch, TILE } from "../sketch";
-import { layDoor, layWall, Stack } from "../town/build";
+import { grain } from "../sketch";
+import { cut, join, named, wear } from "../tileset";
+import { Stack, layDoor, layWall } from "../town/build";
 import { lightsOf, litOver } from "../town/lights";
 import { TOWN_PALETTE } from "../town/palette";
 import { SERVICE_TILES } from "../town/services";
@@ -31,8 +32,12 @@ import { TOWN_TILES } from "../town/tiles";
 import type { Kit } from "./kit";
 import type { Stratum } from "./stratum";
 
-import { joinKits, mixPaint } from "./kit";
-import { TERRACE_TILES, TERRACES } from "./terrace";
+import { mixPaint } from "./kit";
+import { KERBS } from "./refuge/kerb";
+import { SIDES } from "./refuge/kerb";
+import { MOSAIC_FLOOR } from "./refuge/mosaic";
+import { MOSAIC } from "./refuge/mosaic";
+import { TERRACES, TERRACE_TILES } from "./terrace";
 
 /** The keys of the town's palette for the stone of walls, from dark to light. */
 const WALL_STONE = "YXWVU";
@@ -65,92 +70,26 @@ function paintTown({ light, palette }: Stratum): Palette {
 	return painted;
 }
 
-/** The sides a street can end on. */
-const SIDES = {
-	n: [0, -1],
-	s: [0, 1],
-	w: [-1, 0],
-	e: [1, 0],
-} as const;
-
-/** The kerb on one side of a street: a row of long stones, lit from above. */
-function drawKerb(side: keyof typeof SIDES): Grid {
-	return new Sketch()
-		.each((x, y) => {
-			let isLying = side === "n" || side === "s";
-			let along = isLying ? x : y;
-			let into = { n: y, s: TILE - 1 - y, w: x, e: TILE - 1 - x }[side];
-			if (into > 6) return null;
-			if (into === 6 || into === 0 || along % 16 === 15) return "o";
-			if (isLying ? y % 6 === 1 : along % 16 === 0) return "k";
-			return grain(along >> 2, into >> 1, 231) < 0.25 ? "m" : "l";
-		})
-		.tile();
-}
-
 /** The pieces of the town, of its buildings' insides and of these places that are used below. */
 const USED =
 	/^(lit-)?(wall-(timber|stone|white|torch)|gable|lip|back|roof|brace|window|dormer|door|portal|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|pinned|hiring-board|tent|bedroll|shade-e|counter-guild|tray|scale|column-0|hearth|blades|ledger|mat-red|mat-green|lantern-lit)(-|$)/;
 
-/** The size of the drawing on the ground of a square, in tiles. */
-const MOSAIC = { columns: 10, rows: 8 } as const;
-
-/** How far from the middle a star of eight points reaches at an angle, as a share of the drawing, with its two halves apart. */
-function starAt(angle: number, tip: number, turned: number): { reach: number; isLit: boolean } {
-	let quarter = Math.PI / 2;
-	let away = (angle + turned + Math.PI * 2 + quarter / 2) % quarter;
-	let off = away - quarter / 2;
-	let [half, waist] = [quarter / 2, 0.2];
-	let [near, far] = [Math.sin(Math.abs(off)), Math.sin(half - Math.abs(off))];
-	return { reach: (tip * waist * Math.sin(half)) / (tip * near + waist * far), isLit: off < 0 };
-}
-
-/** The drawing on the ground around the statue of a city: rings of stone and bronze around a star of eight points. */
-function drawMosaic(): Sketch {
-	let [width, height] = [MOSAIC.columns * TILE, MOSAIC.rows * TILE];
-	return new Sketch(height, width).each((x, y) => {
-		let [across, down] = [(x + 0.5) / (width / 2) - 1, (y + 0.5) / (height / 2) - 1];
-		let far = Math.hypot(across, down) * 1.02;
-		let angle = Math.atan2(down, across);
-		let isWorn = grain(x >> 1, y >> 1, 233) < 0.12;
-		if (far > 1) return null;
-		if (far > 0.975 || (far > 0.875 && far <= 0.89)) return "o";
-		let turn = (angle / Math.PI + 1) / 2;
-		if (far > 0.89 && (turn * 48) % 1 < 0.06) return "o";
-		if (far > 0.89) return isWorn ? "m" : "l";
-		if (far > 0.845) return isWorn ? "h" : "w";
-		if (far > 0.83 || (far > 0.63 && far <= 0.645)) return "o";
-		if (far > 0.645) {
-			if ((turn * 32) % 1 < 0.05) return "o";
-			let isDark = Math.floor(turn * 32) % 2 === 0;
-			return isDark === isWorn ? "m" : "n";
-		}
-		let long = starAt(angle, 0.61, 0);
-		if (far < long.reach) return long.isLit ? "k" : "m";
-		let short = starAt(angle, 0.5, Math.PI / 4);
-		if (far < short.reach) return short.isLit ? "h" : "w";
-		return isWorn ? "o" : "n";
-	});
-}
-
 /** The town's tiles that the places below use, with what is on the ground of their streets. */
-const REFUGE_TILES: TileSet = {
-	...Object.fromEntries(
-		Object.entries({ ...INTERIOR_TILES, ...TOWN_TILES, ...SERVICE_TILES }).filter(([name]) =>
+const REFUGE_TILES: Tiles = join(
+	Object.fromEntries(
+		Object.entries(join(INTERIOR_TILES, TOWN_TILES, SERVICE_TILES)).filter(([name]) =>
 			USED.test(name),
 		),
 	),
-	"street-n": drawKerb("n"),
-	"street-s": drawKerb("s"),
-	"street-w": drawKerb("w"),
-	"street-e": drawKerb("e"),
-	...drawMosaic().cut("mosaic"),
-	...TERRACE_TILES,
-};
+	named("street", KERBS),
+	cut("mosaic", MOSAIC_FLOOR),
+	TERRACE_TILES,
+);
 
 /** Joins the tiles of a stratum with everything its safe zones and its city are built with. */
 export function createRefuge(stratum: Stratum): Kit {
-	return joinKits(stratum, { tiles: REFUGE_TILES, palette: paintTown(stratum) });
+	let { palette, tiles } = stratum;
+	return { palette, tiles: join(tiles, wear(Object.entries(REFUGE_TILES), paintTown(stratum))) };
 }
 
 /** A place where nobody fights, as tiles. */

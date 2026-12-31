@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { Canvas, color, radialGradient, withAlpha } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
@@ -14,10 +15,9 @@ import type { Room, Vector } from "~/app/services/game/types";
 import { ROOM, SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 
 import type { Place, Placement } from "./layout";
-import type { Palette, Picture, Pixels } from "./sprite";
-import type { TileSet } from "./tiles";
+import type { Picture, Pixels } from "./sprite";
+import type { Tiles } from "./tileset";
 
-import { imprint } from "./imprint";
 import { KEEPER } from "./keeper";
 import { laySurroundings, layRoom } from "./layout";
 import { TILE as CELL } from "./sketch";
@@ -37,12 +37,16 @@ export interface PaintedSheet {
 	pixels: Pixels;
 }
 
-/** Paints a whole sheet. */
-export function paintSheet(tiles: TileSet, palette: Palette): PaintedSheet {
+/** Paints a whole sheet. A tile cut from a larger drawing keeps its anchor there, so each is placed by its own corner. */
+export function paintSheet(tiles: Tiles): PaintedSheet {
 	let entries = Object.entries(tiles);
-	let pixels = imprint(
+	let pieces = entries.map(([, bitmap], index) => {
+		let { x, y } = placeOnSheet(index);
+		return { bitmap, x: x + bitmap.anchor.x, y: y + bitmap.anchor.y };
+	});
+	let pixels = Bitmap.compose(
 		{ width: SHEET_COLUMNS * CELL, height: Math.ceil(entries.length / SHEET_COLUMNS) * CELL },
-		entries.map(([, grid], index) => ({ grid, palette, ...placeOnSheet(index) })),
+		pieces,
 	);
 	return { names: entries.map(([name]) => name), pixels };
 }
@@ -65,8 +69,8 @@ export class Tilesheet {
 	}
 
 	/** Paints a sheet and makes it. */
-	static async create(tiles: TileSet, palette: Palette): Promise<Tilesheet> {
-		return Tilesheet.from(paintSheet(tiles, palette));
+	static async create(tiles: Tiles): Promise<Tilesheet> {
+		return Tilesheet.from(paintSheet(tiles));
 	}
 
 	/** Whether the sheet has a tile. */

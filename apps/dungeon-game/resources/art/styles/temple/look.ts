@@ -10,15 +10,16 @@ import type { Grid, Palette } from "../../sprite";
 import type { SlabShape } from "../../strata/texture";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
+import type { Tiles } from "../../tileset";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import { joinKits } from "../../strata/kit";
 import { drawTerrain } from "../../strata/terrain";
 import { drawScatter, edgesOf, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** A glazed brick: twice as long as it is tall, each a shade of its own, with light along its top. */
 function brickAt(x: number, y: number, salt: number): string {
@@ -379,10 +380,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawMosaic),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[WEED, 3, 4],
@@ -494,16 +492,18 @@ const PALETTE: Palette = {
 };
 
 /** The flood's own copy of the tiles of shallow water. */
-function drawFlood(): ReturnType<typeof drawTerrain> {
-	let { palette, tiles } = drawTerrain("water");
-	let named = Object.entries(tiles).map(([name, grid]) => [name.replace("water", "flood"), grid]);
-	return { palette, tiles: Object.fromEntries(named) as TileSet };
+function drawFlood(): Tiles {
+	let water = [...drawTerrain("water")];
+	return Object.fromEntries(
+		water.map(([name, tile]) => [name.replace("water", "flood"), tile] as const),
+	);
 }
 
 /** The look of the Sunken Temple. */
 export const TEMPLE_LOOK: StyleLook = {
 	draw: () => ({
-		...joinKits({ tiles: drawTiles(), palette: PALETTE }, drawFlood()),
+		tiles: join(familyOf(drawTiles(), PALETTE), drawFlood()),
+		palette: PALETTE,
 		light: {
 			night: { color: "#0c1c39", strength: 0.95 },
 			vein: {

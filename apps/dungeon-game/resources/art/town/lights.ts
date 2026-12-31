@@ -10,9 +10,12 @@ import type { Vector } from "~/app/services/game/types";
 
 import type { Placement } from "../layout";
 import type { Ring } from "../room";
-import type { TileSet } from "../tiles";
+import type { Tiles } from "../tileset";
 
 import { grain } from "../sketch";
+import { drawn, rowsIn } from "../tileset";
+
+import { TOWN_PALETTE } from "./palette";
 
 /** The color of each kind of light, and how it weakens from its middle outward, in units. */
 export const TOWN_LIGHTS = {
@@ -139,13 +142,15 @@ function turnOf({ x, y }: Vector): number {
 const LIT: Readonly<Record<string, string>> = { N: "A", O: "u", P: "v" };
 
 /** The lit glass of every window, and of the lamps, from the tiles that have some. */
-export function litTiles(tiles: TileSet): TileSet {
+export function litTiles(tiles: Tiles): Tiles {
 	let glass = Object.entries(tiles).filter(([name]) => /^(window|dormer|lamp|tower)-/.test(name));
 	return Object.fromEntries(
-		glass.map(([name, grid]) => [
-			`lit-${name}`,
-			grid.map((row) => row.replace(/[^NOP]/g, ".").replace(/[NOP]/g, (key) => LIT[key]!)),
-		]),
+		glass.map(([name, tile]) => {
+			let lit = rowsIn(tile, TOWN_PALETTE).map((row) =>
+				row.replace(/[^NOP]/g, ".").replace(/[NOP]/g, (key) => LIT[key]!),
+			);
+			return [`lit-${name}`, drawn(lit, TOWN_PALETTE)];
+		}),
 	);
 }
 

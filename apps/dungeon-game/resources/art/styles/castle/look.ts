@@ -24,7 +24,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** A figure of the paper on the walls, half a tile wide. */
 const FIGURE: Grid = [
@@ -208,10 +209,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawChecks),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[rag, 5, 6],
@@ -317,7 +315,7 @@ const DOOR: DoorLook = {
 /** The look of the style. */
 export const CASTLE_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#19163b", strength: 0.93 },

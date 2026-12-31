@@ -14,7 +14,7 @@ import { band, grain, Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
 import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../strata/texture";
 import { drawWalls, halves } from "../strata/walls";
-import { DUNGEON_TILES } from "../tiles";
+import { CRACKS } from "../tiles/marks";
 
 /** The colors of the lair. */
 export const LAIR_PALETTE: Palette = {
@@ -286,10 +286,7 @@ export function drawLairTiles(): TileSet {
 		...nameSlabs(drawSlab),
 		"step-v": drawSteps(false),
 		"step-h": drawSteps(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[SHARD, 5, 6],

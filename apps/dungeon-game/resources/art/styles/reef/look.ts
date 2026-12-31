@@ -9,11 +9,11 @@
 import type { Grid, Palette } from "../../sprite";
 import type { Skin } from "../../strata/walls";
 import type { TileSet } from "../../tiles";
+import type { Tiles } from "../../tileset";
 import type { StyleLook } from "../look";
 
 import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
-import { joinKits } from "../../strata/kit";
 import { drawTerrain } from "../../strata/terrain";
 import {
 	drawScatter,
@@ -26,7 +26,8 @@ import {
 	swell,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join, wear } from "../../tileset";
 
 /** The knobs of a wall of coral on one tile: the middle of each, and how large it is. */
 const KNOBS = [
@@ -340,10 +341,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawSand),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[TUFT, 4, 5],
@@ -452,18 +450,19 @@ const BANE: Palette = {
 };
 
 /** The pools, drawn as thick as any other poison and in their own green. */
-function drawPools(): { tiles: TileSet; palette: Palette } {
-	let named = Object.entries(drawTerrain("poison").tiles).map(([name, grid]) => [
-		name.replace("poison", "bane"),
-		grid,
-	]);
-	return { tiles: Object.fromEntries(named) as TileSet, palette: BANE };
+function drawPools(): Tiles {
+	let pools = [...drawTerrain("poison")];
+	return wear(
+		pools.map(([name, tile]) => [name.replace("poison", "bane"), tile] as const),
+		BANE,
+	);
 }
 
 /** The look of the nest of the Hydra. */
 export const REEF_LOOK: StyleLook = {
 	draw: () => ({
-		...joinKits({ tiles: drawTiles(), palette: PALETTE }, drawPools()),
+		tiles: join(familyOf(drawTiles(), PALETTE), drawPools()),
+		palette: PALETTE,
 		light: {
 			night: { color: "#101d38", strength: 0.95 },
 			vein: {

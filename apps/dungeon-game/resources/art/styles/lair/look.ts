@@ -15,7 +15,8 @@ import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
 import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 import { drawPatchTiles } from "../crypt/patches";
 
 /** The middle of each boulder of the wall, in pixels; they go on from one tile to the next. */
@@ -312,10 +313,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawEarth),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[blood, 5, 6],
@@ -420,7 +418,7 @@ const PALETTE: Palette = {
 /** The look of the lair. */
 export const LAIR_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#181833", strength: 0.95 },

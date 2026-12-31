@@ -24,7 +24,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** A cocoon hanging from a thread: its middle, where it starts, half its width and its length. */
 interface Cocoon {
@@ -286,7 +287,7 @@ function drawTiles(): TileSet {
 		"step-h": drawStep(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "d", b: "e" })),
+			CRACKS.map((crack) => rekey(crack, { d: "d", b: "e" })),
 		),
 		...nameMarks("moss", [
 			drawScatter([
@@ -393,7 +394,7 @@ const DOOR: DoorLook = {
 export const LOOM_LOOK: StyleLook = {
 	door: DOOR,
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#0f1e2c", strength: 0.95 },

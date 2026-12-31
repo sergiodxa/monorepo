@@ -6,11 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { grain, Sketch, TILE } from "../sketch";
+import { grain } from "../sketch";
 
 import type { DenPaper, Spot } from "./brush";
 
-import { curve, MIDDLE, ring } from "./brush";
+import { MIDDLE, curve, ring } from "./brush";
+import { LINDORM_PILLAR } from "./pillars/lindorm";
 
 import type { DenLook } from "./index";
 
@@ -120,26 +121,6 @@ function hangIce(paper: DenPaper, from: number, to: number): void {
 	});
 }
 
-/** The pillar of the den: a standing stone with a serpent of runes that glows. */
-function drawStone(): string[] {
-	return new Sketch(TILE * 2)
-		.each((x, y) => {
-			let half = 11 - (y < 14 ? ((14 - y) ** 2 / 196) * 8 : 0);
-			let across = x - 15.5 + (y < 30 ? 1 : 0);
-			if (y < 3 || y > 61 || Math.abs(across) > half) return null;
-			if (Math.abs(across) > half - 1 || y === 3 || y === 61) return "0";
-			if (y < 12 + Math.sin(x) * 2 || y > 57) return "w";
-			let snake = Math.abs(across - Math.sin(y * 0.24) * 5);
-			if (y > 16 && y < 54) {
-				if (snake < 1.2) return "g";
-				if (snake < 2.4) return "d";
-			}
-			if (across < -7) return "a";
-			return across < 5 ? "b" : "c";
-		})
-		.grid();
-}
-
 /** The den of Lindorm. */
 export const LINDORM_DEN: DenLook = {
 	paint(paper) {
@@ -170,14 +151,5 @@ export const LINDORM_DEN: DenLook = {
 		hangIce(paper, 292, 416);
 		hangIce(paper, 572, 782);
 	},
-	pillar: drawStone,
-	palette: {
-		0: "#0c1230",
-		a: "#8c9ccc",
-		b: "#5c6ca4",
-		c: "#3c4880",
-		d: "#24305c",
-		g: "#8ce4ff",
-		w: "#e4eeff",
-	},
+	pillar: LINDORM_PILLAR,
 };

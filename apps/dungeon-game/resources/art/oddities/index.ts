@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Vector } from "~/app/services/game/types";
 import type { Oddity, OddityId } from "~/app/services/game/world/oddities";
 import type { RoomWorld } from "~/app/services/game/world/types";
@@ -14,25 +16,24 @@ import { TILE } from "~/app/services/game/floor";
 import { canBeOdd, shapeOf } from "~/app/services/game/world/oddities";
 
 import type { Layout, Placement } from "../layout";
-import type { Sketch } from "../sketch";
-import type { Palette } from "../sprite";
-import type { Kit } from "../strata/kit";
+import type { Tiles } from "../tileset";
 import type { Stand } from "../town/build";
 
-import { joinKits } from "../strata/kit";
+import { cut, join } from "../tileset";
 import { Stack } from "../town/build";
 
-import {
-	drawFlower,
-	drawFootprints,
-	drawLeaves,
-	drawMushrooms,
-	drawPuddle,
-	drawShadow,
-	FLOOR_COLORS,
-} from "./floor";
-import { drawSnowman, drawTable, STANDING_COLORS } from "./standing";
-import { drawChalkDoor, drawHeights, drawWashing, drawWindow, WALL_COLORS } from "./wall";
+import { drawFlower } from "./floor/flower";
+import { drawFootprints } from "./floor/footprints";
+import { drawLeaves } from "./floor/leaves";
+import { drawMushrooms } from "./floor/mushrooms";
+import { drawPuddle } from "./floor/puddle";
+import { drawShadow } from "./floor/shadow";
+import { drawSnowman } from "./standing/snowman";
+import { drawTable } from "./standing/table";
+import { drawChalkDoor } from "./wall/chalk-door";
+import { drawHeights } from "./wall/heights";
+import { drawWashing } from "./wall/washing";
+import { drawWindow } from "./wall/window";
 
 /** How each detail is drawn, by what it is drawn on. */
 const DRAWN = {
@@ -53,23 +54,14 @@ const DRAWN = {
 	pillar: { table: drawTable, snowman: drawSnowman },
 } as const;
 
-/** Cuts some drawings in tiles, with their colors. */
-function cutAll(drawings: Readonly<Record<string, () => Sketch>>, palette: Palette): Kit {
-	let cut = Object.entries(drawings).map(([id, draw]) => draw().cut(`oddity-${id}`));
-	return { tiles: Object.assign({}, ...cut), palette };
-}
-
 /** Every detail in tiles, drawn the first time a sheet asks and shared by all of them. */
-let drawn: Kit | null = null;
+let cutOnce: Tiles | null = null;
 
 /** Draws every detail. */
-export function drawOddities(): Kit {
-	drawn ??= joinKits(
-		cutAll(DRAWN.wall, WALL_COLORS),
-		cutAll(DRAWN.floor, FLOOR_COLORS),
-		cutAll(DRAWN.pillar, STANDING_COLORS),
-	);
-	return drawn;
+export function drawOddities(): Tiles {
+	let details = Object.values(DRAWN).flatMap((place) => Object.entries<() => Bitmap>(place));
+	cutOnce ??= join(...details.map(([id, draw]) => cut(`oddity-${id}`, draw())));
+	return cutOnce;
 }
 
 /** The size of each drawing in tiles, which for the chalk door goes on over the floor in front of it. */
@@ -80,7 +72,7 @@ function extentOf(id: OddityId): { columns: number; rows: number } {
 
 /** The tiles of a detail where they go, without the empty ones of its drawing. */
 export function layOddity({ id, x, y }: Oddity): Placement[] {
-	let { tiles } = drawOddities();
+	let tiles = drawOddities();
 	let { columns, rows } = extentOf(id);
 	return Array.from({ length: columns * rows }, (_, index) => {
 		let [column, row] = [index % columns, Math.floor(index / columns)];

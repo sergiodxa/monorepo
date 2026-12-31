@@ -15,7 +15,8 @@ import { band, grain, Sketch, TILE } from "../../sketch";
 import { flip } from "../../sprite";
 import { drawScatter, drift, nameMarks, nameSlabs, SHADES, SHADOWS } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 import { drawPatchTiles } from "../crypt/patches";
 
 /** Clay in soft bulges, each lit on top, with the marks of claws across it. */
@@ -264,10 +265,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawEarth),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[straw, 5, 6],
@@ -363,7 +361,7 @@ const PALETTE: Palette = {
 /** The look of the style. */
 export const BURROW_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#1f1432", strength: 0.95 },

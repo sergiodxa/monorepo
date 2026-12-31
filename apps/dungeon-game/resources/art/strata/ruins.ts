@@ -10,7 +10,8 @@ import type { Grid, Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
-import { DUNGEON_TILES } from "../tiles";
+import { CRACKS } from "../tiles/marks";
+import { familyOf, join } from "../tileset";
 
 import type { Stratum } from "./stratum";
 import type { SlabShape } from "./texture";
@@ -331,10 +332,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawMosaic),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawScatter([
 				[WEED, 2, 3],
@@ -370,7 +368,7 @@ function drawTiles(): TileSet {
 		...halves(
 			"face-1",
 			drawFace(5).stamp(
-				DUNGEON_TILES["crack-1"]!.map((row) => row.replaceAll("d", "0").replaceAll("b", "B")),
+				CRACKS[1]!.map((row) => row.replaceAll("d", "0").replaceAll("b", "B")),
 				0,
 				22,
 			),
@@ -453,7 +451,7 @@ const PALETTE: Palette = {
 /** The flooded ruins. */
 export function createRuins(): Stratum {
 	return {
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#07222d", strength: 0.95 },

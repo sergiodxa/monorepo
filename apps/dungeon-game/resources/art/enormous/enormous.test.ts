@@ -14,6 +14,7 @@ import type { RoomWorld, Stratum } from "~/app/services/game/world/types";
 import { ENORMOUS_OF, ENORMOUS_SIZES } from "~/app/services/game/world/enormous";
 
 import { TILE } from "../sketch";
+import { drawn } from "../tileset";
 
 import { clearOf, ENORMOUS_DRAWINGS, layEnormous, withEnormous } from "./index";
 
@@ -41,8 +42,10 @@ describe("the drawings of the enormous things", () => {
 	});
 
 	test.each(Object.keys(ENORMOUS_OF) as Stratum["id"][])("come with the tiles of %s", (stratum) => {
-		let kit = withEnormous({ tiles: { floor: ["1"] }, palette: { 1: "#ffffff" } }, stratum);
-		expect(kit.tiles["floor"]).toEqual(["1"]);
+		let palette = { 1: "#ffffff" };
+		let floor = drawn(["1"], palette);
+		let kit = withEnormous({ tiles: { floor }, palette }, stratum);
+		expect(kit.tiles["floor"]).toBe(floor);
 		for (let id of ENORMOUS_OF[stratum]) {
 			expect(Object.keys(kit.tiles).some((name) => name.startsWith(`enormous-${id}-`))).toBe(true);
 		}

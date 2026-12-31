@@ -26,7 +26,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** Whether a pixel is under the pointed arch of a wall, and how far in from its edge. */
 function insideArch(x: number, y: number): number {
@@ -280,7 +281,7 @@ function drawTiles(): TileSet {
 		"step-h": drawCarpet(true),
 		...nameMarks(
 			"crack",
-			[0, 1, 2, 3].map((index) => rekey(DUNGEON_TILES[`crack-${index}`]!, { d: "d", b: "f" })),
+			CRACKS.map((crack) => rekey(crack, { d: "d", b: "f" })),
 		),
 		...nameMarks("moss", [
 			drawScatter([
@@ -401,7 +402,7 @@ const DOOR: DoorLook = {
 /** The look of the Gate of Demons. */
 export const GATE_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#360e19", strength: 0.93 },

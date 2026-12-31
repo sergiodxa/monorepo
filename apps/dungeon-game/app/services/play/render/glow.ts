@@ -11,12 +11,13 @@ import type { Glow } from "~/app/services/game/glow";
 import type { Vector } from "~/app/services/game/types";
 
 import { GLOW } from "~/app/services/game/balance";
-import { GLOW_GRID, GLOW_PALETTES, GLOW_TRAIL } from "~/resources/art/glow";
+import { GLOW as LIGHT, GLOW_TRAIL } from "~/resources/art/glow";
 import { DETAIL, snap } from "~/resources/art/sprite";
 
-import { paint } from "../hud";
-
 import type { Brush, Scene, Standing } from "./scene";
+
+/** The light over something there is no room for. */
+const RED = LIGHT.recolor("red");
 
 /** How high it flies over the floor, in units. */
 const LIFT = 13;
@@ -75,6 +76,18 @@ function drawTrail(context: CanvasRenderingContext2D, past: ReadonlyArray<Past>,
 	context.globalAlpha = 1;
 }
 
+/** Draws the light itself, straight on the canvas since its few pixels let through what is behind. */
+function shine(context: CanvasRenderingContext2D, light: typeof LIGHT, x: number, y: number): void {
+	for (let line = 0; line < light.height; line++) {
+		for (let column = 0; column < light.width; column++) {
+			let color = light.get(column, line);
+			if (color === null) continue;
+			context.fillStyle = light.colors[color];
+			context.fillRect(x + column / DETAIL, y + line / DETAIL, 1 / DETAIL, 1 / DETAIL);
+		}
+	}
+}
+
 /** Draws the glow where it is now. */
 function draw({ context }: Brush, { effects, game, time }: Scene, glow: Glow): void {
 	let isStill = effects.calm && isBeside(game, glow);
@@ -84,9 +97,8 @@ function draw({ context }: Brush, { effects, game, time }: Scene, glow: Glow): v
 	if (!effects.calm) drawTrail(context, past, time);
 	let isRed =
 		glow.refusing > 0 && (effects.calm || Math.floor(glow.refusing * BLINKS * 2) % 2 === 0);
-	let half = GLOW_GRID.length / DETAIL / 2;
-	let palette = GLOW_PALETTES[isRed ? "red" : "gold"];
-	paint(context, GLOW_GRID, palette, snap(at.x - half), snap(at.y - LIFT - half));
+	let half = LIGHT.height / DETAIL / 2;
+	shine(context, isRed ? RED : LIGHT, snap(at.x - half), snap(at.y - LIFT - half));
 	context.restore();
 }
 

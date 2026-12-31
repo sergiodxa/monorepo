@@ -12,10 +12,12 @@ import type { StyleId } from "~/app/services/game/world/types";
 import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
+import { join, rowsIn, tilesOf } from "../tileset";
+
 import type { Kit } from "./kit";
 
 import { calmFloor } from "./calm";
-import { joinKits, lightnessOf } from "./kit";
+import { lightnessOf } from "./kit";
 
 /** The color of the floor of each style: far from the others of its stratum, and from the warnings of its foes. */
 export const FLOOR_DYES: Readonly<Record<StyleId, string>> = {
@@ -135,6 +137,12 @@ export function dyePaints(
 	);
 }
 
+/** Some walls with their floor in the color of a style. */
+export interface DyedKit extends Kit {
+	/** How light its slabs are together. */
+	floor: number;
+}
+
 /**
  * Gives the floor of a kit the color of a style, in a few calm tones. Its walls, its doorsteps and everything else
  * keep theirs.
@@ -145,13 +153,11 @@ export function dyeFloor(
 	{ palette, tiles }: Kit,
 	style: StyleId,
 	{ isBelow = false }: { isBelow?: boolean } = {},
-): Kit {
-	let names = Object.keys(tiles);
-	let pick = (isDyed: boolean) =>
-		Object.fromEntries(
-			names.filter((name) => DYED.test(name) === isDyed).map((name) => [name, tiles[name]!]),
-		);
-	let drawn = pick(true);
+): DyedKit {
+	let all = Object.entries(tiles);
+	let drawn = Object.fromEntries(
+		all.filter(([name]) => DYED.test(name)).map(([name, tile]) => [name, rowsIn(tile, palette)]),
+	);
 	let calm = calmFloor({
 		tiles: drawn,
 		palette: Object.fromEntries(keysOf(drawn).map((key) => [key, palette[key]!])),
@@ -160,10 +166,15 @@ export function dyeFloor(
 	let light = lightOf(palette, countSlabs(drawn)) / lightOf(calm.palette, counts);
 	let below = DIMMED_BELOW[style] ?? KEPT_BELOW;
 	let kept = (isBelow ? below : (DIMMED[style] ?? KEPT)) * light;
-	return joinKits(
-		{ tiles: pick(false), palette },
-		{ tiles: calm.tiles, palette: dyePaints(calm.palette, counts, style, { kept }) },
-	);
+	let dyed = dyePaints(calm.palette, counts, style, { kept });
+	return {
+		floor: lightOf(dyed, counts),
+		palette,
+		tiles: join(
+			Object.fromEntries(all.filter(([name]) => !DYED.test(name))),
+			tilesOf(calm.tiles, dyed),
+		),
+	};
 }
 
 /** Every key some tiles are written with. */

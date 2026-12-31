@@ -7,11 +7,9 @@
  */
 
 import type { Grid, Palette } from "../sprite";
-import type { TileSet } from "../tiles";
 
 import { grain, Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
-import { DUNGEON_TILES } from "../tiles";
 
 /** The space between two points the noise is decided at, in pixels. */
 const STEP = 8;
@@ -155,7 +153,4 @@ export function edgesOf(sides: string, x: number, y: number): { lit: number; sha
 /** The colors every stratum keeps: its outline and the shadows on its floor. */
 export const SHADES: Palette = { 0: "#14111d", s: "#0a081844", S: "#0a08187a" };
 
-/** The shadows of the walls and the pillars, the same on every floor. */
-export const SHADOWS: TileSet = Object.fromEntries(
-	["shade-n", "shade-w", "shade-pillar"].map((name) => [name, DUNGEON_TILES[name]!]),
-);
+export { SHADOWS } from "../tiles/marks";

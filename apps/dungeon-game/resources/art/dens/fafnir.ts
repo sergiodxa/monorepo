@@ -8,22 +8,14 @@
 
 import type { Palette } from "../sprite";
 
-import { grain, Sketch, TILE } from "../sketch";
+import { grain } from "../sketch";
 
 import type { DenPaper, Spot } from "./brush";
 
 import { MIDDLE } from "./brush";
+import { FAFNIR_PILLAR, GOLD } from "./pillars/fafnir";
 
 import type { DenLook } from "./index";
-
-/** The colors of the treasure. */
-const GOLD = {
-	shine: "#fff4b0",
-	light: "#f8cc50",
-	body: "#d09028",
-	shadow: "#8c5420",
-	edge: "#2c1620",
-} as const;
 
 /** A heap of coins: its middle and its size. */
 type Heap = readonly [at: Spot, size: Spot];
@@ -78,6 +70,7 @@ const CROWN = [
 	"0abbbbbbbcc0",
 	".0000000000.",
 ];
+
 const CUP = [
 	".00000000.",
 	"0aabbbbcc0",
@@ -89,6 +82,7 @@ const CUP = [
 	"..0abcc0..",
 	".00000000.",
 ];
+
 const SWORD = [
 	"............00..........",
 	"...........0bb0.........",
@@ -99,7 +93,9 @@ const SWORD = [
 	"...........0bb0.........",
 	"............00..........",
 ];
+
 const GEM = ["..000..", ".0xyy0.", "0xxyyz0", "0xyyzz0", ".0yzz0.", "..0z0..", "...0..."];
+
 const COLORS: Palette = {
 	0: GOLD.edge,
 	a: GOLD.shine,
@@ -208,28 +204,6 @@ function hang(paper: DenPaper, middle: number): void {
 	});
 }
 
-/** The pillar of the den: a column of the hall with gold at both ends and coins at its foot. */
-function drawColumn(): string[] {
-	return new Sketch(TILE * 2)
-		.each((x, y) => {
-			let across = Math.abs(x - 15.5);
-			let half = 8;
-			if (y < 12) half = 13 - Math.floor(y / 5);
-			else if (y > 50) half = 10 + Math.floor((y - 50) / 3);
-			if (y < 1 || y > 61 || across > half) return null;
-			if (across > half - 1 || y === 1 || y === 61 || y === 12) return "0";
-			if (y > 50) {
-				let coin = (x + Math.floor(y / 3) * 3) % 6;
-				if (coin === 0 || y % 3 === 0) return "s";
-				return coin < 3 ? "h" : "g";
-			}
-			if (y < 12) return x < 13 ? "h" : "g";
-			if ((x - 8) % 5 === 0) return "c";
-			return x < 13 ? "a" : "b";
-		})
-		.grid();
-}
-
 /** The den of Fafnir. The left of its wall is kept clear, since the door of Tiamat may open there. */
 export const FAFNIR_DEN: DenLook = {
 	paint(paper) {
@@ -256,14 +230,5 @@ export const FAFNIR_DEN: DenLook = {
 		paper.onWall();
 		for (let middle of [598, 652, 706, 760]) hang(paper, middle);
 	},
-	pillar: drawColumn,
-	palette: {
-		0: GOLD.edge,
-		a: "#a490b8",
-		b: "#74608c",
-		c: "#4c3c64",
-		h: GOLD.shine,
-		g: GOLD.light,
-		s: GOLD.shadow,
-	},
+	pillar: FAFNIR_PILLAR,
 };

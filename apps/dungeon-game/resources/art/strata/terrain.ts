@@ -12,10 +12,10 @@ import { TILE as UNITS } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
 import type { Grid, Palette } from "../sprite";
+import type { Family } from "../tileset";
 
 import { band, grain, Sketch, TILE } from "../sketch";
-
-import type { Kit } from "./kit";
+import { familyOf } from "../tileset";
 
 import { drift, swell } from "./texture";
 
@@ -361,7 +361,7 @@ function tileOf(terrain: TerrainId, mask: number, index: number): string {
 }
 
 /** Draws the tiles of a terrain: every shore it can have, at every moment. */
-export function drawTerrain(terrain: TerrainId): Kit {
+export function drawTerrain(terrain: TerrainId): Family {
 	let tiles: Record<string, Grid> = {};
 	if (terrain === "thicket") {
 		for (let variant = 0; variant < THICKETS.variants; variant++) {
@@ -371,7 +371,7 @@ export function drawTerrain(terrain: TerrainId): Kit {
 				tiles[`thicket-${variant}-${moment}-lower`] = sketch.tile(1);
 			}
 		}
-		return { tiles, palette: THICKET_COLORS };
+		return familyOf(tiles, THICKET_COLORS);
 	}
 	let { paint, palette } = LOOKS[terrain];
 	let isMoving = MOVING.has(terrain);
@@ -390,7 +390,7 @@ export function drawTerrain(terrain: TerrainId): Kit {
 	for (let moment = 0; bubble !== undefined && moment < TERRAIN_FRAMES; moment++) {
 		tiles[`${terrain}-bubble-${moment}`] = drawBubble(bubble, moment);
 	}
-	return { tiles, palette };
+	return familyOf(tiles, palette);
 }
 
 /** The terrain of a room as tiles. */

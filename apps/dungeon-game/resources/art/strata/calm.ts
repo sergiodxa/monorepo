@@ -7,8 +7,7 @@
  */
 
 import type { Grid, Palette } from "../sprite";
-
-import type { Kit } from "./kit";
+import type { TileSet } from "../tiles";
 
 import { countSlabs } from "./dye";
 import { lightnessOf, mixPaint } from "./kit";
@@ -52,8 +51,14 @@ function averageOf(palette: Palette, counts: ReadonlyArray<readonly [string, num
 	}, "#000000");
 }
 
+/** A floor in rows, with the colors of their keys. */
+interface Floor {
+	tiles: TileSet;
+	palette: Palette;
+}
+
 /** Gives a floor its four tones. Its clear paints only shade what is under them, and stay. */
-export function calmFloor({ palette, tiles }: Kit): Kit {
+export function calmFloor({ palette, tiles }: Floor): Floor {
 	let counts = [...countSlabs(tiles)];
 	let middle = averageOf(palette, counts);
 	let bandOfKey = (key: string) => bandOf(lightnessOf(palette[key]!) - lightnessOf(middle));

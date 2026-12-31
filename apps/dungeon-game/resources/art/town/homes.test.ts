@@ -11,6 +11,7 @@ import { expect, test } from "vitest";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { TILE } from "~/app/services/game/floor";
 import { BUILDINGS, HOME_LOTS, yardCorner } from "~/app/services/game/town";
+import { expectWhole, keysOn } from "~/app/test/tiles";
 
 import type { LotId } from "./homes";
 
@@ -28,11 +29,10 @@ function isEmptyCorner(tile: string): boolean {
 }
 
 test("the new tiles are whole and use the colors of the town", () => {
-	for (let [name, grid] of Object.entries(SERVICE_TILES)) {
-		expect(TOWN_TILES[name]).toBe(grid);
-		expect(grid.every((row) => row.length === grid.length)).toBe(true);
-		let keys = new Set(grid.join("").replaceAll(".", ""));
-		expect([...keys].filter((key) => TOWN_PALETTE[key] === undefined)).toEqual([]);
+	for (let [name, tile] of Object.entries(SERVICE_TILES)) {
+		expect(TOWN_TILES[name]).toBe(tile);
+		expectWhole(tile, name);
+		expect([...keysOn(tile)].filter((key) => TOWN_PALETTE[key] === undefined)).toEqual([]);
 	}
 });
 

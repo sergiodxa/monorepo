@@ -25,7 +25,8 @@ import {
 	SHADOWS,
 } from "../../strata/texture";
 import { drawWalls, halves } from "../../strata/walls";
-import { DUNGEON_TILES } from "../../tiles";
+import { CRACKS } from "../../tiles/marks";
+import { familyOf, join } from "../../tileset";
 
 /** The frames a belt goes through before it looks as it did. */
 export const BELT_FRAMES = 4;
@@ -367,10 +368,7 @@ function drawTiles(): TileSet {
 		...nameSlabs(drawPlate),
 		"step-v": drawStep(false),
 		"step-h": drawStep(true),
-		...nameMarks(
-			"crack",
-			[0, 1, 2, 3].map((index) => DUNGEON_TILES[`crack-${index}`]!),
-		),
+		...nameMarks("crack", CRACKS),
 		...nameMarks("moss", [
 			drawPatch(
 				[
@@ -476,7 +474,7 @@ const PALETTE: Palette = {
 /** The look of the City of Bronze. */
 export const BRONZE_LOOK: StyleLook = {
 	draw: () => ({
-		tiles: drawTiles(),
+		tiles: join(familyOf(drawTiles(), PALETTE)),
 		palette: PALETTE,
 		light: {
 			night: { color: "#2b190a", strength: 0.93 },

@@ -12,19 +12,17 @@ import { TILE as UNITS } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
 import type { Grid, Palette } from "../sprite";
-import type { TileSet } from "../tiles";
+import type { Family, Tiles } from "../tileset";
 
-import { band, grain, Sketch, TILE } from "../sketch";
+import { Sketch, TILE, band, grain } from "../sketch";
 import { flip } from "../sprite";
+import { familyOf, rowsIn, tilesOf } from "../tileset";
 
 import type { Kit } from "./kit";
 import type { StratumId } from "./stratum";
 
 /** The moments of a door, from shut to almost open. Shut ones are solid. */
 export const DOOR_FRAMES = 3;
-
-/** The moments of the seal's light, from dim to bright. */
-export const SEAL_FRAMES = 3;
 
 /** The surface of a door at a pixel of its front, two tiles wide and two high. */
 export type Leaf = (x: number, y: number) => string;
@@ -212,9 +210,12 @@ function drawLeaning({ leaf, repeats = false }: DoorLook, sunk: number): Sketch 
 const POST = 16;
 
 /** The post of a doorway of the far wall, without the wall beside it, as lines from its foot to its top. */
-function postOf(tiles: TileSet): (string | null)[][] {
+function postOf({ palette, tiles }: Kit): (string | null)[][] {
 	let [post, wall] = ["jamb-w", "face-0"].map((name) =>
-		["upper", "lower"].flatMap((half) => tiles[`${name}-${half}`] ?? []),
+		["upper", "lower"].flatMap((half) => {
+			let tile = tiles[`${name}-${half}`];
+			return tile === undefined ? [] : rowsIn(tile, palette);
+		}),
 	) as [string[], string[]];
 	return post
 		.map((row, y) => {
@@ -229,61 +230,21 @@ function postOf(tiles: TileSet): (string | null)[][] {
  * The posts on both ends of the doorways that are not in the far wall, made from the ones of that wall leaning
  * outward, so every place frames its ways out with its own stone.
  */
-export function drawFrames(tiles: TileSet): TileSet {
-	let post = postOf(tiles);
+export function drawFrames(kit: Kit): Tiles {
+	let post = postOf(kit);
 	let right = new Sketch(TILE * 4, TILE).each((x, y) => {
 		let along = y < TILE ? TILE - 1 - y : y - TILE * 3;
 		return along < 0 || along >= POST ? null : (post[x * 2]?.[along] ?? null);
 	});
 	let grid = right.grid();
 	let down = new Sketch(TILE, TILE * 4).each((x, y) => grid[x]![y]!);
-	return {
+	let rows = {
 		...right.cut("frame-right"),
 		...new Sketch(TILE * 4, TILE).stamp(flip(grid), 0, 0).cut("frame-left"),
 		...down.cut("frame-down"),
 	};
+	return tilesOf(rows, kit.palette);
 }
-
-/** The seal: chains from the corners to a crystal that holds them. */
-function drawSeal(width: number, height: number, moment: number): Sketch {
-	let [cx, cy] = [(width - 1) / 2, (height - 1) / 2];
-	let sketch = new Sketch(height, width);
-	sketch.each((x, y) => {
-		for (let side of [1, -1]) {
-			let [across, down] = [x - cx, (y - cy) * side];
-			let along = (across * width + down * height) / Math.hypot(width, height);
-			let off = (across * height - down * width) / Math.hypot(width, height);
-			if (Math.abs(off) > 3) continue;
-			let isLink = ((along % 8) + 8) % 8 < 5;
-			if (isLink) {
-				if (Math.abs(off) > 2) return "o";
-				if (Math.abs(off) < 0.8 && ((along % 8) + 8) % 8 > 1) return "o";
-				return off < 0 ? "c" : "C";
-			}
-			if (Math.abs(off) < 1) return "C";
-		}
-		return null;
-	});
-	let half = Math.min(width, height) * 0.24;
-	return sketch.each((x, y) => {
-		let [across, down] = [Math.abs(x - cx) * 1.35, Math.abs(y - cy)];
-		let far = across + down;
-		if (far > half * 1.6 + 1.6) return null;
-		if (far > half * 1.6) return "o";
-		if (far > half * 1.6 - 1.6) return moment === 2 ? "1" : "2";
-		if (x < cx && y < cy) return moment === 0 ? "2" : "1";
-		return x < cx || y < cy || moment === 2 ? "2" : "3";
-	});
-}
-
-const SEAL_COLORS: Palette = {
-	o: "#14101e",
-	c: "#c8ccdc",
-	C: "#74788e",
-	1: "#fff4ff",
-	2: "#f08cff",
-	3: "#9038c8",
-};
 
 /** The doors of a stratum. */
 export function doorOf(id: StratumId): DoorLook {
@@ -291,7 +252,7 @@ export function doorOf(id: StratumId): DoorLook {
 }
 
 /** Draws some doors in every wall and at every moment. */
-export function drawDoors(look: DoorLook): Kit {
+export function drawDoors(look: DoorLook): Family {
 	let { colors, leaf } = look;
 	let tiles: Record<string, Grid> = {};
 	for (let frame = 0; frame < DOOR_FRAMES; frame++) {
@@ -303,19 +264,7 @@ export function drawDoors(look: DoorLook): Kit {
 		let lying = new Sketch(TILE, TILE * 2).each((x, y) => grid[x]![y]!);
 		Object.assign(tiles, lying.cut(`door-down-${frame}`));
 	}
-	return { tiles, palette: { ...colors, s: "#0a08187a" } };
-}
-
-/** Draws the seal for the doors of every wall. It covers a shut door. */
-export function drawSeals(): Kit {
-	let tiles: Record<string, Grid> = {};
-	for (let moment = 0; moment < SEAL_FRAMES; moment++) {
-		Object.assign(tiles, drawSeal(TILE * 2, 60, moment).cut(`seal-up-${moment}`));
-		Object.assign(tiles, drawSeal(26, TILE * 2, moment).cut(`seal-left-${moment}`));
-		Object.assign(tiles, drawSeal(26, TILE * 2, moment).cut(`seal-right-${moment}`));
-		Object.assign(tiles, drawSeal(TILE * 2, 26, moment).cut(`seal-down-${moment}`));
-	}
-	return { tiles, palette: SEAL_COLORS };
+	return familyOf(tiles, { ...colors, s: "#0a08187a" });
 }
 
 /** The first column and row of a door in each wall, and its size, in tiles. */

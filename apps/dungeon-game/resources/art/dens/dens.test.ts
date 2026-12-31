@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { DenId } from "~/app/services/game/world/types";
 
 import { DEN_PLANS } from "~/app/services/game/world/dens";
+import { expectWhole, paintsOf } from "~/app/test/tiles";
 
 import type { Pixels } from "../sprite";
 
@@ -73,8 +74,8 @@ function lookIn(id: DenId, rules: ReadonlyArray<"caves" | "forge" | "ruins" | "f
 /** The usual color of the floor around its middle, with what is painted over it. */
 function floorAround(id: DenId): number[] {
 	let look = lookIn(id, ["caves"]);
-	let { palette, tiles } = dressDen(createAbyss(look.rules, look), id);
-	let slab = tiles["slab-single-0"]!.join("");
+	let { tiles } = dressDen(createAbyss(look.rules, look), id);
+	let slab = paintsOf(tiles["slab-single-0"]!);
 	let { data, width } = PAINTED.get(id)!;
 	let sums = [0, 0, 0];
 	let count = 0;
@@ -82,7 +83,7 @@ function floorAround(id: DenId): number[] {
 		for (let x = MIDDLE[0] - 200; x < MIDDLE[0] + 200; x += 3) {
 			let at = (y * width + x) * 4;
 			let share = data[at + 3]! / 255;
-			let under = partsOf(palette[slab[(y % TILE) * TILE + (x % TILE)]!]!);
+			let under = partsOf(slab[(y % TILE) * TILE + (x % TILE)]!);
 			sums = sums.map((sum, part) => sum + data[at + part]! * share + under[part]! * (1 - share));
 			count++;
 		}
@@ -128,12 +129,7 @@ describe.each(IDS)("the den of %s", (id) => {
 	});
 
 	test("has a pillar a tile wide and two tall, with a color for every key", () => {
-		let { palette, pillar } = DEN_LOOKS[id];
-		let grid = pillar();
-		expect(grid).toHaveLength(TILE * 2);
-		for (let row of grid) expect(row).toHaveLength(TILE);
-		for (let key of new Set(grid.join("")))
-			if (key !== ".") expect(palette[key], key).toBeDefined();
+		expectWhole(DEN_LOOKS[id].pillar, id, { width: TILE, height: TILE * 2 });
 	});
 });
 
@@ -146,7 +142,7 @@ test("no two dens are painted alike", () => {
 		[...PAINTED.values()].map(({ data }) => Buffer.from(data).toString("base64")),
 	);
 	expect(pictures.size).toBe(IDS.length);
-	let pillars = new Set(IDS.map((id) => DEN_LOOKS[id].pillar().join("\n")));
+	let pillars = new Set(IDS.map((id) => paintsOf(DEN_LOOKS[id].pillar).join()));
 	expect(pillars.size).toBe(IDS.length);
 });
 

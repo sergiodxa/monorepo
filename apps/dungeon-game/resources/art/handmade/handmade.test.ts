@@ -18,6 +18,7 @@ import {
 	rebuildAs,
 } from "~/app/services/game/world/handmade";
 import { newWorld } from "~/app/services/game/world/memory";
+import { expectWhole } from "~/app/test/tiles";
 
 import { layWorld } from "../strata/scene";
 
@@ -25,8 +26,8 @@ import { layHandmade, SCENERIES, withHandmade } from "./index";
 
 /** Every style with the tiles its rooms made by hand add. */
 const ADDED = Object.keys(HANDMADE_OF).map((style) => {
-	let { palette, tiles } = withHandmade({ tiles: {}, palette: {} }, style as StyleId);
-	return { palette, style: style as StyleId, tiles };
+	let { tiles } = withHandmade({ tiles: {}, palette: {} }, style as StyleId);
+	return { style: style as StyleId, tiles };
 });
 
 /** A common room, to make each of them of. */
@@ -36,7 +37,7 @@ const COMMON = createFloor(4, { floor: 2, world: newWorld({ seed: 4, run: "a" })
 
 describe("the scenery of the rooms made by hand", () => {
 	test("every style has a drawing for all of it, with a color for each key", () => {
-		for (let { palette, style, tiles } of ADDED) {
+		for (let { style, tiles } of ADDED) {
 			for (let id of HANDMADE_OF[style]) {
 				let { ground, stands } = layHandmade(id);
 				let used = [...ground, ...stands.flatMap((stand) => stand.tiles)];
@@ -46,9 +47,7 @@ describe("the scenery of the rooms made by hand", () => {
 					`${id} in ${style}`,
 				).toEqual([]);
 			}
-			let keys = new Set(Object.values(tiles).flatMap((grid) => Array.from(grid.join(""))));
-			keys.delete(".");
-			expect([...keys].filter((key) => !Object.hasOwn(palette, key))).toEqual([]);
+			for (let [name, tile] of Object.entries(tiles)) expectWhole(tile, name);
 		}
 	});
 
