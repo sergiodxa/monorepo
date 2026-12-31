@@ -130,8 +130,13 @@ export function TagCloud(handle: Handle<TagCloud.Props, TagCloud.Context>) {
 						m(0),
 						p(0),
 						listStyle(),
-						hstack({ gap: 3, align: "baseline" }),
-						raw({ flexWrap: "wrap", rowGap: "0.375rem", lineHeight: 1.3 }),
+						hstack({ align: "baseline" }),
+						raw({
+							flexWrap: "wrap",
+							columnGap: "0.75rem",
+							rowGap: "0.375rem",
+							lineHeight: 1.3,
+						}),
 					],
 					mix,
 				)}

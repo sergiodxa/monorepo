@@ -10,6 +10,7 @@ import type { Handle } from "@remix-run/component";
 import type { RenderResult } from "@remix-run/component/test";
 
 import { render } from "@remix-run/component/test";
+import { maxIs } from "@sdxc/u/size";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
@@ -241,5 +242,26 @@ describe("TagCloud steps", () => {
 		expect(rendered[0]).toBe(0.8125);
 		expect(rendered[1]! - rendered[0]!).toBeLessThan(0.05);
 		expect(rendered[3]).toBe(1.5);
+	});
+});
+
+/** Rewrites every rule styling `element` from its own serialized text, as hydration adopts them. */
+function reinsertRules(element: Element): void {
+	for (let sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) {
+		for (let index = 0; index < sheet.cssRules.length; index++) {
+			let text = sheet.cssRules[index]!.cssText;
+			if (![...element.classList].some((name) => text.includes(`.${name}`))) continue;
+			sheet.deleteRule(index);
+			sheet.insertRule(text, index);
+		}
+	}
+}
+
+describe("TagCloud spacing", () => {
+	test("keeps its tags apart once its server styles are adopted by script", () => {
+		let list = mount({ mix: [maxIs("28rem")] });
+		reinsertRules(list);
+		expect(getComputedStyle(list).columnGap).toBe("12px");
+		expect(getComputedStyle(list).rowGap).toBe("6px");
 	});
 });
