@@ -195,7 +195,7 @@ export function Dialog(handle: Handle<Dialog.Props>) {
 						bg("neutral.tint"),
 						fg("neutral.emphasis"),
 						rounded("lg"),
-						is("full"),
+						is("calc(100% - 2rem)"),
 						/**
 						 * Wide enough for the form a dialog usually carries, so a field, its help text and a row
 						 * of actions read as one column. A consumer with less to say narrows it through `mix`.
