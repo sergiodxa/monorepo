@@ -198,6 +198,26 @@ describe("DocsLayout", () => {
 		expect(code.getBoundingClientRect().width).toBeGreaterThan(sixtySixCh + 50);
 	});
 
+	test("lets a figure's own lists fill it while its caption keeps the measure", async () => {
+		await page.viewport(1440, 900);
+		mountLayout({
+			proseMeasure: "30ch",
+			children: (
+				<figure style="margin: 0">
+					<ul id="drawn">
+						<li>A drawn row</li>
+					</ul>
+					<figcaption id="caption">{"What the drawing shows. ".repeat(20)}</figcaption>
+				</figure>
+			),
+		});
+		let width = (selector: string) =>
+			document.querySelector(selector)!.getBoundingClientRect().width;
+
+		expect(width("#drawn")).toBeCloseTo(width("figure"), 0);
+		expect(width("#caption")).toBeLessThan(width("figure") / 2);
+	});
+
 	test("never scrolls sideways at 320px", async () => {
 		await page.viewport(320, 640);
 		mountLayout();

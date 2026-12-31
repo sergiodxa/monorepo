@@ -715,7 +715,8 @@ DocsLayout.DrawerContent = function DocsLayoutDrawerContent(
 /**
  * Running text in the article that stops at the prose measure. Elements a component draws
  * (`data-slot`) keep their own width unless listed, so a code block, file tree or props
- * table inside a list or a step still grows to the column.
+ * table inside a list or a step still grows to the column. What a figure draws fills the figure,
+ * lists and text included, and its caption is read, so it keeps the measure.
  */
 const PROSE_SELECTOR = [
 	"& :where(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, hr):not([data-slot])",
@@ -730,6 +731,11 @@ function articleMixins(measure: string, proseMeasure: string) {
 	return [
 		raw({ maxInlineSize: measure, "--ui-docs-prose-measure": proseMeasure }),
 		when(PROSE_SELECTOR, raw({ maxInlineSize: "var(--ui-docs-prose-measure)" })),
+		when("& :where(figure)", raw({ "--ui-docs-prose-measure": "none" })),
+		when(
+			"& :where(figcaption):not([data-slot])",
+			raw({ "--ui-docs-prose-measure": proseMeasure, maxInlineSize: proseMeasure }),
+		),
 		overflowWrap("break-word"),
 		pbs("2rem"),
 		pbe("var(--docs-article-end, 5rem)"),
