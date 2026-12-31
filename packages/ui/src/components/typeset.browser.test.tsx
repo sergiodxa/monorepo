@@ -10,6 +10,7 @@
 import { render } from "@remix-run/component/test";
 import { raw } from "@sdxc/u/general";
 import { describe, expect, test } from "vitest";
+import { cdp } from "vitest/browser";
 
 import { Callout } from "./callout.js";
 import { Typeset } from "./typeset.js";
@@ -92,6 +93,28 @@ describe("Typeset inline code", () => {
 		let block = container.querySelector("pre")!;
 		expect(container.scrollWidth).toBeLessThanOrEqual(280);
 		expect(block.scrollWidth).toBeGreaterThan(block.clientWidth);
+	});
+});
+
+describe("Typeset tables", () => {
+	test("leaves a table that fits unfaded while motion is reduced", async () => {
+		let features = [{ name: "prefers-reduced-motion", value: "reduce" }];
+		await cdp().send("Emulation.setEmulatedMedia", { features });
+		let { container } = render(
+			<Typeset>
+				<table>
+					<tbody>
+						<tr>
+							<td>Fits</td>
+						</tr>
+					</tbody>
+				</table>
+			</Typeset>,
+		);
+		let mask = getComputedStyle(container.querySelector("table")!).maskImage;
+		await cdp().send("Emulation.setEmulatedMedia", { features: [] });
+
+		expect(mask).toBe("none");
 	});
 });
 

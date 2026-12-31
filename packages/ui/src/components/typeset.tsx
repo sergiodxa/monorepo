@@ -400,11 +400,6 @@ export function Typeset(handle: Handle<Typeset.Props>) {
 									animationTimingFunction: easings.linear,
 									animationFillMode: "both",
 									animationTimeline: "scroll(self inline)",
-									"@media (prefers-reduced-motion: reduce)": {
-										animationName: "none",
-										maskImage: TABLE_FADE_SETTLED_MASK,
-										"-webkit-mask-image": TABLE_FADE_SETTLED_MASK,
-									},
 								},
 							}),
 						),
