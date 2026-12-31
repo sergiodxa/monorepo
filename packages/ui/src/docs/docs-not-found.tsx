@@ -380,7 +380,7 @@ DocsNotFound.Link = function DocsNotFoundLink(handle: Handle<DocsNotFound.LinkPr
 					<span mix={[vstack({ gap: 0.5, align: "start" }), raw({ minInlineSize: "0" })]}>
 						{children}
 					</span>
-					<span mix={[hstack(), fg("neutral.muted")]}>
+					<span mix={[hstack(), raw({ flexShrink: "0" }), fg("neutral.muted")]}>
 						<ArrowRightIcon size={14} aria-hidden="true" mix={[mirrorInRtl()]} />
 					</span>
 				</a>

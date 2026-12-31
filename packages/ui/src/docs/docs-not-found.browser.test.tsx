@@ -116,6 +116,12 @@ describe("DocsNotFound", () => {
 		}
 	});
 
+	test("keeps a start link's arrow whole beside a description that wraps", () => {
+		let host = mount(280);
+		let arrows = [...host.querySelectorAll('[data-slot="docs-not-found-link"] svg')];
+		expect(arrows.map((arrow) => arrow.getBoundingClientRect().width)).toEqual([14, 14]);
+	});
+
 	test("draws only the title and path when nothing else is written", () => {
 		let host = document.createElement("div");
 		document.body.appendChild(host);
