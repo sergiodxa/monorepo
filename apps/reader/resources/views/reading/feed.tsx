@@ -26,9 +26,10 @@ import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
-import { boxSizing, flex, gap, items, justify, vstack } from "@sdxc/u/layout";
+import { block, boxSizing, flex, gap, items, justify, shrink, vstack } from "@sdxc/u/layout";
 import { bs, maxIs, minIs, p, pb } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
+import { when } from "@sdxc/u/state";
+import { text, truncate } from "@sdxc/u/typography";
 import { Alert, Badge, Button, Confirm, HeadingScope, LinkButton, Menu, Text } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 
@@ -53,6 +54,9 @@ import routes from "~/routes/web";
 
 /** Edge of the marks the header's own controls are drawn with, sized to the words beside them. */
 const ACTION_ICON_SIZE = 16;
+
+/** Most of a menu row that the value it stands at may take, which leaves its name two lines. */
+const CURRENT_VALUE = "7rem";
 
 /**
  * The `id` the unfollow prompt answers to, which its trigger names in `commandfor`. It
@@ -97,6 +101,16 @@ function folderMenuId(feedId: string): string {
 /** The `id` tying the filing menu's own field to the label naming it. */
 function folderFieldId(feedId: string): string {
 	return `folder-name-${feedId}`;
+}
+
+/** Sets the detail of a row's chosen option in the row's own ink, which is made for its fill. */
+function chosenDetail() {
+	return when('[aria-selected="true"] > &', raw({ color: "inherit" }));
+}
+
+/** Keeps the value a row stands at whole on one line, cut short when it is a long name. */
+function currentValue() {
+	return [truncate(), shrink(0), maxIs(CURRENT_VALUE)];
 }
 
 namespace FeedActions {
@@ -276,7 +290,7 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 											{intl.t("feeds.velocity.legend")}
 										</span>
 
-										<span mix={[text("xs"), fg("neutral.muted")]}>
+										<span mix={[text("xs"), fg("neutral.muted"), currentValue()]}>
 											{intl.t(`feeds.velocity.name.${feed.velocity}` as const)}
 										</span>
 									</Menu.Item>
@@ -297,7 +311,7 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 											{intl.t("folders.file.legend")}
 										</span>
 
-										<span mix={[text("xs"), fg("neutral.muted")]}>
+										<span mix={[text("xs"), fg("neutral.muted"), currentValue()]}>
 											{feed.folderTitle ?? intl.t("folders.file.none")}
 										</span>
 									</Menu.Item>
@@ -329,7 +343,7 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 						 * matching a kind of feed to a length of time, and the two read as one line rather
 						 */}
 						<form method="post" action={routes.feeds.velocity.href({ feedId })}>
-							<Text mix={[p(2), pb(1), text("xs"), fg("neutral.muted")]}>
+							<Text mix={[block(), p(2), pb(1), text("xs"), fg("neutral.muted")]}>
 								{intl.t("feeds.velocity.description")}
 							</Text>
 
@@ -343,7 +357,7 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 									mix={[justify("between"), gap(4)]}
 								>
 									<span>{intl.t(`feeds.velocity.name.${velocity}` as const)}</span>
-									<span mix={[text("xs"), fg("neutral.muted")]}>
+									<span mix={[text("xs"), fg("neutral.muted"), chosenDetail()]}>
 										{intl.t(`feeds.velocity.window.${velocity}` as const)}
 									</span>
 								</Menu.Item>
@@ -360,7 +374,7 @@ export function FeedActions(handle: Handle<FeedActions.Props>) {
 				{changes && (
 					<Menu id={folderMenuId(feedId)} aria-label={intl.t("folders.file.legend")}>
 						<form method="post" action={routes.folders.file.href({ feedId })}>
-							<Text mix={[p(2), pb(1), text("xs"), fg("neutral.muted")]}>
+							<Text mix={[block(), p(2), pb(1), text("xs"), fg("neutral.muted")]}>
 								{intl.t("folders.file.description")}
 							</Text>
 

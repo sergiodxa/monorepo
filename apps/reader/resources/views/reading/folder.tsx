@@ -13,7 +13,7 @@ import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { raw } from "@sdxc/u/general";
-import { boxSizing, flex, gap, items, vstack } from "@sdxc/u/layout";
+import { boxSizing, flex, gap, items, shrink, vstack } from "@sdxc/u/layout";
 import { bs, maxIs, minIs, p } from "@sdxc/u/size";
 import { text } from "@sdxc/u/typography";
 import { Alert, Button, Confirm, HeadingScope, LinkButton, Menu } from "@sdxc/ui";
@@ -124,7 +124,7 @@ export function FolderActions(handle: Handle<{ intl: I18n; folder: UserStore.Fol
 							]}
 						/>
 
-						<Button type="submit" size="sm">
+						<Button type="submit" size="sm" mix={shrink(0)}>
 							{intl.t("folders.rename.submit")}
 						</Button>
 					</form>
@@ -173,7 +173,7 @@ export function FolderActions(handle: Handle<{ intl: I18n; folder: UserStore.Fol
 							]}
 						/>
 
-						<Button type="submit" size="sm">
+						<Button type="submit" size="sm" mix={shrink(0)}>
 							{intl.t("folders.create.submit")}
 						</Button>
 					</form>
