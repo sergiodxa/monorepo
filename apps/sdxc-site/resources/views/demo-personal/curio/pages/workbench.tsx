@@ -254,6 +254,7 @@ export function ProjectPage(handle: Handle<ProjectPage.Props>) {
 								raw({
 									margin: 0,
 									paddingInlineStart: "1.2rem",
+									listStyle: "decimal",
 									display: "grid",
 									gap: "0.35rem",
 									fontSize: "0.95rem",

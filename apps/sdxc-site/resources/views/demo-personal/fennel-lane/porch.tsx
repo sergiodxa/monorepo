@@ -99,6 +99,7 @@ export function PorchPage(handle: Handle<{ href: (page?: string) => string }>) {
 									raw({
 										margin: "0.9rem 0 0",
 										paddingInlineStart: "1.2rem",
+										listStyle: "decimal",
 										display: "grid",
 										gap: "0.7rem",
 										fontFamily: "var(--fl-serif)",

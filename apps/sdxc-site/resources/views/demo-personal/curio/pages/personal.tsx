@@ -148,7 +148,13 @@ export function AboutPage(handle: Handle<PersonalPage.Props>) {
 						</h2>
 						<ul
 							mix={[
-								raw({ margin: 0, paddingInlineStart: "1.2rem", display: "grid", gap: "0.6rem" }),
+								raw({
+									margin: 0,
+									paddingInlineStart: "1.2rem",
+									listStyle: "disc",
+									display: "grid",
+									gap: "0.6rem",
+								}),
 							]}
 						>
 							<li>

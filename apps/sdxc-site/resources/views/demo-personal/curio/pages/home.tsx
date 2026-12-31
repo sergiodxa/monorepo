@@ -181,6 +181,7 @@ function NowNote(handle: Handle<NowNote.Props>) {
 						raw({
 							margin: "0.6rem 0 0",
 							paddingInlineStart: "1.1rem",
+							listStyle: "disc",
 							fontFamily: SERIF,
 							fontStyle: "italic",
 							fontSize: "1.08rem",
