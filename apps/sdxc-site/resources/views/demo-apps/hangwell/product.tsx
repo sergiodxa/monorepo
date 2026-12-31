@@ -839,10 +839,17 @@ export function readReviewQuery(params: URLSearchParams) {
 	};
 }
 
+/** How many answers a question has, in words. */
+function answerCount(count: number): string {
+	return count === 1 ? "1 answer" : `${count} answers`;
+}
+
 /** How long ago a review was written, in words. */
 function reviewAge(days: number): string {
 	if (days === 1) return "Yesterday";
-	return days < 31 ? `${days} days ago` : `${Math.round(days / 30)} months ago`;
+	if (days < 31) return `${days} days ago`;
+	let months = Math.round(days / 30);
+	return months === 1 ? "A month ago" : `${months} months ago`;
 }
 
 namespace Reviews {
@@ -916,7 +923,7 @@ export function Reviews(handle: Handle<Reviews.Props>) {
 								let count = all.filter((review) => review.rating === stars).length;
 								return (
 									<RatingBreakdown.Bar value={count} max={all.length} display={String(count)}>
-										{`${stars} stars`}
+										{stars === 1 ? "1 star" : `${stars} stars`}
 									</RatingBreakdown.Bar>
 								);
 							})}
@@ -1096,7 +1103,9 @@ export default function ProductPage(handle: Handle<ProductPage.Props>) {
 								<Breadcrumbs.Item>
 									<Breadcrumbs.Link href={href(`shop/${style.id}`)}>{style.name}</Breadcrumbs.Link>
 								</Breadcrumbs.Item>
-								<Breadcrumbs.Item aria-current="page">{poster.title}</Breadcrumbs.Item>
+								<Breadcrumbs.Item>
+									<Breadcrumbs.Current>{poster.title}</Breadcrumbs.Current>
+								</Breadcrumbs.Item>
 							</Breadcrumbs.List>
 						</Breadcrumbs>
 					</div>
@@ -1165,7 +1174,7 @@ export default function ProductPage(handle: Handle<ProductPage.Props>) {
 									<QuestionList.Question data-question={question.id}>
 										<QuestionList.Text>{question.question}</QuestionList.Text>
 										<QuestionList.Meta>
-											{`Asked ${question.daysAgo} days ago · ${question.answers.length} answers`}
+											{`Asked ${question.daysAgo} days ago · ${answerCount(question.answers.length)}`}
 										</QuestionList.Meta>
 										{question.answers.length === 0 ? null : (
 											<QuestionList.Answers>

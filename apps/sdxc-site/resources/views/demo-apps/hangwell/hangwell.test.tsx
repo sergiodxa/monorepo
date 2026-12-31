@@ -296,6 +296,12 @@ describe("Hangwell's product page", () => {
 		expect(body).toContain("Write a review");
 	});
 
+	test("counts one answer, one month and one star in the singular", async () => {
+		let body = await (await fetchApp("/showcase/hangwell/demo/p/quiet-grid")).text();
+		expect(body).toMatch(/· 1 answer</);
+		expect(body).not.toMatch(/\b1 (answers|months|stars)\b/);
+	});
+
 	test("offers Notify me instead of Add to bag for a sold-out framed size", async () => {
 		let { POSTERS, framedStock } = await import("./data");
 		let sold = POSTERS.flatMap((poster) =>

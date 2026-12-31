@@ -379,7 +379,16 @@ export function SearchPage(handle: Handle<{ query: string; visitor: Visitor }>) 
 					/>
 				) : null}
 				{posters.length > 0 || trimmed === "" ? null : (
-					<div mix={[raw({ display: "grid", gap: "0.75rem", paddingBlock: "2rem" })]}>
+					<div
+						mix={[
+							raw({
+								display: "grid",
+								justifyItems: "start",
+								gap: "0.75rem",
+								paddingBlock: "2rem",
+							}),
+						]}
+					>
 						<p mix={[raw({ margin: "0", fontSize: "1.125rem" })]}>
 							Nothing matches “{trimmed}”.
 							{typo === null ? null : (

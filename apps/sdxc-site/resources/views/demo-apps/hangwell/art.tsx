@@ -246,8 +246,8 @@ function travel(
 			text-anchor="middle"
 			font-family="'Futura', 'Avenir Next', system-ui, sans-serif"
 			font-weight="700"
-			font-size={Math.min(9, (width * 1.5) / title.length)}
-			letter-spacing="1.2"
+			font-size={Math.min(9, (width * 1.1) / title.length)}
+			letter-spacing="0.13em"
 			fill={deep}
 		>
 			{title.toUpperCase()}
@@ -268,7 +268,7 @@ function lettering(
 	let lineHeight = (height * 0.72) / words.length;
 	let size = Math.min(
 		lineHeight * 0.92,
-		(width * 1.2) / Math.max(...words.map((word) => word.length)),
+		(width * 0.88) / Math.max(...words.map((word) => word.length)),
 	);
 	let out: RemixNode[] = [
 		<rect
