@@ -25,6 +25,11 @@ export default {
 			<SiteHeader activePath={routes.docs.index.href()} docs />
 		</StoryPage>
 	),
+	menuOpen: () => (
+		<StoryPage siteFooter={false} press='[data-slot="site-header-menu-button"]'>
+			<SiteHeader activePath={routes.home.href()} />
+		</StoryPage>
+	),
 	searchOpen: () => (
 		<StoryPage siteFooter={false}>
 			<div data-story-press="[data-search-trigger]">
