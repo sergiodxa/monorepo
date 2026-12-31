@@ -100,6 +100,8 @@ namespace DocumentLayout {
 		 * @default true
 		 */
 		analytics?: boolean;
+		/** What only this page adds at the end of its head. */
+		head?: RemixNode;
 	}
 }
 
@@ -119,6 +121,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 			seo,
 			profiles = true,
 			analytics = true,
+			head,
 			children,
 		} = handle.props;
 		let { script, stylesheets, nonce } = assets;
@@ -156,6 +159,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						<link key={href} rel="stylesheet" href={href} />
 					))}
 					<style>{FONT_FACE_CSS}</style>
+					{head}
 				</head>
 				<body mix={[m(0), bg("neutral.bg-tint"), fg("neutral.emphasis"), font("mono")]}>
 					{visited ? (
