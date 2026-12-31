@@ -326,7 +326,9 @@ function tableRules(nested: boolean) {
 			borderBlockStart: RULE,
 			overflowWrap: "anywhere",
 		},
-		"& > tbody > tr > :is(th, td):first-child": { paddingInlineStart: nested ? "0.75rem" : 0 },
+		"& > :is(thead, tbody) > tr > :is(th, td):first-child": {
+			paddingInlineStart: nested ? "0.75rem" : 0,
+		},
 		'& > tbody > tr > th[data-cell="name"]': {
 			color: "var(--ui-neutral-fg-emphasis)",
 			minInlineSize: "7rem",

@@ -240,3 +240,14 @@ describe("PropsTable", () => {
 		expect(cell(box).borderInlineStartWidth).toBe(cell(plain).borderInlineStartWidth);
 	});
 });
+
+describe("PropsTable columns", () => {
+	test("starts the first heading on the line its cells start on", () => {
+		let table = mount(<Fields rows={ROWS} />).querySelector("table")!;
+		let start = (selector: string) =>
+			getComputedStyle(table.querySelector(selector)!).paddingInlineStart;
+		expect(start(":scope > thead th:first-child")).toBe(
+			start(":scope > tbody > tr[data-row] > :first-child"),
+		);
+	});
+});
