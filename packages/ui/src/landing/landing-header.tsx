@@ -11,7 +11,7 @@ import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component"
 
 import { fg } from "@sdxc/u/color";
 import { raw, mergeMix } from "@sdxc/u/general";
-import { container, self, vstack } from "@sdxc/u/layout";
+import { container, justify, self, vstack } from "@sdxc/u/layout";
 import { at } from "@sdxc/u/responsive";
 import { is, m, mi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
@@ -373,7 +373,7 @@ LandingHeader.Actions = function LandingHeaderActions(handle: Handle<LandingHead
 				mix={mergeMix(
 					[
 						raw({ marginBlockStart: "2rem" }),
-						context.layout === "center" ? self("center") : [],
+						context.layout === "center" ? [self("center"), justify("center")] : [],
 						enter(context, 3),
 					],
 					mix,

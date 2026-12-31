@@ -107,6 +107,32 @@ describe("LandingHeader split", () => {
 	});
 });
 
+describe("LandingHeader centered", () => {
+	test("centers each row of actions that wrap on a phone", () => {
+		let host = mount(
+			<LandingHeader layout="center">
+				<LandingHeader.Title>Keep monitoring</LandingHeader.Title>
+				<LandingHeader.Actions>
+					<a href="/start" style={{ inlineSize: "240px" }}>
+						Start
+					</a>
+					<a href="/pricing" style={{ inlineSize: "120px" }}>
+						Pricing
+					</a>
+				</LandingHeader.Actions>
+			</LandingHeader>,
+			320,
+		);
+		let middle = host.getBoundingClientRect().left + 160;
+		let rows = ["/start", "/pricing"].map((href) =>
+			find(host, `a[href="${href}"]`).getBoundingClientRect(),
+		);
+
+		expect(rows[1]!.top).toBeGreaterThan(rows[0]!.top);
+		for (let row of rows) expect(row.left + row.width / 2).toBeCloseTo(middle, 0);
+	});
+});
+
 describe("LandingHeader statement and subtitle", () => {
 	test("mutes the title around its strong claim and sets the subtitle at title size", () => {
 		let host = mount(
