@@ -1,6 +1,6 @@
 /**
  * Reaching Bun from a command line that may run on Node. Bun is what loads a story's
- * TypeScript, JSX and stylesheets straight from source, so both commands hand their work to it.
+ * TypeScript, JSX and stylesheets straight from source, so every command hands its work to it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -29,7 +29,7 @@ export async function hasBun(ctx: Pick<ChainContext, "exec">): Promise<boolean> 
  * The command that runs this package's own process under Bun.
  *
  * @param flags - Bun's own flags.
- * @param args - What to do: `["serve", port]` or `["check"]`.
+ * @param args - What to do: `["serve", port]`, `["check"]` or `["screenshot", options]`.
  */
 export function bunCommand(flags: string[], args: string[]): string[] {
 	let source = join(import.meta.dirname, "process.ts");

@@ -1,6 +1,6 @@
 /**
  * What runs under Bun on behalf of the command line, which may itself run on Node: `serve`
- * starts the stories server and `check` prints a report of every story as JSON. The working
+ * starts the stories server, and `check` and `screenshot` print a report as JSON. The working
  * directory is the app's folder.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -9,51 +9,39 @@
 
 import { watch } from "node:fs";
 
-import { RELOAD_PATH } from "./browser/names.js";
 import { checkStories } from "./server/check.js";
-import { StoriesServer } from "./server/server.js";
-
-/** The channel every open page listens on. */
-const PAGES = "pages";
+import { listen } from "./server/listen.js";
+import { takeScreenshots } from "./server/screenshot.js";
 
 /** Serves until the process ends; Bun's `--watch` restarts it when a file it imported changes. */
 function serve(port: number) {
-	let stories = new StoriesServer(process.cwd());
-	let server = Bun.serve({
-		hostname: "127.0.0.1",
-		port,
-		idleTimeout: 0,
-		fetch(request, bun) {
-			if (new URL(request.url).pathname === RELOAD_PATH && bun.upgrade(request)) return undefined;
-			return stories.fetch(request);
-		},
-		websocket: {
-			open(socket) {
-				socket.subscribe(PAGES);
-			},
-			message() {},
-		},
-	});
+	let { origin, reloadPages } = listen(process.cwd(), port);
 	watch(process.cwd(), { recursive: true }, (event, path) => {
-		if (event === "rename" && path?.endsWith(".stories.tsx")) server.publish(PAGES, "changed");
+		if (event === "rename" && path?.endsWith(".stories.tsx")) reloadPages();
 	});
-	process.stdout.write(`Stories at http://localhost:${server.port}\n`);
+	process.stdout.write(`Stories at ${origin}\n`);
 }
 
-let [mode, port] = process.argv.slice(2);
+/** Views may log while they load and render, and the report has to be all there is on stdout. */
+async function printReport(make: () => Promise<unknown>) {
+	console.log = console.error;
+	await Bun.write(Bun.stdout, JSON.stringify(await make()));
+	process.exit(0);
+}
+
+let [mode, option = ""] = process.argv.slice(2);
 
 if (mode === "check") {
-	/** Views may log while they render, and the report has to be all there is on stdout. */
-	console.log = console.error;
-	process.stdout.write(JSON.stringify(await checkStories(process.cwd())));
-	process.exit(0);
+	await printReport(() => checkStories(process.cwd()));
+} else if (mode === "screenshot") {
+	await printReport(() => takeScreenshots(process.cwd(), JSON.parse(option)));
 } else {
 	try {
-		serve(Number(port));
+		serve(Number(option));
 	} catch (thrown) {
 		let isTaken = thrown instanceof Error && "code" in thrown && thrown.code === "EADDRINUSE";
 		if (!isTaken) throw thrown;
-		process.stderr.write(`Port ${port} is taken. Pick another one with --port.\n`);
+		process.stderr.write(`Port ${option} is taken. Pick another one with --port.\n`);
 		process.exit(1);
 	}
 }

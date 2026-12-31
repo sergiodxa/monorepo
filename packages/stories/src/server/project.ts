@@ -76,6 +76,11 @@ export function toError(thrown: unknown): Error {
 	return thrown instanceof Error ? thrown : new Error(String(thrown));
 }
 
+/** Whether `id` is `folder` or sits under it; the app's own folder, `""`, holds every id. */
+export function isWithin(id: string, folder: string): boolean {
+	return folder === "" || id === folder || id.startsWith(`${folder}/`);
+}
+
 /** Reads one app's stories and settings from its folder. */
 export class Project {
 	/** Absolute path of the app's folder. */
@@ -112,15 +117,20 @@ export class Project {
 		}
 	}
 
-	/** Every story file, ordered by path. Files added since the last call are found. */
-	async files(): Promise<StoryFile[]> {
+	/**
+	 * Every story file, ordered by path. Files added since the last call are found.
+	 *
+	 * @param isWanted - Picks files by id before they load, since loading runs their whole view.
+	 */
+	async files(isWanted: (id: string) => boolean = () => true): Promise<StoryFile[]> {
 		let paths = await storyPaths(this.root, this.root);
-		return Promise.all(paths.sort().map((path) => loadStoryFile(this.root, path)));
+		let wanted = paths.filter((path) => isWanted(path.slice(0, -STORY_SUFFIX.length)));
+		return Promise.all(wanted.sort().map((path) => loadStoryFile(this.root, path)));
 	}
 
 	/** The file and story `id` names, or `undefined` when there is neither. */
 	async find(id: string): Promise<StoryMatch | undefined> {
-		for (let file of await this.files()) {
+		for (let file of await this.files((file) => isWithin(id, file))) {
 			if (file.id === id) return { file };
 			let story = file.stories.find((candidate) => candidate.id === id);
 			if (story) return { file, story };

@@ -18,6 +18,9 @@ export const STORIES_PATH = "/stories/";
 /** Path of the script every story's page runs. */
 export const STORY_SCRIPT_PATH = "/story.js";
 
+/** Name of the performance mark a story's page leaves once its islands work and it is pressed. */
+export const READY_MARK = "sdxc-stories-ready";
+
 /** Name of the `<meta>` holding the URL of the app's copy of Remix. */
 export const RUNTIME_META = "sdxc-stories-runtime";
 

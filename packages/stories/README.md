@@ -48,6 +48,14 @@ sdxc pkg stories check
 
 It renders each story once and compiles the browser code of its interactive components, without a browser or a server.
 
+### Take screenshots
+
+```sh
+sdxc pkg stories screenshot app/invoice-list.tsx --width xs,1280 --scheme both
+```
+
+It writes a picture of each story of that view and prints where each one is, so a coding agent can look at its change without opening a browser. It uses the Chrome, Chromium or Edge already installed, and needs no server running.
+
 ### Load the app's styles
 
 An optional `.config/stories.tsx` imports the app's CSS and exports the layout around each story.
@@ -103,6 +111,24 @@ Serves the browsing page and every story, on this machine only.
 Renders every story once and lists the ones that fail. It exits `0` when all render, `1` when one fails and `2` when the app's config cannot load.
 
 - `--json`: prints the report as JSON.
+
+### `sdxc-stories screenshot [stories...]`
+
+Writes a PNG of each story and prints its path. A story is named by its path, as `app/invoice-list/overdue`. A view, a story file or a folder stands for all of its stories, and leaving it out takes every story.
+
+- `--width`, `-w`: a width in pixels or the name of a viewport. Separate several with commas. Defaults to `1280`.
+- `--scheme`, `-s`: `light`, `dark` or `both`. Defaults to `light`.
+- `--dir`, `-d`: `ltr`, `rtl` or `both`. Defaults to the direction the page declares.
+- `--text-size`: the browser's text size as a percentage. Defaults to `100`.
+- `--touch`: a touch screen, with no hover.
+- `--more-contrast`, `--reduced-transparency`, `--forced-colors`: what a reader can ask of their system.
+- `--print`: the page with its print styles.
+- `--height`: the height of the window. Defaults to `800`.
+- `--scale`: picture pixels per CSS pixel, to see fine detail. Defaults to `1`.
+- `--out`, `-o`: the folder to write to. Defaults to `node_modules/.cache/sdxc-stories`.
+- `--json`: prints the report as JSON.
+
+A picture holds the whole page, with reduced motion, once its islands, images and fonts are ready. The command exits `0` when every story has its picture, `1` when one fails and `2` when a path names no story or there is no browser. Set `BUN_CHROME_PATH` to use another browser.
 
 ## Pattern: Show a whole page
 
@@ -212,19 +238,18 @@ Render `<UsernameTaken />` beside the component in the story that needs it.
 - Two stories open at once share one service worker, and can get each other's answers.
 - A worker file in the static folder is deployed with the app unless its build leaves it out.
 
-## Pattern: Take a screenshot of a story
+## Pattern: Let a coding agent see its changes
 
-Every story is a page of its own at `/stories/<path>/<name>`, so any browser tool can open one while the server runs.
+Tell the agent about the command in the file it reads its instructions from.
 
-```ts
-import { chromium } from "playwright";
+```md
+<!-- AGENTS.md -->
 
-let browser = await chromium.launch();
-let page = await browser.newPage({ colorScheme: "dark" });
-await page.goto("http://localhost:4000/stories/app/invoice-list/overdue");
-await page.screenshot({ path: "invoice-list-overdue.png" });
-await browser.close();
+After changing a view, run `sdxc pkg stories screenshot <path of the view> --scheme both` and look at
+the pictures it prints. Add `--width xs` to see it on a phone.
 ```
+
+Under a picture's path come the errors and warnings its page logged. The pictures keep their names from one run to the next, so copy the folder first to compare before and after.
 
 ## Pattern: Fail a build on a broken story
 

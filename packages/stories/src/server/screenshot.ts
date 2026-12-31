@@ -1,0 +1,391 @@
+/**
+ * Takes a picture of each story in a headless Chrome that Bun drives itself, so there is nothing to
+ * install beyond the browser. Each story is its own page, loaded and settled before its picture,
+ * and several load at once.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { mkdir } from "node:fs/promises";
+import { availableParallelism } from "node:os";
+import { dirname, join, relative } from "node:path";
+
+import type { Result } from "@sdxc/result";
+
+import { failure, isFailure, success } from "@sdxc/result";
+
+import type { Conditions } from "../conditions.js";
+import type { Direction, Scheme } from "../ui/view.js";
+
+import { READY_MARK } from "../browser/names.js";
+import { describeConditions } from "../conditions.js";
+import { storyHref } from "../ui/view.js";
+
+import type { CheckFailure } from "./check.js";
+
+import { listen } from "./listen.js";
+import { CONFIG_FILE, Project, toError } from "./project.js";
+import { findStories } from "./select.js";
+
+/** The size browsers set text at when the reader asks for no other. */
+const TEXT_PX = 16;
+
+/** The tallest picture Chrome draws in one piece. */
+const MAX_HEIGHT = 16_384;
+
+/** How long a page may take to load before its story counts as failed. */
+const LOAD_TIMEOUT_MS = 20_000;
+
+/** How long a loaded page may take to hydrate and to load its images. */
+const SETTLE_TIMEOUT_MS = 5000;
+
+/** Pages open at once; more of them only wait for the processor. */
+const MAX_PAGES = 6;
+
+/** Which stories to take pictures of, and how. */
+export interface ScreenshotOptions {
+	/** Paths of stories, files or folders; none means every story. */
+	paths: string[];
+	/** Widths in CSS pixels or names of the app's viewports. */
+	widths: string[];
+	schemes: Scheme[];
+	/** Directions to show each story in; none leaves it as its page declares. */
+	dirs: Direction[];
+	conditions: Conditions;
+	/** The folder to write to, from the app's root. */
+	out: string;
+}
+
+/** One picture on disk. */
+export interface Screenshot {
+	/** The story's path under `/stories/`. */
+	story: string;
+	width: number;
+	scheme: Scheme;
+	/** Absent when the story runs the way its page declares. */
+	dir?: Direction;
+	/** Where the picture is, from the app's root. */
+	path: string;
+	/** Errors and warnings the page wrote to its console. */
+	console: string[];
+}
+
+/** What `sdxc-stories screenshot` did. */
+export interface ScreenshotReport {
+	screenshots: Screenshot[];
+	/** Stories without a picture because they do not render. */
+	failures: CheckFailure[];
+	/** Why no picture could be taken. */
+	fatal?: string;
+}
+
+/** One picture to take. */
+interface Shot extends Omit<Screenshot, "console"> {
+	file: string;
+	name: string;
+}
+
+/** What a page answers once it is still. */
+interface Settled {
+	height: number;
+	/** The text of the error page; absent when the story rendered. */
+	error?: string;
+}
+
+/**
+ * Takes the pictures. A story that fails is reported and the rest are still taken.
+ *
+ * @param root - Absolute path of the app's folder.
+ */
+export async function takeScreenshots(
+	root: string,
+	options: ScreenshotOptions,
+): Promise<ScreenshotReport> {
+	let report: ScreenshotReport = { screenshots: [], failures: [] };
+	let project = new Project(root);
+	let config = await project.config();
+	if (isFailure(config)) return { ...report, fatal: `${CONFIG_FILE}: ${config.error.message}` };
+	let widths = readWidths(options.widths, config.data.viewports);
+	if (isFailure(widths)) return { ...report, fatal: widths.error.message };
+	let selection = await findStories(project, options.paths);
+	if (selection.unknown.length > 0) {
+		return { ...report, fatal: selection.unknown.map(describeUnknown).join("\n") };
+	}
+
+	let shots: Shot[] = [];
+	let dirs = options.dirs.length > 0 ? options.dirs : [undefined];
+	let suffix = describeConditions(options.conditions);
+	for (let file of selection.files) {
+		if (file.error) report.failures.push({ file: file.path, message: file.error.message });
+		for (let story of file.stories) {
+			for (let width of widths.data) {
+				for (let scheme of options.schemes) {
+					for (let dir of dirs) {
+						let parts = [story.id, width, scheme, ...(dir ? [dir] : []), ...suffix];
+						let path = join(options.out, `${parts.join("-")}.png`);
+						let shown = { story: story.id, width, scheme, ...(dir && { dir }), path };
+						shots.push({ ...shown, file: file.path, name: story.name });
+					}
+				}
+			}
+		}
+	}
+	if (shots.length === 0) return report;
+
+	let server = listen(root, 0);
+	try {
+		let taken = await takeAll(root, server.origin, shots, options.conditions);
+		if (isFailure(taken)) return { ...report, fatal: taken.error.message };
+		return {
+			screenshots: taken.data.screenshots,
+			failures: [...report.failures, ...taken.data.failures],
+		};
+	} finally {
+		Bun.WebView.closeAll();
+		await server.stop();
+	}
+}
+
+/** The widths in pixels, from names of viewports and numbers. */
+function readWidths(
+	widths: readonly string[],
+	viewports: Readonly<Record<string, number>>,
+): Result<number[], Error> {
+	let pixels = new Set<number>();
+	for (let width of widths) {
+		let value = Object.hasOwn(viewports, width) ? viewports[width]! : Number(width);
+		if (!Number.isInteger(value) || value < 1 || value > MAX_HEIGHT) {
+			let names = Object.keys(viewports).join(", ");
+			return failure(new Error(`"${width}" is not a width in pixels or one of: ${names}`));
+		}
+		pixels.add(value);
+	}
+	return success([...pixels]);
+}
+
+/** Says a path names no story, with the ones it may have meant. */
+function describeUnknown({ path, suggestions }: { path: string; suggestions: string[] }): string {
+	let hint = suggestions.map((id) => `\n  ${id}`).join("");
+	return `No story at "${path}".${hint && ` Did you mean one of these?${hint}`}`;
+}
+
+/** Shares the shots among a few pages, and keeps the results in the order of the shots. */
+async function takeAll(
+	root: string,
+	origin: string,
+	shots: readonly Shot[],
+	conditions: Conditions,
+): Promise<Result<Omit<ScreenshotReport, "fatal">, Error>> {
+	let first = await StoryPage.open(origin, conditions);
+	if (isFailure(first)) return first;
+
+	let results: Result<Screenshot, Error>[] = [];
+	let next = 0;
+	async function work(page: StoryPage) {
+		while (next < shots.length) {
+			let index = next++;
+			results[index] = await page.shoot(root, shots[index]!);
+		}
+	}
+	let pages = Math.min(MAX_PAGES, Math.ceil(availableParallelism() / 2), shots.length);
+	await Promise.all([
+		work(first.data),
+		...Array.from({ length: pages - 1 }, async () => {
+			let page = await StoryPage.open(origin, conditions);
+			if (!isFailure(page)) await work(page.data);
+		}),
+	]);
+
+	let screenshots: Screenshot[] = [];
+	let failures = new Map<string, CheckFailure>();
+	for (let [index, result] of results.entries()) {
+		let { file, name, story } = shots[index]!;
+		if (!isFailure(result)) screenshots.push(result.data);
+		else failures.set(story, { file, story: name, message: result.error.message });
+	}
+	return success({ screenshots, failures: [...failures.values()] });
+}
+
+/** A browser tab that shows one story after another. */
+class StoryPage {
+	#origin: string;
+	#conditions: Conditions;
+	#view: Bun.WebView;
+	#console: string[] = [];
+
+	private constructor(origin: string, conditions: Conditions) {
+		this.#origin = origin;
+		this.#conditions = conditions;
+		this.#view = this.#createView();
+	}
+
+	/** Opens a tab, starting the browser with the first one, or answers why there is none. */
+	static async open(origin: string, conditions: Conditions): Promise<Result<StoryPage, Error>> {
+		if (Bun.WebView === undefined) {
+			return failure(new Error("Screenshots need a newer Bun. Run `bun upgrade`, then try again."));
+		}
+		try {
+			let page = new StoryPage(origin, conditions);
+			await page.#prepare();
+			return success(page);
+		} catch (thrown) {
+			let { message } = toError(thrown);
+			return failure(
+				new Error(
+					`Screenshots need Chrome, Chromium or Edge. Install one, or name it in BUN_CHROME_PATH.\n${message}`,
+				),
+			);
+		}
+	}
+
+	/** Shows a story and writes its picture. A page that hangs is replaced for the next story. */
+	async shoot(root: string, shot: Shot): Promise<Result<Screenshot, Error>> {
+		let { story, width, scheme, dir, path } = shot;
+		try {
+			await this.#emulate(width, scheme);
+			this.#console = [];
+			let href = this.#origin + storyHref(story, dir);
+			await within(LOAD_TIMEOUT_MS, this.#view.navigate(href));
+			let { height, error } = await within(LOAD_TIMEOUT_MS, this.#view.evaluate<Settled>(SETTLE));
+			if (error !== undefined) return failure(new Error(error));
+
+			let target = join(root, path);
+			await mkdir(dirname(target), { recursive: true });
+			await Bun.write(target, await this.#capture(width, height));
+			let console = [...new Set(this.#console)];
+			return success({
+				story,
+				width,
+				scheme,
+				...(dir && { dir }),
+				path: relative(root, target),
+				console,
+			});
+		} catch (thrown) {
+			this.#view.close();
+			this.#view = this.#createView();
+			await this.#prepare();
+			return failure(toError(thrown));
+		}
+	}
+
+	/** A tab of a browser of its own, apart from any the person has open. */
+	#createView(): Bun.WebView {
+		return new Bun.WebView({
+			backend: { type: "chrome", url: false, argv: ["--mute-audio", "--hide-scrollbars"] },
+			console: (type, ...values) => {
+				if (type === "error" || type === "warning" || type === "warn") {
+					this.#console.push(values.map(describeValue).join(" "));
+				}
+			},
+		});
+	}
+
+	/** Chrome takes commands for a tab once it has loaded something. */
+	async #prepare(): Promise<void> {
+		await this.#view.navigate("about:blank");
+		this.#view.addEventListener("Runtime.exceptionThrown", (event) => {
+			let { exception, text } = (event as MessageEvent).data.exceptionDetails as ExceptionDetails;
+			this.#console.push(exception?.description ?? text);
+		});
+		await this.#view.cdp("Runtime.enable");
+		let { textSize, touch } = this.#conditions;
+		await this.#view.cdp("Page.setFontSizes", {
+			fontSizes: { standard: Math.round((TEXT_PX * textSize) / 100) },
+		});
+		await this.#view.cdp("Emulation.setTouchEmulationEnabled", { enabled: touch });
+	}
+
+	/** Motion is reduced so a view is drawn as it comes to rest. */
+	async #emulate(width: number, scheme: Scheme): Promise<void> {
+		let { height, scale, touch, print, ...prefers } = this.#conditions;
+		await this.#view.cdp("Emulation.setDeviceMetricsOverride", {
+			width,
+			height,
+			deviceScaleFactor: scale,
+			mobile: touch,
+		});
+		await this.#view.cdp("Emulation.setEmulatedMedia", {
+			media: print ? "print" : "",
+			features: [
+				{ name: "prefers-color-scheme", value: scheme },
+				{ name: "prefers-reduced-motion", value: "reduce" },
+				{ name: "prefers-contrast", value: prefers.moreContrast ? "more" : "" },
+				{
+					name: "prefers-reduced-transparency",
+					value: prefers.reducedTransparency ? "reduce" : "",
+				},
+				{ name: "forced-colors", value: prefers.forcedColors ? "active" : "" },
+			],
+		});
+	}
+
+	/** The whole page, past the bottom of the window. */
+	async #capture(width: number, height: number): Promise<Buffer> {
+		let { data } = await this.#view.cdp<{ data: string }>("Page.captureScreenshot", {
+			format: "png",
+			captureBeyondViewport: true,
+			clip: { x: 0, y: 0, width, height: Math.min(height, MAX_HEIGHT), scale: 1 },
+		});
+		return Buffer.from(data, "base64");
+	}
+}
+
+/** The parts of Chrome's report of an uncaught error that are printed. */
+interface ExceptionDetails {
+	text: string;
+	exception?: { description?: string };
+}
+
+/** A console argument as text; Chrome describes an object in its `description`. */
+function describeValue(value: unknown): string {
+	if (typeof value === "object" && value !== null && "description" in value) {
+		return String(value.description);
+	}
+	return String(value);
+}
+
+/** Settles as `promise` does, or rejects when it takes longer than `ms`. */
+async function within<T>(ms: number, promise: Promise<T>): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let late = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => reject(new Error(`The story took over ${ms / 1000} s to load`)), ms);
+	});
+	try {
+		return await Promise.race([promise, late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/**
+ * Runs in the story's page: waits for its islands and marked presses, its images (the ones below
+ * the window too) and its fonts, then takes every animation that ends to its end.
+ */
+const SETTLE = `(async () => {
+	let [navigation] = performance.getEntriesByType("navigation");
+	if (navigation.responseStatus >= 400) {
+		return { height: 0, error: (document.querySelector("pre") ?? document.body).textContent };
+	}
+	let deadline = performance.now() + ${SETTLE_TIMEOUT_MS};
+	let sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+	while (performance.getEntriesByName("${READY_MARK}").length === 0) {
+		if (performance.now() > deadline) {
+			console.warn("The story's islands were not ready after ${SETTLE_TIMEOUT_MS / 1000} s");
+			break;
+		}
+		await sleep(10);
+	}
+	let images = [...document.images].map((image) => {
+		image.loading = "eager";
+		return image.decode().catch(() => {});
+	});
+	await Promise.race([Promise.all([...images, document.fonts.ready]), sleep(${SETTLE_TIMEOUT_MS})]);
+	for (let animation of document.getAnimations()) {
+		let isEnding = Number.isFinite(animation.effect?.getComputedTiming().endTime);
+		if (isEnding && animation.timeline === document.timeline) animation.finish();
+	}
+	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	return { height: Math.max(document.documentElement.scrollHeight, innerHeight) };
+})()`;

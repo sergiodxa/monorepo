@@ -9,13 +9,13 @@
 
 import type { run as runRemix } from "@remix-run/component";
 
-import { FRAME_PATH, RUNTIME_META, STORIES_PATH } from "./names.js";
+import { FRAME_PATH, READY_MARK, RUNTIME_META, STORIES_PATH } from "./names.js";
 import { stopNavigation } from "./navigation.js";
 import { pressMarked } from "./press.js";
 import { onServerChange } from "./reload.js";
 import { followScheme } from "./scheme.js";
 
-void start();
+void start().then(() => performance.mark(READY_MARK));
 
 /** Registers before Remix does, so a navigation is stopped before Remix would follow it. */
 async function start() {

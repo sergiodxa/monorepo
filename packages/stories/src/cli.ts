@@ -22,6 +22,10 @@ cli.map(
 	STORIES_COMMANDS.check,
 	lazy(() => import("./cli-check.js")),
 );
+cli.map(
+	STORIES_COMMANDS.screenshot,
+	lazy(() => import("./cli-screenshot.js")),
+);
 
 if (import.meta.main) {
 	process.exit(await cli.run(process.argv.slice(2)));

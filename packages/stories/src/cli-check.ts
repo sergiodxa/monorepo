@@ -9,7 +9,7 @@
 import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";
 
-import type { CheckReport } from "./server/check.js";
+import type { CheckFailure, CheckReport } from "./server/check.js";
 
 import { bunCommand, hasBun, NEEDS_BUN } from "./bun.js";
 import { STORIES_COMMANDS } from "./cli-contract.js";
@@ -19,13 +19,16 @@ function count(amount: number, one: string, many: string): string {
 	return `${amount} ${amount === 1 ? one : many}`;
 }
 
+/** A story that does not work, or its whole file, with the reason under it. */
+export function describeFailure({ file, story, message }: CheckFailure): string {
+	let subject = story === undefined ? file : `${file}, ${story}`;
+	return `✗ ${subject}\n${message.replaceAll(/^/gm, "  ")}\n`;
+}
+
 /** The report as a person reads it: each failure under the story it is in, then the totals. */
 function describe(report: CheckReport): string {
 	if (report.files === 0) return "No stories found.\n";
-	let lines = report.failures.map(({ file, story, message }) => {
-		let subject = story === undefined ? file : `${file}, ${story}`;
-		return `✗ ${subject}\n${message.replaceAll(/^/gm, "  ")}\n`;
-	});
+	let lines = report.failures.map(describeFailure);
 	let failed = report.failures.length;
 	let total = `${count(report.stories, "story", "stories")} in ${count(report.files, "file", "files")}`;
 	lines.push(
