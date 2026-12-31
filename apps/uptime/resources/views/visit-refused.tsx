@@ -9,7 +9,7 @@
 import type { Handle } from "remix/component";
 
 import { flex, flexCol } from "@sdxc/u/layout";
-import { m, maxIs, minBs } from "@sdxc/u/size";
+import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { LinkButton } from "@sdxc/ui";
 import { Empty } from "@sdxc/ui/app";
 
@@ -27,7 +27,7 @@ namespace VisitRefusedView {
 /** Renders the refusal and the link back to a page the visit can open. */
 export default function VisitRefusedView(handle: Handle<VisitRefusedView.Props>) {
 	return () => (
-		<main mix={[flex(), flexCol(), minBs("80vh")]}>
+		<main mix={[flex(), flexCol(), minBs("80vh"), p(4)]}>
 			<Empty mix={[m("auto"), maxIs("480px")]}>
 				<Empty.Title>{handle.props.title}</Empty.Title>
 				<Empty.Description>{handle.props.description}</Empty.Description>

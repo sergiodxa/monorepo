@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
 import { flex, flexCol } from "@sdxc/u/layout";
-import { m, maxIs, minBs } from "@sdxc/u/size";
+import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { textDecoration } from "@sdxc/u/typography";
 import { Empty } from "@sdxc/ui/app";
@@ -32,7 +32,7 @@ export default function NotFoundView(handle: Handle<NotFoundView.Setup>) {
 		let { title, description, goBackHomeLabel } = handle.props;
 
 		return (
-			<main mix={[flex(), flexCol(), minBs("100vh")]}>
+			<main mix={[flex(), flexCol(), minBs("100vh"), p(4)]}>
 				<Empty mix={[m("auto"), maxIs("480px")]}>
 					<Empty.Title>{title}</Empty.Title>
 					<Empty.Description>{description}</Empty.Description>

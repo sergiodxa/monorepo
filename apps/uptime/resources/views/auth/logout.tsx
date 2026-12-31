@@ -12,7 +12,7 @@ import { border } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { flex, flexCol, gap, items } from "@sdxc/u/layout";
 import { dark } from "@sdxc/u/responsive";
-import { m, minBs, p } from "@sdxc/u/size";
+import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { textAlign } from "@sdxc/u/typography";
 import { Button } from "@sdxc/ui";
 
@@ -29,7 +29,7 @@ namespace LogoutView {
 /** Renders the question and the button that posts the sign-out. */
 export default function LogoutView(handle: Handle<LogoutView.Props>) {
 	return () => (
-		<main mix={[flex(), flexCol(), minBs("100vh")]}>
+		<main mix={[flex(), flexCol(), items("center"), minBs("100vh"), p(16, 4)]}>
 			<div
 				mix={[
 					flex(),
@@ -37,7 +37,8 @@ export default function LogoutView(handle: Handle<LogoutView.Props>) {
 					items("center"),
 					textAlign("center"),
 					gap(3),
-					p(16, 8),
+					p(12, 8),
+					maxIs("32rem"),
 					border({ color: "oklch(0.83 0.011 250)", width: 1, style: "dashed" }),
 					rounded("12px"),
 					dark(border("oklch(0.42 0.012 250)")),

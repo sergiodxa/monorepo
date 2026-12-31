@@ -12,7 +12,7 @@ import type { Handle } from "remix/component";
 import { border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { m, minBs, p } from "@sdxc/u/size";
+import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { hover } from "@sdxc/u/state";
 import { fontSize, textAlign, textDecoration } from "@sdxc/u/typography";
 
@@ -33,7 +33,7 @@ export default function RefusedView(handle: Handle<RefusedView.Props>) {
 		let { homeLabel, message, title } = handle.props;
 
 		return (
-			<main mix={[flex(), flexCol(), minBs("100vh")]}>
+			<main mix={[flex(), flexCol(), items("center"), minBs("100vh"), p(16, 4)]}>
 				<div
 					mix={[
 						flex(),
@@ -41,7 +41,8 @@ export default function RefusedView(handle: Handle<RefusedView.Props>) {
 						items("center"),
 						textAlign("center"),
 						gap("12px"),
-						p("64px", "32px"),
+						p(12, 8),
+						maxIs("32rem"),
 						border({ color: "neutral", width: 1, style: "dashed" }),
 						rounded("12px"),
 					]}
