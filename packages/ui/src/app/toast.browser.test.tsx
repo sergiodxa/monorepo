@@ -136,3 +136,15 @@ describe("Toast surface", () => {
 		expect(surface.backgroundColor).toMatch(/\/ 0\.85\)$/);
 	});
 });
+
+describe("Toast icon", () => {
+	test("draws the icon at 1rem, whatever size the icon carries", () => {
+		mounted = render(
+			<Toast.Icon data-testid="icon">
+				<svg width="24" height="24" />
+			</Toast.Icon>,
+		);
+		let icon = document.querySelector('[data-testid="icon"] svg')!.getBoundingClientRect();
+		expect([icon.width, icon.height]).toEqual([16, 16]);
+	});
+});

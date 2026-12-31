@@ -63,7 +63,7 @@ export default {
 			</Toast>
 			<Toast color="brand">
 				<Toast.Icon>
-					<InfoIcon size={16} />
+					<InfoIcon />
 				</Toast.Icon>
 				<Toast.Content>
 					<Toast.Title>New region available</Toast.Title>
@@ -72,7 +72,7 @@ export default {
 			</Toast>
 			<Toast color="success">
 				<Toast.Icon>
-					<CircleCheckIcon size={16} />
+					<CircleCheckIcon />
 				</Toast.Icon>
 				<Toast.Content>
 					<Toast.Title>Status page published</Toast.Title>
@@ -80,7 +80,7 @@ export default {
 			</Toast>
 			<Toast color="warning">
 				<Toast.Icon>
-					<TriangleAlertIcon size={16} />
+					<TriangleAlertIcon />
 				</Toast.Icon>
 				<Toast.Content>
 					<Toast.Title>Certificate expires in 7 days</Toast.Title>
@@ -88,7 +88,7 @@ export default {
 			</Toast>
 			<Toast color="danger">
 				<Toast.Icon>
-					<CircleAlertIcon size={16} />
+					<CircleAlertIcon />
 				</Toast.Icon>
 				<Toast.Content>
 					<Toast.Title>Couldn't upload checks.yml</Toast.Title>

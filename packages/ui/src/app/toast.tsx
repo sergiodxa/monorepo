@@ -462,12 +462,20 @@ export function Toast(handle: Handle<Toast.Props>) {
 
 /**
  * Lays out {@link Toast.Icon} and {@link Toast.Loader} identically, centring
- * the graphic on the toast's first line so swapping them never moves it.
+ * the graphic on the toast's first line so swapping them never moves it, and
+ * drawing an icon at 1rem whatever size its set gives it.
  *
  * @returns A mixin ready for the graphic slot's `mix` prop.
  */
 function graphicSlotStyle() {
-	return combine([shrink(), inlineFlex(), items("center"), bs(LINE), fg("currentcolor")]);
+	return combine([
+		shrink(),
+		inlineFlex(),
+		items("center"),
+		bs(LINE),
+		fg("currentcolor"),
+		when("& > svg", [shrink(), is("1rem"), bs("1rem")]),
+	]);
 }
 
 /**
