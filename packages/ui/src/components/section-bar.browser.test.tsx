@@ -13,6 +13,8 @@ import type {} from "@vitest/browser-playwright";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { SectionBar } from "./section-bar.js";
 
 import "../reset.css";
@@ -112,5 +114,19 @@ describe("SectionBar", () => {
 		window.scrollTo(0, document.documentElement.scrollHeight);
 		await until(() => currentChip(links) === "drinks");
 		expect(links.filter((link) => link.hasAttribute("aria-current"))).toHaveLength(1);
+	});
+
+	test.each(["ltr", "rtl"])("scrolls the current chip into the row's view in %s", async (dir) => {
+		if (dir === "rtl") rightToLeft();
+		let links = mount();
+		let row = mounted!.container.querySelector<HTMLElement>('[data-slot="section-bar-row"]')!;
+		mounted!.container.querySelector("nav")!.style.inlineSize = "160px";
+		window.scrollTo(0, document.documentElement.scrollHeight);
+		await until(() => currentChip(links) === "drinks");
+		await until(() => {
+			let chip = links.at(-1)!.getBoundingClientRect();
+			let box = row.getBoundingClientRect();
+			return chip.left >= box.left && chip.right <= box.right;
+		});
 	});
 });

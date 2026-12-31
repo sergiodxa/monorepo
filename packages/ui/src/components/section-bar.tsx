@@ -224,7 +224,7 @@ export const SectionBarSpy: EntryComponent<SectionBar.SpyProps> = clientEntry(
 				if (on && row !== null) {
 					let left = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
 					let smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-					row.scrollTo({ left: Math.max(left, 0), behavior: smooth ? "smooth" : "instant" });
+					row.scrollTo({ left, behavior: smooth ? "smooth" : "instant" });
 				}
 			}
 		}
