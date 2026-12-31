@@ -179,9 +179,9 @@ function groupStack() {
 }
 
 /**
- * Renders the "+N" overflow indicator that trails {@link Avatar.Group}: a fixed
- * medium-size circle matching {@link Avatar}'s default dimensions, its tabular digits
- * keeping a changing count one width; the group rings it like an avatar.
+ * Renders the "+N" overflow indicator that trails {@link Avatar.Group}: a circle the size
+ * of the avatars before it, medium on its own, its tabular digits keeping a changing count
+ * one width; the group rings it like an avatar.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the overflow indicator's markup.
@@ -213,6 +213,16 @@ function AvatarGroupCount(handle: Handle<Avatar.GroupCountProps>) {
 						is("var(--ui-image-placeholder-size-md, 2.5rem)"),
 						bs("var(--ui-image-placeholder-size-md, 2.5rem)"),
 						text("sm"),
+						when(':is([data-size="sm"]) ~ &', [
+							is("var(--ui-image-placeholder-size-sm, 2rem)"),
+							bs("var(--ui-image-placeholder-size-sm, 2rem)"),
+							text("xs"),
+						]),
+						when(':is([data-size="lg"]) ~ &', [
+							is("var(--ui-image-placeholder-size-lg, 3rem)"),
+							bs("var(--ui-image-placeholder-size-lg, 3rem)"),
+							text("base"),
+						]),
 						tabularNums(),
 					],
 					mix,

@@ -1,7 +1,7 @@
 /**
  * Stacks avatars in a real browser and checks that each one's two-letter initials stay
- * clear of the avatar overlapping it, at every size, and that the cutout ring takes the
- * page surface behind the group.
+ * clear of the avatar overlapping it, that the count matches their size, and that the
+ * cutout ring takes the page surface behind the group.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -48,6 +48,16 @@ describe("Avatar.Group", () => {
 
 				expect(text.right, `${INITIALS[index]} at ${size}`).toBeLessThanOrEqual(next.left);
 			}
+		});
+
+		test(`gives the count the size and text of its ${size} siblings`, () => {
+			let group = mountGroup(size);
+			let first = group.firstElementChild!;
+			let count = group.lastElementChild!;
+
+			expect(count.getBoundingClientRect().width).toBe(first.getBoundingClientRect().width);
+			expect(count.getBoundingClientRect().height).toBe(first.getBoundingClientRect().height);
+			expect(getComputedStyle(count).fontSize).toBe(getComputedStyle(first).fontSize);
 		});
 	}
 
