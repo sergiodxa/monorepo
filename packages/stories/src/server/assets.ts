@@ -18,6 +18,7 @@ import type { BuildArtifact, BunPlugin } from "bun";
 import { createAssetServer } from "@remix-run/assets";
 import { failure, success } from "@sdxc/result";
 
+import { expandGlobs } from "./glob-imports.js";
 import { toError } from "./project.js";
 import { linkStyles } from "./style-imports.js";
 
@@ -63,7 +64,7 @@ export class Assets {
 						let result = nextLoad(url, context);
 						let { source = "" } = result;
 						let code = typeof source === "string" ? source : new TextDecoder().decode(source);
-						return { ...result, source: linkStyles(code, url, toHref) };
+						return { ...result, source: linkStyles(expandGlobs(code, url), url, toHref) };
 					},
 				],
 			},
