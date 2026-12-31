@@ -156,8 +156,8 @@ export function resolveSpecifier(specifier: string, file: string): string | null
 	return posix.normalize(posix.join(dirname(file).split("\\").join("/"), specifier));
 }
 
-/** A test file, whose imports keep a module in use without being part of the app's graph. */
-const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
+/** A test or story file, whose imports keep a module in use without being part of the app's graph. */
+const TEST_FILE = /\.(?:test|stories)\.[cm]?[jt]sx?$/;
 
 /** Matches a resolved specifier against known modules, trying common extensions. */
 function resolveKnown(target: string, known: ReadonlySet<string>): string | null {

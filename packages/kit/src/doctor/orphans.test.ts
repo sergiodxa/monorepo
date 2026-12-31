@@ -41,6 +41,17 @@ describe("orphansCheck", () => {
 		expect(result.status).toBe("pass");
 	});
 
+	test("counts a story's imports, and never calls the story itself an orphan", async () => {
+		let context = await fixture({
+			"resources/components/list.tsx": "export function List() {}\n",
+			"resources/components/list.stories.tsx":
+				'import { List } from "./list";\nexport default { empty: List };\n',
+		});
+		let result = await orphansCheck.run(context);
+		expect(result.findings).toEqual([]);
+		expect(result.status).toBe("pass");
+	});
+
 	test("warns on an unreferenced service module", async () => {
 		let context = await fixture({
 			"app/services/unused.ts": "export const unused = 1;\n",

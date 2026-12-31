@@ -85,6 +85,21 @@ describe("projectGraph", () => {
 			["app/models/post.test.ts", "app/test/database.ts"],
 		]);
 	});
+
+	test("treats a story like a test, free to import sample data from any layer", async () => {
+		let root = await project({
+			"app/test/stories.ts": "export let sample = [];\n",
+			"resources/components/list.tsx": "export function List() {}\n",
+			"resources/components/list.stories.tsx":
+				'import { sample } from "~/app/test/stories";\nimport { List } from "./list";\nexport default { empty: () => List(sample) };\n',
+		});
+
+		let graph = await projectGraph(root);
+
+		expect(graph.modules).toEqual(["app/test/stories.ts", "resources/components/list.tsx"]);
+		expect(graph.violations).toEqual([]);
+		expect(graph.testEdges).toHaveLength(2);
+	});
 });
 
 describe("findCycles", () => {

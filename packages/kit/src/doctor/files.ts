@@ -14,8 +14,8 @@ import { isFailure, wrap } from "@sdxc/result";
 /** A TypeScript or JavaScript module. */
 const SOURCE = /\.[cm]?[jt]sx?$/;
 
-/** A test or a declaration file, which no layout rule applies to. */
-const NOT_APP_CODE = /(?:\.test\.[cm]?[jt]sx?|\.d\.[cm]?ts)$/;
+/** A test, a story or a declaration file, which no layout rule applies to. */
+const NOT_APP_CODE = /(?:\.(?:test|stories)\.[cm]?[jt]sx?|\.d\.[cm]?ts)$/;
 
 /**
  * Every file under `folder`, sorted, `node_modules` and dot-folders left out; a missing folder
@@ -40,7 +40,7 @@ export function isModule(path: string): boolean {
 	return SOURCE.test(path) && !/\.d\.[cm]?ts$/.test(path);
 }
 
-/** Whether `path` is a module the app runs, its tests and declaration files left out. */
+/** Whether `path` is a module the app runs; tests, stories and declaration files are left out. */
 export function isAppSource(path: string): boolean {
 	return SOURCE.test(path) && !NOT_APP_CODE.test(path);
 }
