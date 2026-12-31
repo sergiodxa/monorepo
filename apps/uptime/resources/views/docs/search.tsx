@@ -13,7 +13,7 @@ import { border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
 import { listStyle, raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { m, p } from "@sdxc/u/size";
+import { m, mbs, p } from "@sdxc/u/size";
 import { focusVisible, hover } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 import { Badge, Highlight } from "@sdxc/ui";
@@ -129,7 +129,7 @@ export default function DocsSearchView(handle: Handle<DocsSearchView.Props>) {
 					</div>
 				) : null}
 				{results.length === 0 ? (
-					<NextSteps aria-labelledby="popular">
+					<NextSteps aria-labelledby="popular" mix={[mbs(8)]}>
 						<NextSteps.Title id="popular">{t("docs.search.popular")}</NextSteps.Title>
 						<NextSteps.List>
 							{popular.map((doc) => (
