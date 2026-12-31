@@ -7,10 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { toRemix } from "@sdxc/markdown/remix";
 import { isFailure } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { is } from "@sdxc/u/size";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
@@ -23,6 +20,7 @@ import SiteHeader from "~/resources/components/site-header";
 import { PastSponsors, sponsorRosterTags } from "~/resources/components/sponsor-roster";
 import source from "~/resources/content/sponsors.md?raw";
 import DocumentLayout from "~/resources/layouts/document";
+import MarketingView from "~/resources/views/marketing";
 import routes from "~/routes/web";
 
 /** The one-sentence summary search results and link previews show. */
@@ -57,13 +55,12 @@ export default createAction(routes.sponsors, async (ctx) => {
 				>
 					<SiteHeader activePath={routes.sponsors.href()} />
 
-					<main mix={[vstack({ align: "center" }), is("100%")]}>
-						{toRemix(content.data, {
-							components: { ...LANDING_COMPONENTS, ...sponsorRosterTags(roster) },
-						})}
-
+					<MarketingView
+						document={content.data}
+						components={{ ...LANDING_COMPONENTS, ...sponsorRosterTags(roster) }}
+					>
 						<PastSponsors sponsors={roster.past} />
-					</main>
+					</MarketingView>
 				</DocumentLayout>,
 			);
 

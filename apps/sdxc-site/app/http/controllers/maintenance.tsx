@@ -7,10 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { toRemix } from "@sdxc/markdown/remix";
 import { isFailure } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { is } from "@sdxc/u/size";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
@@ -20,6 +17,7 @@ import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import SiteHeader from "~/resources/components/site-header";
 import source from "~/resources/content/maintenance.md?raw";
 import DocumentLayout from "~/resources/layouts/document";
+import MarketingView from "~/resources/views/marketing";
 import routes from "~/routes/web";
 
 export default createAction(routes.maintenance, async (ctx) => {
@@ -48,9 +46,7 @@ export default createAction(routes.maintenance, async (ctx) => {
 			>
 				<SiteHeader activePath={routes.maintenance.href()} />
 
-				<main mix={[vstack({ align: "center" }), is("100%")]}>
-					{toRemix(document, { components: LANDING_COMPONENTS })}
-				</main>
+				<MarketingView document={document} components={LANDING_COMPONENTS} />
 			</DocumentLayout>,
 		);
 

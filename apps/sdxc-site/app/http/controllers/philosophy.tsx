@@ -7,10 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { toRemix } from "@sdxc/markdown/remix";
 import { isFailure } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { is } from "@sdxc/u/size";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
@@ -24,6 +21,7 @@ import SiteHeader from "~/resources/components/site-header";
 import { sponsorTags } from "~/resources/components/sponsors";
 import philosophySource from "~/resources/content/philosophy.md?raw";
 import DocumentLayout from "~/resources/layouts/document";
+import MarketingView from "~/resources/views/marketing";
 import routes from "~/routes/web";
 
 /** The one-sentence summary search results and link previews show, quoting the counted total. */
@@ -60,11 +58,10 @@ export default createAction(routes.philosophy, async (ctx) => {
 				>
 					<SiteHeader activePath={routes.philosophy.href()} />
 
-					<main mix={[vstack({ align: "center" }), is("100%")]}>
-						{toRemix(content.data, {
-							components: { ...LANDING_COMPONENTS, ...sponsorTags(roster.current) },
-						})}
-					</main>
+					<MarketingView
+						document={content.data}
+						components={{ ...LANDING_COMPONENTS, ...sponsorTags(roster.current) }}
+					/>
 				</DocumentLayout>,
 			);
 

@@ -9,10 +9,7 @@
 
 import type { AnyRequestContext } from "@sdxc/mcp/server";
 
-import { toRemix } from "@sdxc/markdown/remix";
 import { isFailure } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { is } from "@sdxc/u/size";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
@@ -23,6 +20,7 @@ import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import SiteHeader from "~/resources/components/site-header";
 import mcpSource from "~/resources/content/mcp.md?raw";
 import DocumentLayout from "~/resources/layouts/document";
+import MarketingView from "~/resources/views/marketing";
 import routes from "~/routes/web";
 
 /** The one-sentence summary a search result and a link preview show. */
@@ -62,9 +60,7 @@ export default createAction(routes.mcp, async (ctx) => {
 			>
 				<SiteHeader activePath={routes.mcp.href()} />
 
-				<main mix={[vstack({ align: "center" }), is("100%")]}>
-					{toRemix(content.data, { components: LANDING_COMPONENTS })}
-				</main>
+				<MarketingView document={content.data} components={LANDING_COMPONENTS} />
 			</DocumentLayout>,
 		);
 
