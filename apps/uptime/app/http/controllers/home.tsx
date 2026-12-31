@@ -20,11 +20,8 @@ import { REPORT_MONITOR_TYPES } from "~/app/services/reports/request";
 import { trialTurnstileSiteKey } from "~/app/services/trial/guard";
 import DocumentLayout from "~/resources/layouts/document";
 import MarketingLayout, { buildMarketingChrome } from "~/resources/layouts/marketing";
-import HomeView, {
-	homeFaqs,
-	homeFeatures,
-	pricingCopyValues,
-} from "~/resources/views/marketing/home";
+import HomeView, { homeFaqs, pricingCopyValues } from "~/resources/views/marketing/home";
+import { homeFeatures } from "~/resources/views/marketing/home/features";
 import { PRICING_BILL_FRAME, PricingBill } from "~/resources/views/marketing/pricing-estimate";
 import routes from "~/routes/web";
 
