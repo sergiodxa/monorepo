@@ -103,6 +103,15 @@ describe("RecordShelf", () => {
 		expect(spine.getBoundingClientRect().top).toBeLessThan(before - 8);
 	});
 
+	test("rests the bookend against the last spine and covers none of it", () => {
+		let host = mount(800, <Shelf />);
+		let bookend = host.querySelector("[data-slot=record-shelf-bookend]")!;
+		let last = [...host.querySelectorAll("a")].at(-1)!.getBoundingClientRect();
+		let gap = bookend.getBoundingClientRect().left - last.right;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThan(12);
+	});
+
 	test("scrolls the row sideways instead of the page in a narrow box", () => {
 		let host = mount(120, <Shelf />);
 		let row = host.querySelector<HTMLElement>("[data-slot=record-shelf-row]")!;

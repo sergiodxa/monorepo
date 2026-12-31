@@ -238,9 +238,12 @@ function shelfStyles() {
 			flex: "none",
 			blockSize: "64%",
 			inlineSize: "1.5rem",
-			marginInlineStart: "0.25rem",
+			/** How far the top leans at 9 degrees over 64% of the shelf, so it rests on the last spine. */
+			marginInlineStart:
+				"calc(var(--ui-record-shelf-height, clamp(14rem, 34vw, 22rem)) * 0.64 * 0.1564)",
 			rotate: "-9deg",
 			transformOrigin: "bottom left",
+			"&:dir(rtl)": { rotate: "9deg", transformOrigin: "bottom right" },
 			backgroundColor: "var(--ui-record-shelf-bookend-color, var(--ui-neutral-fg-emphasis))",
 		},
 	});
