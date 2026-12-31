@@ -12,12 +12,14 @@ import type { Handle } from "@remix-run/component";
 import type {} from "@vitest/browser-playwright";
 
 import { render } from "@remix-run/component/test";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
 import { cdp, page } from "vitest/browser";
 
 import { facing, rightToLeft } from "../test/direction.js";
 
 import { SiteHeader } from "./site-header.js";
+
+import "../reset.css";
 
 /** A product group with three columns, the shape a mega panel is built for. */
 function ProductGroup(_handle: Handle) {
@@ -122,7 +124,6 @@ describe("SiteHeader on a phone", () => {
 
 		let menu = find(host, '[data-slot="site-header-menu-button"]');
 		expect(getComputedStyle(menu).display).not.toBe("none");
-		expect(menu.getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
 	});
 
 	test("rounds the menu button like the page's buttons", async () => {
@@ -187,30 +188,74 @@ describe("SiteHeader on a phone", () => {
 	});
 });
 
-describe("SiteHeader sheet chevrons", () => {
+/** The horizontal center of an icon on screen. */
+function centre(icon: Element): number {
+	let box = icon.getBoundingClientRect();
+	return box.left + box.width / 2;
+}
+
+/** Whether a press `x`, `y` pixels away from a button's center lands on it. */
+function pressable(button: Element, x: number, y: number): boolean {
+	let box = button.getBoundingClientRect();
+	let hit = document.elementFromPoint(box.left + box.width / 2 + x, box.top + box.height / 2 + y);
+	return hit !== null && button.contains(hit);
+}
+
+/** The corners of a 44px square around a button's center, half a pixel inside it. */
+const TARGET_CORNERS: Array<[x: number, y: number]> = [
+	[-21.5, -21.5],
+	[21.5, -21.5],
+	[-21.5, 21.5],
+	[21.5, 21.5],
+];
+
+describe("SiteHeader menu buttons", () => {
 	for (let dir of ["ltr", "rtl"] as const) {
-		for (let width of [320, 390, 1000]) {
-			test(`center under the close button's icon at ${width}px in ${dir}`, async () => {
-				await page.viewport(width, 800);
-				if (dir === "rtl") rightToLeft();
-				let host = mount(width);
-				let sheet = find(host, '[data-slot="site-header-sheet"]');
-				find(host, '[data-slot="site-header-menu-button"]').click();
-				await frame();
+		for (let variant of ["bar", "floating"] as const) {
+			for (let width of [320, 390, 1000]) {
+				test(`keep the ${variant} menu, close and chevron icons on one axis at ${width}px in ${dir}`, async () => {
+					await page.viewport(width, 800);
+					if (dir === "rtl") rightToLeft();
+					document.body.style.margin = "0";
+					onTestFinished(() => document.body.removeAttribute("style"));
+					let host = mount(width, variant);
+					let menu = find(host, '[data-slot="site-header-menu-button"]');
+					let sheet = find(host, '[data-slot="site-header-sheet"]');
+					let menuAxis = centre(find<SVGElement>(menu, "svg"));
+					expect(TARGET_CORNERS.every(([x, y]) => pressable(menu, x, y))).toBe(true);
 
-				let centre = (icon: Element) => {
-					let box = icon.getBoundingClientRect();
-					return box.left + box.width / 2;
-				};
-				let close = find<SVGElement>(sheet, 'button[command="close"] > svg');
-				let row = find(sheet, "summary");
-				let list = find(sheet, "nav > ul").getBoundingClientRect();
+					menu.click();
+					await frame();
+					let close = find(sheet, 'button[command="close"]');
+					let row = find(sheet, "summary");
+					let list = find(sheet, "nav > ul").getBoundingClientRect();
+					let axis = centre(find<SVGElement>(close, "svg"));
 
-				expect(centre(find<SVGElement>(row, "svg"))).toBeCloseTo(centre(close), 1);
-				expect(row.getBoundingClientRect().width).toBeCloseTo(list.width, 1);
-			});
+					expect(axis).toBeCloseTo(menuAxis, 1);
+					expect(axis).toBeCloseTo(centre(find<SVGElement>(row, "svg")), 1);
+					expect(TARGET_CORNERS.every(([x, y]) => pressable(close, x, y))).toBe(true);
+					expect(row.getBoundingClientRect().width).toBeCloseTo(list.width, 1);
+				});
+			}
 		}
 	}
+
+	test("draw no frame or fill at rest", async () => {
+		await page.viewport(390, 800);
+		let host = mount(390);
+		host.style.setProperty("--ui-bg", "rgb(255, 255, 255)");
+		host.style.setProperty("--ui-shadow-control", "inset 0 0 0 1px rgb(0, 0, 0)");
+
+		for (let selector of [
+			'[data-slot="site-header-menu-button"]',
+			'[data-slot="site-header-sheet"] button[command="close"]',
+		]) {
+			let style = getComputedStyle(find(host, selector));
+			expect(style.boxShadow).toBe("none");
+			expect(style.borderTopWidth).toBe("0px");
+			expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+		}
+	});
 });
 
 describe("SiteHeader on a desktop", () => {

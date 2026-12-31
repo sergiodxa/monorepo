@@ -54,8 +54,11 @@ const BAR_HEIGHT = "4rem";
 /** Block size of the floating bar, which sits {@link FLOAT_GAP} below the viewport top. */
 const FLOAT_HEIGHT = "3.5rem";
 
-/** Side of the square menu and close buttons. */
-const MENU_BUTTON_SIZE = "2.5rem";
+/** Side of the square the menu and close buttons fill on hover, small enough for a floating bar's padding. */
+const MENU_BUTTON_SIZE = "2rem";
+
+/** Side of the area that presses the menu and close buttons, on any pointer. */
+const MENU_TARGET_SIZE = "2.75rem";
 
 /** Side of the icons in the menu and close buttons and of the sheet rows' chevrons. */
 const MENU_ICON_SIZE = "1.25rem";
@@ -1479,9 +1482,9 @@ function groupTrigger() {
 }
 
 /**
- * The menu and close buttons: a framed 2.5rem control, matching the primary action's
- * height and, through `--ui-button-radius`, its corners, whose hit area grows to the
- * theme's coarse-pointer target of 44px.
+ * The menu and close buttons: a bare icon that ends where the row does, so it shares one
+ * vertical axis with the sheet rows' chevrons, with the space around it reaching into the
+ * gutter. Hover fills that space, and the pressable area is 44px on any pointer.
  */
 function menuButton() {
 	return [
@@ -1491,11 +1494,12 @@ function menuButton() {
 			position: "relative",
 			inlineSize: MENU_BUTTON_SIZE,
 			blockSize: MENU_BUTTON_SIZE,
+			marginInlineEnd: `calc((${MENU_ICON_SIZE} - ${MENU_BUTTON_SIZE}) / 2)`,
+			"--ui-target-size": MENU_TARGET_SIZE,
 			padding: "0",
 			border: "0",
 			borderRadius: "var(--ui-button-radius, 0.625rem)",
-			background: "var(--ui-bg)",
-			boxShadow: "var(--ui-shadow-control, inset 0 0 0 1px var(--ui-landing-hairline))",
+			background: "transparent",
 			color: "var(--ui-neutral-fg-emphasis)",
 			cursor: "pointer",
 		}),
@@ -1808,10 +1812,7 @@ function sheetRow() {
 	]);
 }
 
-/**
- * Strips the native marker and insets the chevron by the space around the close button's
- * icon, so both icons share one vertical axis while the row keeps its full width.
- */
+/** Strips the native marker and sizes the chevron like the close button's icon above it. */
 function sheetSummary() {
 	return combine([
 		raw({ listStyle: "none" }),
@@ -1822,7 +1823,6 @@ function sheetSummary() {
 				flexShrink: "0",
 				inlineSize: MENU_ICON_SIZE,
 				blockSize: MENU_ICON_SIZE,
-				marginInlineEnd: `calc((${MENU_BUTTON_SIZE} - ${MENU_ICON_SIZE}) / 2)`,
 				color: "var(--ui-neutral-fg-muted)",
 				transitionProperty: "rotate",
 				transitionDuration: "150ms",
