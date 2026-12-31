@@ -17,9 +17,9 @@ import DocumentLayout from "~/resources/layouts/document";
 import FlowLayout, { FlowFooter } from "~/resources/layouts/flow";
 
 /**
- * Seconds the iframes are given to reach their relying parties before the browser
- * navigates away. This fixed deadline keeps the person's own logout moving even when
- * somebody else's server is slow.
+ * Seconds between the page finishing its load, iframes included, and the browser moving on.
+ * A relying party whose server never answers holds that load open, so the page always
+ * carries a link that goes on at once.
  */
 const REDIRECT_DELAY_SECONDS = 2;
 
@@ -33,7 +33,7 @@ namespace LogoutFrontchannelView {
 		title: string;
 		/** Sentence explaining that other applications are being signed out of. */
 		signingOut: string;
-		/** Label of the manual link shown as the no-refresh fallback. */
+		/** Label of the link that goes on at once, for anyone the refresh keeps waiting. */
 		continueLabel: string;
 		/** One entry per relying party to notify, already built by the caller. */
 		urls: Array<{ clientId: string; url: string }>;
@@ -60,11 +60,9 @@ export default function LogoutFrontchannelView(handle: Handle<LogoutFrontchannel
 				head={<meta httpEquiv="refresh" content={`${REDIRECT_DELAY_SECONDS};url=${redirectUri}`} />}
 			>
 				<FlowLayout title={title} description={signingOut}>
-					<noscript>
-						<FlowFooter>
-							<Link href={redirectUri}>{continueLabel}</Link>
-						</FlowFooter>
-					</noscript>
+					<FlowFooter>
+						<Link href={redirectUri}>{continueLabel}</Link>
+					</FlowFooter>
 				</FlowLayout>
 
 				<div mix={[hidden()]}>

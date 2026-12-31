@@ -374,9 +374,29 @@ describe("GET /oidc/logout", () => {
 		expect(html).toContain("2;url=https://client.example.com/logout?state=correlation-2");
 		expect(html).not.toContain("setTimeout");
 
-		expect(html).toContain("<noscript>");
-		expect(html).toContain("Click here to continue");
 		expect(html).toContain("Logging you out");
+	});
+
+	test("the front-channel page links onward for everyone, script or not", async () => {
+		let tokens = await signIn(app, fixtures);
+		await registerOtherClient();
+
+		let response = await app.fetch(
+			new Request(
+				logoutUrl({
+					id_token_hint: tokens.id_token,
+					post_logout_redirect_uri: "https://client.example.com/logout",
+				}),
+				{ redirect: "manual" },
+			),
+		);
+
+		let html = await response.text();
+
+		expect(html).toMatch(
+			/<a [^>]*href="https:\/\/client\.example\.com\/logout"[^>]*>Click here to continue<\/a>/,
+		);
+		expect(html).not.toContain("<noscript");
 	});
 
 	test("the front-channel page lets its iframes reach each relying party's origin", async () => {
