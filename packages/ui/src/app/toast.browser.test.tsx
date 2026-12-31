@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { pageToaster, Toast } from "./toast.js";
 import { Toasts } from "./toasts.js";
 
@@ -147,4 +149,20 @@ describe("Toast icon", () => {
 		let icon = document.querySelector('[data-testid="icon"] svg')!.getBoundingClientRect();
 		expect([icon.width, icon.height]).toEqual([16, 16]);
 	});
+});
+
+describe("Toast.Region", () => {
+	test.each(["top-center", "bottom-center"] as const)(
+		"centres a %s region on a right-to-left page",
+		(placement) => {
+			rightToLeft();
+			mounted = render(<Toast.Region aria-label="Notifications" placement={placement} />);
+			let region = document.querySelector('[data-slot="region"]')!.getBoundingClientRect();
+
+			expect(region.left + region.width / 2).toBeCloseTo(
+				document.documentElement.clientWidth / 2,
+				0,
+			);
+		},
+	);
 });
