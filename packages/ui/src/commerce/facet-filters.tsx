@@ -394,6 +394,7 @@ FacetFilters.Toggle = function FacetFiltersToggle(handle: Handle<FacetFilters.To
 							},
 							"&:checked": { backgroundColor: "var(--ui-neutral-fg-emphasis)" },
 							"&:checked::before": { translate: "0.875rem 0" },
+							"&:checked:dir(rtl)::before": { translate: "-0.875rem 0" },
 						}),
 						focusRing(),
 						motionReduce(raw({ transition: "none", "&::before": { transition: "none" } })),

@@ -13,6 +13,8 @@ import type {} from "@vitest/browser-playwright";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { FacetFilters } from "./facet-filters.js";
 
 import "../theme.css";
@@ -176,5 +178,15 @@ describe("FacetFilters.Applied", () => {
 		);
 		expect(mounted.container.querySelector('[data-slot="facet-filters-clear"]')).toBeNull();
 		expect(mounted.container.querySelectorAll("li")).toHaveLength(1);
+	});
+});
+
+describe("FacetFilters.Toggle right to left", () => {
+	test("slides a checked toggle's thumb to the left end of its track", () => {
+		rightToLeft();
+		let toggle = mount().querySelector<HTMLInputElement>('input[name="in_stock"]')!;
+		toggle.closest("details")!.open = true;
+
+		expect(getComputedStyle(toggle, "::before").translate).toBe("-14px");
 	});
 });
