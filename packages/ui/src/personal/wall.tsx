@@ -301,10 +301,7 @@ export function Tape(handle: Handle<Tape.Props>) {
 								"polygon(2% 8%, 0 30%, 3% 52%, 0 76%, 2% 100%, 98% 94%, 100% 70%, 97% 46%, 100% 22%, 98% 0)",
 							pointerEvents: "none",
 						}),
-						when(
-							"&[data-at='top']",
-							raw({ insetInlineStart: "50%", translate: "-50% 0", rotate: "-3deg" }),
-						),
+						when("&[data-at='top']", raw({ left: "50%", translate: "-50% 0", rotate: "-3deg" })),
 						when("&[data-at='start']", raw({ insetInlineStart: "-1rem", rotate: "-38deg" })),
 						when("&[data-at='end']", raw({ insetInlineEnd: "-1rem", rotate: "36deg" })),
 					],

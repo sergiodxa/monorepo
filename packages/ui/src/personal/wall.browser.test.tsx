@@ -12,6 +12,8 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
+
 import { Pinned, Tape, Wall } from "./wall.js";
 
 import "../reset.css";
@@ -144,5 +146,25 @@ describe("Pinned and Tape", () => {
 		expect(style.position).toBe("absolute");
 		expect(style.pointerEvents).toBe("none");
 		expect(degrees(tape)).toBeCloseTo(36, 0);
+	});
+
+	test("centres tape on the top edge in both directions", () => {
+		let host = mount(
+			<Pinned>
+				<Tape at="top" />
+				Note
+			</Pinned>,
+			400,
+		);
+		let tape = host.querySelector<HTMLElement>("[data-slot=tape]")!;
+		let distance = () => {
+			let strip = tape.getBoundingClientRect();
+			let piece = tape.parentElement!.getBoundingClientRect();
+			return Math.abs(strip.left + strip.width / 2 - (piece.left + piece.width / 2));
+		};
+
+		expect(distance()).toBeLessThanOrEqual(3);
+		rightToLeft();
+		expect(distance()).toBeLessThanOrEqual(3);
 	});
 });
