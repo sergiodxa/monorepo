@@ -9,14 +9,13 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { EllipsisVerticalIcon } from "@sdxc/icons";
-import { bg, border, borderEdge, fg } from "@sdxc/u/color";
-import { opacity, rounded } from "@sdxc/u/effects";
+import { bg, border, fg } from "@sdxc/u/color";
+import { rounded } from "@sdxc/u/effects";
 import { cursor, raw } from "@sdxc/u/general";
-import { flex, gap, inlineFlex, items, justify } from "@sdxc/u/layout";
+import { inlineFlex, items, justify } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
-import { height, is, m, p, width } from "@sdxc/u/size";
+import { height, is, p, width } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
-import { font, fontSize, textAlign, textDecoration } from "@sdxc/u/typography";
 import { Menu } from "@sdxc/ui";
 import { menuKeys } from "@sdxc/ui/mixins";
 
@@ -56,40 +55,6 @@ const PANEL = [
 	is("200px"),
 	raw({ background: "#ffffff" }),
 	media("(prefers-color-scheme: dark)", bg("neutral.bg-tint")),
-];
-
-/**
- * Shared row styling for a menu entry; call sites compose their own
- * `<button>`/`<a>` with it. Text stays physically left-aligned to match this
- * row's fixed layout regardless of text direction.
- */
-export const menuItem = [
-	flex(),
-	items("center"),
-	gap("8px"),
-	width("100%"),
-	p("6px", "8px"),
-	border("none"),
-	rounded("md"),
-	bg("transparent"),
-	fg("neutral.emphasis"),
-	font("inherit"),
-	fontSize("sm"),
-	textAlign("left"),
-	textDecoration("none"),
-	cursor("pointer"),
-	when("&:hover", bg("neutral.bg-tint-hover")),
-	when("&:disabled", [cursor("not-allowed"), opacity(50)]),
-];
-
-/** Applied on top of {@link menuItem} for destructive entries. */
-export const menuItemDanger = fg("danger");
-
-/** Thin rule separating groups of items inside the panel. */
-export const menuSeparator = [
-	m("6px", 0),
-	border("none"),
-	borderEdge("top", { width: 1, color: "neutral" }),
 ];
 
 /** Renders a kebab-icon trigger and its `Menu`-based panel wrapping arbitrary `children`. */
