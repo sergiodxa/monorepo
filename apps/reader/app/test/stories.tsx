@@ -156,6 +156,7 @@ namespace StoryApp {
 			| "collapsed"
 			| "description"
 			| "header"
+			| "headingLink"
 			| "offered"
 			| "primaryAction"
 			| "searchQuery"
@@ -217,6 +218,15 @@ export function StoryApp(handle: Handle<StoryApp.Props>) {
 			</AppLayout>
 		);
 	};
+}
+
+/** Presses the first control matching `selector` inside `children`, for one a view renders itself. */
+export function StoryPress(handle: Handle<{ selector: string; children: RemixNode }>) {
+	return () => (
+		<div data-story-press={handle.props.selector} mix={raw({ display: "contents" })}>
+			{handle.props.children}
+		</div>
+	);
 }
 
 /** A feed as the sidebar's row draws it. */
