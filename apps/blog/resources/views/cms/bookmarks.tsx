@@ -15,7 +15,7 @@ import { iife } from "@sdxc/iife";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
-import { text, truncate, weight } from "@sdxc/u/typography";
+import { overflowWrap, text, truncate, weight } from "@sdxc/u/typography";
 import { Alert, Button, Form, Input, Label, Link, LinkButton, TextArea } from "@sdxc/ui";
 import { PageHeader } from "@sdxc/ui/app/page-header";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
@@ -381,7 +381,7 @@ function CheckReport(handle: Handle<{ check: CMSBookmarksActionView.Check }>) {
 						{check.open ? " Saving this bookmark marks it reviewed." : null}
 					</Alert.Description>
 					{check.status === "moved" && check.finalUrl ? (
-						<Alert.Description mix={[truncate()]}>
+						<Alert.Description mix={[overflowWrap("anywhere")]}>
 							Now at <Link href={check.finalUrl}>{check.finalUrl}</Link>
 						</Alert.Description>
 					) : null}
