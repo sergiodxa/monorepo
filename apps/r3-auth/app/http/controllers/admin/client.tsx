@@ -43,8 +43,10 @@ import abilities from "~/app/policies/abilities";
 import { deleteClient } from "~/app/services/delete-client";
 import { maxAgeInDays } from "~/app/services/sign-in-age";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
+import AdminLayout from "~/resources/layouts/admin";
 import ClientDetailView from "~/resources/views/admin/client-detail";
-import ClientSecretCreatedView from "~/resources/views/admin/client-secret-created";
+import { RecordLinks } from "~/resources/views/admin/page-actions";
+import SecretReveal from "~/resources/views/admin/secret-reveal";
 import routes from "~/routes/web";
 
 /** The intents that edit a client and take nothing away from it. */
@@ -89,88 +91,97 @@ async function clientPage(
 		parents: [{ label: t("admin.clients.title"), href: routes.admin.clients.index.href() }],
 	});
 
+	let links = [
+		{
+			label: t("admin.audit.title"),
+			href: routes.admin.clientAudit.href({ clientId: client.id }),
+		},
+	];
+	if (actions.update) {
+		links.push({
+			label: t("admin.clients.actions.edit"),
+			href: routes.admin.clientEdit.index.href({ clientId: client.id }),
+		});
+	}
+
 	return await ctx.render(
-		<ClientDetailView
-			assets={ctx.assets}
-			chrome={chrome}
-			client={toClientDetail(client, ctx.locale)}
-			authorizedUsers={new Intl.NumberFormat(ctx.locale).format(authorizedUsers)}
-			editHref={routes.admin.clientEdit.index.href({ clientId: client.id })}
-			auditHref={routes.admin.clientAudit.href({ clientId: client.id })}
-			actions={actions}
-			scopes={
-				client.id === AUTH_SERVER_CLIENT_ID
-					? null
-					: toClientScopes(ctx, {
-							scopes,
-							editable: actions.update,
-							refused: refused.scope ?? null,
-						})
-			}
-			secrets={secrets.map((secret) => toClientSecretRow(ctx, secret))}
-			intl={ctx.intl}
-			secretNameMaxLength={CLIENT_SECRET_NAME_MAX_LENGTH}
-			refusedSecret={refused.secret ?? null}
-			labels={{
-				sections: {
-					registration: t("admin.clients.sections.registration"),
-					addresses: t("admin.clients.sections.addresses"),
-					notifications: t("admin.clients.sections.notifications"),
-				},
-				id: t("admin.clients.detail.id"),
-				websiteUrl: t("admin.clients.form.websiteUrl.label"),
-				redirectUri: t("admin.clients.form.redirectUri.label"),
-				logoutUri: t("admin.clients.form.logoutUri.label"),
-				backchannelLogoutUri: t("admin.clients.form.backchannelLogoutUri.label"),
-				securityEventsUri: t("admin.clients.form.securityEventsUri.label"),
-				defaultAddress: t("admin.clients.detail.defaultAddress"),
-				supportUri: t("admin.clients.form.supportUri.label"),
-				resourceUri: t("admin.clients.form.resourceUri.label"),
-				frontchannelLogoutUri: t("admin.clients.form.frontchannelLogoutUri.label"),
-				secondFactor: {
-					label: t("admin.clients.detail.secondFactor.label"),
-					required: t("admin.clients.detail.secondFactor.required"),
-					optional: t("admin.clients.detail.secondFactor.optional"),
-				},
-				signInMaxAge: {
-					label: t("admin.clients.form.signInMaxAge.label"),
-					value:
-						client.sign_in_max_age === null
-							? t("admin.clients.form.signInMaxAge.none")
-							: t("admin.clients.signInMaxAge", { count: maxAgeInDays(client.sign_in_max_age) }),
-				},
-				sessionRequired: t("admin.clients.detail.sessionRequired"),
-				notSet: t("admin.clients.detail.notSet"),
-				authorizedUsers: t("admin.clients.detail.authorizedUsers"),
-				createdAt: t("admin.clients.table.createdAt"),
-				edit: t("admin.clients.actions.edit"),
-				audit: t("admin.audit.title"),
-				copy: {
-					label: t("admin.clients.actions.copy"),
-					copied: t("admin.clients.actions.copied"),
-				},
-				danger: {
-					title: t("admin.danger"),
-					action: t("admin.clients.delete.action"),
-					description: t("admin.clients.delete.description"),
-				},
-				confirm: toDeleteClientCopy(ctx, client.name),
-				secrets: {
-					title: t("admin.clients.secrets.title"),
-					description: t("admin.clients.secrets.description"),
-					revoke: t("admin.clients.secrets.revoke.action"),
-					create: {
-						action: t("admin.clients.secrets.create.action"),
-						title: t("admin.clients.secrets.create.title"),
-						name: t("admin.clients.secrets.create.name"),
-						placeholder: t("admin.clients.secrets.create.placeholder"),
-						help: t("admin.clients.secrets.create.help"),
-						submit: t("admin.clients.secrets.create.submit"),
-						cancel: t("admin.cancel"),
+		<AdminLayout assets={ctx.assets} chrome={chrome} actions={<RecordLinks links={links} />}>
+			<ClientDetailView
+				client={toClientDetail(client, ctx.locale)}
+				authorizedUsers={new Intl.NumberFormat(ctx.locale).format(authorizedUsers)}
+				actions={actions}
+				scopes={
+					client.id === AUTH_SERVER_CLIENT_ID
+						? null
+						: toClientScopes(ctx, {
+								scopes,
+								editable: actions.update,
+								refused: refused.scope ?? null,
+							})
+				}
+				secrets={secrets.map((secret) => toClientSecretRow(ctx, secret))}
+				intl={ctx.intl}
+				secretNameMaxLength={CLIENT_SECRET_NAME_MAX_LENGTH}
+				refusedSecret={refused.secret ?? null}
+				labels={{
+					sections: {
+						registration: t("admin.clients.sections.registration"),
+						addresses: t("admin.clients.sections.addresses"),
+						notifications: t("admin.clients.sections.notifications"),
 					},
-				},
-			}}
-		/>,
+					id: t("admin.clients.detail.id"),
+					websiteUrl: t("admin.clients.form.websiteUrl.label"),
+					redirectUri: t("admin.clients.form.redirectUri.label"),
+					logoutUri: t("admin.clients.form.logoutUri.label"),
+					backchannelLogoutUri: t("admin.clients.form.backchannelLogoutUri.label"),
+					securityEventsUri: t("admin.clients.form.securityEventsUri.label"),
+					defaultAddress: t("admin.clients.detail.defaultAddress"),
+					supportUri: t("admin.clients.form.supportUri.label"),
+					resourceUri: t("admin.clients.form.resourceUri.label"),
+					frontchannelLogoutUri: t("admin.clients.form.frontchannelLogoutUri.label"),
+					secondFactor: {
+						label: t("admin.clients.detail.secondFactor.label"),
+						required: t("admin.clients.detail.secondFactor.required"),
+						optional: t("admin.clients.detail.secondFactor.optional"),
+					},
+					signInMaxAge: {
+						label: t("admin.clients.form.signInMaxAge.label"),
+						value:
+							client.sign_in_max_age === null
+								? t("admin.clients.form.signInMaxAge.none")
+								: t("admin.clients.signInMaxAge", { count: maxAgeInDays(client.sign_in_max_age) }),
+					},
+					sessionRequired: t("admin.clients.detail.sessionRequired"),
+					notSet: t("admin.clients.detail.notSet"),
+					authorizedUsers: t("admin.clients.detail.authorizedUsers"),
+					createdAt: t("admin.clients.table.createdAt"),
+					copy: {
+						label: t("admin.clients.actions.copy"),
+						copied: t("admin.clients.actions.copied"),
+					},
+					danger: {
+						title: t("admin.danger"),
+						action: t("admin.clients.delete.action"),
+						description: t("admin.clients.delete.description"),
+					},
+					confirm: toDeleteClientCopy(ctx, client.name),
+					secrets: {
+						title: t("admin.clients.secrets.title"),
+						description: t("admin.clients.secrets.description"),
+						revoke: t("admin.clients.secrets.revoke.action"),
+						create: {
+							action: t("admin.clients.secrets.create.action"),
+							title: t("admin.clients.secrets.create.title"),
+							name: t("admin.clients.secrets.create.name"),
+							placeholder: t("admin.clients.secrets.create.placeholder"),
+							help: t("admin.clients.secrets.create.help"),
+							submit: t("admin.clients.secrets.create.submit"),
+							cancel: t("admin.cancel"),
+						},
+					},
+				}}
+			/>
+		</AdminLayout>,
 		{ status: refused.secret || refused.scope ? 400 : 200 },
 	);
 }
@@ -203,14 +214,14 @@ async function createSecret(ctx: AppContext, name: string | null): Promise<Respo
 	ctx.audit.admin("client.secret_created", { clientId, details: { name } });
 
 	return await ctx.render(
-		<ClientSecretCreatedView
-			assets={ctx.assets}
-			chrome={toRevealChrome(ctx, client.name)}
-			labels={secretRevealLabels(ctx, ctx.intl.t("admin.clients.secrets.created"))}
-			clientId={clientId}
-			secret={created.secret}
-			detailHref={routes.admin.client.index.href({ clientId })}
-		/>,
+		<AdminLayout assets={ctx.assets} chrome={toRevealChrome(ctx, client.name)}>
+			<SecretReveal
+				labels={secretRevealLabels(ctx, ctx.intl.t("admin.clients.secrets.created"))}
+				clientId={clientId}
+				secret={created.secret}
+				href={routes.admin.client.index.href({ clientId })}
+			/>
+		</AdminLayout>,
 	);
 }
 

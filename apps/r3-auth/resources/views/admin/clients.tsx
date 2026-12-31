@@ -6,19 +6,18 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
 import { AppWindowIcon } from "@sdxc/icons";
-import { Badge, LinkButton, Logo } from "@sdxc/ui";
+import { Badge, Logo } from "@sdxc/ui";
 import { Empty, SettingsSection, Table } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import FallbackImage from "~/resources/components/fallback-image";
-import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
+import { NewClientLink } from "~/resources/views/admin/page-actions";
 import ListPagination from "~/resources/views/admin/pagination";
 import RecordCell, { WideCell, WideColumn } from "~/resources/views/admin/record-cell";
 
@@ -39,9 +38,6 @@ namespace ClientsView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		createHref: string;
 		clients: Row[];
@@ -52,30 +48,25 @@ namespace ClientsView {
 /** Renders the paginated client list with the per-row actions the viewer may take. */
 export default function ClientsView(handle: Handle<ClientsView.Props>) {
 	return () => {
-		let { chrome, assets, labels, clients, pagination, createHref } = handle.props;
-		let create = (
-			<LinkButton href={createHref} color="brand" size="sm">
-				{labels.create}
-			</LinkButton>
-		);
+		let { labels, clients, pagination, createHref } = handle.props;
 
 		if (clients.length === 0) {
 			return (
-				<AdminLayout assets={assets} chrome={chrome}>
-					<Empty kind="first-run">
-						<Empty.Icon>
-							<AppWindowIcon size={20} />
-						</Empty.Icon>
-						<Empty.Title>{labels.empty.title}</Empty.Title>
-						<Empty.Description>{labels.empty.description}</Empty.Description>
-						<Empty.Action>{create}</Empty.Action>
-					</Empty>
-				</AdminLayout>
+				<Empty kind="first-run">
+					<Empty.Icon>
+						<AppWindowIcon size={20} />
+					</Empty.Icon>
+					<Empty.Title>{labels.empty.title}</Empty.Title>
+					<Empty.Description>{labels.empty.description}</Empty.Description>
+					<Empty.Action>
+						<NewClientLink href={createHref} label={labels.create} />
+					</Empty.Action>
+				</Empty>
 			);
 		}
 
 		return (
-			<AdminLayout assets={assets} chrome={chrome} actions={create}>
+			<>
 				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
 					<SettingsSection.Card>
 						<Table.Container>
@@ -149,7 +140,7 @@ export default function ClientsView(handle: Handle<ClientsView.Props>) {
 							fields={{ intent: "delete", clientId: client.id }}
 						/>
 					))}
-			</AdminLayout>
+			</>
 		);
 	};
 }

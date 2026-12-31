@@ -28,6 +28,7 @@ import {
 	rankApps,
 	totalSignIns,
 } from "~/app/services/dashboard";
+import AdminLayout from "~/resources/layouts/admin";
 import DashboardView from "~/resources/views/admin/dashboard";
 import routes from "~/routes/web";
 
@@ -61,62 +62,62 @@ export default createAction(routes.admin.dashboard, {
 		});
 
 		return ctx.render(
-			<DashboardView
-				assets={ctx.assets}
-				chrome={chrome}
-				attention={{
-					title: t("admin.dashboard.attention.title"),
-					empty: t("admin.dashboard.attention.empty"),
-					items: attention.map((item) => toAttentionItem(ctx, item)),
-				}}
-				charts={[
-					toDailyChart(ctx, "people", newPeople),
-					toDailyChart(ctx, "signIns", signIns.accepted),
-					toDailyChart(ctx, "refused", signIns.refused),
-				]}
-				methods={{
-					title: t("admin.dashboard.methods.title"),
-					description: describeMethodsPeriod(ctx, signIns.accepted),
-					empty: t("admin.dashboard.methods.empty"),
-					columns: {
-						method: t("admin.dashboard.methods.columns.method"),
-						accepted: t("admin.dashboard.methods.columns.accepted"),
-						refused: t("admin.dashboard.methods.columns.refused"),
-					},
-					rows: signIns.methods.map((total) => toMethodRow(ctx, total)),
-				}}
-				apps={{
-					title: t("admin.dashboard.apps.title"),
-					description: t("admin.dashboard.apps.description"),
-					empty: t("admin.dashboard.apps.empty"),
-					rows: toAppRows(ctx, apps),
-				}}
-				people={{
-					title: t("admin.dashboard.people.title"),
-					all: t("admin.dashboard.people.all"),
-					allHref: routes.admin.subjects.href(),
-					rows: newest.map((subject) => toSubjectRow(subject, ctx.locale)),
-				}}
-				stats={[
-					{
-						label: t("admin.dashboard.stats.clients.label"),
-						value: format(clients),
-						description: t("admin.dashboard.stats.clients.description"),
-						href: routes.admin.clients.index.href(),
-					},
-					{
-						label: t("admin.dashboard.stats.subjects.label"),
-						value: format(subjects),
-						description: t("admin.dashboard.stats.subjects.description"),
-						href: routes.admin.subjects.href(),
-					},
-					{
-						label: t("admin.dashboard.stats.sessions.label"),
-						value: format(activeSessions),
-						description: t("admin.dashboard.stats.sessions.description"),
-					},
-				]}
-			/>,
+			<AdminLayout assets={ctx.assets} chrome={chrome}>
+				<DashboardView
+					attention={{
+						title: t("admin.dashboard.attention.title"),
+						empty: t("admin.dashboard.attention.empty"),
+						items: attention.map((item) => toAttentionItem(ctx, item)),
+					}}
+					charts={[
+						toDailyChart(ctx, "people", newPeople),
+						toDailyChart(ctx, "signIns", signIns.accepted),
+						toDailyChart(ctx, "refused", signIns.refused),
+					]}
+					methods={{
+						title: t("admin.dashboard.methods.title"),
+						description: describeMethodsPeriod(ctx, signIns.accepted),
+						empty: t("admin.dashboard.methods.empty"),
+						columns: {
+							method: t("admin.dashboard.methods.columns.method"),
+							accepted: t("admin.dashboard.methods.columns.accepted"),
+							refused: t("admin.dashboard.methods.columns.refused"),
+						},
+						rows: signIns.methods.map((total) => toMethodRow(ctx, total)),
+					}}
+					apps={{
+						title: t("admin.dashboard.apps.title"),
+						description: t("admin.dashboard.apps.description"),
+						empty: t("admin.dashboard.apps.empty"),
+						rows: toAppRows(ctx, apps),
+					}}
+					people={{
+						title: t("admin.dashboard.people.title"),
+						all: t("admin.dashboard.people.all"),
+						allHref: routes.admin.subjects.href(),
+						rows: newest.map((subject) => toSubjectRow(subject, ctx.locale)),
+					}}
+					stats={[
+						{
+							label: t("admin.dashboard.stats.clients.label"),
+							value: format(clients),
+							description: t("admin.dashboard.stats.clients.description"),
+							href: routes.admin.clients.index.href(),
+						},
+						{
+							label: t("admin.dashboard.stats.subjects.label"),
+							value: format(subjects),
+							description: t("admin.dashboard.stats.subjects.description"),
+							href: routes.admin.subjects.href(),
+						},
+						{
+							label: t("admin.dashboard.stats.sessions.label"),
+							value: format(activeSessions),
+							description: t("admin.dashboard.stats.sessions.description"),
+						},
+					]}
+				/>
+			</AdminLayout>,
 		);
 	},
 });

@@ -26,7 +26,9 @@ import {
 } from "~/app/http/view-models/admin";
 import abilities from "~/app/policies/abilities";
 import { deleteClient } from "~/app/services/delete-client";
+import AdminLayout from "~/resources/layouts/admin";
 import ClientsView from "~/resources/views/admin/clients";
+import { NewClientLink } from "~/resources/views/admin/page-actions";
 import routes from "~/routes/web";
 
 export default createController(routes.admin.clients, {
@@ -48,39 +50,46 @@ export default createController(routes.admin.clients, {
 				section: "clients",
 			});
 
+			let createHref = routes.admin.clientNew.index.href();
+			let createLabel = ctx.intl.t("admin.clients.actions.create");
+
 			return ctx.render(
-				<ClientsView
+				<AdminLayout
 					assets={ctx.assets}
 					chrome={chrome}
-					createHref={routes.admin.clientNew.index.href()}
-					clients={clients.map((client) => ({
-						...toClientRow(
-							client,
-							ctx.locale,
-							ctx.access.decide(abilities.admin.client, { client }),
-						),
-						confirmation: toDeleteClientCopy(ctx, client.name),
-					}))}
-					pagination={toPagination(ctx, page, totalCount)}
-					labels={{
-						empty: {
-							title: ctx.intl.t("admin.clients.empty.title"),
-							description: ctx.intl.t("admin.clients.empty.description"),
-						},
-						create: ctx.intl.t("admin.clients.actions.create"),
-						readOnly: ctx.intl.t("admin.clients.readOnly"),
-						columns: {
-							name: ctx.intl.t("admin.clients.table.name"),
-							createdAt: ctx.intl.t("admin.clients.table.createdAt"),
-							actions: ctx.intl.t("admin.clients.table.actions"),
-						},
-						actions: {
-							edit: ctx.intl.t("admin.clients.actions.edit"),
-							delete: ctx.intl.t("admin.clients.actions.delete"),
-							more: ctx.intl.t("admin.clients.actions.more"),
-						},
-					}}
-				/>,
+					actions={clients.length > 0 && <NewClientLink href={createHref} label={createLabel} />}
+				>
+					<ClientsView
+						createHref={createHref}
+						clients={clients.map((client) => ({
+							...toClientRow(
+								client,
+								ctx.locale,
+								ctx.access.decide(abilities.admin.client, { client }),
+							),
+							confirmation: toDeleteClientCopy(ctx, client.name),
+						}))}
+						pagination={toPagination(ctx, page, totalCount)}
+						labels={{
+							empty: {
+								title: ctx.intl.t("admin.clients.empty.title"),
+								description: ctx.intl.t("admin.clients.empty.description"),
+							},
+							create: createLabel,
+							readOnly: ctx.intl.t("admin.clients.readOnly"),
+							columns: {
+								name: ctx.intl.t("admin.clients.table.name"),
+								createdAt: ctx.intl.t("admin.clients.table.createdAt"),
+								actions: ctx.intl.t("admin.clients.table.actions"),
+							},
+							actions: {
+								edit: ctx.intl.t("admin.clients.actions.edit"),
+								delete: ctx.intl.t("admin.clients.actions.delete"),
+								more: ctx.intl.t("admin.clients.actions.more"),
+							},
+						}}
+					/>
+				</AdminLayout>,
 			);
 		},
 

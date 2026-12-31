@@ -6,7 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
 import { ScrollTextIcon } from "@sdxc/icons";
@@ -14,9 +13,6 @@ import { mbe } from "@sdxc/u/size";
 import { LinkButton } from "@sdxc/ui";
 import { Empty, FilterBar, SettingsSection } from "@sdxc/ui/app";
 
-import type { AdminView } from "~/app/http/view-models/admin";
-
-import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 
 namespace AuditView {
@@ -40,9 +36,6 @@ namespace AuditView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		/** The visits, or `null` when there are none to show. */
 		list: RemixNode | null;
 		/** The way back to the newest visits, on a page that starts further down. */
@@ -55,11 +48,11 @@ namespace AuditView {
 /** Renders the filters over the entries, or why there are none. */
 export default function AuditView(handle: Handle<AuditView.Props>) {
 	return () => {
-		let { chrome, assets, list, latest, filters, labels } = handle.props;
+		let { list, latest, filters, labels } = handle.props;
 		let { search, apps } = filters;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
+			<>
 				<FilterBar id="audit" url={filters.url} locale={filters.locale}>
 					<FilterBar.Toolbar aria-label={filters.label}>
 						{search && (
@@ -105,7 +98,7 @@ export default function AuditView(handle: Handle<AuditView.Props>) {
 						<Empty.Description>{labels.empty.description}</Empty.Description>
 					</Empty>
 				)}
-			</AdminLayout>
+			</>
 		);
 	};
 }

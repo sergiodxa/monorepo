@@ -24,7 +24,7 @@ import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
 
 /** Width the header and the page share, so a form or a list keeps a readable line. */
-const MEASURE = "52rem";
+export const PAGE_MEASURE = "52rem";
 
 /** A page too narrow for its whole trail, which keeps the last two steps of it. */
 const NARROW_PAGE = "@media (max-width: 40rem)";
@@ -258,7 +258,7 @@ export default function AreaLayout(handle: Handle<AreaLayout.Props>) {
 						</AppShell.Topbar>
 
 						<AppShell.Main>
-							<div mix={[maxIs(MEASURE), mi("auto"), pb(4)]}>
+							<div mix={[maxIs(PAGE_MEASURE), mi("auto"), pb(4)]}>
 								<PageHeader>
 									<PageHeader.Title id={PAGE_TITLE_ID} mix={[raw({ overflowWrap: "anywhere" })]}>
 										{heading}

@@ -6,7 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
 import { CircleCheckIcon, TriangleAlertIcon } from "@sdxc/icons";
@@ -26,14 +25,10 @@ import type { DailyChartProps } from "~/resources/components/daily-chart";
 
 import DailyChart from "~/resources/components/daily-chart";
 import FallbackImage from "~/resources/components/fallback-image";
-import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 
 namespace DashboardView {
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		attention: { title: string; empty: string; items: DashboardPage.AttentionItem[] };
 		/** The counts, in reading order. */
 		stats: DashboardPage.Stat[];
@@ -96,10 +91,10 @@ function Nothing(handle: Handle<{ children: string }>) {
 /** Renders the dashboard, what needs attention first. */
 export default function DashboardView(handle: Handle<DashboardView.Props>) {
 	return () => {
-		let { chrome, assets, attention, stats, charts, methods, apps, people } = handle.props;
+		let { attention, stats, charts, methods, apps, people } = handle.props;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
+			<>
 				<SettingsSection save="none">
 					<SettingsSection.Header>
 						<SettingsSection.Title>{attention.title}</SettingsSection.Title>
@@ -303,7 +298,7 @@ export default function DashboardView(handle: Handle<DashboardView.Props>) {
 						))}
 					</SettingsSection.Card>
 				</SettingsSection>
-			</AdminLayout>
+			</>
 		);
 	};
 }

@@ -8,19 +8,38 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { p } from "@sdxc/u/size";
+import { maxIs, p } from "@sdxc/u/size";
+import { HeadingScope } from "@sdxc/ui";
+import { css } from "remix/component";
 
 import { STORY_ASSETS } from "~/app/test/stories";
+import { PAGE_MEASURE } from "~/resources/layouts/area";
 import DocumentLayout from "~/resources/layouts/document";
 
 import "@sdxc/ui/reset.css";
 import "@sdxc/ui/theme.css";
 
-/** Puts a story on the page background, with room for its focus rings. */
+/**
+ * Puts a story on the page background, with room for its focus rings and the width, spacing and
+ * heading level a page's content has. A lone component keeps its own size.
+ */
 export default function StoriesLayout(handle: Handle<{ children: RemixNode }>) {
 	return () => (
 		<DocumentLayout assets={STORY_ASSETS}>
-			<div mix={p(6)}>{handle.props.children}</div>
+			<HeadingScope level={2}>
+				<div mix={p(6)}>
+					<div
+						mix={[
+							maxIs(PAGE_MEASURE),
+							css({
+								"&:has(> * + *)": { display: "flex", flexDirection: "column", gap: "2rem" },
+							}),
+						]}
+					>
+						{handle.props.children}
+					</div>
+				</div>
+			</HeadingScope>
 		</DocumentLayout>
 	);
 }

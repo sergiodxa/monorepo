@@ -6,7 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
@@ -16,7 +15,6 @@ import type { AdminView } from "~/app/http/view-models/admin";
 import type { ClientFormLabels } from "~/app/http/view-models/client-form";
 import type { LogoFieldProps } from "~/resources/components/logo-field";
 
-import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
 import { ClientFields, UrlRow } from "~/resources/views/admin/client-fields";
 
@@ -40,9 +38,6 @@ namespace ClientEditView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		client: AdminView.ClientDetail;
 		/** Where cancel goes. */
@@ -57,76 +52,74 @@ namespace ClientEditView {
 /** Renders the client edit form. */
 export default function ClientEditView(handle: Handle<ClientEditView.Props>) {
 	return () => {
-		let { chrome, assets, labels, client, logo, detailHref, issues } = handle.props;
+		let { labels, client, logo, detailHref, issues } = handle.props;
 		let { notifications, support, agents } = labels;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
-				<AdminForm
-					labels={labels.form}
-					cancelHref={detailHref}
-					issues={issues}
-					encType="multipart/form-data"
-				>
-					<ClientFields labels={labels} logo={logo} values={client} />
+			<AdminForm
+				labels={labels.form}
+				cancelHref={detailHref}
+				issues={issues}
+				encType="multipart/form-data"
+			>
+				<ClientFields labels={labels} logo={logo} values={client} />
 
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{notifications.title}</SettingsSection.Title>
-							<SettingsSection.Description>{notifications.description}</SettingsSection.Description>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<UrlRow
-								name="backchannelLogoutUri"
-								field={notifications.backchannelLogoutUri}
-								value={client.backchannelLogoutUri}
-							/>
-							<CheckboxRow
-								name="backchannelLogoutSessionRequired"
-								checked={client.backchannelLogoutSessionRequired}
-							>
-								{notifications.backchannelSessionRequired}
-							</CheckboxRow>
-							<UrlRow
-								name="frontchannelLogoutUri"
-								field={notifications.frontchannelLogoutUri}
-								value={client.frontchannelLogoutUri}
-							/>
-							<CheckboxRow
-								name="frontchannelLogoutSessionRequired"
-								checked={client.frontchannelLogoutSessionRequired}
-							>
-								{notifications.frontchannelSessionRequired}
-							</CheckboxRow>
-							<UrlRow
-								name="securityEventsUri"
-								field={notifications.securityEventsUri}
-								value={client.securityEventsUri}
-							/>
-						</SettingsSection.Card>
-					</SettingsSection>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{notifications.title}</SettingsSection.Title>
+						<SettingsSection.Description>{notifications.description}</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<UrlRow
+							name="backchannelLogoutUri"
+							field={notifications.backchannelLogoutUri}
+							value={client.backchannelLogoutUri}
+						/>
+						<CheckboxRow
+							name="backchannelLogoutSessionRequired"
+							checked={client.backchannelLogoutSessionRequired}
+						>
+							{notifications.backchannelSessionRequired}
+						</CheckboxRow>
+						<UrlRow
+							name="frontchannelLogoutUri"
+							field={notifications.frontchannelLogoutUri}
+							value={client.frontchannelLogoutUri}
+						/>
+						<CheckboxRow
+							name="frontchannelLogoutSessionRequired"
+							checked={client.frontchannelLogoutSessionRequired}
+						>
+							{notifications.frontchannelSessionRequired}
+						</CheckboxRow>
+						<UrlRow
+							name="securityEventsUri"
+							field={notifications.securityEventsUri}
+							value={client.securityEventsUri}
+						/>
+					</SettingsSection.Card>
+				</SettingsSection>
 
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{support.title}</SettingsSection.Title>
-							<SettingsSection.Description>{support.description}</SettingsSection.Description>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<UrlRow name="supportUri" field={support.supportUri} value={client.supportUri} />
-						</SettingsSection.Card>
-					</SettingsSection>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{support.title}</SettingsSection.Title>
+						<SettingsSection.Description>{support.description}</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<UrlRow name="supportUri" field={support.supportUri} value={client.supportUri} />
+					</SettingsSection.Card>
+				</SettingsSection>
 
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{agents.title}</SettingsSection.Title>
-							<SettingsSection.Description>{agents.description}</SettingsSection.Description>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<UrlRow name="resourceUri" field={agents.resourceUri} value={client.resourceUri} />
-						</SettingsSection.Card>
-					</SettingsSection>
-				</AdminForm>
-			</AdminLayout>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{agents.title}</SettingsSection.Title>
+						<SettingsSection.Description>{agents.description}</SettingsSection.Description>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<UrlRow name="resourceUri" field={agents.resourceUri} value={client.resourceUri} />
+					</SettingsSection.Card>
+				</SettingsSection>
+			</AdminForm>
 		);
 	};
 }

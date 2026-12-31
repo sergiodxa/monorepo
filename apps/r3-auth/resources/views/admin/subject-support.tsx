@@ -6,7 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
@@ -14,12 +13,10 @@ import { vstack } from "@sdxc/u/layout";
 import { Button, HeadingScope, LinkButton } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
-import type { AdminView } from "~/app/http/view-models/admin";
 import type { SupportRequestRow } from "~/app/http/view-models/support-request";
 import type { AppScope } from "~/app/services/app-scopes";
 
 import { SupportRequestItem } from "~/resources/components/support-request-item";
-import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm } from "~/resources/views/admin/admin-form";
 import {
 	SupportAppRow,
@@ -58,9 +55,6 @@ export namespace SubjectSupportView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		/** The apps to choose from; empty when none can be opened. */
 		apps: { id: string; name: string; scopes: AppScope[] }[];
@@ -74,10 +68,10 @@ export namespace SubjectSupportView {
 /** Renders the form, or why there is none, above the requests. */
 export function SubjectSupportView(handle: Handle<SubjectSupportView.Props>) {
 	return () => {
-		let { chrome, assets, labels, apps, requests, values, issues, cancelHref } = handle.props;
+		let { labels, apps, requests, values, issues, cancelHref } = handle.props;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
+			<>
 				{apps.length === 0 ? (
 					<SettingsSection save="none">
 						<SettingsSection.Card>
@@ -140,7 +134,7 @@ export function SubjectSupportView(handle: Handle<SubjectSupportView.Props>) {
 						</SettingsSection.Card>
 					</SettingsSection>
 				)}
-			</AdminLayout>
+			</>
 		);
 	};
 }

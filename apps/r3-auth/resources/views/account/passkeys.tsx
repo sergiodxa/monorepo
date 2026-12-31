@@ -1,13 +1,13 @@
 /**
  * The passkeys page's list: every passkey on the account with when it was added and last
- * used, renamed in a dialog and removed behind a confirmation. With none yet, it leads with
- * the control that adds the first one.
+ * used, renamed in a dialog and removed behind a confirmation, under why one could not be added.
+ * With none yet, it leads with the control that adds the first one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle } from "remix/component";
 
 import { KeyRoundIcon } from "@sdxc/icons";
 import { bg } from "@sdxc/u/color";
@@ -16,6 +16,8 @@ import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
 import { Badge, Button, Confirm, Dialog, Logo, TextField } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
+import PasskeyEnrol from "~/resources/components/passkey-enrol";
+import PasskeyNotice from "~/resources/components/passkey-notice";
 import ReopenDialog from "~/resources/components/reopen-dialog";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import routes from "~/routes/web";
@@ -46,14 +48,25 @@ namespace PasskeysView {
 		cancel: string;
 	}
 
+	/** The options the server issued for a new passkey, and what the control says. */
+	export interface Enrol {
+		action: string;
+		options: string;
+		label: string;
+		unsupported: string;
+		failed: string;
+	}
+
 	export interface Props {
 		empty: { title: string; description: string };
 		/** The rename just refused, which shows its dialog again with why, or `null`. */
 		refusedRename: RefusedRename | null;
 		labels: Labels;
 		passkeys: Row[];
-		/** The enrol control, shown here only while there is no passkey to list. */
-		children: RemixNode;
+		/** The control that adds a passkey, shown here only while there is none to list. */
+		enrol: Enrol;
+		/** Why the last passkey was refused, or `null`. */
+		error: string | null;
 	}
 }
 
@@ -205,13 +218,14 @@ function PasskeyItem(
 	};
 }
 
-/** Renders the passkey list, or the first-run state around the enrol control it is given. */
+/** Renders why a passkey was refused, then the list or the first-run state with the enrol control. */
 export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
 	return () => {
-		let { empty, refusedRename, labels, passkeys, children } = handle.props;
+		let { empty, refusedRename, labels, passkeys, enrol, error } = handle.props;
 
 		return (
 			<>
+				<PasskeyNotice error={error} />
 				{passkeys.length === 0 ? (
 					<Empty kind="first-run" mix={[bg("var(--ui-surface-raised)")]}>
 						<Empty.Icon>
@@ -219,7 +233,9 @@ export default function PasskeysView(handle: Handle<PasskeysView.Props>) {
 						</Empty.Icon>
 						<Empty.Title>{empty.title}</Empty.Title>
 						<Empty.Description>{empty.description}</Empty.Description>
-						<Empty.Action>{children}</Empty.Action>
+						<Empty.Action>
+							<PasskeyEnrol {...enrol} />
+						</Empty.Action>
 					</Empty>
 				) : (
 					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>

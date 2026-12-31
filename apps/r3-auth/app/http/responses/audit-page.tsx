@@ -13,6 +13,7 @@ import type { AuditFilter } from "~/app/models/audit-events";
 import { changeParam, isPart, nextPart, pageUrl, toHref } from "~/app/http/responses/list-part";
 import { readSearch, toChrome, type AdminView } from "~/app/http/view-models/admin";
 import { toAuditItems } from "~/app/http/view-models/audit";
+import AdminLayout from "~/resources/layouts/admin";
 import AuditView from "~/resources/views/admin/audit";
 import AuditList from "~/resources/views/admin/audit-list";
 
@@ -82,7 +83,7 @@ export async function auditPage(ctx: AppContext, scope: AuditScope): Promise<Res
 	let filtered = person !== "" || chosen.length > 0;
 
 	return await ctx.render(
-		<AuditView
+		<AdminLayout
 			assets={ctx.assets}
 			chrome={toChrome(ctx, {
 				documentTitle: scope.documentTitle,
@@ -91,46 +92,49 @@ export async function auditPage(ctx: AppContext, scope: AuditScope): Promise<Res
 				section: scope.section,
 				parents: scope.parents,
 			})}
-			list={visits.length > 0 ? list : null}
-			latest={
-				before === null
-					? null
-					: { label: t("admin.audit.latest"), href: toHref(changeParam(url, BEFORE_PARAM, null)) }
-			}
-			filters={{
-				url: changeParam(url, BEFORE_PARAM, null),
-				locale: ctx.locale,
-				label: t("admin.audit.filters.label"),
-				search: subjectId
-					? null
-					: {
-							label: t("admin.audit.filters.person.label"),
-							placeholder: t("admin.audit.filters.person.placeholder"),
-						},
-				apps: clientId
-					? null
-					: {
-							label: t("admin.audit.filters.app"),
-							options: clients.map(({ id, name }) => ({ value: id, label: name })),
-						},
-				apply: t("admin.audit.filters.apply"),
-				is: t("admin.audit.filters.is"),
-				isAnyOf: t("admin.audit.filters.isAnyOf"),
-				remove: t("admin.audit.filters.remove"),
-				clear: t("admin.audit.filters.clear"),
-				status: t("admin.audit.filters.found", { count: total }),
-			}}
-			labels={{
-				empty: filtered
-					? {
-							title: t("admin.audit.noMatches.title"),
-							description: t("admin.audit.noMatches.description"),
-						}
-					: {
-							title: t("admin.audit.empty.title"),
-							description: t("admin.audit.empty.description"),
-						},
-			}}
-		/>,
+		>
+			<AuditView
+				list={visits.length > 0 ? list : null}
+				latest={
+					before === null
+						? null
+						: { label: t("admin.audit.latest"), href: toHref(changeParam(url, BEFORE_PARAM, null)) }
+				}
+				filters={{
+					url: changeParam(url, BEFORE_PARAM, null),
+					locale: ctx.locale,
+					label: t("admin.audit.filters.label"),
+					search: subjectId
+						? null
+						: {
+								label: t("admin.audit.filters.person.label"),
+								placeholder: t("admin.audit.filters.person.placeholder"),
+							},
+					apps: clientId
+						? null
+						: {
+								label: t("admin.audit.filters.app"),
+								options: clients.map(({ id, name }) => ({ value: id, label: name })),
+							},
+					apply: t("admin.audit.filters.apply"),
+					is: t("admin.audit.filters.is"),
+					isAnyOf: t("admin.audit.filters.isAnyOf"),
+					remove: t("admin.audit.filters.remove"),
+					clear: t("admin.audit.filters.clear"),
+					status: t("admin.audit.filters.found", { count: total }),
+				}}
+				labels={{
+					empty: filtered
+						? {
+								title: t("admin.audit.noMatches.title"),
+								description: t("admin.audit.noMatches.description"),
+							}
+						: {
+								title: t("admin.audit.empty.title"),
+								description: t("admin.audit.empty.description"),
+							},
+				}}
+			/>
+		</AdminLayout>,
 	);
 }

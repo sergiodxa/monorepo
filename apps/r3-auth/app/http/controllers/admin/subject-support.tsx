@@ -34,6 +34,7 @@ import {
 	isVisitable,
 	visitableApps,
 } from "~/app/services/support-access";
+import AdminLayout from "~/resources/layouts/admin";
 import { SubjectSupportView } from "~/resources/views/admin/subject-support";
 import routes from "~/routes/web";
 
@@ -59,7 +60,7 @@ async function supportPage(
 	let blocked = isVisitable(subject) ? "noApps" : "admin";
 
 	return await ctx.render(
-		<SubjectSupportView
+		<AdminLayout
 			assets={ctx.assets}
 			chrome={toChrome(ctx, {
 				documentTitle: t("admin.support.documentTitle", { name: subject.display_name }),
@@ -71,52 +72,55 @@ async function supportPage(
 					{ label: subject.display_name, href: subjectHref },
 				],
 			})}
-			apps={
-				isVisitable(subject)
-					? apps.map(({ id, name }) => ({ id, name, scopes: offered.get(id) ?? [] }))
-					: []
-			}
-			requests={requests.map((request) => {
-				let row = toSupportRow(ctx, request, "admin", offered.get(request.client_id) ?? []);
-				let mine = row.adminId === ctx.subject.id;
-				return {
-					...row,
-					openHref:
-						row.state === "allowed" && mine
-							? routes.admin.supportVisit.href({ requestId: row.id })
-							: null,
-				};
-			})}
-			values={refused?.values}
-			issues={refused?.issues}
-			cancelHref={subjectHref}
-			labels={{
-				ask: t("admin.support.form.title"),
-				app: { label: t("admin.support.form.app.label"), help: t("admin.support.form.app.help") },
-				reason: {
-					label: t("admin.support.form.reason.label"),
-					help: t("admin.support.form.reason.help"),
-					placeholder: t("admin.support.form.reason.placeholder"),
-				},
-				scopes: {
-					label: t("admin.support.form.scopes.label"),
-					help: t("admin.support.form.scopes.help"),
-				},
-				form: {
-					submit: t("admin.support.form.submit"),
-					cancel: t("admin.cancel"),
-					invalid: t("admin.support.form.invalid"),
-				},
-				unavailable: {
-					title: t(`admin.support.unavailable.${blocked}.title`),
-					description: t(`admin.support.unavailable.${blocked}.description`),
-				},
-				requests: t("admin.support.requests"),
-				open: t("admin.support.actions.open"),
-				end: t("admin.support.actions.end"),
-				cancelRequest: t("admin.support.actions.cancel"),
-			}}
-		/>,
+		>
+			<SubjectSupportView
+				apps={
+					isVisitable(subject)
+						? apps.map(({ id, name }) => ({ id, name, scopes: offered.get(id) ?? [] }))
+						: []
+				}
+				requests={requests.map((request) => {
+					let row = toSupportRow(ctx, request, "admin", offered.get(request.client_id) ?? []);
+					let mine = row.adminId === ctx.subject.id;
+					return {
+						...row,
+						openHref:
+							row.state === "allowed" && mine
+								? routes.admin.supportVisit.href({ requestId: row.id })
+								: null,
+					};
+				})}
+				values={refused?.values}
+				issues={refused?.issues}
+				cancelHref={subjectHref}
+				labels={{
+					ask: t("admin.support.form.title"),
+					app: { label: t("admin.support.form.app.label"), help: t("admin.support.form.app.help") },
+					reason: {
+						label: t("admin.support.form.reason.label"),
+						help: t("admin.support.form.reason.help"),
+						placeholder: t("admin.support.form.reason.placeholder"),
+					},
+					scopes: {
+						label: t("admin.support.form.scopes.label"),
+						help: t("admin.support.form.scopes.help"),
+					},
+					form: {
+						submit: t("admin.support.form.submit"),
+						cancel: t("admin.cancel"),
+						invalid: t("admin.support.form.invalid"),
+					},
+					unavailable: {
+						title: t(`admin.support.unavailable.${blocked}.title`),
+						description: t(`admin.support.unavailable.${blocked}.description`),
+					},
+					requests: t("admin.support.requests"),
+					open: t("admin.support.actions.open"),
+					end: t("admin.support.actions.end"),
+					cancelRequest: t("admin.support.actions.cancel"),
+				}}
+			/>
+		</AdminLayout>,
 		{ status: refused ? 400 : 200 },
 	);
 }

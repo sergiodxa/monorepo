@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Form } from "@sdxc/ui";
 import type { Handle } from "remix/component";
 
@@ -19,7 +18,6 @@ import type { AdminView } from "~/app/http/view-models/admin";
 
 import { REMOVE_PICTURE_FIELD } from "~/app/http/validators/picture";
 import { splitField } from "~/resources/components/split-field";
-import AdminLayout from "~/resources/layouts/admin";
 import { AdminForm, CheckboxRow } from "~/resources/views/admin/admin-form";
 
 namespace SubjectEditView {
@@ -42,9 +40,6 @@ namespace SubjectEditView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		subject: AdminView.SubjectDetail;
 		/** Whether there is a picture to remove. */
@@ -63,85 +58,83 @@ namespace SubjectEditView {
  */
 export default function SubjectEditView(handle: Handle<SubjectEditView.Props>) {
 	return () => {
-		let { chrome, assets, labels, subject, hasPicture, detailHref, issues } = handle.props;
+		let { labels, subject, hasPicture, detailHref, issues } = handle.props;
 		let { sections, fields } = labels;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
-				<AdminForm labels={labels.form} cancelHref={detailHref} issues={issues}>
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{sections.profile}</SettingsSection.Title>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<SettingsSection.Row layout="stacked">
-								<TextField
-									name="displayName"
-									required
-									defaultValue={subject.displayName}
-									placeholder={fields.displayName.placeholder}
-									mix={[splitField()]}
-								>
-									<TextField.Label>{fields.displayName.label}</TextField.Label>
-									<TextField.Description data-caption="">
-										{fields.displayName.help}
-									</TextField.Description>
-								</TextField>
-							</SettingsSection.Row>
-							<SettingsSection.Row layout="stacked">
-								<TextField
-									name="username"
-									required
-									defaultValue={subject.username}
-									placeholder={fields.username.placeholder}
-									mix={[splitField()]}
-								>
-									<TextField.Label>{fields.username.label}</TextField.Label>
-									<TextField.Description data-caption="">
-										{fields.username.help}
-									</TextField.Description>
-								</TextField>
-							</SettingsSection.Row>
-							{hasPicture && (
-								<CheckboxRow name={REMOVE_PICTURE_FIELD}>{labels.removePicture}</CheckboxRow>
-							)}
-						</SettingsSection.Card>
-					</SettingsSection>
+			<AdminForm labels={labels.form} cancelHref={detailHref} issues={issues}>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{sections.profile}</SettingsSection.Title>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<SettingsSection.Row layout="stacked">
+							<TextField
+								name="displayName"
+								required
+								defaultValue={subject.displayName}
+								placeholder={fields.displayName.placeholder}
+								mix={[splitField()]}
+							>
+								<TextField.Label>{fields.displayName.label}</TextField.Label>
+								<TextField.Description data-caption="">
+									{fields.displayName.help}
+								</TextField.Description>
+							</TextField>
+						</SettingsSection.Row>
+						<SettingsSection.Row layout="stacked">
+							<TextField
+								name="username"
+								required
+								defaultValue={subject.username}
+								placeholder={fields.username.placeholder}
+								mix={[splitField()]}
+							>
+								<TextField.Label>{fields.username.label}</TextField.Label>
+								<TextField.Description data-caption="">
+									{fields.username.help}
+								</TextField.Description>
+							</TextField>
+						</SettingsSection.Row>
+						{hasPicture && (
+							<CheckboxRow name={REMOVE_PICTURE_FIELD}>{labels.removePicture}</CheckboxRow>
+						)}
+					</SettingsSection.Card>
+				</SettingsSection>
 
-					<SettingsSection save="none">
-						<SettingsSection.Header>
-							<SettingsSection.Title>{sections.access}</SettingsSection.Title>
-						</SettingsSection.Header>
-						<SettingsSection.Card>
-							<SettingsSection.Row layout="stacked">
-								<div mix={[vstack({ gap: "0.5rem" }), splitField()]}>
-									<Label htmlFor="subject-role">{labels.role.label}</Label>
-									<Description id="subject-role-help" data-caption="">
-										{labels.role.help}
-									</Description>
-									<Select id="subject-role" name="role" aria-describedby="subject-role-help">
-										<Select.Option value="user" selected={subject.role === "user"}>
-											{labels.roles.user}
-										</Select.Option>
-										<Select.Option value="admin" selected={subject.role === "admin"}>
-											{labels.roles.admin}
-										</Select.Option>
-									</Select>
-								</div>
-							</SettingsSection.Row>
-							<SettingsSection.Row layout="stacked">
-								<TextField readOnly defaultValue={subject.emailAddress} mix={[splitField()]}>
-									<TextField.Label>{labels.email.label}</TextField.Label>
-									<TextField.Description data-caption="">{labels.email.help}</TextField.Description>
-								</TextField>
-							</SettingsSection.Row>
-							<CheckboxRow name="emailVerified" checked={subject.emailVerified}>
-								{labels.emailVerified}
-							</CheckboxRow>
-						</SettingsSection.Card>
-					</SettingsSection>
-				</AdminForm>
-			</AdminLayout>
+				<SettingsSection save="none">
+					<SettingsSection.Header>
+						<SettingsSection.Title>{sections.access}</SettingsSection.Title>
+					</SettingsSection.Header>
+					<SettingsSection.Card>
+						<SettingsSection.Row layout="stacked">
+							<div mix={[vstack({ gap: "0.5rem" }), splitField()]}>
+								<Label htmlFor="subject-role">{labels.role.label}</Label>
+								<Description id="subject-role-help" data-caption="">
+									{labels.role.help}
+								</Description>
+								<Select id="subject-role" name="role" aria-describedby="subject-role-help">
+									<Select.Option value="user" selected={subject.role === "user"}>
+										{labels.roles.user}
+									</Select.Option>
+									<Select.Option value="admin" selected={subject.role === "admin"}>
+										{labels.roles.admin}
+									</Select.Option>
+								</Select>
+							</div>
+						</SettingsSection.Row>
+						<SettingsSection.Row layout="stacked">
+							<TextField readOnly defaultValue={subject.emailAddress} mix={[splitField()]}>
+								<TextField.Label>{labels.email.label}</TextField.Label>
+								<TextField.Description data-caption="">{labels.email.help}</TextField.Description>
+							</TextField>
+						</SettingsSection.Row>
+						<CheckboxRow name="emailVerified" checked={subject.emailVerified}>
+							{labels.emailVerified}
+						</CheckboxRow>
+					</SettingsSection.Card>
+				</SettingsSection>
+			</AdminForm>
 		);
 	};
 }

@@ -35,6 +35,7 @@ import abilities from "~/app/policies/abilities";
 import { changedFields } from "~/app/services/changed-fields";
 import { readLogoChange } from "~/app/services/client-logo";
 import { forgetLogo } from "~/app/services/image-cache";
+import AdminLayout from "~/resources/layouts/admin";
 import ClientEditView from "~/resources/views/admin/client-edit";
 import routes from "~/routes/web";
 
@@ -154,14 +155,14 @@ export default createController(routes.admin.clientEdit, {
 			}
 
 			return ctx.render(
-				<ClientEditView
-					assets={ctx.assets}
-					chrome={chrome(ctx, client.name, clientId)}
-					labels={labels(ctx)}
-					client={toClientDetail(client, ctx.locale)}
-					logo={logoField(ctx, { name: client.name, client })}
-					detailHref={routes.admin.client.index.href({ clientId })}
-				/>,
+				<AdminLayout assets={ctx.assets} chrome={chrome(ctx, client.name, clientId)}>
+					<ClientEditView
+						labels={labels(ctx)}
+						client={toClientDetail(client, ctx.locale)}
+						logo={logoField(ctx, { name: client.name, client })}
+						detailHref={routes.admin.client.index.href({ clientId })}
+					/>
+				</AdminLayout>,
 			);
 		},
 
@@ -189,29 +190,29 @@ export default createController(routes.admin.clientEdit, {
 			 */
 			let refuse = (issues: Form.Issue[], problem: PictureProblem | null = null) =>
 				ctx.render(
-					<ClientEditView
-						assets={ctx.assets}
-						chrome={chrome(ctx, existing.name, clientId)}
-						labels={labels(ctx)}
-						client={{
-							...toClientDetail(existing, ctx.locale),
-							...(logo.type !== "oversized" && {
-								...submittedText(ctx.formData, TEXT_FIELDS),
-								...addresses,
-								secondFactorRequired: ctx.formData.has("secondFactorRequired"),
-								signInMaxAge: submittedMaxAge(ctx.formData),
-								backchannelLogoutSessionRequired: ctx.formData.has(
-									"backchannelLogoutSessionRequired",
-								),
-								frontchannelLogoutSessionRequired: ctx.formData.has(
-									"frontchannelLogoutSessionRequired",
-								),
-							}),
-						}}
-						logo={refusedLogoField(ctx, { name: existing.name, client: existing }, problem)}
-						detailHref={routes.admin.client.index.href({ clientId })}
-						issues={issues}
-					/>,
+					<AdminLayout assets={ctx.assets} chrome={chrome(ctx, existing.name, clientId)}>
+						<ClientEditView
+							labels={labels(ctx)}
+							client={{
+								...toClientDetail(existing, ctx.locale),
+								...(logo.type !== "oversized" && {
+									...submittedText(ctx.formData, TEXT_FIELDS),
+									...addresses,
+									secondFactorRequired: ctx.formData.has("secondFactorRequired"),
+									signInMaxAge: submittedMaxAge(ctx.formData),
+									backchannelLogoutSessionRequired: ctx.formData.has(
+										"backchannelLogoutSessionRequired",
+									),
+									frontchannelLogoutSessionRequired: ctx.formData.has(
+										"frontchannelLogoutSessionRequired",
+									),
+								}),
+							}}
+							logo={refusedLogoField(ctx, { name: existing.name, client: existing }, problem)}
+							detailHref={routes.admin.client.index.href({ clientId })}
+							issues={issues}
+						/>
+					</AdminLayout>,
 					{ status: 400 },
 				);
 

@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
 import { UsersIcon } from "@sdxc/icons";
@@ -20,7 +19,6 @@ import { Empty, FilterBar, SettingsSection, Table } from "@sdxc/ui/app";
 import type { AdminView } from "~/app/http/view-models/admin";
 
 import FallbackImage from "~/resources/components/fallback-image";
-import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import ListPagination from "~/resources/views/admin/pagination";
 import RecordCell, { WideCell, WideColumn } from "~/resources/views/admin/record-cell";
@@ -48,9 +46,6 @@ namespace SubjectsView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		search: Search;
 		subjects: AdminView.SubjectRow[];
@@ -61,10 +56,10 @@ namespace SubjectsView {
 /** Renders the paginated account list, badging only the admins among it. */
 export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 	return () => {
-		let { chrome, assets, labels, search, subjects, pagination } = handle.props;
+		let { labels, search, subjects, pagination } = handle.props;
 
 		return (
-			<AdminLayout chrome={chrome} assets={assets}>
+			<>
 				<FilterBar id="users" url={search.url} locale={search.locale}>
 					<FilterBar.Toolbar aria-label={search.label}>
 						<FilterBar.Search aria-label={search.label} placeholder={search.placeholder} />
@@ -135,7 +130,7 @@ export default function SubjectsView(handle: Handle<SubjectsView.Props>) {
 						<ListPagination pagination={pagination} />
 					</SettingsSection>
 				)}
-			</AdminLayout>
+			</>
 		);
 	};
 }

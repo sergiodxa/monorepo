@@ -13,7 +13,7 @@ import type { SelectClient } from "~/database/schema";
 import { admitLogo } from "~/app/http/responses/page-policy";
 import { logoSrc } from "~/app/services/logo-url";
 import DocumentLayout from "~/resources/layouts/document";
-import FlowLayout from "~/resources/layouts/flow";
+import BrokenLinkView from "~/resources/views/broken-link";
 
 /**
  * Answers `404` with what the person can do next. Whoever runs the app finds the refused value
@@ -29,7 +29,7 @@ export function brokenLinkPage(ctx: AppContext, client: SelectClient | null) {
 
 	return ctx.render(
 		<DocumentLayout assets={ctx.assets} title={title}>
-			<FlowLayout
+			<BrokenLinkView
 				app={client ? { name: client.name, logoUrl: logoSrc(client) } : undefined}
 				title={title}
 				description={

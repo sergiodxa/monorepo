@@ -17,6 +17,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { returnHere } from "~/app/http/middleware/return-here";
 import { accountChrome } from "~/app/http/view-models/account-chrome";
 import Customer from "~/app/services/customer";
+import AccountLayout from "~/resources/layouts/account";
 import BillingUnavailableView from "~/resources/views/account/billing-unavailable";
 import routes from "~/routes/web";
 
@@ -39,20 +40,23 @@ export default createAction(routes.account.billing, {
 		let unproved = code === "not_found" && ctx.subject.email_verified_at === null;
 		let reason = unproved ? ("unverified" as const) : ("unavailable" as const);
 		return ctx.render(
-			<BillingUnavailableView
+			<AccountLayout
 				assets={ctx.assets}
-				chrome={await accountChrome(ctx, {
+				{...await accountChrome(ctx, {
 					documentTitle: ctx.intl.t("billing.documentTitle"),
 					heading: ctx.intl.t("billing.title"),
 					current: "billing",
 				})}
-				title={ctx.intl.t(`billing.${reason}.title`)}
-				description={ctx.intl.t(`billing.${reason}.description`)}
-				action={{
-					label: ctx.intl.t(`billing.${reason}.action`),
-					href: unproved ? routes.account.profile.href() : routes.account.billing.href(),
-				}}
-			/>,
+			>
+				<BillingUnavailableView
+					title={ctx.intl.t(`billing.${reason}.title`)}
+					description={ctx.intl.t(`billing.${reason}.description`)}
+					action={{
+						label: ctx.intl.t(`billing.${reason}.action`),
+						href: unproved ? routes.account.profile.href() : routes.account.billing.href(),
+					}}
+				/>
+			</AccountLayout>,
 			{ status: unproved ? 403 : 502, headers: { "Cache-Control": "no-store" } },
 		);
 	},

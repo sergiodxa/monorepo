@@ -35,7 +35,9 @@ import { logoField, refusedLogoField } from "~/app/http/view-models/logo-field";
 import { submittedList, submittedText } from "~/app/http/view-models/submitted";
 import { deleteLogo, storeLogo } from "~/app/models/logos";
 import { readLogoChange } from "~/app/services/client-logo";
+import AdminLayout from "~/resources/layouts/admin";
 import ClientNewView from "~/resources/views/admin/client-new";
+import SecretReveal from "~/resources/views/admin/secret-reveal";
 import routes from "~/routes/web";
 
 /** Where leaving the form goes, and what its trail links back to. */
@@ -50,14 +52,6 @@ function chrome(ctx: AppContext) {
 		section: "clients",
 		parents: [{ label: ctx.intl.t("admin.clients.title"), href: LIST_HREF }],
 	});
-}
-
-/** Every string the create page renders, resolved once per request. */
-function labels(ctx: AppContext) {
-	return {
-		...clientFormLabels(ctx),
-		reveal: secretRevealLabels(ctx, ctx.intl.t("admin.clients.create.success")),
-	};
 }
 
 /** Fields a refused registration gives back as typed. */
@@ -86,13 +80,13 @@ export default createController(routes.admin.clientNew, {
 		index() {
 			let ctx = getContext();
 			return ctx.render(
-				<ClientNewView
-					assets={ctx.assets}
-					chrome={chrome(ctx)}
-					labels={labels(ctx)}
-					cancelHref={LIST_HREF}
-					logo={logoField(ctx, { name: "" })}
-				/>,
+				<AdminLayout assets={ctx.assets} chrome={chrome(ctx)}>
+					<ClientNewView
+						labels={clientFormLabels(ctx)}
+						cancelHref={LIST_HREF}
+						logo={logoField(ctx, { name: "" })}
+					/>
+				</AdminLayout>,
 			);
 		},
 
@@ -113,20 +107,20 @@ export default createController(routes.admin.clientNew, {
 			/** Answers with the form as it was typed and what to fix. */
 			let refuse = (issues: Form.Issue[], problem: PictureProblem | null = null) =>
 				ctx.render(
-					<ClientNewView
-						assets={ctx.assets}
-						chrome={chrome(ctx)}
-						labels={labels(ctx)}
-						cancelHref={LIST_HREF}
-						logo={refusedLogoField(ctx, { name: typed.name }, problem)}
-						issues={issues}
-						values={{
-							...typed,
-							...addresses,
-							secondFactorRequired: ctx.formData.has("secondFactorRequired"),
-							signInMaxAge: submittedMaxAge(ctx.formData),
-						}}
-					/>,
+					<AdminLayout assets={ctx.assets} chrome={chrome(ctx)}>
+						<ClientNewView
+							labels={clientFormLabels(ctx)}
+							cancelHref={LIST_HREF}
+							logo={refusedLogoField(ctx, { name: typed.name }, problem)}
+							issues={issues}
+							values={{
+								...typed,
+								...addresses,
+								secondFactorRequired: ctx.formData.has("secondFactorRequired"),
+								signInMaxAge: submittedMaxAge(ctx.formData),
+							}}
+						/>
+					</AdminLayout>,
 					{ status: 400 },
 				);
 
@@ -194,18 +188,14 @@ export default createController(routes.admin.clientNew, {
 			ctx.audit.admin("client.created", { clientId: client.id });
 
 			return ctx.render(
-				<ClientNewView
-					assets={ctx.assets}
-					chrome={toRevealChrome(ctx, client.name)}
-					labels={labels(ctx)}
-					cancelHref={LIST_HREF}
-					logo={logoField(ctx, { name: client.name, client })}
-					created={{
-						id: client.id,
-						secret: client.secret,
-						href: routes.admin.client.index.href({ clientId: client.id }),
-					}}
-				/>,
+				<AdminLayout assets={ctx.assets} chrome={toRevealChrome(ctx, client.name)}>
+					<SecretReveal
+						labels={secretRevealLabels(ctx, ctx.intl.t("admin.clients.create.success"))}
+						clientId={client.id}
+						secret={client.secret}
+						href={routes.admin.client.index.href({ clientId: client.id })}
+					/>
+				</AdminLayout>,
 			);
 		},
 	},

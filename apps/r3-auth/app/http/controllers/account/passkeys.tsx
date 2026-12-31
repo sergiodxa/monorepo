@@ -29,7 +29,6 @@ import { acceptedPasskeys } from "~/app/http/view-models/passkey-signal";
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
 import PasskeyEnrol from "~/resources/components/passkey-enrol";
-import PasskeyNotice from "~/resources/components/passkey-notice";
 import PasskeySignal from "~/resources/components/passkey-signal";
 import AccountLayout from "~/resources/layouts/account";
 import PasskeysView from "~/resources/views/account/passkeys";
@@ -94,15 +93,13 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 	let passkeys: Passkey[] = await ctx.models.passkeys.listBySubject(subject.id);
 	let enrolOptions = issuePasskeyEnrolment(ctx, subject, passkeys);
 	let t = ctx.intl.t;
-	let enrol = (
-		<PasskeyEnrol
-			action={routes.account.passkeys.action.href()}
-			options={enrolOptions}
-			label={t("passkeys.enrol.label")}
-			unsupported={t("passkeys.enrol.unsupported")}
-			failed={t("passkeys.enrol.failed")}
-		/>
-	);
+	let enrol = {
+		action: routes.account.passkeys.action.href(),
+		options: enrolOptions,
+		label: t("passkeys.enrol.label"),
+		unsupported: t("passkeys.enrol.unsupported"),
+		failed: t("passkeys.enrol.failed"),
+	};
 
 	return await ctx.render(
 		<AccountLayout
@@ -113,11 +110,12 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 				description: t("passkeys.description"),
 				documentTitle: t("passkeys.title"),
 			})}
-			actions={passkeys.length > 0 && enrol}
+			actions={passkeys.length > 0 && <PasskeyEnrol {...enrol} />}
 		>
 			<PasskeySignal message={acceptedPasskeys(ctx, subject, passkeys)} />
-			<PasskeyNotice error={refusal.enrol ?? null} />
 			<PasskeysView
+				error={refusal.enrol ?? null}
+				enrol={enrol}
 				empty={{
 					title: t("passkeys.empty.title"),
 					description: t("passkeys.empty.description"),
@@ -149,9 +147,7 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 					suspended: passkey.suspended_at !== null,
 					removeDescription: t("passkeys.remove.description", { name: passkey.name }),
 				}))}
-			>
-				{enrol}
-			</PasskeysView>
+			/>
 		</AccountLayout>,
 		{ status: refusal.enrol || refusal.rename ? 400 : 200, headers: PRIVATE_HEADERS },
 	);

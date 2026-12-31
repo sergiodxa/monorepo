@@ -7,11 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
-import { Avatar, Badge, Button, HeadingScope, Link, LinkButton, Logo } from "@sdxc/ui";
+import { Avatar, Badge, Button, HeadingScope, Link, Logo } from "@sdxc/ui";
 import { DangerZone, Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
@@ -19,7 +18,6 @@ import type { AdminView } from "~/app/http/view-models/admin";
 import FallbackImage from "~/resources/components/fallback-image";
 import { ProviderMark } from "~/resources/components/provider-mark";
 import { SessionItem } from "~/resources/components/session-item";
-import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
 import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
 import Facts, { Fact } from "~/resources/views/admin/facts";
@@ -65,9 +63,6 @@ namespace SubjectDetailView {
 		notSet: string;
 		/** Badge on an account that can open this area. */
 		admin: string;
-		edit: string;
-		support: string;
-		audit: string;
 		copy: { label: string; copied: string };
 		sessions: SessionItem.Labels & {
 			title: string;
@@ -87,19 +82,11 @@ namespace SubjectDetailView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		subject: AdminView.SubjectDetail;
 		sessions: Session[];
 		apps: App[];
 		connections: Connection[];
-		editHref: string;
-		/** Where an administrator asks to open one of their apps as them. */
-		supportHref: string;
-		/** The log of what this person did and what was done to their account. */
-		auditHref: string;
 	}
 }
 
@@ -120,39 +107,12 @@ function NothingYet(handle: Handle<{ title: string; description: string }>) {
 /** Renders a subject's profile, sessions and provider links with their actions. */
 export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props>) {
 	return () => {
-		let {
-			chrome,
-			assets,
-			labels,
-			subject,
-			sessions,
-			apps,
-			connections,
-			editHref,
-			supportHref,
-			auditHref,
-		} = handle.props;
+		let { labels, subject, sessions, apps, connections } = handle.props;
 		let { danger } = labels;
 		let deleteDialogId = `delete-subject-${subject.id}`;
 
 		return (
-			<AdminLayout
-				chrome={chrome}
-				assets={assets}
-				actions={
-					<>
-						<LinkButton href={auditHref} color="neutral" variant="surface" size="sm">
-							{labels.audit}
-						</LinkButton>
-						<LinkButton href={supportHref} color="neutral" variant="surface" size="sm">
-							{labels.support}
-						</LinkButton>
-						<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
-							{labels.edit}
-						</LinkButton>
-					</>
-				}
-			>
+			<>
 				<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
 					<SettingsSection.Card>
 						<SettingsSection.Row layout="inline-switch">
@@ -330,7 +290,7 @@ export default function SubjectDetailView(handle: Handle<SubjectDetailView.Props
 						</DangerZone.Action>
 					</DangerZone.Card>
 				</DangerZone>
-			</AdminLayout>
+			</>
 		);
 	};
 }

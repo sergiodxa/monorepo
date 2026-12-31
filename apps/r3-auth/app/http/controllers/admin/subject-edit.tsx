@@ -30,6 +30,7 @@ import { forgetPicture } from "~/app/services/image-cache";
 import { hasPicture } from "~/app/services/picture-url";
 import { savePictureChange } from "~/app/services/profile-picture";
 import { endSupportBy } from "~/app/services/support-access";
+import AdminLayout from "~/resources/layouts/admin";
 import SubjectEditView from "~/resources/views/admin/subject-edit";
 import routes from "~/routes/web";
 
@@ -117,14 +118,14 @@ export default createController(routes.admin.subjectEdit, {
 			}
 
 			return ctx.render(
-				<SubjectEditView
-					assets={ctx.assets}
-					chrome={chrome(ctx, subject.display_name, subjectId)}
-					labels={labels(ctx)}
-					subject={toSubjectDetail(subject, ctx.locale)}
-					hasPicture={hasPicture(subject)}
-					detailHref={routes.admin.subject.index.href({ subjectId })}
-				/>,
+				<AdminLayout assets={ctx.assets} chrome={chrome(ctx, subject.display_name, subjectId)}>
+					<SubjectEditView
+						labels={labels(ctx)}
+						subject={toSubjectDetail(subject, ctx.locale)}
+						hasPicture={hasPicture(subject)}
+						detailHref={routes.admin.subject.index.href({ subjectId })}
+					/>
+				</AdminLayout>,
 			);
 		},
 
@@ -146,19 +147,19 @@ export default createController(routes.admin.subjectEdit, {
 			/** Answers with the form as it was typed and what to fix. */
 			let refuse = (issues: Form.Issue[]) =>
 				ctx.render(
-					<SubjectEditView
-						assets={ctx.assets}
-						chrome={chrome(ctx, subject.display_name, subjectId)}
-						labels={labels(ctx)}
-						subject={{
-							...toSubjectDetail(subject, ctx.locale),
-							...submittedText(ctx.formData, TEXT_FIELDS),
-							emailVerified: ctx.formData.has("emailVerified"),
-						}}
-						hasPicture={hasPicture(subject)}
-						detailHref={routes.admin.subject.index.href({ subjectId })}
-						issues={issues}
-					/>,
+					<AdminLayout assets={ctx.assets} chrome={chrome(ctx, subject.display_name, subjectId)}>
+						<SubjectEditView
+							labels={labels(ctx)}
+							subject={{
+								...toSubjectDetail(subject, ctx.locale),
+								...submittedText(ctx.formData, TEXT_FIELDS),
+								emailVerified: ctx.formData.has("emailVerified"),
+							}}
+							hasPicture={hasPicture(subject)}
+							detailHref={routes.admin.subject.index.href({ subjectId })}
+							issues={issues}
+						/>
+					</AdminLayout>,
 					{ status: 400 },
 				);
 

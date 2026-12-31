@@ -7,15 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle } from "remix/component";
 
-import { Badge, LinkButton } from "@sdxc/ui";
+import { Badge } from "@sdxc/ui";
 import { DangerZone, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
 
-import AdminLayout from "~/resources/layouts/admin";
 import { ClientScopesSection } from "~/resources/views/admin/client-scopes";
 import { ClientSecretsSection } from "~/resources/views/admin/client-secrets";
 import { ConfirmDialog } from "~/resources/views/admin/confirm-dialog";
@@ -43,8 +41,6 @@ namespace ClientDetailView {
 		signInMaxAge: { label: string; value: string };
 		authorizedUsers: string;
 		createdAt: string;
-		edit: string;
-		audit: string;
 		copy: { label: string; copied: string };
 		danger: { title: string; action: string; description: string };
 		confirm: ConfirmDialog.Copy;
@@ -52,16 +48,10 @@ namespace ClientDetailView {
 	}
 
 	export interface Props {
-		chrome: AdminView.Chrome;
-		/** The request's document assets. */
-		assets: DocumentAssets;
 		labels: Labels;
 		client: AdminView.ClientDetail;
 		/** How many people have consented to this client, formatted for the reader. */
 		authorizedUsers: string;
-		editHref: string;
-		/** The log of what happened in this app and to its registration. */
-		auditHref: string;
 		actions: AdminView.ClientActions;
 		secrets: AdminView.ClientSecretRow[];
 		/** Words how each secret ends around its characters. */
@@ -78,29 +68,13 @@ namespace ClientDetailView {
 /** Renders a client's full registration with the edit and delete actions the viewer may take. */
 export default function ClientDetailView(handle: Handle<ClientDetailView.Props>) {
 	return () => {
-		let { chrome, assets, labels, client, authorizedUsers, editHref, auditHref, actions } =
-			handle.props;
+		let { labels, client, authorizedUsers, actions } = handle.props;
 		let { secrets, intl, secretNameMaxLength, refusedSecret, scopes } = handle.props;
 		let { sections, danger } = labels;
 		let dialogId = `delete-client-${client.id}`;
 
 		return (
-			<AdminLayout
-				chrome={chrome}
-				assets={assets}
-				actions={
-					<>
-						<LinkButton href={auditHref} color="neutral" variant="surface" size="sm">
-							{labels.audit}
-						</LinkButton>
-						{actions.update && (
-							<LinkButton href={editHref} color="neutral" variant="surface" size="sm">
-								{labels.edit}
-							</LinkButton>
-						)}
-					</>
-				}
-			>
+			<>
 				<SettingsSection save="none">
 					<SettingsSection.Header>
 						<SettingsSection.Title>{sections.registration}</SettingsSection.Title>
@@ -223,7 +197,7 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 						</DangerZone.Card>
 					</DangerZone>
 				)}
-			</AdminLayout>
+			</>
 		);
 	};
 }

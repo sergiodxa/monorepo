@@ -15,6 +15,7 @@ import requireSubject from "~/app/http/middleware/require-subject";
 import { isPart, nextPart, pageUrl } from "~/app/http/responses/list-part";
 import { toChrome } from "~/app/http/view-models/admin";
 import { toAuditVisit } from "~/app/http/view-models/audit";
+import AdminLayout from "~/resources/layouts/admin";
 import AuditVisitView, { VisitPart } from "~/resources/views/admin/audit-visit-page";
 import routes from "~/routes/web";
 
@@ -52,7 +53,7 @@ export default createAction(routes.admin.auditVisit, {
 		if (isPart(ctx.url)) return await ctx.render(part);
 
 		return await ctx.render(
-			<AuditVisitView
+			<AdminLayout
 				assets={ctx.assets}
 				chrome={toChrome(ctx, {
 					documentTitle: t("admin.audit.visit.documentTitle"),
@@ -61,11 +62,11 @@ export default createAction(routes.admin.auditVisit, {
 					section: "audit",
 					parents: [{ label: t("admin.audit.title"), href: routes.admin.audit.href() }],
 				})}
-				intl={ctx.intl}
-				visit={visit}
 			>
-				{part}
-			</AuditVisitView>,
+				<AuditVisitView intl={ctx.intl} visit={visit}>
+					{part}
+				</AuditVisitView>
+			</AdminLayout>,
 		);
 	},
 });

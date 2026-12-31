@@ -20,6 +20,7 @@ import {
 	toPagination,
 	toSubjectRow,
 } from "~/app/http/view-models/admin";
+import AdminLayout from "~/resources/layouts/admin";
 import SubjectsView from "~/resources/views/admin/subjects";
 import routes from "~/routes/web";
 
@@ -43,43 +44,45 @@ export default createAction(routes.admin.subjects, {
 		});
 
 		return ctx.render(
-			<SubjectsView
-				assets={ctx.assets}
-				chrome={chrome}
-				subjects={subjects.map((subject) => toSubjectRow(subject, ctx.locale))}
-				pagination={toPagination(ctx, page, totalCount)}
-				search={{
-					url: ctx.url,
-					locale: ctx.locale,
-					clearHref: search ? routes.admin.subjects.href() : null,
-					label: ctx.intl.t("admin.subjects.search.label"),
-					placeholder: ctx.intl.t("admin.subjects.search.placeholder"),
-					clear: ctx.intl.t("admin.subjects.search.clear"),
-					status: search ? ctx.intl.t("admin.subjects.search.found", { count: totalCount }) : null,
-				}}
-				labels={{
-					empty: search
-						? {
-								title: ctx.intl.t("admin.subjects.search.empty.title", { search }),
-								description: ctx.intl.t("admin.subjects.search.empty.description"),
-							}
-						: {
-								title: ctx.intl.t("admin.subjects.empty.title"),
-								description: ctx.intl.t("admin.subjects.empty.description"),
-							},
-					columns: {
-						name: ctx.intl.t("admin.subjects.table.name"),
-						username: ctx.intl.t("admin.subjects.form.username.label"),
-						createdAt: ctx.intl.t("admin.subjects.table.createdAt"),
-						actions: ctx.intl.t("admin.subjects.table.actions"),
-					},
-					actions: {
-						edit: ctx.intl.t("admin.subjects.actions.edit"),
-						more: ctx.intl.t("admin.subjects.actions.more"),
-					},
-					admin: ctx.intl.t("admin.subjects.roles.admin"),
-				}}
-			/>,
+			<AdminLayout assets={ctx.assets} chrome={chrome}>
+				<SubjectsView
+					subjects={subjects.map((subject) => toSubjectRow(subject, ctx.locale))}
+					pagination={toPagination(ctx, page, totalCount)}
+					search={{
+						url: ctx.url,
+						locale: ctx.locale,
+						clearHref: search ? routes.admin.subjects.href() : null,
+						label: ctx.intl.t("admin.subjects.search.label"),
+						placeholder: ctx.intl.t("admin.subjects.search.placeholder"),
+						clear: ctx.intl.t("admin.subjects.search.clear"),
+						status: search
+							? ctx.intl.t("admin.subjects.search.found", { count: totalCount })
+							: null,
+					}}
+					labels={{
+						empty: search
+							? {
+									title: ctx.intl.t("admin.subjects.search.empty.title", { search }),
+									description: ctx.intl.t("admin.subjects.search.empty.description"),
+								}
+							: {
+									title: ctx.intl.t("admin.subjects.empty.title"),
+									description: ctx.intl.t("admin.subjects.empty.description"),
+								},
+						columns: {
+							name: ctx.intl.t("admin.subjects.table.name"),
+							username: ctx.intl.t("admin.subjects.form.username.label"),
+							createdAt: ctx.intl.t("admin.subjects.table.createdAt"),
+							actions: ctx.intl.t("admin.subjects.table.actions"),
+						},
+						actions: {
+							edit: ctx.intl.t("admin.subjects.actions.edit"),
+							more: ctx.intl.t("admin.subjects.actions.more"),
+						},
+						admin: ctx.intl.t("admin.subjects.roles.admin"),
+					}}
+				/>
+			</AdminLayout>,
 		);
 	},
 });
