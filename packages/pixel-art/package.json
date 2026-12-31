@@ -7,7 +7,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./bitmap": "./src/bitmap.ts",
-		"./sprite": "./src/sprite.ts"
+		"./sprite": "./src/sprite.ts",
+		"./schema.json": "./schema.json"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"
@@ -21,6 +22,7 @@
 	"devDependencies": {
 		"@sdxc/png": "workspace:*",
 		"@sdxc/raster": "workspace:*",
-		"@sdxc/webp": "workspace:*"
+		"@sdxc/webp": "workspace:*",
+		"ajv": "8.20.0"
 	}
 }

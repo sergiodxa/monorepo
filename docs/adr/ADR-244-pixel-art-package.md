@@ -29,6 +29,9 @@
    `Result`, since a file comes from outside, and is limited in pixels before memory is taken.
 8. `toImage()` answers an `@sdxc/image` `Image`, so every codec and `@sdxc/raster` take it. Raster
    gains `sampling: "nearest"` to enlarge one.
+9. The format is public: `schema.json` ships in the package and is served at its `$id`,
+   `https://sdxc.dev/schemas/pixel-art.json`, so another library can read and write it. The schema
+   is written by hand, and a test compares its answers with those of `fromJSON`.
 
 ## Consequences
 

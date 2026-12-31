@@ -1,0 +1,135 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://sdxc.dev/schemas/pixel-art.json",
+	"title": "Pixel art",
+	"description": "A bitmap, a sprite, or an object of either by name. Use #/$defs/Bitmap or #/$defs/Sprite to accept only one kind.",
+	"anyOf": [
+		{ "$ref": "#/$defs/Bitmap" },
+		{ "$ref": "#/$defs/Sprite" },
+		{ "$ref": "#/$defs/BitmapCollection" },
+		{ "$ref": "#/$defs/SpriteCollection" }
+	],
+	"$defs": {
+		"Bitmap": {
+			"title": "Bitmap",
+			"description": "One drawing.",
+			"type": "object",
+			"properties": {
+				"version": { "$ref": "#/$defs/Version" },
+				"width": { "$ref": "#/$defs/Size" },
+				"height": { "$ref": "#/$defs/Size" },
+				"anchor": { "$ref": "#/$defs/Point" },
+				"palettes": { "$ref": "#/$defs/Palettes" },
+				"pixels": { "$ref": "#/$defs/Pixels" }
+			},
+			"required": ["version", "width", "height", "anchor", "palettes", "pixels"]
+		},
+		"Sprite": {
+			"title": "Sprite",
+			"description": "Drawings of one size, anchor and palette, with the animations made of them.",
+			"type": "object",
+			"properties": {
+				"version": { "$ref": "#/$defs/Version" },
+				"width": { "$ref": "#/$defs/Size" },
+				"height": { "$ref": "#/$defs/Size" },
+				"anchor": { "$ref": "#/$defs/Point" },
+				"palettes": { "$ref": "#/$defs/Palettes" },
+				"frames": {
+					"description": "The pixels of each frame by its name.",
+					"type": "object",
+					"minProperties": 1,
+					"additionalProperties": { "$ref": "#/$defs/Pixels" }
+				},
+				"animations": {
+					"description": "The animations by name. It is empty when there are none.",
+					"type": "object",
+					"additionalProperties": { "$ref": "#/$defs/Animation" }
+				}
+			},
+			"required": ["version", "width", "height", "anchor", "palettes", "frames", "animations"]
+		},
+		"BitmapCollection": {
+			"title": "Bitmap collection",
+			"description": "Bitmaps by name.",
+			"type": "object",
+			"additionalProperties": { "$ref": "#/$defs/Bitmap" }
+		},
+		"SpriteCollection": {
+			"title": "Sprite collection",
+			"description": "Sprites by name.",
+			"type": "object",
+			"additionalProperties": { "$ref": "#/$defs/Sprite" }
+		},
+		"Version": {
+			"description": "The version of the format.",
+			"const": 1
+		},
+		"Size": {
+			"description": "A width or a height in pixels.",
+			"type": "integer",
+			"minimum": 1,
+			"maximum": 9007199254740991
+		},
+		"Point": {
+			"description": "A point in pixels from the upper left corner of the drawing. It may have decimals and may be outside the drawing.",
+			"type": "object",
+			"properties": {
+				"x": { "type": "number" },
+				"y": { "type": "number" }
+			},
+			"required": ["x", "y"]
+		},
+		"Palettes": {
+			"description": "The palettes by name. `default` has every color. Any other has only the colors it changes, all of them named in `default`.",
+			"type": "object",
+			"properties": {
+				"default": {
+					"$ref": "#/$defs/Palette",
+					"description": "Every color of the drawing. The order matters: a pixel holds the place of its color here, counted from 1.",
+					"maxProperties": 255
+				}
+			},
+			"required": ["default"],
+			"additionalProperties": { "$ref": "#/$defs/Palette" }
+		},
+		"Palette": {
+			"description": "CSS colors by name. A name cannot be a whole number such as `7`, since JavaScript would move it ahead of the others.",
+			"type": "object",
+			"propertyNames": { "not": { "pattern": "^(0|[1-9][0-9]*)$" } },
+			"additionalProperties": {
+				"description": "A CSS color, such as #86b43c or #86b43c80.",
+				"type": "string"
+			}
+		},
+		"Pixels": {
+			"description": "Base64, with padding, of one byte for each pixel: row by row from the top, each from left to right. 0 is transparent, and any other number is the place of a color in `palettes.default`, counted from 1.",
+			"type": "string",
+			"contentEncoding": "base64",
+			"minLength": 4,
+			"pattern": "^[A-Za-z0-9+/]+={0,2}$"
+		},
+		"Animation": {
+			"description": "Frames played in order, each for the same time.",
+			"type": "object",
+			"properties": {
+				"frames": {
+					"description": "The names of the frames in the order they play. A name may repeat.",
+					"type": "array",
+					"minItems": 1,
+					"items": { "type": "string" }
+				},
+				"duration": {
+					"description": "Milliseconds each frame is shown.",
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"loop": {
+					"description": "Whether it starts over. One that does not stays on its last frame.",
+					"type": "boolean",
+					"default": true
+				}
+			},
+			"required": ["frames", "duration"]
+		}
+	}
+}

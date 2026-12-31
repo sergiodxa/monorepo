@@ -195,6 +195,10 @@ Reads many sprites from one file.
 
 What reading JSON fails with. Its message says which part of the file is wrong.
 
+### `@sdxc/pixel-art/schema.json`
+
+The stored format as a JSON Schema 2020-12 document, also published at `https://sdxc.dev/schemas/pixel-art.json`. It accepts a bitmap, a sprite or a collection, and `#/$defs/Bitmap` or `#/$defs/Sprite` accepts only that kind.
+
 ### Types
 
 #### `Palette<Name>`
@@ -336,6 +340,32 @@ let hero = Bitmap.compose({ width: 16, height: 24 }, [
 	{ bitmap: armor.recolor("gold"), ...feet },
 ]);
 ```
+
+## Pattern: Read the Format in Another Language
+
+Both classes store plain JSON that any language can read:
+
+- `pixels`, and each of `frames`, is Base64 of one byte for each pixel, row by row from the top.
+- `0` is transparent. Any other number is the place of a color in `palettes.default`, counted from 1.
+- The order of the names in `palettes.default` is part of the drawing, so use a JSON parser that keeps it.
+- Another palette replaces the colors it names, and the numbers stay those of `default`.
+
+```typescript
+import { Bitmap } from "@sdxc/pixel-art";
+
+let palettes = { default: { body: "#86b43c", eye: "#1c3a18" }, red: { body: "#e8603c" } };
+let keys = { b: "body", e: "eye" } as const;
+let bitmap = Bitmap.parse(["...", "beb"], { palettes, keys });
+
+JSON.stringify(bitmap);
+// {
+//   "version": 1, "width": 3, "height": 2, "anchor": { "x": 0, "y": 0 },
+//   "palettes": { "default": { "body": "#86b43c", "eye": "#1c3a18" }, "red": { "body": "#e8603c" } },
+//   "pixels": "AAAAAQIB"
+// }
+```
+
+The full description is at `https://sdxc.dev/docs/content-and-feeds/pixel-art-format`.
 
 ## Pattern: Add Texture
 
