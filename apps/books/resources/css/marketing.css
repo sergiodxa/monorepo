@@ -79,6 +79,11 @@
 	}
 }
 
+/* The ink rule edges a control the colour of the paper; a filled one is its own edge. */
+[data-variant="solid"] {
+	--ui-shadow-control: none;
+}
+
 /* A sticky header covers in-page anchors; every linked band lands clear of it. */
 main [id] {
 	scroll-margin-block-start: 5rem;
