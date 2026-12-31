@@ -17,7 +17,7 @@ import {
 export default {
 	monitors: () => (
 		<PublicPart>
-			<MonitorsScene upLabel={STORY_T("statusPage.status.operational")} />
+			<MonitorsScene t={STORY_T} />
 		</PublicPart>
 	),
 	alerts: () => (

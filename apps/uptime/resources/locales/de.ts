@@ -2726,6 +2726,12 @@ export default {
 					error: "Fehler",
 				},
 				latencyTrend: "Antwortzeitverlauf für {$name}",
+
+				sparkline: {
+					empty: "Noch keine aktuellen Daten.",
+					label:
+						".input {$count :number}\n.match $count\none {{Antwortzeit der letzten Prüfung}}\n* {{Antwortzeit der letzten {$count} Prüfungen}}",
+				},
 			},
 
 			groups: {

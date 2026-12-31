@@ -2728,6 +2728,12 @@ export default {
 					error: "Erreur",
 				},
 				latencyTrend: "Évolution du temps de réponse de {$name}",
+
+				sparkline: {
+					empty: "Pas encore de données récentes.",
+					label:
+						".input {$count :number}\n.match $count\none {{Temps de réponse de la dernière vérification}}\n* {{Temps de réponse des {$count} dernières vérifications}}",
+				},
 			},
 
 			groups: {

@@ -24,7 +24,7 @@ import { AlertsScene, MonitorsScene } from "~/resources/components/marketing/pro
 function stepsScene(slug: string, t: Translate): RemixNode {
 	let upLabel = t("statusPage.status.operational");
 	if ((COMPARISON_MOCKUPS[slug] ?? "dashboard") !== "dashboard") {
-		return <MonitorsScene upLabel={upLabel} />;
+		return <MonitorsScene t={t} />;
 	}
 	return (
 		<AlertsScene

@@ -2674,6 +2674,11 @@ export default {
 					error: "エラー",
 				},
 				latencyTrend: "{$name}の応答時間の推移",
+
+				sparkline: {
+					empty: "最近のデータはまだありません。",
+					label: "直近{$count}回のチェックの応答時間",
+				},
 			},
 
 			groups: {

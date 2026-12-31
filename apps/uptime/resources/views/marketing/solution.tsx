@@ -88,7 +88,7 @@ export function buildSolutionPageChrome(t: Translate): SolutionPageView.Chrome {
 		finalCtaTitle: t("landing.marketingPage.finalCtaTitle"),
 		finalCtaBody: t("landing.finalCta.body"),
 		scenes: {
-			monitors: <MonitorsScene upLabel={upLabel} />,
+			monitors: <MonitorsScene t={t} />,
 			alerts: (
 				<AlertsScene
 					down={t("emails.alert.heading", {

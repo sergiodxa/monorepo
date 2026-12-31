@@ -82,7 +82,7 @@ export default function DashboardMockup(handle: Handle<{ t: Translate }>) {
 										when("& svg", raw({ inlineSize: "100%", blockSize: "auto" })),
 									]}
 								>
-									<Sparkline points={sparklinePoints(monitor.times)} />
+									<Sparkline points={sparklinePoints(monitor.times)} t={t} />
 								</span>,
 								<Badge {...badgeVariant(monitor.tone)}>{t(STATUS_KEY[monitor.tone])}</Badge>,
 							],

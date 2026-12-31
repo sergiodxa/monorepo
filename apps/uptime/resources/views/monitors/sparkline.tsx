@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Translate } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
@@ -21,18 +22,19 @@ const STROKE = 2;
 namespace Sparkline {
 	export interface Props {
 		points: SparklinePoint[];
+		t: Translate;
 	}
 }
 
 /**
- * Renders the polyline scaled to fit `points`, or a "No recent data yet." message when empty.
+ * Renders the polyline scaled to fit `points`, or a line saying there is no data yet when empty.
  * One check has no trend to draw, so it reads as a level line.
  */
 export default function Sparkline(handle: Handle<Sparkline.Props>) {
 	return () => {
-		let { points } = handle.props;
+		let { points, t } = handle.props;
 		if (points.length === 0) {
-			return <Text>No recent data yet.</Text>;
+			return <Text>{t("page.dashboard.panel.sparkline.empty")}</Text>;
 		}
 
 		let values = points.map((point) => point.responseTimeMs);
@@ -56,7 +58,7 @@ export default function Sparkline(handle: Handle<Sparkline.Props>) {
 				role="img"
 				mix={fg("brand")}
 			>
-				<title>Response time over the last {points.length} checks</title>
+				<title>{t("page.dashboard.panel.sparkline.label", { count: points.length })}</title>
 				<polyline
 					points={coordinates.join(" ")}
 					fill="none"

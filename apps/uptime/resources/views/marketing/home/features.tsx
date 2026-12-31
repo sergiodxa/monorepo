@@ -37,7 +37,7 @@ export function homeFeatures(t: Translate) {
 			title: t("landing.features.list.first.title"),
 			description: t("landing.features.list.first.description"),
 			href: routes.marketing.feature.href({ slug: "monitors" }),
-			media: <MonitorsScene upLabel={t("statusPage.status.operational")} />,
+			media: <MonitorsScene t={t} />,
 		},
 		{
 			title: t("landing.features.list.second.title"),

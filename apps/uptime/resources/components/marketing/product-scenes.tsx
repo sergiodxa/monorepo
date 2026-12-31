@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Translate } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
 import { raw } from "@sdxc/u/general";
@@ -79,8 +80,7 @@ export function sceneHost() {
 
 namespace MonitorsScene {
 	export interface Props {
-		/** The status badge's label (`statusPage.status.operational`). */
-		upLabel: string;
+		t: Translate;
 	}
 }
 
@@ -109,7 +109,9 @@ export function MonitorsScene(handle: Handle<MonitorsScene.Props>) {
 							]}
 						>
 							<span mix={[sceneHost()]}>{monitor.host}</span>
-							<Badge {...badgeVariant("up")}>{handle.props.upLabel}</Badge>
+							<Badge {...badgeVariant("up")}>
+								{handle.props.t("statusPage.status.operational")}
+							</Badge>
 						</span>
 						<span
 							mix={[
@@ -117,7 +119,7 @@ export function MonitorsScene(handle: Handle<MonitorsScene.Props>) {
 								when("& svg", raw({ maxInlineSize: "100%", blockSize: "auto" })),
 							]}
 						>
-							<Sparkline points={sparklinePoints(monitor.times)} />
+							<Sparkline points={sparklinePoints(monitor.times)} t={handle.props.t} />
 						</span>
 					</div>
 				))}

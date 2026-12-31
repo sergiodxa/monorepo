@@ -2682,6 +2682,13 @@ export default {
 				},
 				/** Names one row's response-time sparkline for assistive tech. */
 				latencyTrend: "Response time trend for {$name}",
+
+				/** The line of a monitor's latest response times, as the public pages draw it. */
+				sparkline: {
+					empty: "No recent data yet.",
+					label:
+						".input {$count :number}\n.match $count\none {{Response time of the last check}}\n* {{Response time over the last {$count} checks}}",
+				},
 			},
 
 			/** Names the two rows of stat cards for assistive tech. */
