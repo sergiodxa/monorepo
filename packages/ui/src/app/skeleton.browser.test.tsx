@@ -10,7 +10,10 @@
 import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
+import { css } from "@remix-run/component";
 import { render } from "@remix-run/component/test";
+import { rounded } from "@sdxc/u/effects";
+import { is } from "@sdxc/u/size";
 import { afterEach, describe, expect, test } from "vitest";
 import { cdp } from "vitest/browser";
 
@@ -268,5 +271,24 @@ describe("Skeleton.Text", () => {
 
 		expect(Math.round(ghost.width)).toBe(Math.round(real.width));
 		expect(Math.round(ghost.height)).toBe(Math.round(real.height));
+	});
+});
+
+describe("Skeleton size", () => {
+	test("spans its container by default and takes its size from any caller style", () => {
+		let size = css({ inlineSize: "9rem", blockSize: "40px" });
+		let host = mount(
+			<div>
+				<p mix={size}>Styled first</p>
+				<Skeleton data-testid="full" />
+				<Skeleton data-testid="styled" mix={size} />
+				<Skeleton data-testid="utility" mix={[is("5rem"), rounded("full")]} />
+			</div>,
+			400,
+		);
+		let box = (id: string) => host.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+		expect([box("full").width, box("full").height]).toEqual([400, 16]);
+		expect([box("styled").width, box("styled").height]).toEqual([144, 40]);
+		expect([box("utility").width, box("utility").height]).toEqual([80, 16]);
 	});
 });

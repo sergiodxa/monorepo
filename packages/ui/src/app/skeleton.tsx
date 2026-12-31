@@ -17,6 +17,7 @@ import { combine, mergeMix, raw } from "@sdxc/u/general";
 import { flex, flexCol, gap, grow, items, shrink } from "@sdxc/u/layout";
 import { media } from "@sdxc/u/responsive";
 import { bs, is } from "@sdxc/u/size";
+import { when } from "@sdxc/u/state";
 
 import { StatCard } from "./stat-card.js";
 import { statDeltaPlacement } from "./styles/stat-delta.js";
@@ -205,10 +206,16 @@ export function Skeleton(handle: Handle<Skeleton.Props>) {
 				mix={mergeMix(
 					[
 						attrs({ "aria-hidden": DEFAULT_ARIA_HIDDEN }),
-						bs("var(--ui-skeleton-block-size, 1rem)"),
-						is("full"),
-						rounded("md"),
-						bg("neutral.border"),
+						/**
+						 * The default box carries no specificity, so a size, radius or color a caller
+						 * writes with `css()` wins the way one written with a utility does.
+						 */
+						when(":where(&)", [
+							bs("var(--ui-skeleton-block-size, 1rem)"),
+							is("full"),
+							rounded("md"),
+							bg("neutral.border"),
+						]),
 					],
 					mix,
 				)}
