@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 
 import { pressMarked } from "./press.js";
 
@@ -51,4 +51,22 @@ test("finds the control by selector inside the marked element", () => {
 	});
 	pressMarked();
 	expect(pressed).toEqual(["Menu"]);
+});
+
+test("warns about a selector that finds nothing and presses the rest", () => {
+	let warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+	onTestFinished(() => warn.mockRestore());
+	let container = mount(
+		`<div data-story-press="[aria-label=Menu]"><button>Home</button></div><button data-story-press>Next</button>`,
+	);
+	let pressed: string[] = [];
+	container.addEventListener("click", (event) => {
+		pressed.push((event.target as HTMLElement).textContent);
+	});
+	pressMarked();
+	expect(pressed).toEqual(["Next"]);
+	expect(warn).toHaveBeenCalledExactlyOnceWith(
+		`data-story-press="[aria-label=Menu]" found nothing to press inside`,
+		container.firstElementChild,
+	);
 });

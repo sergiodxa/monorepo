@@ -141,7 +141,7 @@ export default {
 } satisfies Stories;
 ```
 
-When the component renders that button itself, put the attribute on an element around it, with a selector for the button: `<div data-story-press="[aria-label=Menu]">`.
+When the component renders that button itself, put the attribute on an element around it, with a selector for the button: `<div data-story-press="[aria-label=Menu]">`. The first match is pressed, and the browser console warns when there is none.
 
 ## Pattern: Fill a frame
 
