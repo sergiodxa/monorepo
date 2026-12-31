@@ -10,6 +10,9 @@ import { render } from "@remix-run/component/test";
 import { afterEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+import { offCentre } from "../test/generated-box.js";
+
 import { Slider } from "./slider.js";
 
 /** Paints the thumb red and the rail blue, so a pixel scan finds each centre line. */
@@ -79,4 +82,20 @@ test("centres the thumb on the track when its pointer target is taller than the 
 	let rail = await centreRow(base64, (red, green, blue) => blue > 200 && red < 60 && green < 60);
 
 	expect(Math.abs(thumb - rail)).toBeLessThanOrEqual(devicePixelRatio);
+});
+
+test("centres a vertical slider's rail and fill on its track in a right-to-left page", () => {
+	rightToLeft();
+	let mounted = render(
+		<Slider min={0} max={100} value={50} orientation="vertical" style="block-size: 200px">
+			<Slider.Track data-testid="track">
+				<Slider.Thumb aria-label="Volume" />
+			</Slider.Track>
+		</Slider>,
+	);
+	cleanup.push(() => mounted.cleanup());
+	let track = document.querySelector('[data-testid="track"]')!;
+
+	expect(offCentre(track, "::before")).toBeCloseTo(0, 1);
+	expect(offCentre(track, "::after")).toBeCloseTo(0, 1);
 });
