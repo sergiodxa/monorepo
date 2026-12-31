@@ -32,7 +32,7 @@ export namespace SupportRequestItem {
 		reason: string;
 		/** What it allows, each in the app's own words. */
 		permissions: string[];
-		/** Its dates, in reading order. */
+		/** Its dates, in reading order; a request with none ends at its permissions. */
 		facts: string[];
 		/** Where it stands, or `null` when the list around it already says so. */
 		status: { label: string; color: "brand" | "success" | "neutral" } | null;
@@ -80,7 +80,7 @@ export function SupportRequestItem(handle: Handle<SupportRequestItem.Props>) {
 						{request.reason}
 					</q>
 					<PermissionList permissions={request.permissions} />
-					<span mix={[text("xs")]}>{request.facts.join(" · ")}</span>
+					{request.facts.length > 0 && <span mix={[text("xs")]}>{request.facts.join(" · ")}</span>}
 				</SettingsSection.Help>
 				{children && (
 					<SettingsSection.Control mix={[hstack({ gap: 2, align: "center" }), flexWrap("wrap")]}>
