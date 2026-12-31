@@ -274,6 +274,28 @@ describe("GET /authorize", () => {
 		expect(response.headers.get("content-security-policy")).toContain(`'nonce-${nonce}'`);
 	});
 
+	test("response_mode=form_post is a styled sign-in step where script is off", async () => {
+		await signIn(app, fixtures);
+
+		let response = await app.fetch(
+			new Request(authorizeUrl(fixtures, { response_mode: "form_post" })),
+		);
+
+		let html = await response.text();
+		let withoutScript = [...html.matchAll(/<noscript>(.*?)<\/noscript>/gs)].map(([, body]) => body);
+		let withScript = html.replaceAll(/<noscript>.*?<\/noscript>/gs, "");
+		let formId = /<form[^>]* id="([^"]+)"/.exec(withScript)?.[1];
+
+		expect(withoutScript).toHaveLength(2);
+		expect(withoutScript[0]).toContain('rel="stylesheet"');
+		expect(withoutScript[1]).toContain("<h1");
+		expect(withoutScript[1]).toMatch(new RegExp(`<button[^>]* form="${formId}"`));
+
+		expect(withScript).not.toContain('rel="stylesheet"');
+		expect(withScript).not.toContain("<h1");
+		expect(html).not.toMatch(/<style(?![^>]*nonce=)/);
+	});
+
 	test("response_mode=fragment puts the parameters in the hash, not the query", async () => {
 		await signIn(app, fixtures);
 

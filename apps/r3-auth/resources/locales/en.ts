@@ -493,9 +493,9 @@ export default {
 		},
 
 		formPost: {
-			title: "Submitting authorization response",
+			title: "Returning to the app",
 			submit: "Continue",
-			noscript: "JavaScript is required to complete this authorization request.",
+			noscript: "JavaScript is off in this browser. Press Continue to finish.",
 		},
 	},
 

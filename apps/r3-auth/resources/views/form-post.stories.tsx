@@ -12,14 +12,18 @@ import type { Handle } from "remix/component";
 import { css, unsafeHTML } from "remix/component";
 import { renderToString } from "remix/component/server";
 
-import { STORY_CONTEXT, StoryPage } from "~/app/test/stories";
+import { STORY_ASSETS, STORY_CONTEXT, StoryPage } from "~/app/test/stories";
 import FormPostView from "~/resources/views/form-post";
 
 const { t } = STORY_CONTEXT.intl;
 
+/** Where the stories server puts the app's stylesheets, which the framed page links itself. */
+const STORIES_STYLESHEET = "/styles.css";
+
 /** The whole page, as the browser receives it. */
 const PAGE = await renderToString(
 	<FormPostView
+		assets={{ ...STORY_ASSETS, stylesheets: [STORIES_STYLESHEET] }}
 		action="https://reader.example.com/callback"
 		params={{ code: "sample-code", state: "sample-state" }}
 		title={t("authorize.formPost.title")}
@@ -41,7 +45,6 @@ function WithoutScript(handle: Handle<{ page: string; title: string }>) {
 				inlineSize: "100%",
 				blockSize: "100dvh",
 				border: 0,
-				background: "white",
 			})}
 		/>
 	);

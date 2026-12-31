@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { I18n } from "@sdxc/i18n";
 import type { CspPatchContext } from "@sdxc/security-headers/csp-patch";
 import type { RemixNode } from "remix/component";
@@ -34,6 +35,7 @@ const NO_STORE_HEADERS = { "Cache-Control": "no-store", Pragma: "no-cache" };
  */
 export type AuthorizationResponseContext = RequestContext<any, any> &
 	CspPatchContext & {
+		assets: DocumentAssets;
 		render: Renderer<RemixNode>;
 		intl: I18n;
 	};
@@ -65,6 +67,7 @@ export async function authorizationResponse(
 		admitFormPost(ctx, redirectUri);
 		return await ctx.render(
 			<FormPostView
+				assets={ctx.assets}
 				action={redirectUri}
 				params={fields}
 				title={ctx.intl.t("authorize.formPost.title")}
