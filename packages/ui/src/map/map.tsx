@@ -477,7 +477,7 @@ export function GeoMap(handle: Handle<GeoMap.Props, GeoMap.Context>) {
 						mix={[
 							raw({
 								position: "absolute",
-								insetInlineStart: "50%",
+								left: "50%",
 								insetBlockStart: "50%",
 								overflow: "visible",
 								pointerEvents: "none",
@@ -800,7 +800,7 @@ GeoMap.Marker = function GeoMapMarker(handle: Handle<GeoMap.MarkerProps, GeoMap.
 							content: '""',
 							position: "absolute",
 							insetBlockStart: "100%",
-							insetInlineStart: "50%",
+							left: "50%",
 							inlineSize: `${PIN_TAIL * 2}px`,
 							blockSize: `${PIN_TAIL}px`,
 							translate: "-50% -0.5px",
@@ -951,7 +951,7 @@ GeoMap.Route = function GeoMapRoute(handle: Handle<GeoMap.RouteProps, GeoMap.Rou
 						raw({
 							position: "absolute",
 							zIndex: "2",
-							insetInlineStart: "50%",
+							left: "50%",
 							insetBlockStart: "50%",
 							overflow: "visible",
 							pointerEvents: "none",
@@ -1120,7 +1120,7 @@ GeoMap.Area = function GeoMapArea(handle: Handle<GeoMap.AreaProps>) {
 								position: "absolute",
 								zIndex: "6",
 								insetBlockStart: "0.75rem",
-								insetInlineStart: "50%",
+								left: "50%",
 								translate: "-50% 0",
 								display: "inline-flex",
 								alignItems: "center",

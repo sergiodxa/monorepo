@@ -13,6 +13,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+import { offCentre } from "../test/generated-box.js";
 import { ISLAND, ISLAND_CENTER, LABELS } from "../test/map.js";
 
 import { GeoMap } from "./map.js";
@@ -330,5 +332,38 @@ describe("GeoMap", () => {
 		);
 		expect(host.scrollWidth).toBe(320);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1024);
+	});
+});
+
+describe("GeoMap right to left", () => {
+	test("keeps tails, land, routes and the area button on the stage's middle", () => {
+		rightToLeft();
+		let host = mount(
+			<GeoMap
+				id="m7"
+				label="Stays"
+				center={ISLAND_CENTER}
+				zoom={12}
+				labels={LABELS}
+				workerUrl={WORKER_URL}
+				basemap={{ kind: "geojson", data: ISLAND }}
+			>
+				<GeoMap.Route path={[ISLAND_CENTER, [-31.95, 44.01]]} />
+				<GeoMap.Marker at={ISLAND_CENTER}>$120</GeoMap.Marker>
+				<GeoMap.Area form="search">Search this area</GeoMap.Area>
+			</GeoMap>,
+		);
+		let stage = find(host, '[data-slot="map"]');
+		let middle = stage.getBoundingClientRect().left + stage.getBoundingClientRect().width / 2;
+		let area = find(stage, '[data-slot="map-area"]');
+		area.hidden = false;
+		let button = area.getBoundingClientRect();
+
+		expect(offCentre(find(stage, '[data-slot="map-marker"]'), "::after")).toBeCloseTo(0, 0);
+		expect(button.left + button.width / 2).toBeCloseTo(middle, 0);
+		for (let slot of ["map-basemap", "map-route"]) {
+			let origin = find<SVGElement>(stage, `[data-slot="${slot}"]`).getBoundingClientRect().left;
+			expect(Math.abs(origin - middle), slot).toBeLessThan(0.5);
+		}
 	});
 });
