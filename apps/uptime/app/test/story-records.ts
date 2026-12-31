@@ -7,7 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 import type {
+	SelectAlert,
+	SelectAlertEvent,
 	SelectCronJobMonitor,
 	SelectCronJobPing,
 	SelectDnsMonitor,
@@ -308,6 +311,66 @@ export function flowResult(row: Partial<SelectFlowMonitorResult> = {}): SelectFl
 		error_message: null,
 		trace_key: null,
 		checked_at: minutesAgo(20),
+		...row,
+	};
+}
+
+/** Two or three monitors of most kinds, as a rule's scope offers them. */
+export const SCOPE_GROUPS: ScopeMonitorGroup[] = [
+	{
+		monitorType: "http",
+		monitors: [
+			{ id: "monitor_home", name: "Home page" },
+			{ id: "monitor_checkout", name: "Checkout" },
+		],
+	},
+	{ monitorType: "dns", monitors: [{ id: "dns_acme", name: "Acme" }] },
+	{
+		monitorType: "cron",
+		monitors: [
+			{ id: "cron_backup", name: "Database backup" },
+			{ id: "cron_exports", name: LONG_NAME },
+		],
+	},
+];
+
+/** An alert that emails the people on call about every monitor. */
+export function alert(row: Partial<SelectAlert> = {}): SelectAlert {
+	return {
+		id: "alert_oncall",
+		created_at: minutesAgo(60 * DAY),
+		updated_at: minutesAgo(9 * DAY),
+		team_id: STORY_TEAM.id,
+		monitor_type: null,
+		monitor_id: null,
+		name: "On call",
+		notify_on_recovery: true,
+		cooldown_minutes: 60,
+		config: {
+			strategy: "email",
+			config: { to: "oncall@acme.example.com", subjectPrefix: "[Uptime]" },
+		},
+		broken_at: null,
+		broken_reason: null,
+		...row,
+	};
+}
+
+/** A notice that an outage started, which arrived. */
+export function alertEvent(row: Partial<SelectAlertEvent> = {}): SelectAlertEvent {
+	return {
+		id: "event_1",
+		created_at: minutesAgo(12),
+		sent_at: minutesAgo(12),
+		alert_id: "alert_oncall",
+		monitor_id: "monitor_checkout",
+		event_type: "down",
+		status: "sent",
+		error_message: null,
+		monitor_type: "http",
+		monitor_name: "Checkout",
+		snapshot: null,
+		delivery_ref: null,
 		...row,
 	};
 }
