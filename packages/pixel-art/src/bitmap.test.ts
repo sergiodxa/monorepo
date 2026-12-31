@@ -1,0 +1,337 @@
+/**
+ * What a drawing can count on: hard edges that stay inside the bitmap, transformations that leave
+ * the original alone and keep its anchor over the same place, and files read back as they looked.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { decode } from "@sdxc/png/decode";
+import { encode } from "@sdxc/png/encode";
+import { Canvas, color } from "@sdxc/raster";
+import { isFailure, unwrap } from "@sdxc/result";
+import { decode as decodeWebP } from "@sdxc/webp/decode";
+import { encode as encodeWebP } from "@sdxc/webp/encode";
+import { describe, expect, expectTypeOf, test } from "vitest";
+
+import type { PaletteOf } from "./bitmap.js";
+
+import { Bitmap } from "./bitmap.js";
+
+const NORMAL = { a: "#102030", b: "#ff8000", c: "#ffffff80" };
+const PALETTES = { default: NORMAL, red: { b: "#ff0000" } };
+
+/** The bitmap as rows of its one-letter colors. */
+function rows(bitmap: Bitmap<any, any>): string[] {
+	return Array.from({ length: bitmap.height }, (_, y) =>
+		Array.from({ length: bitmap.width }, (__, x) => bitmap.get(x, y) ?? ".").join(""),
+	);
+}
+
+/** An empty bitmap of a size. */
+function blank(width: number, height: number) {
+	return new Bitmap({ width, height, palettes: PALETTES });
+}
+
+/** Goes through text, as a file does. */
+function stored(value: unknown): Record<string, unknown> {
+	return JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+}
+
+describe("drawing", () => {
+	test("sets, reads and clears pixels, and ignores what is outside", () => {
+		let bitmap = blank(2, 2).set(0, 0, "a").set(1, 1, "b").set(5, 0, "a").set(-1, 0, "a");
+		expect(rows(bitmap)).toEqual(["a.", ".b"]);
+		expect(bitmap.set(0, 0, null).get(0, 0)).toBeNull();
+		expect(bitmap.get(9, 9)).toBeNull();
+	});
+
+	test("cuts a rectangle at the sides", () => {
+		expect(rows(blank(4, 3).rect(-1, 1, 3, 9, "a"))).toEqual(["....", "aa..", "aa.."]);
+		expect(rows(blank(2, 1).rect(0, 0, Infinity, Infinity, "a"))).toEqual(["aa"]);
+	});
+
+	test("draws round and symmetric ellipses", () => {
+		expect(rows(blank(6, 6).ellipse(0, 0, 6, 6, "a"))).toEqual([
+			".aaaa.",
+			"aaaaaa",
+			"aaaaaa",
+			"aaaaaa",
+			"aaaaaa",
+			".aaaa.",
+		]);
+		let wide = blank(15, 8).ellipse(0, 0, 15, 8, "a");
+		expect(rows(wide)).toEqual(rows(wide.flipX()));
+		expect(rows(wide)).toEqual(rows(wide.flipY()));
+	});
+
+	test("draws a line with both ends", () => {
+		expect(rows(blank(4, 3).line(0, 0, 3, 2, "a"))).toEqual(["a...", ".aa.", "...a"]);
+		expect(rows(blank(3, 1).line(2, 0, 0, 0, "a"))).toEqual(["aaa"]);
+	});
+
+	test("fills a polygon, corners included", () => {
+		let corners = [
+			[0, 0],
+			[4, 0],
+			[0, 4],
+		] as const;
+		expect(rows(blank(5, 5).polygon(corners, "a"))).toEqual([
+			"aaaaa",
+			"aaaa.",
+			"aaa..",
+			"aa...",
+			"a....",
+		]);
+	});
+
+	test("fills an area up to its edge", () => {
+		let bitmap = Bitmap.parse(["a.a.", "aaa.", "..a."], { palettes: PALETTES });
+		expect(rows(bitmap.fill(3, 0, "b"))).toEqual(["a.ab", "aaab", "..ab"]);
+		expect(rows(bitmap.fill(3, 0, "b"))).toEqual(["a.ab", "aaab", "..ab"]);
+	});
+
+	test("asks a rule for each pixel", () => {
+		let bitmap = blank(3, 1).rect(0, 0, 3, 1, "a");
+		bitmap.each((x) => (["b", null, undefined] as const)[x]);
+		expect(rows(bitmap)).toEqual(["b.a"]);
+	});
+
+	test("stamps by the anchor and by color name", () => {
+		let hat = Bitmap.parse(["b", "b"], {
+			palettes: { default: { b: "#000", a: "#111" } },
+			anchor: { x: 0, y: 2 },
+		});
+		expect(rows(blank(3, 3).rect(0, 2, 3, 1, "a").stamp(hat, 1, 2))).toEqual([".b.", ".b.", "aaa"]);
+		let other = Bitmap.parse(["z"], { palettes: { default: { z: "#000" } } });
+		expect(() => blank(1, 1).stamp(other as unknown as Bitmap<"a">, 0, 0)).toThrow("named z");
+	});
+
+	test("rejects a color the palette lacks", () => {
+		// @ts-expect-error -- the names come from the palette
+		expect(() => blank(1, 1).set(0, 0, "z")).toThrow(RangeError);
+	});
+});
+
+describe("palettes", () => {
+	test("complete what a variant leaves out from default", () => {
+		let bitmap = Bitmap.parse(["ab"], { palettes: PALETTES });
+		expect(bitmap.recolor("red").colors).toEqual({ ...NORMAL, b: "#ff0000" });
+		expect(bitmap.recolor("red").recolor({ a: "#000" }).colors).toEqual({ ...NORMAL, a: "#000" });
+		expect([...bitmap.recolor("red").toImage().data]).toEqual([16, 32, 48, 255, 255, 0, 0, 255]);
+		expect([...bitmap.toImage().data]).toEqual([16, 32, 48, 255, 255, 128, 0, 255]);
+	});
+
+	test("are checked by their types", () => {
+		let bitmap = blank(1, 1);
+		expectTypeOf(bitmap).toEqualTypeOf<Bitmap<"a" | "b" | "c", "default" | "red">>();
+		expectTypeOf(bitmap.get(0, 0)).toEqualTypeOf<"a" | "b" | "c" | null>();
+		// @ts-expect-error -- there is no such palette
+		expect(() => bitmap.recolor("blue")).toThrow("There is no palette named blue");
+		// @ts-expect-error -- there is no such color
+		expect(() => bitmap.recolor({ z: "#000" })).toThrow("There is no color named z");
+		// @ts-expect-error -- a variant has only the names of the original
+		let wrong: PaletteOf<typeof NORMAL> = { z: "#000" };
+		let right: PaletteOf<typeof NORMAL> = { b: "#000" };
+		expect(right).not.toEqual(wrong);
+		let size = { width: 1, height: 1 };
+		let original = { a: "#000" };
+		// @ts-expect-error -- a variant has only the names of default
+		let make = () => new Bitmap({ ...size, palettes: { default: original, red: { z: "#000" } } });
+		expect(make).toThrow("There is no color named z");
+	});
+
+	test("take any CSS color and refuse the rest", () => {
+		let palettes = { default: { short: "#f80", name: "red", call: "rgb(0 0 255 / 50%)" } };
+		let bitmap = new Bitmap({ width: 3, height: 1, palettes });
+		bitmap.set(0, 0, "short").set(1, 0, "name").set(2, 0, "call");
+		expect([...bitmap.toImage().data]).toEqual([255, 136, 0, 255, 255, 0, 0, 255, 0, 0, 255, 128]);
+		let make = (colors: Record<string, string>) =>
+			new Bitmap({ width: 1, height: 1, palettes: { default: colors } });
+		expect(() => make({ a: "nope" })).toThrow("Not a CSS color: nope");
+		expect(() => make({ 1: "#000" })).toThrow("cannot be named 1");
+		let many = Object.fromEntries(Array.from({ length: 256 }, (_, index) => [`c${index}`, "#000"]));
+		expect(() => make(many)).toThrow("up to 255");
+	});
+
+	test("tint and flatten every color, keeping what lets through", () => {
+		let bitmap = Bitmap.parse(["ac"], { palettes: PALETTES });
+		expect(bitmap.tint("#ffffff", 0).colors).toEqual(NORMAL);
+		expect(bitmap.tint("#000000", 1).colors).toMatchObject({ a: "#000000", c: "#00000080" });
+		expect(bitmap.silhouette("#fff").colors).toEqual({ a: "#ffffff", b: "#ffffff", c: "#ffffff" });
+	});
+});
+
+describe("transformations", () => {
+	let shape = Bitmap.parse(["ab.", "a.."], { palettes: PALETTES, anchor: { x: 1, y: 2 } });
+
+	test.each([
+		["flipX", shape.flipX(), [".ba", "..a"], { x: 2, y: 2 }],
+		["flipY", shape.flipY(), ["a..", "ab."], { x: 1, y: 0 }],
+		["rotate 90", shape.rotate(90), ["aa", ".b", ".."], { x: 0, y: 1 }],
+		["rotate 180", shape.rotate(180), ["..a", ".ba"], { x: 2, y: 0 }],
+		["rotate 270", shape.rotate(270), ["..", "b.", "aa"], { x: 2, y: 2 }],
+		["scale", shape.scale(2), ["aabb..", "aabb..", "aa....", "aa...."], { x: 2, y: 4 }],
+		["trim", shape.trim(), ["ab", "a."], { x: 1, y: 2 }],
+		["pad", shape.pad(1), [".....", ".ab..", ".a...", "....."], { x: 2, y: 3 }],
+		["crop", shape.crop({ x: 1, y: -1, width: 3, height: 2 }), ["...", "b.."], { x: 0, y: 3 }],
+		["outline", shape.outline("c"), ["abc", "ac."], { x: 1, y: 2 }],
+		["corners", shape.outline("c", { corners: true }), ["abc", "acc"], { x: 1, y: 2 }],
+	])("%s answers a new bitmap with its anchor in place", (_, made, expected, anchor) => {
+		expect(rows(made)).toEqual(expected);
+		expect(made.anchor).toEqual(anchor);
+		expect(rows(shape)).toEqual(["ab.", "a.."]);
+	});
+
+	test("four quarter turns come back to the start", () => {
+		let turned = shape.rotate(90).rotate(90).rotate(90).rotate(90);
+		expect(turned.toJSON()).toEqual(shape.toJSON());
+		expect(shape.rotate(270).toJSON()).toEqual(shape.rotate(180).rotate(90).toJSON());
+	});
+
+	test("an empty bitmap trims to one empty pixel", () => {
+		expect(rows(blank(5, 5).trim())).toEqual(["."]);
+	});
+
+	test("refuses parts of a pixel", () => {
+		expect(() => shape.scale(1.5)).toThrow(RangeError);
+		expect(() => shape.pad(0.5)).toThrow(RangeError);
+		expect(() => shape.pad(-2)).toThrow(RangeError);
+	});
+
+	test("drawing on a copy leaves the original", () => {
+		shape.clone().set(2, 1, "b");
+		shape.recolor("red").set(2, 1, "b");
+		expect(shape.get(2, 1)).toBeNull();
+	});
+});
+
+describe("compose", () => {
+	test("puts each bitmap in its own colors by its anchor, cut at the sides", () => {
+		let one = Bitmap.parse(["aa"], { palettes: { default: { a: "#010101" } } });
+		let two = Bitmap.parse([".a", "aa"], {
+			palettes: { default: { a: "#02020280" } },
+			anchor: { x: 1, y: 1 },
+		});
+		let { data, height, width } = Bitmap.compose({ width: 3, height: 1 }, [
+			{ bitmap: one, x: 0, y: 0 },
+			{ bitmap: two, x: 2, y: 1 },
+			{ bitmap: one, x: 2, y: 5 },
+		]);
+		expect([width, height]).toEqual([3, 1]);
+		expect([...data]).toEqual([1, 1, 1, 255, 1, 1, 1, 255, 2, 2, 2, 128]);
+	});
+});
+
+describe("images", () => {
+	test("take the nearest color, with hard edges", () => {
+		let data = Uint8ClampedArray.from([20, 30, 40, 255, 250, 120, 9, 200, 255, 128, 0, 90]);
+		let bitmap = Bitmap.from({ width: 3, height: 1, data }, { palettes: PALETTES });
+		expect(rows(bitmap)).toEqual(["ab."]);
+	});
+
+	test("read pixels that start anywhere in memory", () => {
+		let buffer = new Uint8ClampedArray(9);
+		buffer.set([255, 128, 0, 255], 1);
+		let image = { width: 1, height: 1, data: buffer.subarray(1, 5) };
+		expect(rows(Bitmap.from(image, { palettes: PALETTES }))).toEqual(["b"]);
+	});
+
+	test("go through PNG, lossless WebP and a canvas and come back the same", async () => {
+		let opaque = { default: { a: "#102030", b: "#ff8000" } };
+		let bitmap = new Bitmap({ width: 24, height: 24, palettes: opaque })
+			.ellipse(2, 4, 20, 18, "b")
+			.outline("a");
+		let image = bitmap.toImage();
+		let png = unwrap(await encode(image).bytes());
+		expect(unwrap(await decode(png).image()).data).toEqual(image.data);
+		let webp = unwrap(await encodeWebP(image, { lossless: true }).bytes());
+		let back = Bitmap.from(unwrap(await decodeWebP(webp).image()), { palettes: opaque });
+		expect(back.toJSON()).toEqual(bitmap.toJSON());
+		let canvas = new Canvas(2, 1);
+		canvas.fillRect(0, 0, 1, 1, color("#ff8000"));
+		expect(rows(Bitmap.from(unwrap(await canvas.render()), { palettes: opaque }))).toEqual(["b."]);
+	});
+});
+
+describe("parse", () => {
+	test("reads letters, or what stands for each color", () => {
+		let palettes = { default: { body: "#86b43c" } };
+		let bitmap = Bitmap.parse([".1 "], { palettes, keys: { 1: "body" } });
+		expect([bitmap.get(0, 0), bitmap.get(1, 0), bitmap.get(2, 0)]).toEqual([null, "body", null]);
+	});
+
+	test("says which row is wrong", () => {
+		expect(() => Bitmap.parse(["aa", "a"], { palettes: PALETTES })).toThrow("Row 1 has 1 of 2");
+		expect(() => Bitmap.parse(["az"], { palettes: PALETTES })).toThrow("no color for z in row 0");
+		expect(() => Bitmap.parse([], { palettes: PALETTES })).toThrow(RangeError);
+	});
+});
+
+describe("JSON", () => {
+	let bitmap = Bitmap.parse(["...", "aaa"], { palettes: PALETTES, anchor: { x: 1.5, y: 2 } });
+
+	test("stores the finished pixels and every palette", () => {
+		expect(stored(bitmap)).toEqual({
+			version: 1,
+			width: 3,
+			height: 2,
+			anchor: { x: 1.5, y: 2 },
+			palettes: PALETTES,
+			pixels: "AAAAAQEB",
+		});
+	});
+
+	test("reads back the same bitmap, with the types that were asked for", () => {
+		let read = unwrap(Bitmap.fromJSON(stored(bitmap), { colors: ["a"], palettes: ["red"] }));
+		expectTypeOf(read).toEqualTypeOf<Bitmap<"a", "default" | "red">>();
+		expect(read.toJSON()).toEqual(bitmap.toJSON());
+		expect(read.recolor("red").toImage()).toEqual(bitmap.recolor("red").toImage());
+	});
+
+	test("stores a recolored bitmap as it looks, with its other palettes intact", () => {
+		let read = unwrap(Bitmap.fromJSON(stored(bitmap.recolor({ a: "#000000" }))));
+		expect(read.colors).toEqual({ ...NORMAL, a: "#000000" });
+		expect(read.recolor("red").colors).toEqual(bitmap.recolor("red").colors);
+	});
+
+	test.each<[string, Record<string, unknown>, string]>([
+		["another version", { version: 2 }, "version"],
+		["no size", { width: 0 }, "width"],
+		["a size too large", { width: 1e6, height: 1e6 }, "maxPixels"],
+		["an anchor without numbers", { anchor: { x: "1", y: 0 } }, "anchor"],
+		["palettes without default", { palettes: {} }, "default"],
+		["a color that is not one", { palettes: { default: { a: "url(x)" } } }, "CSS color"],
+		["a color that is not text", { palettes: { default: { a: 1 } } }, "palettes"],
+		["too few pixels", { pixels: "AAAA" }, "pixels"],
+		["text that is not base64", { pixels: "AAAA!!!!" }, "pixels"],
+		["a color past the palette", { pixels: "AAAAAQH/" }, "color 255"],
+	])("refuses %s", (_, change, message) => {
+		let result = Bitmap.fromJSON({ ...stored(bitmap), ...change });
+		expect(isFailure(result) && result.error.message).toContain(message);
+	});
+
+	test.each([null, "text", [], 4])("refuses %j", (value) => {
+		expect(isFailure(Bitmap.fromJSON(value))).toBe(true);
+	});
+
+	test("refuses a file without the palettes or colors asked for", () => {
+		expect(isFailure(Bitmap.fromJSON(stored(bitmap), { palettes: ["blue"] }))).toBe(true);
+		expect(isFailure(Bitmap.fromJSON(stored(bitmap), { colors: ["z"] }))).toBe(true);
+	});
+
+	test("reads a collection, or names the drawing at fault", () => {
+		let file = stored({ one: bitmap, two: bitmap.flipX() });
+		let art = unwrap(Bitmap.fromCollection(file, { names: ["one", "two"] }));
+		expectTypeOf(art).toEqualTypeOf<Record<"one" | "two", Bitmap>>();
+		expect(art.two.toJSON()).toEqual(bitmap.flipX().toJSON());
+		let failures = [
+			Bitmap.fromCollection(file, { names: ["three"] }),
+			Bitmap.fromCollection({ ...file, two: {} }),
+			Bitmap.fromCollection(file, { maxPixels: 11 }),
+		].map((result) => (isFailure(result) ? result.error.message : ""));
+		expect(failures[0]).toContain("three");
+		expect(failures[1]).toMatch(/^two: version/);
+		expect(failures[2]).toMatch(/^two: .*maxPixels 5/);
+	});
+});

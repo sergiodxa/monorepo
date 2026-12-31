@@ -1,0 +1,49 @@
+# ADR-244: `@sdxc/pixel-art` Draws Palette Bitmaps, and Its JSON Carries Pixels
+
+## Status
+
+**Accepted** - 2026-12-30
+
+## Context
+
+- The games draw their pixel art in code, each with its own helpers for text grids, palettes,
+  outlines and packing.
+- `@sdxc/raster` is antialiased, with float storage. It suits text and curves, and would soften
+  drawings where each pixel is chosen.
+- A game wants new art from the server without rebuilding its client.
+
+## Decision
+
+1. `@sdxc/pixel-art` has two classes, `Bitmap` and `Sprite`, each with an entry point. It is one
+   package, since a sprite is only frames and times.
+2. A `Bitmap` keeps one byte for each pixel: the number of a color name. Colors are named, never
+   letters; `Bitmap.parse` takes letters through a `keys` map for art written as text.
+3. `palettes.default` names every color. Other palettes hold only what they change, and
+   `recolor` always completes from `default`.
+4. Drawing changes the bitmap and returns it. A transformation returns a new one, and keeps the
+   anchor over the same part of the drawing.
+5. Only operations that keep pixels whole exist: quarter turns and whole scales.
+6. `toJSON` stores finished pixels in Base64 with every palette, not the calls that drew them. A
+   reader needs none of the drawing code, and a file cannot run anything. It has a `version`.
+7. Drawing mistakes throw a `RangeError`, since they are bugs in the code. Reading JSON returns a
+   `Result`, since a file comes from outside, and is limited in pixels before memory is taken.
+8. `toImage()` answers an `@sdxc/image` `Image`, so every codec and `@sdxc/raster` take it. Raster
+   gains `sampling: "nearest"` to enlarge one.
+
+## Consequences
+
+- `dungeon-builder` draws with the package, and its sheets came out identical.
+- `dungeon-game` keeps its own helpers, which some 400 files import. A test draws its art with the
+  package and compares every pixel, so a later move starts from a known result.
+- Colors are read once per object. Changing a `palettes` object after using it has no effect.
+- A bitmap has at most 255 colors.
+- Shadows, dissolves, collisions and pixel fonts stay out until a game needs them.
+
+## Alternatives Considered
+
+- **Pixel drawing inside `@sdxc/raster`.** A second storage and a second set of rules in one class.
+- **Drawing instructions in the JSON.** Smaller for simple art, but every reader would need every
+  drawing rule, and a change to one would change old files.
+- **PNG files with an index.** Good for a build step, as `dungeon-builder` does, but the palette is
+  lost, and with it `recolor` in the browser.
+- **One package for each class.** Two installs for things always used together.

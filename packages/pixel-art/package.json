@@ -1,0 +1,26 @@
+{
+	"name": "@sdxc/pixel-art",
+	"version": "0.0.1",
+	"description": "Pixel art as code: palette bitmaps, recolors, animated sprites and a JSON format to ship them, out to any image codec",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./bitmap": "./src/bitmap.ts",
+		"./sprite": "./src/sprite.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/color": "workspace:*",
+		"@sdxc/crypto": "workspace:*",
+		"@sdxc/image": "workspace:*",
+		"@sdxc/result": "workspace:*"
+	},
+	"devDependencies": {
+		"@sdxc/png": "workspace:*",
+		"@sdxc/raster": "workspace:*",
+		"@sdxc/webp": "workspace:*"
+	}
+}
