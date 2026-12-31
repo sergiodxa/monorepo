@@ -93,7 +93,7 @@ export default {
 		menu: {
 			accept: "Yes, I'll look for them",
 			decline: "Not now",
-			note: "There are four, one at a time. They take no room in your bag, and there is no hurry.",
+			note: "There are four, one at a time. There is no hurry.",
 		},
 		journal: "{$from} collects",
 		bells: {

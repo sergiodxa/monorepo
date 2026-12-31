@@ -91,7 +91,7 @@ export default {
 		menu: {
 			accept: "Sí, las busco",
 			decline: "Ahora no",
-			note: "Son cuatro y están de a una. No ocupan lugar en la bolsa, y no hay apuro.",
+			note: "Son cuatro, de a una por vez. No hay apuro.",
 		},
 		journal: "{$from} colecciona",
 		bells: {
