@@ -65,6 +65,7 @@ function PanelFrame(handle: Handle<PanelFrame.Props>) {
 				mix={[
 					raw({
 						display: "grid",
+						gridTemplateColumns: "minmax(0, 1fr)",
 						gridTemplateRows: "auto auto minmax(0, 1fr)",
 						blockSize: "100%",
 						minBlockSize: "0",
@@ -129,7 +130,16 @@ export function ThreadPanel(handle: Handle<ThreadPanel.Props>) {
 		let count = entry.replies.length;
 		return (
 			<PanelFrame title="Thread" detail={conversationTitle(conversation)} close={close}>
-				<div mix={[raw({ display: "grid", alignContent: "start", paddingBlock: "0.75rem 0" })]}>
+				<div
+					mix={[
+						raw({
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr)",
+							alignContent: "start",
+							paddingBlock: "0.75rem 0",
+						}),
+					]}
+				>
 					<RunGroup
 						run={{ author: entry.author, entries: [entry] }}
 						place={place}
