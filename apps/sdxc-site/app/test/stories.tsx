@@ -14,6 +14,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { isFailure } from "@sdxc/result";
 
 import type { SearchDocument, SearchKind } from "~/app/services/search-query";
+import type { Sponsor } from "~/app/services/sponsors";
 
 import { kindNamed, matchDocuments, parseSearch } from "~/app/services/search-query";
 import { SearchResults } from "~/app/services/search-results";
@@ -161,3 +162,19 @@ export const STORY_SEARCH_FRAMES = {
 		/>
 	),
 } satisfies StoryFrames;
+
+/** Invented people and teams who fund the work, whose pictures load from the page itself. */
+export function storySponsors(count: number): Sponsor[] {
+	let names = [
+		"Ada Lovelace",
+		"Northwind",
+		"Grace Hopper",
+		"The Very Long Company Name Cooperative",
+	];
+	return Array.from({ length: count }, (_, index) => ({
+		login: `sponsor-${index}`,
+		name: names[index % names.length] ?? "",
+		avatarUrl: STORY_PICTURE,
+		url: "https://example.com",
+	}));
+}

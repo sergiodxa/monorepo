@@ -90,7 +90,7 @@ function CurrentSponsors(handle: Handle<CurrentSponsors.Props>) {
 				footer={
 					past.length > 0 ? (
 						<a href="#past" mix={[fg("neutral"), raw({ textUnderlineOffset: "0.2em" })]}>
-							And {past.length} past sponsors, below
+							And {past.length} past {past.length === 1 ? "sponsor" : "sponsors"}, below
 						</a>
 					) : (
 						"Listed from GitHub Sponsors"
@@ -206,8 +206,9 @@ export function PastSponsors(handle: Handle<PastSponsors.Props>) {
 		return (
 			<SectionBlock id="past" eyebrow="Thank you too" title="Past sponsors" align="center">
 				<p>
-					{sponsors.length} people and teams have funded this work before. It would not be here
-					without them.
+					{sponsors.length === 1
+						? "One sponsor has funded this work before. It would not be here without them."
+						: `${sponsors.length} people and teams have funded this work before. It would not be here without them.`}
 				</p>
 
 				<SponsorWall mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}>
