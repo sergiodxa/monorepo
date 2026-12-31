@@ -319,3 +319,28 @@ describe("ReviewThread themes", () => {
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
 	});
 });
+
+describe("ReviewThread spacing", () => {
+	/** The space between each pair of neighbours in the thread, in pixels. */
+	function gaps(root: HTMLElement): number[] {
+		let details = root.querySelector("details")!;
+		let boxes = [...details.children].map((child) => child.getBoundingClientRect());
+		return boxes.slice(1).map((box, index) => Math.round(box.top - boxes[index]!.bottom));
+	}
+
+	test("a folded thread is exactly as tall as its summary", () => {
+		let root = mount({ resolved: true, resolvedSummary: "ana resolved this" });
+		let details = root.querySelector("details")!;
+		expect(details.getBoundingClientRect().height).toBeCloseTo(
+			root.querySelector("summary")!.getBoundingClientRect().height,
+			0,
+		);
+	});
+
+	test("an open thread sets its parts 0.75rem apart", () => {
+		let root = mount({ resolved: true, resolvedSummary: "ana resolved this" });
+		root.querySelector("details")!.open = true;
+		expect(gaps(root).length).toBeGreaterThan(0);
+		expect(new Set(gaps(root))).toEqual(new Set([12]));
+	});
+});

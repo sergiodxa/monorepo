@@ -179,11 +179,14 @@ export function ReviewThread(handle: Handle<ReviewThread.Props, ReviewThread.Con
 					<details
 						data-slot="review-thread-details"
 						mix={[
-							vstack({ gap: 3 }),
 							minIs(0),
+							/**
+							 * A `<details>` holds everything after its summary in one box of its own, so the
+							 * parts space themselves by margins, which fold away with that box.
+							 */
 							raw({
 								"&[open]": { paddingBlockEnd: "0.75rem" },
-								"& > :not(summary)": { marginInline: "0.75rem" },
+								"& > :not(summary)": { marginInline: "0.75rem", marginBlockStart: "0.75rem" },
 							}),
 						]}
 					>
@@ -234,7 +237,6 @@ ReviewThread.Summary = function ReviewThreadSummary(handle: Handle<ReviewThread.
 						fg("neutral.muted"),
 						cursor("pointer"),
 						raw({
-							order: "-1",
 							listStyle: "none",
 							"&::-webkit-details-marker": { display: "none" },
 						}),
