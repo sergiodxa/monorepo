@@ -12,6 +12,7 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { rightToLeft } from "../test/direction.js";
 import { mountReels, scrollerOf, videoAt, waitForActive } from "../test/reels.js";
 
 import { ReelFeed, reelPreload } from "./reel-feed.js";
@@ -340,5 +341,17 @@ describe("ReelFeed", () => {
 	test("renders its scroller alone with no name", () => {
 		mounted = render(<ReelFeed.Scroller />);
 		expect(mounted.container.querySelector("[role=feed]")?.hasAttribute("aria-label")).toBe(false);
+	});
+});
+
+describe("ReelFeed right to left", () => {
+	test("grows the progress line from the right edge", () => {
+		rightToLeft();
+		mounted = mountReels(0);
+		let line = mounted.container.querySelector<HTMLElement>("[data-slot=reel-feed-progress]")!;
+		line.style.setProperty("--ui-reel-progress", "0.5");
+		let track = line.offsetParent!.getBoundingClientRect();
+
+		expect(line.getBoundingClientRect().right).toBeCloseTo(track.right, 0);
 	});
 });

@@ -286,6 +286,7 @@ ReelFeed.Item = function ReelFeedItem(handle: Handle<ReelFeed.ItemProps>) {
 								transform: "scaleX(var(--ui-reel-progress, 0))",
 								pointerEvents: "none",
 							}),
+							when("&:dir(rtl)", raw({ transformOrigin: "right" })),
 						]}
 					/>
 				</div>
