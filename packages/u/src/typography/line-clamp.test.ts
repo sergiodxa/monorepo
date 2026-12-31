@@ -13,14 +13,15 @@ describe("lineClamp", () => {
 		expect(await declarations(lineClamp(3))).toEqual([
 			"display: -webkit-box",
 			"-webkit-box-orient: vertical",
-			"-webkit-line-clamp: 3",
+			"-webkit-line-clamp: var(--u-line-clamp, 3)",
 			"overflow: hidden",
 		]);
 	});
 
 	test("the line count keeps no unit, so the declaration survives the serializer", async () => {
-		expect(await declarations(lineClamp(2))).toContain("-webkit-line-clamp: 2");
-		expect(await declarations(lineClamp(2))).not.toContain("-webkit-line-clamp: 2px");
+		expect(await declarations(lineClamp(2))).toContain(
+			"-webkit-line-clamp: var(--u-line-clamp, 2)",
+		);
 	});
 
 	test("the vendor prefix keeps its leading dash, which a camelCase key would lose", async () => {
@@ -28,7 +29,7 @@ describe("lineClamp", () => {
 
 		expect(css.filter((line) => line.startsWith("-webkit"))).toEqual([
 			"-webkit-box-orient: vertical",
-			"-webkit-line-clamp: 2",
+			"-webkit-line-clamp: var(--u-line-clamp, 2)",
 		]);
 	});
 });

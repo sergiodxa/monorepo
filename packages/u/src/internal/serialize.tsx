@@ -27,7 +27,7 @@ export async function serialize(mixin: UtilityMixin): Promise<string> {
  * flattened across nested blocks and normalized to single spaces — the
  * assertion surface for what CSS a mixin actually emits.
  *
- * @example expect(await declarations(lineClamp(3))).toContain("-webkit-line-clamp: 3")
+ * @example expect(await declarations(lineClamp(3))).toContain("-webkit-line-clamp: var(--u-line-clamp, 3)")
  */
 export async function declarations(mixin: UtilityMixin): Promise<string[]> {
 	let css = await serialize(mixin);
