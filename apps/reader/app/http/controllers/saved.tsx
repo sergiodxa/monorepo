@@ -11,9 +11,6 @@ import type { Translate } from "@sdxc/i18n";
 import { redirect } from "@sdxc/http/response";
 import { parsePageParams } from "@sdxc/pagination";
 import { isFailure } from "@sdxc/result";
-import { vstack } from "@sdxc/u/layout";
-import { Alert, HeadingScope, LinkButton } from "@sdxc/ui";
-import { Empty } from "@sdxc/ui/app";
 import { createAction } from "remix/router";
 
 import { chrome } from "~/app/http/controllers/chrome";
@@ -30,7 +27,9 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
-import AppLayout, { pageNote } from "~/resources/layouts/app";
+import AppLayout from "~/resources/layouts/app";
+import SavedPosts from "~/resources/views/reading/saved";
+import StalePlace from "~/resources/views/reading/stale-place";
 import Timeline from "~/resources/views/timeline";
 import routes from "~/routes/web";
 
@@ -156,8 +155,6 @@ export default createAction(routes.saved, {
 			cursors: page.cursors,
 		});
 
-		let listCopy = timelineCopy(ctx.intl);
-
 		/** What a refused label has to say, which is read on the list it was refused from. */
 		let refused = tagNote(ctx.url.searchParams.get(TAG_PARAM));
 
@@ -173,16 +170,14 @@ export default createAction(routes.saved, {
 					 * The cursor the page above minted no longer decodes, so the list stops here and
 					 * says so rather than starting again from the newest page underneath itself.
 					 */
-					<Alert color="warning" mix={pageNote()}>
-						<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-						<Alert.Action>
-							<LinkButton href={routes.saved.href()} color="neutral" variant="outline" size="sm">
-								{ctx.intl.t("timeline.restart")}
-							</LinkButton>
-						</Alert.Action>
-					</Alert>
+					<StalePlace intl={ctx.intl} href={routes.saved.href()} />
 				) : (
-					<Timeline entries={entries} copy={listCopy} tagging={tagging} {...placement} />
+					<Timeline
+						entries={entries}
+						copy={timelineCopy(ctx.intl)}
+						tagging={tagging}
+						{...placement}
+					/>
 				),
 			);
 		}
@@ -195,36 +190,14 @@ export default createAction(routes.saved, {
 				locale={ctx.locale}
 				{...await chrome(ctx)}
 			>
-				<div mix={[vstack({ gap: 6 })]}>
-					{isStaleCursor && (
-						<Alert color="warning" mix={pageNote()}>
-							<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-							<Alert.Action>
-								<LinkButton href={routes.saved.href()} color="neutral" variant="outline" size="sm">
-									{ctx.intl.t("timeline.restart")}
-								</LinkButton>
-							</Alert.Action>
-						</Alert>
-					)}
-
-					{refused && (
-						<Alert color="warning" mix={pageNote()}>
-							<Alert.Description>{refused.text(ctx.intl.t)}</Alert.Description>
-						</Alert>
-					)}
-
-					{entries.length > 0 ? (
-						<Timeline entries={entries} copy={listCopy} tagging={tagging} {...placement} />
-					) : (
-						/** Level 2, since the layout's own page heading is the document's only `h1`. */
-						<HeadingScope level={2}>
-							<Empty>
-								<Empty.Title>{ctx.intl.t("saved.empty.title")}</Empty.Title>
-								<Empty.Description>{ctx.intl.t("saved.empty.description")}</Empty.Description>
-							</Empty>
-						</HeadingScope>
-					)}
-				</div>
+				<SavedPosts
+					intl={ctx.intl}
+					entries={entries}
+					placement={placement}
+					tagging={tagging}
+					refused={refused?.text(ctx.intl.t) ?? null}
+					isStale={isStaleCursor}
+				/>
 			</AppLayout>,
 		);
 	},

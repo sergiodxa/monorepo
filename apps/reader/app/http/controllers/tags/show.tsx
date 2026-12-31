@@ -9,23 +9,13 @@
 import type { Translate } from "@sdxc/i18n";
 
 import { redirect } from "@sdxc/http/response";
-import { PencilIcon, TrashIcon } from "@sdxc/icons";
 import { parsePageParams } from "@sdxc/pagination";
 import { isFailure } from "@sdxc/result";
-import { visuallyHidden } from "@sdxc/u/a11y";
-import { bg, border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { raw } from "@sdxc/u/general";
-import { boxSizing, flex, gap, items, vstack } from "@sdxc/u/layout";
-import { bs, maxIs, minIs, p } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
-import { Alert, Button, Confirm, HeadingScope, LinkButton, Menu } from "@sdxc/ui";
-import { Empty } from "@sdxc/ui/app";
-import { attrs } from "remix/component";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import type { RefusalReason } from "~/app/policies/access";
+import type { TagPage as TagPageView } from "~/resources/views/reading/tag";
 
 import { chrome } from "~/app/http/controllers/chrome";
 import { placePage } from "~/app/http/controllers/list-paging";
@@ -36,36 +26,29 @@ import {
 	timelineCopy,
 	timelineEntries,
 } from "~/app/http/controllers/timeline-entries";
-import { TAG_NAME_FIELD } from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
 import { offers } from "~/app/services/support/visited-viewer";
-import AppLayout, {
-	ActionLabel,
-	BAND_FIELD_HEIGHT,
-	PAGE_COLUMN,
-	pageNote,
-} from "~/resources/layouts/app";
+import AppLayout from "~/resources/layouts/app";
+import StalePlace from "~/resources/views/reading/stale-place";
+import TagPage, { TagActions, TagNotFound } from "~/resources/views/reading/tag";
 import Timeline from "~/resources/views/timeline";
 import routes from "~/routes/web";
 
 /** How many posts one page of the list holds, which is the number every other list shows. */
 const PAGE_SIZE = 25;
 
-/** Edge of the marks the header's own controls are drawn with, sized to the words beside them. */
-const ACTION_ICON_SIZE = 16;
-
 /** The path this route matches, which carries the label being read. */
 const Params = s.object({ tag: s.string() });
 
-/** One line of copy the page says an action's outcome in, and the tone it wears. */
+/** What an action has to report, before the request's translator has put it in words. */
 interface Note {
 	/** The sentence in the reader's language, from the request's translator. */
 	text: (t: Translate) => string;
-	color: "success" | "warning";
+	color: TagPageView.Note["color"];
 }
 
 /**
@@ -117,16 +100,6 @@ function savedRefusal(reason: RefusalReason): string {
 	return `${routes.saved.href()}?${query}`;
 }
 
-/** The `id` the rename form's popover answers to, which its trigger names in `commandfor`. */
-function renameMenuId(tagId: string): string {
-	return `rename-tag-${tagId}`;
-}
-
-/** The `id` the delete prompt answers to, which its trigger names in `commandfor`. */
-function deletePromptId(tagId: string): string {
-	return `delete-tag-${tagId}`;
-}
-
 /** The `id` the page's own list of label names is offered under. */
 function optionsId(tagId: string): string {
 	return `tag-names-${tagId}`;
@@ -163,18 +136,7 @@ export default createAction(routes.tag, {
 					locale={ctx.locale}
 					{...await chrome(ctx)}
 				>
-					{/** Level 2, since the layout's own page heading is the document's only `h1`. */}
-					<HeadingScope level={2}>
-						<Empty>
-							<Empty.Title>{ctx.intl.t("tags.notFound.title")}</Empty.Title>
-							<Empty.Description>{ctx.intl.t("tags.notFound.description")}</Empty.Description>
-							<Empty.Action>
-								<LinkButton href={routes.saved.href()} size="sm">
-									{ctx.intl.t("tags.notFound.back")}
-								</LinkButton>
-							</Empty.Action>
-						</Empty>
-					</HeadingScope>
+					<TagNotFound intl={ctx.intl} />
 				</AppLayout>,
 				{ status: 404 },
 			);
@@ -219,8 +181,6 @@ export default createAction(routes.tag, {
 		let paging = await ctx.flags.get(features.infinitePagination);
 		let placement = paging ? place : { ...place, continueSrc: null, resumeSrc: null };
 
-		let listCopy = timelineCopy(ctx.intl);
-
 		/** Every label the reader has, which the field on each row offers by name. */
 		let tagging = {
 			copy: taggingCopy(ctx.intl),
@@ -235,26 +195,21 @@ export default createAction(routes.tag, {
 		if (isFrameRequest(ctx.request)) {
 			return ctx.render(
 				isStaleCursor ? (
-					<Alert color="warning" mix={pageNote()}>
-						<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-						<Alert.Action>
-							<LinkButton
-								href={routes.tag.href({ tag: tagId })}
-								color="neutral"
-								variant="outline"
-								size="sm"
-							>
-								{ctx.intl.t("timeline.restart")}
-							</LinkButton>
-						</Alert.Action>
-					</Alert>
+					<StalePlace intl={ctx.intl} href={routes.tag.href({ tag: tagId })} />
 				) : (
-					<Timeline entries={entries} copy={listCopy} tagging={tagging} {...placement} />
+					<Timeline
+						entries={entries}
+						copy={timelineCopy(ctx.intl)}
+						tagging={tagging}
+						{...placement}
+					/>
 				),
 			);
 		}
 
 		let note = tagNote(ctx.url.searchParams.get(TAG_PARAM));
+
+		let changes = offers("posts:write");
 
 		return ctx.render(
 			<AppLayout
@@ -262,142 +217,20 @@ export default createAction(routes.tag, {
 				documentTitle={tag.name}
 				heading={tag.name}
 				/** On the label's own line, so acting on it costs a click rather than a scroll. */
-				actions={
-					offers("posts:write") && (
-						<>
-							<Button
-								commandfor={renameMenuId(tagId)}
-								command="toggle-popover"
-								color="neutral"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("tags.rename.submit")}
-								title={ctx.intl.t("tags.rename.submit")}
-							>
-								{/** A pencil, which is the mark for changing the words on something. */}
-								<PencilIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("tags.rename.submit")}</ActionLabel>
-							</Button>
-
-							<Menu id={renameMenuId(tagId)} aria-label={ctx.intl.t("tags.rename.legend")}>
-								{/**
-								 * A field and its submit, which is the one control on this page that needs
-								 * two: a name is typed rather than chosen. Without script the popover is the
-								 * browser's own and the form is a plain submit, so it works either way.
-								 */}
-								<form
-									method="post"
-									action={routes.tags.rename.href({ tagId })}
-									mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
-								>
-									<label htmlFor={`rename-name-${tagId}`} mix={[visuallyHidden()]}>
-										{ctx.intl.t("tags.name.label")}
-									</label>
-
-									<input
-										id={`rename-name-${tagId}`}
-										type="text"
-										name={TAG_NAME_FIELD}
-										required
-										defaultValue={tag.name}
-										placeholder={ctx.intl.t("tags.name.placeholder")}
-										mix={[
-											minIs(0),
-											bs(BAND_FIELD_HEIGHT),
-											boxSizing("border-box"),
-											p(0, 3),
-											rounded("lg"),
-											border({ color: "neutral.border", width: 1 }),
-											bg("neutral.bg"),
-											fg("neutral.emphasis"),
-											raw({ font: "inherit", fontSize: "0.875rem" }),
-										]}
-									/>
-
-									<Button type="submit" size="sm">
-										{ctx.intl.t("tags.rename.submit")}
-									</Button>
-								</form>
-							</Menu>
-
-							<Button
-								commandfor={deletePromptId(tagId)}
-								command="show-modal"
-								color="danger"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("tags.delete.submit")}
-								title={ctx.intl.t("tags.delete.submit")}
-							>
-								<TrashIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("tags.delete.submit")}</ActionLabel>
-							</Button>
-						</>
-					)
-				}
+				actions={changes && <TagActions intl={ctx.intl} tag={tag} />}
 				locale={ctx.locale}
 				{...await chrome(ctx)}
 			>
-				<div mix={[vstack({ gap: 6 })]}>
-					{/**
-					 * What deleting the label does, which is nothing to any post: they stop carrying
-					 * it and stay kept. How many that is is the only consequence there is, so it is
-					 * the whole of what the prompt says.
-					 */}
-					{offers("posts:write") && (
-						<HeadingScope level={2}>
-							<Confirm id={deletePromptId(tagId)}>
-								<Confirm.Form action={routes.tags.delete.href({ tagId })} data-rmx-document="">
-									<input type="hidden" name="_method" value="DELETE" />
-									<Confirm.Header>
-										<Confirm.Title>{ctx.intl.t("tags.delete.title")}</Confirm.Title>
-										<Confirm.Description>
-											{ctx.intl.t("tags.delete.confirm", { name: tag.name, count: entries.length })}
-										</Confirm.Description>
-									</Confirm.Header>
-									<Confirm.Footer>
-										<Confirm.Cancel>{ctx.intl.t("tags.delete.cancel")}</Confirm.Cancel>
-										<Confirm.Action>{ctx.intl.t("tags.delete.submit")}</Confirm.Action>
-									</Confirm.Footer>
-								</Confirm.Form>
-							</Confirm>
-						</HeadingScope>
-					)}
-
-					{note && (
-						<Alert color={note.color} mix={pageNote()}>
-							<Alert.Description>{note.text(ctx.intl.t)}</Alert.Description>
-						</Alert>
-					)}
-
-					{isStaleCursor && (
-						<Alert color="warning" mix={pageNote()}>
-							<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-							<Alert.Action>
-								<LinkButton
-									href={routes.tag.href({ tag: tagId })}
-									color="neutral"
-									variant="outline"
-									size="sm"
-								>
-									{ctx.intl.t("timeline.restart")}
-								</LinkButton>
-							</Alert.Action>
-						</Alert>
-					)}
-
-					{entries.length > 0 ? (
-						<Timeline entries={entries} copy={listCopy} tagging={tagging} {...placement} />
-					) : (
-						/** Level 2, since the layout's own page heading is the document's only `h1`. */
-						<HeadingScope level={2}>
-							<Empty mix={[maxIs(PAGE_COLUMN), text("sm")]}>
-								<Empty.Title>{ctx.intl.t("tags.empty.title")}</Empty.Title>
-								<Empty.Description>{ctx.intl.t("tags.empty.description")}</Empty.Description>
-							</Empty>
-						</HeadingScope>
-					)}
-				</div>
+				<TagPage
+					intl={ctx.intl}
+					tag={tag}
+					entries={entries}
+					placement={placement}
+					tagging={tagging}
+					changes={changes}
+					note={note && { message: note.text(ctx.intl.t), color: note.color }}
+					isStale={isStaleCursor}
+				/>
 			</AppLayout>,
 		);
 	},

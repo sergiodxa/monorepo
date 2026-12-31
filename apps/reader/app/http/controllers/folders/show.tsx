@@ -8,39 +8,26 @@
 
 import type { Translate } from "@sdxc/i18n";
 
-import { FolderPlusIcon, PencilIcon, TrashIcon } from "@sdxc/icons";
 import { parsePageParams } from "@sdxc/pagination";
 import { isFailure } from "@sdxc/result";
-import { visuallyHidden } from "@sdxc/u/a11y";
-import { bg, border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { raw } from "@sdxc/u/general";
-import { boxSizing, flex, gap, items, vstack } from "@sdxc/u/layout";
-import { bs, maxIs, minIs, p } from "@sdxc/u/size";
-import { text } from "@sdxc/u/typography";
-import { Alert, Button, Confirm, HeadingScope, LinkButton, Menu } from "@sdxc/ui";
-import { Empty } from "@sdxc/ui/app";
-import { attrs } from "remix/component";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
+
+import type { FolderPage as FolderPageView } from "~/resources/views/reading/folder";
 
 import { chrome } from "~/app/http/controllers/chrome";
 import { FOLDER_PARAM } from "~/app/http/controllers/folders/create";
 import { placePage } from "~/app/http/controllers/list-paging";
 import { timelineCopy, timelineEntries } from "~/app/http/controllers/timeline-entries";
-import { FOLDER_TITLE_FIELD } from "~/app/http/fields";
 import { isFrameRequest } from "~/app/http/frames";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
 import { offers } from "~/app/services/support/visited-viewer";
-import AppLayout, {
-	ActionLabel,
-	BAND_FIELD_HEIGHT,
-	PAGE_COLUMN,
-	pageNote,
-} from "~/resources/layouts/app";
+import AppLayout from "~/resources/layouts/app";
+import FolderPage, { FolderActions, FolderNotFound } from "~/resources/views/reading/folder";
+import StalePlace from "~/resources/views/reading/stale-place";
 import Timeline from "~/resources/views/timeline";
 import routes from "~/routes/web";
 
@@ -51,17 +38,14 @@ import routes from "~/routes/web";
  */
 const PAGE_SIZE = 25;
 
-/** Edge of the marks the header's own controls are drawn with, sized to the words beside them. */
-const ACTION_ICON_SIZE = 16;
-
 /** The path this route matches, which carries the folder being read. */
 const Params = s.object({ folder: s.string() });
 
-/** One line of copy the page says an action's outcome in, and the tone it wears. */
+/** What an action has to report, before the request's translator has put it in words. */
 interface Note {
 	/** The sentence in the reader's language, from the request's translator. */
 	text: (t: Translate) => string;
-	color: "success" | "warning";
+	color: FolderPageView.Note["color"];
 }
 
 /**
@@ -101,40 +85,6 @@ function folderUrl(
 	return query.length === 0 ? base : `${base}?${query}`;
 }
 
-/**
- * The `id` the rename form's popover answers to, which its trigger names in `commandfor`.
- * It carries the folder so the value is this page's alone.
- *
- * @param folderId - The folder the form renames.
- */
-function renameMenuId(folderId: string): string {
-	return `rename-${folderId}`;
-}
-
-/**
- * The `id` the new-folder form's popover answers to, carrying the folder it was opened
- * from for the reason the rename form's does.
- *
- * @param folderId - The folder whose page the form was opened on.
- */
-function createMenuId(folderId: string): string {
-	return `new-folder-${folderId}`;
-}
-
-/**
- * The `id` the delete prompt answers to, which its trigger names in `commandfor`.
- *
- * @param folderId - The folder the prompt would take away.
- */
-function deletePromptId(folderId: string): string {
-	return `delete-folder-${folderId}`;
-}
-
-/** The field both forms on this page type a folder's name into. */
-function nameFieldId(prefix: string, folderId: string): string {
-	return `${prefix}-name-${folderId}`;
-}
-
 /** GET /reading/folders/:folder — one folder's posts, and the ways to act on the folder. */
 export default createAction(routes.folder, {
 	middleware: [requireUser],
@@ -156,18 +106,7 @@ export default createAction(routes.folder, {
 					locale={ctx.locale}
 					{...await chrome(ctx)}
 				>
-					{/** Level 2, since the layout's own page heading is the document's only `h1`. */}
-					<HeadingScope level={2}>
-						<Empty>
-							<Empty.Title>{ctx.intl.t("folders.notFound.title")}</Empty.Title>
-							<Empty.Description>{ctx.intl.t("folders.notFound.description")}</Empty.Description>
-							<Empty.Action>
-								<LinkButton href={routes.reading.index.href()} size="sm">
-									{ctx.intl.t("folders.notFound.back")}
-								</LinkButton>
-							</Empty.Action>
-						</Empty>
-					</HeadingScope>
+					<FolderNotFound intl={ctx.intl} />
 				</AppLayout>,
 				{ status: 404 },
 			);
@@ -214,8 +153,6 @@ export default createAction(routes.folder, {
 
 		let placement = paging ? place : { ...place, continueSrc: null, resumeSrc: null };
 
-		let listCopy = timelineCopy(ctx.intl);
-
 		/**
 		 * A frame asked for the piece continuing a list already on screen, so it is answered
 		 * with that piece alone: the rows, numbered on from the page they continue. The
@@ -224,26 +161,21 @@ export default createAction(routes.folder, {
 		if (isFrameRequest(ctx.request)) {
 			return ctx.render(
 				isStaleCursor ? (
-					<Alert color="warning" mix={pageNote()}>
-						<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-						<Alert.Action>
-							<LinkButton
-								href={routes.folder.href({ folder: folderId })}
-								color="neutral"
-								variant="outline"
-								size="sm"
-							>
-								{ctx.intl.t("timeline.restart")}
-							</LinkButton>
-						</Alert.Action>
-					</Alert>
+					<StalePlace intl={ctx.intl} href={routes.folder.href({ folder: folderId })} />
 				) : (
-					<Timeline entries={entries} copy={listCopy} saving={saving} {...placement} />
+					<Timeline
+						entries={entries}
+						copy={timelineCopy(ctx.intl)}
+						saving={saving}
+						{...placement}
+					/>
 				),
 			);
 		}
 
 		let note = folderNote(ctx.url.searchParams.get(FOLDER_PARAM));
+
+		let changes = offers("feeds:write");
 
 		return ctx.render(
 			<AppLayout
@@ -251,198 +183,20 @@ export default createAction(routes.folder, {
 				documentTitle={folder.title}
 				heading={folder.title}
 				/** On the folder's own line, so acting on the group costs a click rather than a scroll. */
-				actions={
-					offers("feeds:write") && (
-						<>
-							<Button
-								commandfor={renameMenuId(folderId)}
-								command="toggle-popover"
-								color="neutral"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("folders.rename.submit")}
-								title={ctx.intl.t("folders.rename.submit")}
-							>
-								{/** A pencil, which is the mark for changing the words on something. */}
-								<PencilIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("folders.rename.submit")}</ActionLabel>
-							</Button>
-
-							<Menu id={renameMenuId(folderId)} aria-label={ctx.intl.t("folders.rename.legend")}>
-								{/**
-								 * A field and its submit, which is the one control on this page that needs
-								 * two: a name is typed rather than chosen. Without script the popover is
-								 * the browser's own and the form is a plain submit, so it works either way.
-								 */}
-								<form
-									method="post"
-									action={routes.folders.rename.href({ folderId })}
-									mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
-								>
-									<label htmlFor={nameFieldId("rename", folderId)} mix={[visuallyHidden()]}>
-										{ctx.intl.t("folders.name.label")}
-									</label>
-
-									<input
-										id={nameFieldId("rename", folderId)}
-										type="text"
-										name={FOLDER_TITLE_FIELD}
-										required
-										defaultValue={folder.title}
-										placeholder={ctx.intl.t("folders.name.placeholder")}
-										mix={[
-											minIs(0),
-											bs(BAND_FIELD_HEIGHT),
-											boxSizing("border-box"),
-											p(0, 3),
-											rounded("lg"),
-											border({ color: "neutral.border", width: 1 }),
-											bg("neutral.bg"),
-											fg("neutral.emphasis"),
-											raw({ font: "inherit", fontSize: "0.875rem" }),
-										]}
-									/>
-
-									<Button type="submit" size="sm">
-										{ctx.intl.t("folders.rename.submit")}
-									</Button>
-								</form>
-							</Menu>
-
-							<Button
-								commandfor={createMenuId(folderId)}
-								command="toggle-popover"
-								color="neutral"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("folders.create.submit")}
-								title={ctx.intl.t("folders.create.submit")}
-							>
-								{/** A folder with something being added to it, which is what this makes. */}
-								<FolderPlusIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("folders.create.submit")}</ActionLabel>
-							</Button>
-
-							<Menu id={createMenuId(folderId)} aria-label={ctx.intl.t("folders.create.legend")}>
-								<form
-									method="post"
-									action={routes.folders.create.href()}
-									mix={[attrs({ "data-rmx-document": "" }), flex(), items("center"), gap(2), p(2)]}
-								>
-									<label htmlFor={nameFieldId("new", folderId)} mix={[visuallyHidden()]}>
-										{ctx.intl.t("folders.name.label")}
-									</label>
-
-									<input
-										id={nameFieldId("new", folderId)}
-										type="text"
-										name={FOLDER_TITLE_FIELD}
-										required
-										placeholder={ctx.intl.t("folders.name.placeholder")}
-										mix={[
-											minIs(0),
-											bs(BAND_FIELD_HEIGHT),
-											boxSizing("border-box"),
-											p(0, 3),
-											rounded("lg"),
-											border({ color: "neutral.border", width: 1 }),
-											bg("neutral.bg"),
-											fg("neutral.emphasis"),
-											raw({ font: "inherit", fontSize: "0.875rem" }),
-										]}
-									/>
-
-									<Button type="submit" size="sm">
-										{ctx.intl.t("folders.create.submit")}
-									</Button>
-								</form>
-							</Menu>
-
-							<Button
-								commandfor={deletePromptId(folderId)}
-								command="show-modal"
-								color="danger"
-								variant="ghost"
-								size="sm"
-								aria-label={ctx.intl.t("folders.delete.submit")}
-								title={ctx.intl.t("folders.delete.submit")}
-							>
-								<TrashIcon size={ACTION_ICON_SIZE} />
-								<ActionLabel>{ctx.intl.t("folders.delete.submit")}</ActionLabel>
-							</Button>
-						</>
-					)
-				}
+				actions={changes && <FolderActions intl={ctx.intl} folder={folder} />}
 				locale={ctx.locale}
 				{...await chrome(ctx)}
 			>
-				<div mix={[vstack({ gap: 6 })]}>
-					{/**
-					 * What deleting the folder does, which is nothing to any post: the feeds come back
-					 * unfiled and everything in them stays.
-					 */}
-					{offers("feeds:write") && (
-						<HeadingScope level={2}>
-							<Confirm id={deletePromptId(folderId)}>
-								<Confirm.Form
-									action={routes.folders.delete.href({ folderId })}
-									/**
-									 * Letting go of a folder is left to the browser to navigate, so the queue it
-									 * answers with arrives as a new document and this prompt goes with the old
-									 * one.
-									 */
-									data-rmx-document=""
-								>
-									<input type="hidden" name="_method" value="DELETE" />
-									<Confirm.Header>
-										<Confirm.Title>{ctx.intl.t("folders.delete.title")}</Confirm.Title>
-										<Confirm.Description>
-											{ctx.intl.t("folders.delete.confirm", { title: folder.title })}
-										</Confirm.Description>
-									</Confirm.Header>
-									<Confirm.Footer>
-										<Confirm.Cancel>{ctx.intl.t("folders.delete.cancel")}</Confirm.Cancel>
-										<Confirm.Action>{ctx.intl.t("folders.delete.submit")}</Confirm.Action>
-									</Confirm.Footer>
-								</Confirm.Form>
-							</Confirm>
-						</HeadingScope>
-					)}
-
-					{note && (
-						<Alert color={note.color} mix={pageNote()}>
-							<Alert.Description>{note.text(ctx.intl.t)}</Alert.Description>
-						</Alert>
-					)}
-
-					{isStaleCursor && (
-						<Alert color="warning" mix={pageNote()}>
-							<Alert.Description>{ctx.intl.t("timeline.badCursor")}</Alert.Description>
-							<Alert.Action>
-								<LinkButton
-									href={routes.folder.href({ folder: folderId })}
-									color="neutral"
-									variant="outline"
-									size="sm"
-								>
-									{ctx.intl.t("timeline.restart")}
-								</LinkButton>
-							</Alert.Action>
-						</Alert>
-					)}
-
-					{entries.length > 0 ? (
-						<Timeline entries={entries} copy={listCopy} saving={saving} {...placement} />
-					) : (
-						/** Level 2, since the layout's own page heading is the document's only `h1`. */
-						<HeadingScope level={2}>
-							<Empty mix={[maxIs(PAGE_COLUMN), text("sm")]}>
-								<Empty.Title>{ctx.intl.t("folders.empty.title")}</Empty.Title>
-								<Empty.Description>{ctx.intl.t("folders.empty.description")}</Empty.Description>
-							</Empty>
-						</HeadingScope>
-					)}
-				</div>
+				<FolderPage
+					intl={ctx.intl}
+					folder={folder}
+					entries={entries}
+					placement={placement}
+					saving={saving}
+					changes={changes}
+					note={note && { message: note.text(ctx.intl.t), color: note.color }}
+					isStale={isStaleCursor}
+				/>
 			</AppLayout>,
 		);
 	},
