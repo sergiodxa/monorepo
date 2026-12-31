@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "@remix-run/component";
+import type { Handle } from "@remix-run/component";
 import type { Stories } from "@sdxc/stories";
 
 import { clientEntry, css, on } from "@remix-run/component";
@@ -152,7 +152,7 @@ export const Player = clientEntry(import.meta.url, function Player(handle: Handl
 	}
 
 	return () => (
-		<PlayerBar label="Player" mix={css({ minInlineSize: "44rem" })}>
+		<PlayerBar label="Player">
 			<PlayerBar.Track>
 				<PlayerBar.Art>
 					<Cover hue={track().hue} />
@@ -242,17 +242,8 @@ export const Player = clientEntry(import.meta.url, function Player(handle: Handl
 	);
 });
 
-/** Lets a window narrower than the bar scroll it, since a phone shows the card instead. */
-function WideBar(handle: Handle<{ children: RemixNode }>) {
-	return () => <div mix={css({ overflowX: "auto" })}>{handle.props.children}</div>;
-}
-
 export default {
-	player: () => (
-		<WideBar>
-			<Player />
-		</WideBar>
-	),
+	player: () => <Player />,
 	mini: () => (
 		<div mix={css({ display: "grid", gap: "1.5rem", maxInlineSize: "22rem" })}>
 			<PlayerBar.Mini progress={0.4}>
@@ -289,32 +280,30 @@ export default {
 		</div>
 	),
 	nothingPlaying: () => (
-		<WideBar>
-			<PlayerBar label="Player" mix={css({ minInlineSize: "44rem" })}>
-				<PlayerBar.Track>
-					<PlayerBar.Art />
-					<PlayerBar.Title>Nothing playing</PlayerBar.Title>
-				</PlayerBar.Track>
-				<PlayerBar.Controls>
-					<div mix={hstack({ gap: 2, align: "center" })}>
-						<PlayerBar.Button label="Previous" disabled>
-							<SkipBackIcon size={20} fill="currentColor" />
-						</PlayerBar.Button>
-						<PlayerBar.Button label="Play" primary disabled>
-							<PlayIcon size={20} fill="currentColor" />
-						</PlayerBar.Button>
-						<PlayerBar.Button label="Next" disabled>
-							<SkipForwardIcon size={20} fill="currentColor" />
-						</PlayerBar.Button>
-					</div>
-					<PlayerBar.Seek aria-label="Seek" current={0} duration={0} disabled />
-				</PlayerBar.Controls>
-				<PlayerBar.Extras>
-					<PlayerBar.Button label="Queue">
-						<ListMusicIcon size={18} />
+		<PlayerBar label="Player">
+			<PlayerBar.Track>
+				<PlayerBar.Art />
+				<PlayerBar.Title>Nothing playing</PlayerBar.Title>
+			</PlayerBar.Track>
+			<PlayerBar.Controls>
+				<div mix={hstack({ gap: 2, align: "center" })}>
+					<PlayerBar.Button label="Previous" disabled>
+						<SkipBackIcon size={20} fill="currentColor" />
 					</PlayerBar.Button>
-				</PlayerBar.Extras>
-			</PlayerBar>
-		</WideBar>
+					<PlayerBar.Button label="Play" primary disabled>
+						<PlayIcon size={20} fill="currentColor" />
+					</PlayerBar.Button>
+					<PlayerBar.Button label="Next" disabled>
+						<SkipForwardIcon size={20} fill="currentColor" />
+					</PlayerBar.Button>
+				</div>
+				<PlayerBar.Seek aria-label="Seek" current={0} duration={0} disabled />
+			</PlayerBar.Controls>
+			<PlayerBar.Extras>
+				<PlayerBar.Button label="Queue">
+					<ListMusicIcon size={18} />
+				</PlayerBar.Button>
+			</PlayerBar.Extras>
+		</PlayerBar>
 	),
 } satisfies Stories;

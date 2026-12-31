@@ -374,6 +374,65 @@ describe("PlayerBar", () => {
 		expect(like.left).toBeGreaterThan(title.left);
 	});
 
+	test.each([342, 480, 641, 760, 1000])(
+		"keeps the track, the controls and the extras apart in a bar %ipx wide",
+		(width) => {
+			let host = mount(
+				width,
+				<PlayerBar label="Player">
+					<PlayerBar.Track>
+						<PlayerBar.Art />
+						<PlayerBar.Title>The Shop the Size of a Wardrobe</PlayerBar.Title>
+						<PlayerBar.Subtitle>Achterberg Trio</PlayerBar.Subtitle>
+					</PlayerBar.Track>
+					<PlayerBar.Controls>
+						<div style="display: flex; gap: 0.5rem">
+							{["Shuffle", "Previous", "Play", "Next", "Repeat"].map((label) => (
+								<PlayerBar.Button label={label} primary={label === "Play"}>
+									<span />
+								</PlayerBar.Button>
+							))}
+						</div>
+						<PlayerBar.Seek aria-label="Seek" current={45} duration={180} />
+					</PlayerBar.Controls>
+					<PlayerBar.Extras>
+						<PlayerBar.Button label="Queue">
+							<span />
+						</PlayerBar.Button>
+						<PlayerBar.Button label="Mute">
+							<span />
+						</PlayerBar.Button>
+						<PlayerBar.Range aria-label="Volume" value={70} style="inline-size: 6rem; flex: none" />
+					</PlayerBar.Extras>
+				</PlayerBar>,
+			);
+			let bar = host.querySelector("section")!.getBoundingClientRect();
+			let pieces = ["player-bar-track", "player-bar-controls", "player-bar-extras"].map((slot) => {
+				let boxes = [...host.querySelectorAll(`[data-slot=${slot}] *`)]
+					.map((piece) => piece.getBoundingClientRect())
+					.filter((box) => box.width > 0);
+				return {
+					left: Math.min(...boxes.map((box) => box.left)),
+					right: Math.max(...boxes.map((box) => box.right)),
+					top: Math.min(...boxes.map((box) => box.top)),
+					bottom: Math.max(...boxes.map((box) => box.bottom)),
+				};
+			});
+			for (let [index, piece] of pieces.entries()) {
+				expect(piece.left).toBeGreaterThanOrEqual(bar.left);
+				expect(piece.right).toBeLessThanOrEqual(bar.right + 0.5);
+				for (let other of pieces.slice(index + 1)) {
+					let apart =
+						piece.right <= other.left + 0.5 ||
+						other.right <= piece.left + 0.5 ||
+						piece.bottom <= other.top + 0.5 ||
+						other.bottom <= piece.top + 0.5;
+					expect(apart).toBe(true);
+				}
+			}
+		},
+	);
+
 	test("lets the mini player's play button take presses over its expand button", () => {
 		let host = mount(
 			360,

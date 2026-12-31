@@ -13,6 +13,12 @@ import { mergeMix, raw } from "@sdxc/u/general";
 
 import { formatTrackTime } from "./utils/track-time.js";
 
+/** Container the bar names, so its columns follow the bar's own width. */
+const BAR_CONTAINER = "ui-player-bar";
+
+/** Below this width the controls move under the track and the extras. */
+const NARROW = `@container ${BAR_CONTAINER} (width < 40rem)`;
+
 /** Prop types for {@link PlayerBar} and its parts. */
 export namespace PlayerBar {
 	/** Every native `<section>` attribute, plus the landmark's name. */
@@ -59,9 +65,9 @@ export namespace PlayerBar {
 }
 
 /**
- * Renders the bar as three columns: a {@link PlayerBar.Track} at the start, the
- * {@link PlayerBar.Controls} in the middle and the {@link PlayerBar.Extras} at the end. Each
- * part keeps its column whichever order it is written in, and a missing one leaves its column empty.
+ * Renders the bar as a {@link PlayerBar.Track}, the {@link PlayerBar.Controls} and the
+ * {@link PlayerBar.Extras} in three columns, whichever order they are written in. In a box under
+ * 40rem the controls take a second row; a phone usually shows a {@link PlayerBar.Mini}.
  *
  * @example
  * <PlayerBar label="Player">
@@ -81,22 +87,41 @@ export function PlayerBar(handle: Handle<PlayerBar.Props>) {
 				mix={mergeMix(
 					[
 						raw({
-							display: "grid",
-							gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)",
-							alignItems: "center",
-							gap: "1rem",
+							container: `${BAR_CONTAINER} / inline-size`,
+							minInlineSize: "0",
 							paddingInline: "1rem",
 							paddingBlock: "0.625rem",
 							color: "var(--ui-neutral-fg)",
-							"& > [data-player-bar-part=track]": { gridColumn: "1", gridRow: "1" },
-							"& > [data-player-bar-part=controls]": { gridColumn: "2", gridRow: "1" },
-							"& > [data-player-bar-part=extras]": { gridColumn: "3", gridRow: "1" },
 						}),
 					],
 					mix,
 				)}
 			>
-				{children}
+				<div
+					data-slot="player-bar-columns"
+					mix={[
+						raw({
+							display: "grid",
+							gridTemplateColumns:
+								"minmax(0, 1fr) minmax(min-content, 2fr) minmax(min-content, 1fr)",
+							alignItems: "center",
+							gap: "1rem",
+							minInlineSize: "0",
+							blockSize: "100%",
+							"& > [data-player-bar-part=track]": { gridColumn: "1", gridRow: "1" },
+							"& > [data-player-bar-part=controls]": { gridColumn: "2", gridRow: "1" },
+							"& > [data-player-bar-part=extras]": { gridColumn: "3", gridRow: "1" },
+							[NARROW]: {
+								gridTemplateColumns: "minmax(0, 1fr) auto",
+								rowGap: "0.5rem",
+								"& > [data-player-bar-part=controls]": { gridColumn: "1 / -1", gridRow: "2" },
+								"& > [data-player-bar-part=extras]": { gridColumn: "2" },
+							},
+						}),
+					]}
+				>
+					{children}
+				</div>
 			</section>
 		);
 	};
