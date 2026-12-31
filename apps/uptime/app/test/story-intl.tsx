@@ -1,6 +1,6 @@
 /**
- * Gives a story the English texts its interactive components read, on the server and again in
- * the browser. It is interactive itself, so everything inside it waits for the texts to load.
+ * The English texts a story's interactive components read: from the page around them on the
+ * server, and from a default of their own in the browser, as the app's browser entry sets it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -22,12 +22,25 @@ const { intl } = createTranslator({
 
 if (typeof document !== "undefined") setIntl(intl);
 
-/** Wraps a view whose buttons and forms word themselves, as every page of the app does. */
-export const StoryIntl = clientEntry(
-	import.meta.url,
-	function StoryIntl(handle: Handle<{ children: RemixNode }>) {
-		return () => <IntlProvider intl={intl}>{handle.props.children}</IntlProvider>;
-	},
-);
+/** Shows nothing, and brings to the page the addresses {@link StoryIntlScript} loads its imports from. */
+const StoryIntlImports = clientEntry(import.meta.url, function StoryIntlImports() {
+	return () => null;
+});
 
-export default StoryIntl;
+/**
+ * Runs this file as soon as the page is read, ahead of the script that wakes the story's
+ * components, so they find their texts. Goes in the page's `<head>`, at the address the stories
+ * server gives every file of the app.
+ */
+export function StoryIntlScript() {
+	return () => (
+		<script type="module" src={`/assets/files${new URL(import.meta.url).pathname}`}></script>
+	);
+}
+
+/** Gives a component the translator the page around it publishes. */
+export default function StoryIntl(handle: Handle<{ children: RemixNode }>) {
+	return () => <IntlProvider intl={intl}>{handle.props.children}</IntlProvider>;
+}
+
+export { StoryIntlImports };

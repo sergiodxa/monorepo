@@ -11,6 +11,7 @@ import type { DocumentAssets } from "@sdxc/assets-middleware";
 import type { Handle, RemixNode } from "remix/component";
 
 import { translate } from "~/app/initializers/i18n";
+import { StoryIntlImports, StoryIntlScript } from "~/app/test/story-intl";
 import DocumentLayout from "~/resources/layouts/document";
 
 /** The app's own English translator, as a request publishes it on `ctx.intl`. */
@@ -54,7 +55,13 @@ export function refused(values: Record<string, string | string[]>, issues: Recor
 /** The document around a view that has to fill its window. */
 export function StoryPage(handle: Handle<{ children: RemixNode }>) {
 	return () => (
-		<DocumentLayout assets={STORY_ASSETS} locale={STORY_LOCALE} analytics={false}>
+		<DocumentLayout
+			assets={STORY_ASSETS}
+			locale={STORY_LOCALE}
+			analytics={false}
+			head={<StoryIntlScript />}
+		>
+			<StoryIntlImports />
 			{handle.props.children}
 		</DocumentLayout>
 	);
