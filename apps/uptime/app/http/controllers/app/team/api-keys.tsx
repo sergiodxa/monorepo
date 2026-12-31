@@ -8,16 +8,12 @@
  */
 
 import { requireAbility } from "@sdxc/authz/middleware/router";
-import { IntlProvider } from "@sdxc/i18n/ui";
 import { PlusIcon } from "@sdxc/icons";
-import { fg } from "@sdxc/u/color";
-import { flexWrap, hstack } from "@sdxc/u/layout";
-import { mbe } from "@sdxc/u/size";
-import { font, wordBreak } from "@sdxc/u/typography";
-import { Alert, Badge, Button, Confirm, LinkButton } from "@sdxc/ui";
-import { Empty, Table } from "@sdxc/ui/app";
+import { LinkButton } from "@sdxc/ui";
 import { createAction } from "remix/router";
 import { Session } from "remix/session";
+
+import type { NewApiKey } from "~/resources/views/api-keys/list";
 
 import { teamAccess } from "~/app/http/middleware/access";
 import appShellData from "~/app/http/middleware/app-shell-data";
@@ -26,15 +22,10 @@ import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import { MAX_API_KEYS_PER_TEAM } from "~/app/models/api-keys";
 import abilities from "~/app/policies/abilities";
-import CopyButton from "~/resources/components/copy-button";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
+import ApiKeyListView from "~/resources/views/api-keys/list";
 import routes from "~/routes/web";
-
-interface NewApiKey {
-	name: string;
-	key: string;
-}
 
 /** The flash an API key action left for this page, shown as one toast. */
 interface Toast {
@@ -66,7 +57,6 @@ export default createAction(routes.app.team.apiKeys.index, {
 		let toast = session?.get("toast") as Toast | undefined;
 
 		let t = ctx.intl.t;
-		let now = Date.now();
 		let newKeyHref = routes.app.team.apiKeys.new.href({ team: ctx.team.slug });
 		let canCreate = apiKeys.length < MAX_API_KEYS_PER_TEAM;
 
@@ -93,142 +83,14 @@ export default createAction(routes.app.team.apiKeys.index, {
 						) : undefined
 					}
 				>
-					{newApiKey && (
-						<Alert color="success" mix={[mbe(6)]}>
-							<Alert.Content>
-								<Alert.Title>
-									{t("page.apiKeys.newKey.title", { name: newApiKey.name })}
-								</Alert.Title>
-								<Alert.Description>{t("page.apiKeys.newKey.description")}</Alert.Description>
-								<div mix={[hstack({ gap: 3, align: "center" })]}>
-									<code mix={[font("mono"), wordBreak("break-all")]}>{newApiKey.key}</code>
-									<IntlProvider intl={ctx.intl}>
-										<CopyButton value={newApiKey.key} label={t("page.apiKeys.newKey.copyLabel")} />
-									</IntlProvider>
-								</div>
-							</Alert.Content>
-						</Alert>
-					)}
-
-					{apiKeys.length === 0 ? (
-						<Empty kind="first-run">
-							<Empty.Title>{t("page.apiKeys.empty.title")}</Empty.Title>
-							<Empty.Description>{t("page.apiKeys.empty.description")}</Empty.Description>
-							<Empty.Action>
-								<LinkButton href={newKeyHref}>
-									<PlusIcon size={16} strokeWidth={1.5} />
-									{t("page.apiKeys.empty.cta")}
-								</LinkButton>
-							</Empty.Action>
-						</Empty>
-					) : (
-						<Table.Container>
-							<Table aria-label={t("page.apiKeys.table.label")}>
-								<Table.Header>
-									<Table.Row>
-										<Table.Column>{t("page.apiKeys.table.columns.name")}</Table.Column>
-										<Table.Column>{t("page.apiKeys.table.columns.prefix")}</Table.Column>
-										<Table.Column>{t("page.apiKeys.table.columns.scopes")}</Table.Column>
-										<Table.Column>{t("page.apiKeys.list.created")}</Table.Column>
-										<Table.Column>{t("page.apiKeys.table.columns.lastUsed")}</Table.Column>
-										<Table.Column>{t("page.apiKeys.table.columns.expires")}</Table.Column>
-										<Table.ActionsColumn label={t("page.apiKeys.table.columns.actions")} />
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									{apiKeys.map((apiKey) => {
-										let isExpired = apiKey.expires_at !== null && apiKey.expires_at < now;
-										let deleteDialogId = `delete-api-key-${apiKey.id}`;
-
-										return (
-											<Table.Row key={apiKey.id}>
-												<Table.Cell mix={[fg("neutral.emphasis")]}>{apiKey.name}</Table.Cell>
-												<Table.IdCell value={apiKey.key_prefix} />
-												<Table.Cell>
-													<div mix={[hstack({ gap: 1 }), flexWrap()]}>
-														{apiKey.scopes.map((scope) => (
-															<Badge key={scope} color="neutral" variant="outline">
-																{scope}
-															</Badge>
-														))}
-													</div>
-												</Table.Cell>
-												<Table.DateCell
-													date={apiKey.created_at}
-													now={now}
-													locale={ctx.locale}
-													local
-												/>
-												{apiKey.last_used_at ? (
-													<Table.DateCell
-														date={apiKey.last_used_at}
-														now={now}
-														locale={ctx.locale}
-														local
-													/>
-												) : (
-													<Table.Cell mix={[fg("neutral.muted")]}>
-														{t("page.apiKeys.table.lastUsed.never")}
-													</Table.Cell>
-												)}
-												{apiKey.expires_at ? (
-													<Table.DateCell
-														date={apiKey.expires_at}
-														now={now}
-														locale={ctx.locale}
-														local
-														mix={isExpired ? [fg("danger")] : undefined}
-													/>
-												) : (
-													<Table.Cell mix={[fg("neutral.muted")]}>
-														{t("page.apiKeys.table.expires.never")}
-													</Table.Cell>
-												)}
-												<Table.Actions>
-													<Button
-														type="button"
-														size="sm"
-														variant="ghost"
-														color="danger"
-														commandfor={deleteDialogId}
-														command="show-modal"
-													>
-														{t("page.apiKeys.table.actions.delete")}
-													</Button>
-													<Confirm id={deleteDialogId}>
-														<Confirm.Form
-															action={routes.teamAdminActions.apiKey.delete.href({
-																team: ctx.team.slug,
-															})}
-														>
-															<input type="hidden" name="_method" value="DELETE" />
-															<input type="hidden" name="api_key_id" value={apiKey.id} />
-															<Confirm.Header>
-																<Confirm.Title>
-																	{t("app.confirm.deleteApiKey.title", { name: apiKey.name })}
-																</Confirm.Title>
-																<Confirm.Description>
-																	{t("app.confirm.deleteApiKey.description")}
-																</Confirm.Description>
-															</Confirm.Header>
-															<Confirm.Footer>
-																<Confirm.Cancel>
-																	{t("page.apiKeys.form.actions.cancel")}
-																</Confirm.Cancel>
-																<Confirm.Action>
-																	{t("page.apiKeys.table.actions.delete")}
-																</Confirm.Action>
-															</Confirm.Footer>
-														</Confirm.Form>
-													</Confirm>
-												</Table.Actions>
-											</Table.Row>
-										);
-									})}
-								</Table.Body>
-							</Table>
-						</Table.Container>
-					)}
+					<ApiKeyListView
+						apiKeys={apiKeys}
+						newApiKey={newApiKey}
+						team={ctx.team}
+						intl={ctx.intl}
+						locale={ctx.locale}
+						now={Date.now()}
+					/>
 				</AppShell>
 			</DocumentLayout>,
 		);
