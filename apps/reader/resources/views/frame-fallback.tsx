@@ -9,9 +9,9 @@
 
 import type { Handle } from "remix/component";
 
-import { flex, flexWrap, gap, items } from "@sdxc/u/layout";
-import { p } from "@sdxc/u/size";
 import { Alert, LinkButton } from "@sdxc/ui";
+
+import { pageNote } from "~/resources/layouts/app-page";
 
 export namespace FrameFallback {
 	export interface Props {
@@ -37,11 +37,7 @@ export default function FrameFallback(handle: Handle<FrameFallback.Props>) {
 			 * Announced, since it stands where a reader was expecting something else. A warning
 			 * rather than a failure: one region is missing and the page around it is whole.
 			 */
-			<Alert
-				role="status"
-				color="warning"
-				mix={[flex(), items("center"), flexWrap("wrap"), gap(2), p(2, 3)]}
-			>
+			<Alert role="status" color="warning" mix={pageNote()}>
 				<Alert.Description>{message}</Alert.Description>
 				<Alert.Action>
 					{/**
