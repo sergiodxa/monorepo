@@ -275,7 +275,9 @@ export function CMSWebmentionsView() {
 												let formId = `webmention-${item.id}`;
 												return (
 													<Table.Row key={item.id}>
-														<Table.Cell mix={[raw({ maxInlineSize: "min(36rem, 55cqi)" })]}>
+														<Table.Cell
+															mix={[raw({ maxInlineSize: "clamp(10rem, 30cqi, 36rem)" })]}
+														>
 															<form id={formId} method="post" action={item.action} hidden>
 																<input type="hidden" name="_method" value="PUT" />
 																<input type="hidden" name="status" value={model.status} />
@@ -320,7 +322,7 @@ export function CMSWebmentionsView() {
 														<PathCell
 															path={postPath(item.target)}
 															href={item.target}
-															maxInlineSize="16rem"
+															maxInlineSize="min(16rem, 18cqi)"
 															hideNarrow
 														/>
 														<DateCell date={item.updatedAt} hideNarrow />
