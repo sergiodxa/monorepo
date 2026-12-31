@@ -79,6 +79,7 @@
 	align-items: center;
 	gap: 4px 8px;
 	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 /* The heart closes the heading line; its count grows toward the name, so the heart stays put. */

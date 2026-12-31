@@ -89,4 +89,14 @@ describe("comments on a story page", () => {
 		expect(link.color).toBe(button.color);
 		expect(link.backgroundColor).toBe(button.backgroundColor);
 	});
+
+	test("break a username too long for a phone", () => {
+		mountOnStory(`<div style="inline-size: 300px"><section class="comment-thread"><ol class="comment-list"><li class="comment"><article><header>
+			<div class="comment-byline"><strong>Ada</strong><span class="comment-username">@${"reader".repeat(12)}</span></div>
+			<form class="comment-like"><button>Like</button></form>
+		</header></article></li></ol></section></div>`);
+		let username = document.querySelector(".comment-username")!.getBoundingClientRect();
+		let thread = document.querySelector(".comment-thread")!.getBoundingClientRect();
+		expect(username.right).toBeLessThanOrEqual(thread.right);
+	});
 });
