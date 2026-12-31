@@ -190,6 +190,7 @@ Reads many sprites from one file.
 
 - `frameAt(animation, elapsed)`: the bitmap an animation shows some milliseconds after it began. One that does not loop stays on its last frame.
 - `frame(name)`: a frame by its name, always the same object. Frames are read-only, so draw on a `clone()`.
+- `for (let [name, frame] of sprite)`: every frame with its name, in order.
 - `frames`, `animations`, `width`, `height`, `anchor`, `pixelCount`
 - `recolor(palette)`: every frame in other colors.
 - `map((frame, name) => bitmap)`: every frame through a change. Each comes as a copy to draw on.

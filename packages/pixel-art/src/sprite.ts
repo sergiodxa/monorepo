@@ -198,6 +198,16 @@ export class Sprite<
 	}
 
 	/**
+	 * Each frame with its name, in the order of `frames`. They are the read-only bitmaps `frame`
+	 * answers, so a canvas kept for one is found again.
+	 *
+	 * @example for (let [name, frame] of sprite) paint(name, frame.toImage());
+	 */
+	[Symbol.iterator](): IterableIterator<[Frame, Bitmap<Color, Name>]> {
+		return this.#frames.entries() as IterableIterator<[Frame, Bitmap<Color, Name>]>;
+	}
+
+	/**
 	 * The frame an animation shows some milliseconds after it began. One that loops starts over, and
 	 * any other stays on its last frame; before its beginning, it shows the first.
 	 *

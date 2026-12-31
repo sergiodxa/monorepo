@@ -63,6 +63,16 @@ describe("frames", () => {
 		expect(SPRITE.frame("stand").get(1, 0)).toBeNull();
 	});
 
+	test("come with their names in a loop, as often as asked", () => {
+		for (let _ of [1, 2]) {
+			let seen = [...SPRITE];
+			expect(seen.map(([name]) => name)).toEqual(SPRITE.frames);
+			for (let [name, bitmap] of seen) expect(bitmap).toBe(SPRITE.frame(name));
+		}
+		expect(new Map(SPRITE).get("low")).toBe(SPRITE.frame("low"));
+		expectTypeOf([...SPRITE][0]![0]).toEqualTypeOf<"stand" | "low" | "jump">();
+	});
+
 	test("are known by their types", () => {
 		expectTypeOf(SPRITE.frames).toEqualTypeOf<("stand" | "low" | "jump")[]>();
 		// @ts-expect-error -- there is no such animation
