@@ -109,4 +109,37 @@ describe("StepIndicator", () => {
 		let list = host.querySelector("ol")!;
 		expect(list.scrollWidth).toBeLessThanOrEqual(280);
 	});
+
+	test("fits five steps in any box and keeps the current name whole", () => {
+		for (let width of [300, 342, 420, 500]) {
+			let host = document.createElement("div");
+			host.style.width = `${width}px`;
+			document.body.appendChild(host);
+			mounted = render(
+				<StepIndicator label="Checkout steps">
+					{["Address", "Delivery", "Gift options", "Payment", "Review"].map((name, index) => (
+						<StepIndicator.Step
+							key={name}
+							number={index + 1}
+							state={index === 4 ? "current" : "complete"}
+							href={`/${index}`}
+						>
+							{name}
+						</StepIndicator.Step>
+					))}
+				</StepIndicator>,
+				{ container: host },
+			);
+			let current = host.querySelector(
+				'[data-state="current"] [data-slot="step-indicator-label"]',
+			)!;
+
+			expect(current.scrollWidth, `${width}px`).toBe(current.clientWidth);
+			expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(
+				host.getBoundingClientRect().right + 0.5,
+			);
+			mounted.cleanup();
+			host.remove();
+		}
+	});
 });

@@ -110,7 +110,7 @@ StepIndicator.Step = function StepIndicatorStep(handle: Handle<StepIndicator.Ste
 				data-slot="step-indicator-label"
 				mix={[
 					text("sm"),
-					raw({ whiteSpace: "nowrap" }),
+					raw({ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }),
 					when("[data-state='current'] &", weight("semibold")),
 				]}
 			>
@@ -135,6 +135,7 @@ StepIndicator.Step = function StepIndicatorStep(handle: Handle<StepIndicator.Ste
 							display: "flex",
 							alignItems: "center",
 							gap: "0.5rem",
+							minInlineSize: "0",
 							color: "var(--ui-neutral-fg-muted, GrayText)",
 						}),
 						/**
@@ -142,7 +143,9 @@ StepIndicator.Step = function StepIndicatorStep(handle: Handle<StepIndicator.Ste
 						 * stretches across the gap; the line fills in the brand colour once the reader has
 						 * reached that step, so the row reads as how far along the flow they are.
 						 */
-						when("&:not(:first-child)", raw({ flex: "1 1 0", minInlineSize: "0" })),
+						when("&:not(:first-child)", raw({ flex: "1 1 0" })),
+						/** The current step keeps its whole name; the others give up theirs to make room for it. */
+						when("&[data-state='current']", raw({ flexShrink: "0", minInlineSize: "min-content" })),
 						when(
 							"&:not(:first-child)::before",
 							raw({
@@ -191,6 +194,7 @@ StepIndicator.Step = function StepIndicatorStep(handle: Handle<StepIndicator.Ste
 							display: "inline-flex",
 							alignItems: "center",
 							gap: "0.5rem",
+							minInlineSize: "0",
 							color: "inherit",
 							textDecorationLine: "none",
 						})}
