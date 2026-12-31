@@ -13,7 +13,7 @@ import type { Handle } from "remix/component";
 import { fg } from "@sdxc/u/color";
 import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { lineClamp, text, truncate, weight } from "@sdxc/u/typography";
+import { lineClamp, nowrap, overflowWrap, text, truncate, weight } from "@sdxc/u/typography";
 import { Badge, Button } from "@sdxc/ui";
 import { setParamHref } from "@sdxc/ui/app";
 import { Empty } from "@sdxc/ui/app/empty";
@@ -254,11 +254,25 @@ export function CMSCommentsView() {
 																	{item.reply ? `Reply on ${item.where}` : item.where}
 																</span>
 																{item.quote ? (
-																	<span mix={[text("xs"), fg("neutral.muted"), lineClamp(2)]}>
+																	<span
+																		mix={[
+																			text("xs"),
+																			fg("neutral.muted"),
+																			lineClamp(2),
+																			overflowWrap("anywhere"),
+																		]}
+																	>
 																		“{item.quote}”
 																	</span>
 																) : null}
-																<span mix={[text("sm"), fg("neutral"), lineClamp(4)]}>
+																<span
+																	mix={[
+																		text("sm"),
+																		fg("neutral"),
+																		lineClamp(4),
+																		overflowWrap("anywhere"),
+																	]}
+																>
 																	{item.body}
 																</span>
 															</span>
@@ -291,6 +305,7 @@ export function CMSCommentsView() {
 																		size="sm"
 																		variant={index === 0 ? "outline" : "ghost"}
 																		color="neutral"
+																		mix={[nowrap()]}
 																	>
 																		{decision.label}
 																	</Button>
