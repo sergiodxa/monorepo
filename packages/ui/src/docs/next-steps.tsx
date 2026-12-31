@@ -196,7 +196,8 @@ NextSteps.List = function NextStepsList(handle: Handle<NextSteps.ListProps>) {
 };
 
 /**
- * One destination's slot in the list, ruled below it in the list variant.
+ * One destination's slot in the list. Its card fills the slot, so the cards of a row are as
+ * tall as each other; the list variant rules a line below it.
  *
  * @param handle Runtime handle carrying the item's props.
  * @returns The render function producing the item.
@@ -210,7 +211,10 @@ NextSteps.Item = function NextStepsItem(handle: Handle<NextSteps.ItemProps>) {
 			<li
 				{...rest}
 				data-slot="next-steps-item"
-				mix={mergeMix([minIs(0), variant === "cards" ? [] : borderEdge("block-end", RULE)], mix)}
+				mix={mergeMix(
+					[minIs(0), variant === "cards" ? grid() : borderEdge("block-end", RULE)],
+					mix,
+				)}
 			/>
 		);
 	};

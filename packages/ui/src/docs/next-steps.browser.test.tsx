@@ -178,3 +178,16 @@ describe("NextSteps", () => {
 		expect(Number.parseFloat(getComputedStyle(root).marginBlockStart)).toBeGreaterThan(0);
 	});
 });
+
+describe("NextSteps card height", () => {
+	test("fills each slot, so a row's cards are as tall as each other", () => {
+		let host = mount(<Block />, 760);
+		let slots = [...host.querySelectorAll('[data-slot="next-steps-list"] > li')];
+		let heights = slots.map((slot) => slot.getBoundingClientRect().height);
+		expect(new Set(slots.map((slot) => slot.getBoundingClientRect().top)).size).toBe(1);
+		expect(slots.map((slot) => slot.querySelector("a")!.getBoundingClientRect().height)).toEqual(
+			heights,
+		);
+		expect(new Set(heights).size).toBe(1);
+	});
+});
