@@ -73,16 +73,15 @@ export default function Home(handle: Handle<{ viewer: Viewer }>) {
 					]}
 				>
 					{resume.length === 0 ? null : (
-						<VideoShelf
-							id="vesper-continue"
-							title={`Continue watching for ${viewer.profile.name}`}
-							labels={RESUME_LABELS}
-						>
-							{resume.map((entry) => (
-								<VideoShelf.Item>
-									<ResumeCard progress={entry} />
-								</VideoShelf.Item>
-							))}
+						<VideoShelf id="vesper-continue" labels={RESUME_LABELS}>
+							<VideoShelf.Title>{`Continue watching for ${viewer.profile.name}`}</VideoShelf.Title>
+							<VideoShelf.Scroller>
+								{resume.map((entry) => (
+									<VideoShelf.Item>
+										<ResumeCard progress={entry} />
+									</VideoShelf.Item>
+								))}
+							</VideoShelf.Scroller>
 						</VideoShelf>
 					)}
 					<TitleShelf id="trending" title="Trending this week" titles={trending} ranked />

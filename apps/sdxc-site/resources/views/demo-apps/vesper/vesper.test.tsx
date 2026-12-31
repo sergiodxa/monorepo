@@ -66,7 +66,9 @@ describe("Vesper's posts", () => {
 		let home = await (
 			await fetchApp("/showcase/vesper/demo", { headers: { Cookie: "vesper.profile=theo" } })
 		).text();
-		expect(home).toContain("Continue watching for Theo");
+		expect(home).toMatch(
+			/<h2[^>]*data-video-shelf-part="title"[^>]*>Continue watching for Theo<\/h2>/,
+		);
 	});
 
 	test("My List returns to the page it came from, and never off Vesper", async () => {
