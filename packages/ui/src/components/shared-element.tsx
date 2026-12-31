@@ -13,9 +13,6 @@
 
 import type { Handle, Props as TagProps } from "@remix-run/component";
 
-import { mergeMix } from "@sdxc/u/general";
-import { block } from "@sdxc/u/layout";
-
 import { mergeStyle } from "../utils/merge-style.js";
 
 /**
@@ -50,7 +47,8 @@ export namespace SharedElement {
 /**
  * Renders a plain `<div>` host whose `view-transition-name` comes from its
  * own `id`, so a same-origin, cross-document navigation matching that `id`
- * on the other side morphs the element instead of replacing it outright.
+ * on the other side morphs the element instead of replacing it outright. The host carries no
+ * styles of its own, so `mix` decides its whole look, `display` included.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the host's markup.
@@ -81,7 +79,7 @@ export function SharedElement(handle: Handle<SharedElement.Props>) {
 		return (
 			<>
 				<style>{CROSS_DOCUMENT_TRANSITION_STYLESHEET}</style>
-				<div {...rest} id={id} style={resolvedStyle} mix={mergeMix(block(), mix)} />
+				<div {...rest} id={id} style={resolvedStyle} mix={mix} />
 			</>
 		);
 	};

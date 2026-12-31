@@ -80,7 +80,7 @@ export const CoverGrid = clientEntry(import.meta.url, function CoverGrid(handle:
 									p(2),
 									text("xs"),
 									weight("medium"),
-									css({ alignContent: "center", textAlign: "center" }),
+									css({ display: "grid", placeItems: "center", textAlign: "center" }),
 								]}
 							>
 								{entry.title}
@@ -104,7 +104,7 @@ export const CoverGrid = clientEntry(import.meta.url, function CoverGrid(handle:
 						p(4),
 						text("xl"),
 						weight("semibold"),
-						css({ alignContent: "center", textAlign: "center" }),
+						css({ display: "grid", placeItems: "center", textAlign: "center" }),
 					]}
 				>
 					{cover.title}
@@ -147,7 +147,7 @@ export const BookPage = clientEntry(import.meta.url, function BookPage(handle: H
 							fg("brand"),
 							p(3),
 							weight("semibold"),
-							css({ alignContent: "center", textAlign: "center" }),
+							css({ display: "grid", placeItems: "center", textAlign: "center" }),
 						]}
 					>
 						Built on Standards
@@ -178,7 +178,7 @@ export const BookPage = clientEntry(import.meta.url, function BookPage(handle: H
 						bg("brand.tint"),
 						fg("brand"),
 						text("xs"),
-						css({ alignContent: "center", textAlign: "center" }),
+						css({ display: "grid", placeItems: "center", textAlign: "center" }),
 					]}
 				>
 					B
