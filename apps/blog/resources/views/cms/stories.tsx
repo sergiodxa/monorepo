@@ -137,6 +137,11 @@ function chapterState(chapter: Chapter, now: string) {
 	return { label: "Published", color: "success" as const };
 }
 
+/** Whether readers can open the chapter: published, at a time that has come. */
+function isOut(chapter: Chapter, now: string): boolean {
+	return chapterState(chapter, now).label === "Published";
+}
+
 /** What publishing would do from here, given how many of the story's chapters are drafts. */
 function publishHint(total: number, drafts: number): string {
 	if (total === 0) return "Add a chapter or import them to publish the story.";
@@ -401,7 +406,7 @@ export function CMSStoriesIndexView() {
 export function CMSStoryView() {
 	return ({ model, assets }: { model: CMSStoryView.Props; assets: DocumentAssets }) => {
 		let { story, cover, chapters, now } = model;
-		let lastOut = chapters.filter((chapter) => chapter.status === "published").at(-1);
+		let lastOut = chapters.filter((chapter) => isOut(chapter, now)).at(-1);
 		let drafts = chapters.filter((chapter) => chapter.status === "draft");
 		let index = routes.cms.stories.index.href();
 

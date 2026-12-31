@@ -28,3 +28,9 @@ describe("a story with no chapters", () => {
 		expect(page).not.toContain('aria-label="Chapters"');
 	});
 });
+
+test("counts a chapter as out once its time comes", async () => {
+	let page = await html(stories.published());
+
+	expect(page).toContain("Out through chapter 2.");
+});
