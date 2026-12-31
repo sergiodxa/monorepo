@@ -178,9 +178,9 @@ describe("monitorsImport", () => {
 
 		let body = await response.text();
 		expect(body).toContain('id="import-report"');
-		expect(body).toContain("<code>https://example.com/</code>");
-		expect(body).toContain("<code>not a url</code>");
-		let cells = body.match(/<code>/g);
+		expect(body).toMatch(/<code[^>]*>https:\/\/example\.com\/<\/code>/);
+		expect(body).toMatch(/<code[^>]*>not a url<\/code>/);
+		let cells = body.match(/<code\b/g);
 		expect(cells).toHaveLength(2);
 	});
 

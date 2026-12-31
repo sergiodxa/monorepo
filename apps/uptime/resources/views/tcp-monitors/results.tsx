@@ -12,10 +12,12 @@ import type { Handle } from "remix/component";
 
 import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
-import { fontSize, overflowWrap, weight } from "@sdxc/u/typography";
+import { fontSize, weight } from "@sdxc/u/typography";
 import { Empty, StatCard, Table } from "@sdxc/ui/app";
 
 import type { SelectTcpMonitorResult } from "~/database/schema";
+
+import WrappingCode from "~/resources/components/wrapping-code";
 
 /** The dot color each check outcome is drawn in. */
 const STATUS_COLOR: Record<string, SemanticColor> = {
@@ -125,9 +127,7 @@ export default function TcpMonitorResults(handle: Handle<TcpMonitorResults.Props
 												{result.error_message === null ? (
 													"—"
 												) : (
-													<code mix={[fontSize("sm"), overflowWrap("anywhere")]}>
-														{result.error_message}
-													</code>
+													<WrappingCode text={result.error_message} />
 												)}
 											</Table.Cell>
 										</Table.Row>

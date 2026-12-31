@@ -25,6 +25,7 @@ import type { BadgeTone } from "~/resources/components/badge";
 import { hiddenByRegistry } from "~/app/services/registration-redaction";
 import { badgeVariant } from "~/resources/components/badge";
 import RegistrationBadge from "~/resources/components/registration-badge";
+import WrappingCode from "~/resources/components/wrapping-code";
 import routes from "~/routes/web";
 
 /** The dot color each sweep outcome is drawn in; a monitor never checked reads neutral. */
@@ -195,7 +196,7 @@ export default function DnsMonitorDetailView(handle: Handle<DnsMonitorDetailView
 													</Table.Cell>
 													<Table.Cell>{record.record_type}</Table.Cell>
 													<Table.Cell>
-														<code mix={[overflowWrap("anywhere")]}>{record.value}</code>
+														<WrappingCode text={record.value} />
 													</Table.Cell>
 													<Table.Cell>
 														{intl.t(`page.dnsMonitorDetail.records.source.${record.source}`)}
@@ -257,7 +258,7 @@ export default function DnsMonitorDetailView(handle: Handle<DnsMonitorDetailView
 										{intl.t("page.dnsMonitorDetail.info.domain")}
 									</PropertyList.Label>
 									<PropertyList.Value>
-										<code>{monitor.domain}</code>
+										<code mix={[overflowWrap("anywhere")]}>{monitor.domain}</code>
 									</PropertyList.Value>
 								</PropertyList.Item>
 								<PropertyList.Item>

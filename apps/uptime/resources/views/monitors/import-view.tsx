@@ -11,6 +11,8 @@ import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
 import { vstack } from "@sdxc/u/layout";
+import { m } from "@sdxc/u/size";
+import { fontSize } from "@sdxc/u/typography";
 import { Button, TextArea } from "@sdxc/ui";
 import { Table } from "@sdxc/ui/app";
 
@@ -23,6 +25,7 @@ import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";
 import { RangeSlider } from "~/resources/components/range-slider";
 import SettingsSection from "~/resources/components/settings-section";
+import WrappingCode from "~/resources/components/wrapping-code";
 import routes from "~/routes/web";
 
 export namespace MonitorsImportView {
@@ -78,7 +81,7 @@ export default function MonitorsImportView(handle: Handle<MonitorsImportView.Pro
 															<Table.Row key={`${rejection.line}`}>
 																<Table.Cell>{rejection.line}</Table.Cell>
 																<Table.Cell>
-																	<code>{rejection.input}</code>
+																	<WrappingCode text={rejection.input} />
 																</Table.Cell>
 																<Table.Cell>
 																	{intl.t(`page.monitorsImport.report.reasons.${rejection.reason}`)}
@@ -91,7 +94,7 @@ export default function MonitorsImportView(handle: Handle<MonitorsImportView.Pro
 										)}
 
 										{report.overflow > 0 && (
-											<p id="import-overflow" mix={[fg("neutral")]}>
+											<p id="import-overflow" mix={[m(0), fg("neutral"), fontSize("sm")]}>
 												{intl.t("page.monitorsImport.report.overflow", {
 													count: report.overflow,
 													limit: MAX_IMPORT_LINES,

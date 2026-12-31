@@ -13,10 +13,12 @@ import type { Handle } from "remix/component";
 import { fg } from "@sdxc/u/color";
 import { vstack } from "@sdxc/u/layout";
 import { m } from "@sdxc/u/size";
-import { fontSize, overflowWrap, weight } from "@sdxc/u/typography";
+import { fontSize, weight } from "@sdxc/u/typography";
 import { Empty, Table } from "@sdxc/ui/app";
 
 import type { SelectDnsMonitorResult } from "~/database/schema";
+
+import WrappingCode from "~/resources/components/wrapping-code";
 
 /** The dot color each sweep outcome is drawn in. */
 const STATUS_COLOR: Record<string, SemanticColor> = {
@@ -88,9 +90,7 @@ export default function DnsMonitorCheckHistory(handle: Handle<DnsMonitorCheckHis
 										<Table.Cell>
 											<div mix={[vstack({ gap: 1 })]}>
 												{result.error_message ? (
-													<code mix={[fontSize("sm"), overflowWrap("anywhere")]}>
-														{result.error_message}
-													</code>
+													<WrappingCode text={result.error_message} />
 												) : (
 													findings(result) !== 0 && (
 														<span>

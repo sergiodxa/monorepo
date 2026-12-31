@@ -26,6 +26,7 @@ import type { SelectMonitor, SelectMonitorContentCheck } from "~/database/schema
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";
 import SettingsSection from "~/resources/components/settings-section";
+import WrappingCode from "~/resources/components/wrapping-code";
 import MonitorFormFields from "~/resources/views/monitors/form";
 import routes from "~/routes/web";
 
@@ -85,7 +86,7 @@ function ContentChecksSection(handle: Handle<ContentChecksSection.Props>) {
 												<Table.Row key={check.id}>
 													<Table.Cell>{contentCheckTypeLabel(intl, check.type)}</Table.Cell>
 													<Table.Cell>
-														<code>{check.value}</code>
+														<WrappingCode text={check.value} />
 													</Table.Cell>
 													<Table.Cell>
 														{check.case_sensitive
