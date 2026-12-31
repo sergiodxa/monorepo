@@ -10,9 +10,14 @@
 import type {
 	SelectCronJobMonitor,
 	SelectCronJobPing,
+	SelectDnsMonitor,
+	SelectDnsMonitorRecord,
+	SelectDnsMonitorResult,
 	SelectMonitor,
 	SelectMonitorContentCheck,
 	SelectMonitorDailyStats,
+	SelectTcpMonitor,
+	SelectTcpMonitorResult,
 } from "~/database/schema";
 
 import { minutesAgo, STORY_TEAM } from "~/app/test/stories";
@@ -137,3 +142,108 @@ export function contentCheck(
 		...row,
 	};
 }
+
+/** A TCP monitor whose port answered a minute ago. */
+export function tcpMonitor(row: Partial<SelectTcpMonitor> = {}): SelectTcpMonitor {
+	return {
+		id: "tcp_database",
+		created_at: minutesAgo(90 * DAY),
+		updated_at: minutesAgo(9 * DAY),
+		team_id: STORY_TEAM.id,
+		name: "Primary database",
+		host: "db.acme.example.com",
+		port: 5432,
+		timeout_ms: 5000,
+		interval_seconds: 300,
+		next_due_at: minutesAgo(-4),
+		is_enabled: true,
+		last_checked_at: minutesAgo(1),
+		last_status: "up",
+		last_response_time_ms: 42,
+		...row,
+	};
+}
+
+/** A check of a TCP monitor that connected. */
+export function tcpResult(row: Partial<SelectTcpMonitorResult> = {}): SelectTcpMonitorResult {
+	return {
+		id: "tcp_result_1",
+		tcp_monitor_id: "tcp_database",
+		status: "up",
+		response_time_ms: 42,
+		error_message: null,
+		checked_at: minutesAgo(1),
+		...row,
+	};
+}
+
+/** A DNS monitor whose last sweep found everything in place, on a domain paid for a year. */
+export function dnsMonitor(row: Partial<SelectDnsMonitor> = {}): SelectDnsMonitor {
+	return {
+		id: "dns_acme",
+		created_at: minutesAgo(90 * DAY),
+		updated_at: minutesAgo(9 * DAY),
+		team_id: STORY_TEAM.id,
+		name: "Acme",
+		domain: "acme.example.com",
+		zone_file_imported_at: minutesAgo(90 * DAY),
+		interval_seconds: 86_400,
+		next_due_at: minutesAgo(-18 * 60),
+		is_enabled: true,
+		last_checked_at: minutesAgo(6 * 60),
+		last_status: "ok",
+		registration_status: "valid",
+		registration_expires_at: minutesAgo(-300 * DAY),
+		registration_epp_statuses: ["clientTransferProhibited"],
+		registrar: "Example Registrar, Inc.",
+		registrant: "Acme, Inc.",
+		registration_redacted: null,
+		registration_warning_days: 30,
+		registration_checked_at: minutesAgo(DAY),
+		registration_error: null,
+		registration_failures: 0,
+		registration_next_check_at: minutesAgo(-6 * DAY),
+		...row,
+	};
+}
+
+/** A record a DNS monitor watches, still what it was when it was first seen. */
+export function dnsRecord(row: Partial<SelectDnsMonitorRecord> = {}): SelectDnsMonitorRecord {
+	return {
+		id: "record_a",
+		created_at: minutesAgo(90 * DAY),
+		updated_at: minutesAgo(6 * 60),
+		dns_monitor_id: "dns_acme",
+		name: "acme.example.com",
+		record_type: "A",
+		value: "203.0.113.10",
+		source: "resolver",
+		is_enabled: true,
+		status: "ok",
+		first_seen_at: minutesAgo(90 * DAY),
+		last_seen_at: minutesAgo(6 * 60),
+		last_checked_at: minutesAgo(6 * 60),
+		...row,
+	};
+}
+
+/** A sweep of a DNS monitor that found nothing to say. */
+export function dnsResult(row: Partial<SelectDnsMonitorResult> = {}): SelectDnsMonitorResult {
+	return {
+		id: "dns_result_1",
+		dns_monitor_id: "dns_acme",
+		status: "ok",
+		records_checked: 14,
+		records_changed: 0,
+		records_missing: 0,
+		records_new: 0,
+		queries_failed: 0,
+		response_time_ms: 38,
+		error_message: null,
+		checked_at: minutesAgo(6 * 60),
+		...row,
+	};
+}
+
+/** A DKIM key as DNS holds it, several hundred characters with nowhere to break. */
+export const DKIM_KEY = `v=DKIM1; k=rsa; p=${"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx3s9".repeat(8)}`;
