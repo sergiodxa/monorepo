@@ -9,7 +9,7 @@
 import type { RenderResult } from "remix/component/test";
 
 import { LinkButton } from "@sdxc/ui";
-import { LandingHeader } from "@sdxc/ui/landing";
+import { LandingHeader, LandingHero } from "@sdxc/ui/landing";
 import { render } from "remix/component/test";
 import { afterEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
@@ -30,14 +30,16 @@ afterEach(() => {
 test("makes the sign-in as wide as the link stacked under it on a phone", async () => {
 	await page.viewport(375, 812);
 	mounted = render(
-		<LandingHeader>
-			<LandingHeader.Actions>
-				<SignIn label="Sign in to start reading" />
-				<LinkButton href="/" size="lg">
-					Compare plans
-				</LinkButton>
-			</LandingHeader.Actions>
-		</LandingHeader>,
+		<LandingHero>
+			<LandingHero.Header>
+				<LandingHeader.Actions>
+					<SignIn label="Sign in to start reading" />
+					<LinkButton href="/" size="lg">
+						Compare plans
+					</LinkButton>
+				</LandingHeader.Actions>
+			</LandingHero.Header>
+		</LandingHero>,
 	);
 	let button = mounted.container.querySelector("button");
 	let link = mounted.container.querySelector("a");
