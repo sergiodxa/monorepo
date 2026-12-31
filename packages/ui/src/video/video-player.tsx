@@ -17,6 +17,7 @@ import { at, motionReduce, motionSafe } from "@sdxc/u/responsive";
 import { focusVisible, hover, when } from "@sdxc/u/state";
 
 import { Popover } from "../components/popover.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import { videoPlayerSync } from "./mixins/video-player-sync.js";
 import {
@@ -1783,6 +1784,7 @@ function VideoIcon(handle: Handle<{ name: IconName }>) {
 						blockSize: "var(--ui-video-player-icon-size, 1.5rem)",
 						flexShrink: "0",
 					}),
+					name === "next" || name === "back" ? mirrorInRtl() : [],
 				]}
 			>
 				{name === "play" ? <path d="M8 5.5v13l11-6.5z" fill="currentColor" /> : null}
@@ -1839,13 +1841,17 @@ function VideoIcon(handle: Handle<{ name: IconName }>) {
 
 /** One scrubber segment, as wide as its chapter is long, filled up to the played share. */
 function segment(length: number) {
-	return raw({
-		flexGrow: String(Math.max(0, length)),
-		flexBasis: "0",
-		borderRadius: "9999px",
-		backgroundImage:
-			"linear-gradient(to right, var(--ui-video-player-accent) var(--ui-video-player-played, 0%), var(--ui-video-player-line) var(--ui-video-player-played, 0%))",
-	});
+	let fill = (side: "right" | "left") =>
+		`linear-gradient(to ${side}, var(--ui-video-player-accent) var(--ui-video-player-played, 0%), var(--ui-video-player-line) var(--ui-video-player-played, 0%))`;
+	return combine([
+		raw({
+			flexGrow: String(Math.max(0, length)),
+			flexBasis: "0",
+			borderRadius: "9999px",
+			backgroundImage: fill("right"),
+		}),
+		when("&:dir(rtl)", raw({ backgroundImage: fill("left") })),
+	]);
 }
 
 /** Mono, tabular, muted small print for times and meta. */

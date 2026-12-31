@@ -11,6 +11,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { formatVideoTime, webVttUrl } from "./utils/timeline.js";
 import { VideoPlayer } from "./video-player.js";
 
@@ -528,5 +530,33 @@ describe("VideoPlayer.Settings", () => {
 		let box = menu.getBoundingClientRect();
 		expect(box.left).toBeGreaterThanOrEqual(0);
 		expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+	});
+});
+
+describe("VideoPlayer right to left", () => {
+	test("fills the scrubber toward the left", () => {
+		rightToLeft();
+		let root = mount(1024);
+		root.style.setProperty("--ui-video-player-accent", "rgb(0, 90, 200)");
+		root.style.setProperty("--ui-video-player-line", "rgb(200, 200, 200)");
+		let segment = get(root, '[data-slot="video-player-segment"]');
+
+		expect(getComputedStyle(segment).backgroundImage).toContain("to left");
+	});
+
+	test("opens a submenu with ← and returns with →, its chevrons pointing the same way", async () => {
+		rightToLeft();
+		let root = mount(1024, { controls: true });
+		let menu = await openSettings(root);
+		let sleep = submenuRow(root, "Sleep timer");
+		let panel = get(menu, `#${sleep.getAttribute("aria-controls")}`);
+		expect(facing(sleep.querySelector("svg:last-of-type")!, "right")).toBe("left");
+		expect(facing(panel.querySelector("svg")!, "left")).toBe("right");
+
+		sleep.focus();
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(panel.hidden).toBe(false);
+		await userEvent.keyboard("{ArrowRight}");
+		expect(panel.hidden).toBe(true);
 	});
 });

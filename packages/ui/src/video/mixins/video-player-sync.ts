@@ -13,6 +13,7 @@ import { createMixin } from "@remix-run/component";
 
 import { installMediaSync, markPlaying } from "../../mixins/media-sync.js";
 import { installMenuKeys } from "../../mixins/menu-keys.js";
+import { logicalArrowKey } from "../../utils/writing-direction.js";
 import { formatVideoTime, playedShare } from "../utils/timeline.js";
 
 /** How long the pointer rests on a playing stage before its bar and overlay fade. */
@@ -369,20 +370,22 @@ class VideoControls {
 	}
 
 	/**
-	 * The menu keys the shared pattern leaves to the surface: → opens a submenu, ← returns from
-	 * one, and Enter flips a checkbox or picks a radio the way Space does.
+	 * The menu keys the shared pattern leaves to the surface: the arrow toward the row's
+	 * end opens a submenu, the opposite one returns, and Enter flips a checkbox or picks a radio
+	 * the way Space does.
 	 */
 	onKeydown(event: KeyboardEvent): void {
 		let target = event.target as HTMLElement | null;
 		if (!target?.closest('[data-slot="video-player-settings"]')) return;
 		let panel = target.closest<HTMLElement>('[data-slot="video-player-submenu-panel"]');
-		if (event.key === "ArrowRight" && target.dataset.videoAction === "open") {
+		let key = logicalArrowKey(event.key, target);
+		if (key === "ArrowRight" && target.dataset.videoAction === "open") {
 			event.preventDefault();
 			this.openPanel(target);
-		} else if (event.key === "ArrowLeft" && panel) {
+		} else if (key === "ArrowLeft" && panel) {
 			event.preventDefault();
 			this.closePanel(panel);
-		} else if (event.key === "ArrowRight" && panel) {
+		} else if (key === "ArrowRight" && panel) {
 			event.preventDefault();
 		} else if (event.key === "Enter" && target instanceof HTMLInputElement) {
 			event.preventDefault();
