@@ -1,7 +1,7 @@
 /**
  * The iframe a story is shown in, which gives it a viewport and a color scheme of its own.
  *
- * An island keyed by story, so opening another replaces the iframe: the browser's Back button
+ * An island keyed by the page it shows, so opening another replaces the iframe: the browser's Back button
  * then goes one story back, and the open story's page never sees the change as a navigation
  * of its own to stop.
  *
@@ -15,7 +15,7 @@ import { clientEntry, css, on } from "@remix-run/component";
 
 import { STORY_FRAME_ID } from "../browser/names.js";
 
-import type { Scheme } from "./view.js";
+import type { Direction, Scheme } from "./view.js";
 
 import { storyHref } from "./view.js";
 
@@ -27,20 +27,23 @@ export type StoryFrameProps = {
 	width?: number;
 	/** Absent when the story follows the system's setting. */
 	scheme?: Scheme;
+	/** Absent when the story runs the way its page declares. */
+	dir?: Direction;
 };
 
 /** The background of a fully transparent element. */
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 
 /**
- * Shows one story, keeping what the reader did in it while its width or scheme changes. A new
+ * Shows one story, keeping what the reader did in it while its width or scheme changes; another
+ * direction starts it again, as scripts read it when they start. A new
  * iframe paints white until its page arrives, so it stays invisible until then, over the
  * background of the story before it. It is a list of one because a key replaces only siblings.
  */
 export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 	import.meta.url,
 	function StoryFrame(handle: Handle<StoryFrameProps>) {
-		let shown = handle.props.story;
+		let shown = storyHref(handle.props.story, handle.props.dir);
 		let isLoaded = false;
 		let backdrop = "var(--canvas)";
 
@@ -58,10 +61,11 @@ export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 		});
 
 		return () => {
-			let { story, width, scheme } = handle.props;
-			if (story !== shown) {
+			let { story, width, scheme, dir } = handle.props;
+			let href = storyHref(story, dir);
+			if (href !== shown) {
 				backdrop = pageBackground(storyDocument());
-				shown = story;
+				shown = href;
 				isLoaded = false;
 			}
 
@@ -79,12 +83,12 @@ export const StoryFrame: EntryComponent<StoryFrameProps> = clientEntry(
 						boxShadow: "0 0 0 1px var(--grid-strong)",
 					})}
 				>
-					{[story].map((id) => (
+					{[href].map((src) => (
 						<iframe
-							key={id}
+							key={src}
 							id={STORY_FRAME_ID}
-							title={id}
-							src={storyHref(id)}
+							title={story}
+							src={src}
 							style={{ colorScheme: scheme ?? "light dark", opacity: isLoaded ? "1" : "0" }}
 							mix={[
 								css({ display: "block", inlineSize: "100%", blockSize: "100%", border: 0 }),

@@ -30,9 +30,14 @@ describe("readView", () => {
 		expect(readView(new URLSearchParams(), [], VIEWPORTS).story).toBeUndefined();
 	});
 
-	test("drops a width or scheme it does not offer", () => {
-		expect(read("width=md&scheme=dark")).toMatchObject({ width: "md", scheme: "dark" });
-		expect(read("width=toString&scheme=sepia")).toMatchObject({
+	test("drops a width, scheme or direction it does not offer", () => {
+		expect(read("width=md&scheme=dark&dir=rtl")).toMatchObject({
+			width: "md",
+			scheme: "dark",
+			dir: "rtl",
+		});
+		expect(read("width=toString&scheme=sepia&dir=up")).toMatchObject({
+			dir: undefined,
 			width: undefined,
 			scheme: undefined,
 		});
@@ -40,8 +45,9 @@ describe("readView", () => {
 });
 
 test("a view survives the trip through its URL", () => {
-	let view = { story: "views/a b&c/empty", width: "md", scheme: "light" } as const;
+	let view = { story: "views/a b&c/empty", width: "md", scheme: "light", dir: "rtl" } as const;
 	expect(read(viewHref(view).slice(2))).toEqual(view);
 	expect(viewHref({})).toBe("/");
 	expect(storyHref("views/a b/empty")).toBe("/stories/views/a%20b/empty");
+	expect(storyHref("views/list/empty", "rtl")).toBe("/stories/views/list/empty?dir=rtl");
 });

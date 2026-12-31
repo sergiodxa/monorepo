@@ -14,6 +14,7 @@ import { renderToString } from "@remix-run/component/server";
 import { failure, isFailure, isSuccess, success } from "@sdxc/result";
 
 import type { StoryFrames } from "../index.js";
+import type { Direction } from "../ui/view.js";
 
 import { RUNTIME_META, STORY_SCRIPT_PATH } from "../browser/names.js";
 
@@ -32,6 +33,8 @@ export interface StoryPageOptions {
 	layout?: StoriesLayout;
 	remix: RemixRuntime;
 	assets: Assets;
+	/** The direction to show it in; absent for the one its page declares. */
+	dir?: Direction;
 }
 
 /** Markup that starts with its own `<html>`. */
@@ -124,6 +127,15 @@ export async function renderStoryPage(options: StoryPageOptions): Promise<Result
 	}
 }
 
+/** Declares the direction on the page's root, in place of one it declares itself. */
+function setDirection(page: string, dir: Direction | undefined): string {
+	if (dir === undefined) return page;
+	return page.replace(/<html([^>]*)>/i, (_tag, attributes: string) => {
+		let others = attributes.replace(/\sdir(?:=(?:"[^"]*"|'[^']*'|[^\s"'>]+))?(?=\s|$)/i, "");
+		return `<html${others} dir="${dir}">`;
+	});
+}
+
 /**
  * Adds the app's stylesheet at the start of the page's `<head>`, before anything the page
  * declares itself, and the story script at the end, after the page's import map. A page without
@@ -143,7 +155,7 @@ async function addHeadTags(page: string, options: StoryPageOptions): Promise<str
 	);
 
 	let html = /<head[\s>]/i.test(page) ? page : page.replace(/<html[^>]*>/i, "$&<head></head>");
-	return html
+	return setDirection(html, options.dir)
 		.replace(/<head(?:\s[^>]*)?>/i, (open) => open + start)
 		.replace(/<\/head>/i, (close) => end + close)
 		.replace(/^\s*(?:<!doctype[^>]*>)?/i, "<!doctype html>");

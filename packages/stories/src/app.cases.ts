@@ -45,7 +45,10 @@ export const APP_FILES: Readonly<Record<string, string>> = {
 				<html lang="en"><head><title>Whole page</title></head><body><h1>Whole</h1></body></html>
 			);
 		}
-		export default { whole: () => <Page /> };
+		function Arabic() {
+			return () => <html dir="rtl" lang="ar"><head></head><body>مرحبا</body></html>;
+		}
+		export default { whole: () => <Page />, arabic: () => <Arabic /> };
 	`,
 	"views/frame.stories.tsx": `
 		import { Frame } from "@remix-run/component";

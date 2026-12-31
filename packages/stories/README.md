@@ -36,7 +36,7 @@ export default {
 sdxc pkg stories --port 4000
 ```
 
-Run it from the app's folder. Every story opens in an iframe with its own width and color scheme, at a URL you can share, and the page reloads when you save.
+Run it from the app's folder. Every story opens in an iframe with its own width, color scheme and direction, at a URL you can share, and the page reloads when you save.
 
 Links and forms point at routes the stories server does not have, so the story stays where it is. A line under it says where the link or form was going, and opens to show each field it would have sent.
 

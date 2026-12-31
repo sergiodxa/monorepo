@@ -82,6 +82,17 @@ test("keeps the document a full page renders", async () => {
 	expect(body).toContain("/styles.css");
 });
 
+test("shows a story right to left, whatever its page declares", async () => {
+	let rtl = await get("/stories/views/counter/zero?dir=rtl");
+	expect(rtl.body).toContain('<html lang="en" dir="rtl">');
+	expect((await get("/stories/views/page/arabic")).body).toContain('dir="rtl"');
+	let ltr = await get("/stories/views/page/arabic?dir=ltr");
+	expect(ltr.body.match(/<html[^>]*>/)?.[0]).toMatch(/^<html lang="ar" dir="ltr">$/);
+	expect((await get("/?story=views/counter/zero&dir=rtl")).body).toContain(
+		'src="/stories/views/counter/zero?dir=rtl"',
+	);
+});
+
 test("serves the stylesheet an island imports", async () => {
 	let { body } = await get("/stories/views/counter/zero");
 	let island = /\/assets\/[^"\\]*counter[^"\\]*/.exec(body)?.[0];

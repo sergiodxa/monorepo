@@ -14,10 +14,12 @@ import type { Result } from "@sdxc/result";
 import { renderToStream, renderToString } from "@remix-run/component/server";
 import { isFailure } from "@sdxc/result";
 
+import type { Direction } from "../ui/view.js";
+
 import { FRAME_PATH, STORIES_PATH, STORY_SCRIPT_PATH } from "../browser/names.js";
 import { BrowsePage } from "../ui/browse-page.js";
 import { ErrorPage } from "../ui/error-page.js";
-import { readView } from "../ui/view.js";
+import { isDirection, readView } from "../ui/view.js";
 
 import type { ProjectConfig } from "./project.js";
 import type { RemixRuntime } from "./remix.js";
@@ -63,7 +65,11 @@ export class StoriesServer {
 
 		if (pathname === "/") return this.#browse(searchParams);
 		if (pathname.startsWith(STORIES_PATH)) {
-			return this.#story(decodeURIComponent(pathname.slice(STORIES_PATH.length)));
+			let dir = searchParams.get("dir");
+			return this.#story(
+				decodeURIComponent(pathname.slice(STORIES_PATH.length)),
+				isDirection(dir) ? dir : undefined,
+			);
 		}
 		if (pathname === STORY_SCRIPT_PATH) {
 			return new Response(await this.#storyScript, {
@@ -106,7 +112,7 @@ export class StoriesServer {
 	}
 
 	/** One story's page, or the error that keeps it from rendering, in its place. */
-	async #story(id: string): Promise<Response> {
+	async #story(id: string, dir?: Direction): Promise<Response> {
 		let match = await this.#project.find(id);
 		if (match === undefined) return new Response("Not Found", { status: 404 });
 		let { file } = match;
@@ -125,6 +131,7 @@ export class StoriesServer {
 			layout: config.data.layout,
 			remix: remix.data,
 			assets: this.#assets,
+			dir,
 		});
 		if (isFailure(page)) return failed(`${file.path}, ${story.name}`, page.error);
 		return htmlResponse(page.data);

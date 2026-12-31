@@ -47,6 +47,12 @@ const SCHEMES = [
 	{ label: "Dark", scheme: "dark" },
 ] as const;
 
+/** Directions offered, with `undefined` for the one the story's page declares. */
+const DIRECTIONS = [
+	{ label: "LTR", title: "As the story declares", dir: undefined },
+	{ label: "RTL", title: "Right to left", dir: "rtl" },
+] as const;
+
 /** A set of links of which one is the current choice. */
 function Choices(handle: Handle<{ label: string; children: RemixNode }>) {
 	return () => (
@@ -213,9 +219,21 @@ export function BrowsePage(handle: Handle<BrowsePage.Props>) {
 									</Choice>
 								))}
 							</Choices>
+							<Choices label="Direction">
+								{DIRECTIONS.map(({ label, title, dir }) => (
+									<Choice
+										key={label}
+										href={viewHref({ ...view, dir })}
+										current={view.dir === dir}
+										title={title}
+									>
+										{label}
+									</Choice>
+								))}
+							</Choices>
 							{view.story && (
 								<a
-									href={storyHref(view.story)}
+									href={storyHref(view.story, view.dir)}
 									target="_blank"
 									rel="noreferrer"
 									mix={css({ marginInlineStart: "auto", color: "inherit" })}
@@ -237,7 +255,7 @@ export function BrowsePage(handle: Handle<BrowsePage.Props>) {
 							})}
 						>
 							{view.story ? (
-								<StoryFrame story={view.story} width={width} scheme={view.scheme} />
+								<StoryFrame story={view.story} width={width} scheme={view.scheme} dir={view.dir} />
 							) : (
 								<NoStories />
 							)}

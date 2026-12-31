@@ -9,6 +9,9 @@
 /** A color scheme the story can be shown in, apart from the system's own. */
 export type Scheme = "light" | "dark";
 
+/** The way text runs, and with it the side a layout starts from. */
+export type Direction = "ltr" | "rtl";
+
 /** What is open and how; an absent part takes its default and stays out of the URL. */
 export type View = {
 	/** The open story's id; absent when the app has none. */
@@ -17,6 +20,8 @@ export type View = {
 	width?: string;
 	/** Absent when the story follows the system's setting. */
 	scheme?: Scheme;
+	/** Absent when the story runs the way its page declares. */
+	dir?: Direction;
 };
 
 /** What picking the open story needs to know about a file. */
@@ -27,7 +32,7 @@ export interface FileStories {
 
 /**
  * Reads the view from the URL's query. A story that is gone or misspelled still opens, so its
- * own page can say so; an unknown width or scheme falls back to its default.
+ * own page can say so; an unknown width, scheme or direction falls back to its default.
  */
 export function readView(
 	query: URLSearchParams,
@@ -36,11 +41,13 @@ export function readView(
 ): View {
 	let width = query.get("width") ?? "";
 	let scheme = query.get("scheme");
+	let dir = query.get("dir");
 	let first = files.find((file) => file.stories.length > 0)?.stories[0]?.id ?? files[0]?.id;
 	return {
 		story: query.get("story") ?? first,
 		width: Object.hasOwn(viewports, width) ? width : undefined,
 		scheme: scheme === "light" || scheme === "dark" ? scheme : undefined,
+		dir: isDirection(dir) ? dir : undefined,
 	};
 }
 
@@ -52,7 +59,13 @@ export function viewHref(view: View): string {
 	return query.length > 0 ? `/?${query.join("&")}` : "/";
 }
 
-/** The URL of a story's own page. */
-export function storyHref(id: string): string {
-	return `/stories/${id.split("/").map(encodeURIComponent).join("/")}`;
+/** Whether a query's value is a direction. */
+export function isDirection(value: string | null): value is Direction {
+	return value === "ltr" || value === "rtl";
+}
+
+/** The URL of a story's own page, in the direction its page declares or in another one. */
+export function storyHref(id: string, dir?: Direction): string {
+	let path = `/stories/${id.split("/").map(encodeURIComponent).join("/")}`;
+	return dir === undefined ? path : `${path}?dir=${dir}`;
 }
