@@ -13,6 +13,22 @@ import { fileURLToPath } from "node:url";
 /** Either form of an import of a `.css` file whose exports nobody reads. */
 const STYLE_IMPORT = /\bimport\s*(?:\(\s*(["'])([^"'\n]+\.css)\1\s*\)|(["'])([^"'\n]+\.css)\3)/g;
 
+/** The characters that can end a script or a line where the code is placed. */
+const UNSAFE_IN_CODE = /[<>\u2028\u2029]/g;
+
+/**
+ * Writes a text as a string of JavaScript that reads the same wherever the code is placed, a page's
+ * `<script>` included.
+ *
+ * @param text - Any text, such as the address of a file with an unusual name.
+ */
+export function stringLiteral(text: string): string {
+	return JSON.stringify(text).replace(
+		UNSAFE_IN_CODE,
+		(character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+	);
+}
+
 /**
  * Replaces the style imports of compiled JavaScript with code that loads them. The dynamic form
  * stays a promise, which resolves once the styles apply and rejects when they cannot load.
@@ -29,7 +45,7 @@ export function linkStyles(
 	return code.replace(STYLE_IMPORT, (_match, _quote, dynamic?: string, _other?, bare?: string) => {
 		let specifier = dynamic ?? bare ?? "";
 		let path = realpathSync(Bun.resolveSync(specifier, dirname(fileURLToPath(moduleUrl))));
-		let link = `Object.assign(document.createElement("link"), { rel: "stylesheet", href: ${JSON.stringify(toHref(path))} })`;
+		let link = `Object.assign(document.createElement("link"), { rel: "stylesheet", href: ${stringLiteral(toHref(path))} })`;
 		if (dynamic === undefined) return `document.head.append(${link})`;
 		return `new Promise((onload, onerror) => document.head.append(Object.assign(${link}, { onload, onerror })))`;
 	});
