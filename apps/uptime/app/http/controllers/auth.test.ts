@@ -566,6 +566,19 @@ describe("GET /auth", () => {
 		expect(body).toContain("The sign-in attempt could not be completed");
 	});
 
+	test("declares the language the sign-in-failed page is written in", async () => {
+		let { db } = createTestDatabase();
+		let { router } = createTestRouter(db, new Session());
+
+		let request = new Request(
+			`https://uptime.test${routes.auth.index.href()}?error=access_denied`,
+			{ headers: { "Accept-Language": "es" } },
+		);
+		let response = await router.fetch(request);
+
+		expect(await response.text()).toContain('<html lang="es"');
+	});
+
 	test("renders the sign-in-failed page when the token response carries no id token", async () => {
 		let { db } = createTestDatabase();
 		let agent = createAgent(db);

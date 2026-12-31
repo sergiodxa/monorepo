@@ -62,7 +62,7 @@ function createTestRenderer(): Renderer<RemixNode> {
 }
 
 /** Dispatches a real GET request to `/features/:slug` as an anonymous visitor. */
-async function getFeature(slug: string) {
+async function getFeature(slug: string, language = "en") {
 	let { db } = createTestDatabase();
 
 	let router = createRouter({
@@ -81,7 +81,9 @@ async function getFeature(slug: string) {
 	});
 	router.map(routes.marketing.feature, marketingFeature);
 
-	let request = new Request(`https://uptime.test${routes.marketing.feature.href({ slug })}`);
+	let request = new Request(`https://uptime.test${routes.marketing.feature.href({ slug })}`, {
+		headers: { "Accept-Language": language },
+	});
 	return router.fetch(request);
 }
 
@@ -211,5 +213,11 @@ describe("GET /features/:slug", () => {
 
 		expect(response.status).toBe(308);
 		expect(response.headers.get("location")).toBe(routes.browserFlows.href());
+	});
+
+	test("declares the language the not-found page is written in", async () => {
+		let response = await getFeature("does-not-exist", "es");
+
+		expect(await response.text()).toContain('<html lang="es"');
 	});
 });

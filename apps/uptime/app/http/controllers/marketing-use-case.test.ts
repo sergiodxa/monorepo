@@ -40,7 +40,7 @@ function createTestRenderer(): Renderer<RemixNode> {
 }
 
 /** Dispatches a real GET request to `/use-cases/:slug` as an anonymous visitor. */
-async function getUseCase(slug: string) {
+async function getUseCase(slug: string, language = "en") {
 	let { db } = createTestDatabase();
 
 	let router = createRouter({
@@ -59,7 +59,9 @@ async function getUseCase(slug: string) {
 	});
 	router.map(routes.marketing.useCase, marketingUseCase);
 
-	let request = new Request(`https://uptime.test${routes.marketing.useCase.href({ slug })}`);
+	let request = new Request(`https://uptime.test${routes.marketing.useCase.href({ slug })}`, {
+		headers: { "Accept-Language": language },
+	});
 	return router.fetch(request);
 }
 
@@ -97,5 +99,11 @@ describe("GET /use-cases/:slug", () => {
 		expect(response.status).toBe(404);
 		let body = await response.text();
 		expect(body).toContain("Page Not Found");
+	});
+
+	test("declares the language the not-found page is written in", async () => {
+		let response = await getUseCase("does-not-exist", "es");
+
+		expect(await response.text()).toContain('<html lang="es"');
 	});
 });

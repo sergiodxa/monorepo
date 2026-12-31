@@ -24,6 +24,8 @@ interface RenderContext {
 	render: Renderer<RemixNode>;
 	intl: I18n;
 	assets: DocumentAssets;
+	/** The language the page is written in, which the document declares. */
+	locale: string;
 }
 
 /** Renders the fallback 404 document for unmatched routes. */
@@ -34,7 +36,7 @@ export default function defaultHandler(ctx: RenderContext) {
 	};
 
 	return ctx.render(
-		<DocumentLayout assets={ctx.assets} title={props.title}>
+		<DocumentLayout assets={ctx.assets} title={props.title} locale={ctx.locale}>
 			<NotFoundView {...props} goBackHomeLabel={ctx.intl.t("notFound.goBackHome")} />
 		</DocumentLayout>,
 		{ status: 404 },

@@ -41,7 +41,11 @@ export default createController(routes.devLogin, {
 		/** GET /dev/login — names who the button signs in as. */
 		index(ctx) {
 			return ctx.render(
-				<DocumentLayout assets={ctx.assets} title={ctx.intl.t("page.devLogin.title")}>
+				<DocumentLayout
+					assets={ctx.assets}
+					title={ctx.intl.t("page.devLogin.title")}
+					locale={ctx.locale}
+				>
 					<DevLoginView
 						title={ctx.intl.t("page.devLogin.title")}
 						description={ctx.intl.t("page.devLogin.description", { email: DEV_USER.email })}

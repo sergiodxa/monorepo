@@ -53,7 +53,7 @@ function seedAuth(viewer: Viewer | null): Middleware {
 	};
 }
 
-async function getInvite(db: TestDb, viewer: Viewer | null, inviteId: string) {
+async function getInvite(db: TestDb, viewer: Viewer | null, inviteId: string, language = "en") {
 	let router = createRouter({
 		middleware: [
 			asyncContext(),
@@ -67,7 +67,9 @@ async function getInvite(db: TestDb, viewer: Viewer | null, inviteId: string) {
 	});
 	router.map(routes.invite, invite);
 
-	let request = new Request(`https://uptime.test${routes.invite.href({ inviteId })}`);
+	let request = new Request(`https://uptime.test${routes.invite.href({ inviteId })}`, {
+		headers: { "Accept-Language": language },
+	});
 	return router.fetch(request);
 }
 
@@ -139,6 +141,14 @@ describe("GET /invite/:inviteId", () => {
 
 		let matching = await db.findMany(memberships, { where: { subject_id: VIEWER.id } });
 		expect(matching).toHaveLength(0);
+	});
+
+	test("declares the language the error page is written in", async () => {
+		let { db } = createTestDatabase();
+
+		let response = await getInvite(db, VIEWER, generateUUID(), "es");
+
+		expect(await response.text()).toContain('<html lang="es"');
 	});
 
 	test("renders an error page for an already-accepted invite", async () => {

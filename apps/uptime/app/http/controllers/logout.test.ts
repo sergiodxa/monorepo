@@ -163,6 +163,17 @@ describe("GET /logout", () => {
 		expect(body).toContain(">Logout<");
 	});
 
+	test("declares the language its copy is written in", async () => {
+		let router = createTestRouter(new Session());
+
+		let request = new Request(`https://uptime.test${routes.logout.index.href()}`, {
+			headers: { "Accept-Language": "es" },
+		});
+		let body = await (await router.fetch(request)).text();
+
+		expect(body).toContain('<html lang="es"');
+	});
+
 	test("marks the sign-out form as a document submission", async () => {
 		let router = createTestRouter(new Session());
 

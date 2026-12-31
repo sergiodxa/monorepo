@@ -33,6 +33,7 @@ export default createAction(routes.invite, {
 				<DocumentLayout
 					assets={ctx.assets}
 					title={ctx.intl.t("page.acceptInvite.errors.pageTitle")}
+					locale={ctx.locale}
 				>
 					<RefusedView
 						title={ctx.intl.t("page.acceptInvite.errors.pageTitle")}

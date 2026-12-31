@@ -40,6 +40,20 @@ function createTestRenderer(): Renderer<RemixNode> {
 	};
 }
 
+/** A router that answers every address with the default handler, in the language it asks for. */
+function createTestRouter() {
+	return createRouter({
+		middleware: [
+			asyncContext(),
+			seedAuth(),
+			i18n as Middleware,
+			testAssets(),
+			renderWith(createTestRenderer) as Middleware,
+		],
+		defaultHandler,
+	});
+}
+
 describe("default handler", () => {
 	test("renders the not-found page with a 404 status for any unmatched route", async () => {
 		/**
@@ -47,16 +61,7 @@ describe("default handler", () => {
 		 * copy through `ctx.intl.t()`, and the global middleware (`app/initializers/router.tsx`)
 		 * wraps the whole router, `defaultHandler` included.
 		 */
-		let router = createRouter({
-			middleware: [
-				asyncContext(),
-				seedAuth(),
-				i18n as Middleware,
-				testAssets(),
-				renderWith(createTestRenderer) as Middleware,
-			],
-			defaultHandler,
-		});
+		let router = createTestRouter();
 
 		let response = await router.fetch(new Request("https://uptime.test/this-route-does-not-exist"));
 
@@ -65,5 +70,15 @@ describe("default handler", () => {
 		expect(body).toContain("Page Not Found");
 		expect(body).toContain("The page you're looking for doesn't exist or may have moved.");
 		expect(body).toContain("Go back home");
+	});
+
+	test("declares the language its copy is written in", async () => {
+		let response = await createTestRouter().fetch(
+			new Request("https://uptime.test/this-route-does-not-exist", {
+				headers: { "Accept-Language": "es" },
+			}),
+		);
+
+		expect(await response.text()).toContain('<html lang="es"');
 	});
 });

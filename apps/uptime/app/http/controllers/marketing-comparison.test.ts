@@ -51,7 +51,7 @@ function createTestRenderer(): Renderer<RemixNode> {
  * real `i18n` middleware — this controller renders its FAQ section header through
  * `ctx.intl.t()` — backed by an empty test database.
  */
-async function getComparison(slug: string) {
+async function getComparison(slug: string, language = "en") {
 	let { db } = createTestDatabase();
 
 	let router = createRouter({
@@ -70,7 +70,9 @@ async function getComparison(slug: string) {
 	});
 	router.map(routes.marketing.comparison, marketingComparison);
 
-	let request = new Request(`https://uptime.test${routes.marketing.comparison.href({ slug })}`);
+	let request = new Request(`https://uptime.test${routes.marketing.comparison.href({ slug })}`, {
+		headers: { "Accept-Language": language },
+	});
 	return router.fetch(request);
 }
 
@@ -267,5 +269,11 @@ describe("GET /vs/:slug", () => {
 		expect(response.status).toBe(404);
 		let body = await response.text();
 		expect(body).toContain("Page Not Found");
+	});
+
+	test("declares the language the not-found page is written in", async () => {
+		let response = await getComparison("does-not-exist", "es");
+
+		expect(await response.text()).toContain('<html lang="es"');
 	});
 });

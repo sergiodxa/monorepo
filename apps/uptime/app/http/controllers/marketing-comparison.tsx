@@ -33,7 +33,7 @@ export default createAction(routes.marketing.comparison, async (ctx) => {
 			description: t("notFound.description"),
 		};
 		return ctx.render(
-			<DocumentLayout assets={ctx.assets} title={props.title}>
+			<DocumentLayout assets={ctx.assets} title={props.title} locale={ctx.locale}>
 				<NotFoundView {...props} goBackHomeLabel={t("notFound.goBackHome")} />
 			</DocumentLayout>,
 			{ status: 404 },

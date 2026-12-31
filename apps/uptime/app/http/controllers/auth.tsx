@@ -43,6 +43,8 @@ interface AuthErrorContext {
 	render: Renderer<RemixNode>;
 	intl: I18n;
 	assets: DocumentAssets;
+	/** The language the page is written in, which the document declares. */
+	locale: string;
 }
 
 /**
@@ -113,7 +115,11 @@ async function languageHeaders(
 /** Renders the sign-in failure page, showing `message` verbatim as supplied by the caller. */
 function authError(ctx: AuthErrorContext, message: string) {
 	return ctx.render(
-		<DocumentLayout assets={ctx.assets} title={ctx.intl.t("auth.error.signInFailedTitle")}>
+		<DocumentLayout
+			assets={ctx.assets}
+			title={ctx.intl.t("auth.error.signInFailedTitle")}
+			locale={ctx.locale}
+		>
 			<RefusedView
 				title={ctx.intl.t("auth.error.signInFailedTitle")}
 				message={message}

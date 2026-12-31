@@ -47,7 +47,7 @@ function createTestRenderer(): Renderer<RemixNode> {
 }
 
 /** Dispatches a real GET request to `/for/:slug` as an anonymous visitor. */
-async function getAudience(slug: string) {
+async function getAudience(slug: string, language = "en") {
 	let { db } = createTestDatabase();
 
 	let router = createRouter({
@@ -66,7 +66,9 @@ async function getAudience(slug: string) {
 	});
 	router.map(routes.marketing.audience, marketingAudience);
 
-	let request = new Request(`https://uptime.test${routes.marketing.audience.href({ slug })}`);
+	let request = new Request(`https://uptime.test${routes.marketing.audience.href({ slug })}`, {
+		headers: { "Accept-Language": language },
+	});
 	return router.fetch(request);
 }
 
@@ -125,5 +127,11 @@ describe("GET /for/:slug", () => {
 		expect(response.status).toBe(404);
 		let body = await response.text();
 		expect(body).toContain("Page Not Found");
+	});
+
+	test("declares the language the not-found page is written in", async () => {
+		let response = await getAudience("does-not-exist", "es");
+
+		expect(await response.text()).toContain('<html lang="es"');
 	});
 });

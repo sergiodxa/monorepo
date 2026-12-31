@@ -30,7 +30,11 @@ export default createController(routes.logout, {
 		/** GET /logout — confirmation page. */
 		index(ctx) {
 			return ctx.render(
-				<DocumentLayout assets={ctx.assets} title={ctx.intl.t("page.logout.title")}>
+				<DocumentLayout
+					assets={ctx.assets}
+					title={ctx.intl.t("page.logout.title")}
+					locale={ctx.locale}
+				>
 					<LogoutView title={ctx.intl.t("page.logout.title")} cta={ctx.intl.t("page.logout.cta")} />
 				</DocumentLayout>,
 			);
