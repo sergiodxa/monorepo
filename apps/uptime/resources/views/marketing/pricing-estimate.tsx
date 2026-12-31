@@ -32,23 +32,23 @@ import {
 import { INCLUDED_PINGS, PRICE_PER_BLOCK_USD } from "~/config/pricing";
 import routes from "~/routes/web";
 
+/** Every figure the pricing copy quotes, each formatted for the reader's locale. */
+export interface PricingCopyValues {
+	price: string;
+	included: string;
+	blockPrice: string;
+	blockSize: string;
+	flowRunPrice: string;
+}
+
 namespace PricingEstimateView {
 	export interface Props {
 		estimate: PricingEstimate;
 		t: Translate;
 		/** The pricing figures the copy quotes, already formatted for `locale`. */
-		values: CopyValues;
+		values: PricingCopyValues;
 		/** The section anchor the form submits to, so the reloaded page opens on the bill. */
 		action: string;
-	}
-
-	/** Every figure the pricing copy quotes, each formatted for the reader's locale. */
-	export interface CopyValues {
-		price: string;
-		included: string;
-		blockPrice: string;
-		blockSize: string;
-		flowRunPrice: string;
 	}
 }
 

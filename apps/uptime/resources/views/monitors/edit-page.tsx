@@ -22,7 +22,7 @@ import { getContext } from "remix/middleware/async-context";
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { SelectMonitor, SelectMonitorContentCheck } from "~/database/schema";
 
-import { getViewer } from "~/app/http/middleware/auth";
+import { getViewer } from "~/app/services/viewer";
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";
 import SettingsSection from "~/resources/components/settings-section";

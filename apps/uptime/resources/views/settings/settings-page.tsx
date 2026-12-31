@@ -35,9 +35,9 @@ import { getContext } from "remix/middleware/async-context";
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { TeamSettings } from "~/app/services/team-settings";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedText } from "~/app/http/validators/form-submission";
 import { teamLogoUrl } from "~/app/services/team-logo";
+import { getViewer } from "~/app/services/viewer";
 import Avatar from "~/resources/components/avatar";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";

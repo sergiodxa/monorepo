@@ -29,13 +29,13 @@ import { getContext } from "remix/middleware/async-context";
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import {
 	submittedChecked,
 	submittedList,
 	submittedText,
 } from "~/app/http/validators/form-submission";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { getViewer } from "~/app/services/viewer";
 import CheckboxGroupSelectAll from "~/resources/components/checkbox-group-select-all";
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";

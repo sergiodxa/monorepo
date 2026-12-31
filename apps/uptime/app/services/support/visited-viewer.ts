@@ -8,10 +8,10 @@
 
 import { isFailure, wrap } from "@sdxc/result";
 
-import type { Viewer } from "~/app/http/middleware/auth";
 import type { VisitSession } from "~/app/services/support/visit";
+import type { Viewer } from "~/app/services/viewer";
 
-import { getViewer } from "~/app/http/middleware/auth";
+import { getViewer } from "~/app/services/viewer";
 
 /**
  * The signed-in person of a support visit, `null` for anyone using the app as themselves. It

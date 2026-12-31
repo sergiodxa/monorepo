@@ -35,13 +35,13 @@ import type { StatusPageAttachedIds } from "~/app/models/status-pages";
 import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 import type { SelectStatusPage } from "~/database/schema";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import {
 	submittedChecked,
 	submittedList,
 	submittedText,
 } from "~/app/http/validators/form-submission";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { getViewer } from "~/app/services/viewer";
 import CheckboxGroupSelectAll from "~/resources/components/checkbox-group-select-all";
 import FormPage from "~/resources/components/form-page";
 import SettingsSection, { SETTINGS_SWITCH_GAP } from "~/resources/components/settings-section";

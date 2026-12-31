@@ -20,7 +20,6 @@ import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 import type { SelectAlert } from "~/database/schema";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedChecked, submittedText } from "~/app/http/validators/form-submission";
 import {
 	DEFAULT_COOLDOWN_MINUTES,
@@ -28,6 +27,7 @@ import {
 } from "~/app/services/alerts/policy";
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { getViewer } from "~/app/services/viewer";
 import AlertChannelFields from "~/resources/components/alert-channel-fields";
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";

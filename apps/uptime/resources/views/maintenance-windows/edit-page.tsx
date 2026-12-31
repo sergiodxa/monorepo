@@ -21,12 +21,12 @@ import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 import type { SelectMaintenanceWindow } from "~/database/schema";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedChecked, submittedText } from "~/app/http/validators/form-submission";
 import { MAINTENANCE_TIME_ZONE } from "~/app/http/validators/maintenance-window";
 import { isActiveAt } from "~/app/models/maintenance-windows";
 import { storedMonitorScope } from "~/app/services/monitor-scope";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { getViewer } from "~/app/services/viewer";
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";
 import MonitorScopeField from "~/resources/components/monitor-scope-field";

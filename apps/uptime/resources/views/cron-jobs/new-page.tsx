@@ -14,8 +14,8 @@ import { getContext } from "remix/middleware/async-context";
 
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { getViewer } from "~/app/services/viewer";
 import FormPage from "~/resources/components/form-page";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";

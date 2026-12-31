@@ -45,6 +45,7 @@ vi.doMock("~/app/http/middleware/auth", () => {
 		isAuthenticated: () => viewer !== null,
 	};
 });
+vi.doMock("~/app/services/viewer", () => ({ getViewer: () => viewer }));
 vi.doMock("~/app/http/middleware/session", () => ({
 	createSessionMiddleware: () =>
 		session(createCookie("uptime-test", { secrets: ["test"] }), createMemorySessionStorage()),

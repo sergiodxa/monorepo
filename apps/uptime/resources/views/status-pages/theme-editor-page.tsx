@@ -37,7 +37,6 @@ import type { ThemeEditorSettings } from "~/app/services/theme-editor-settings";
 import type { SelectStatusPage } from "~/database/schema";
 import type { ThemeProblemItem } from "~/resources/components/theme-problems";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { themeEditorSettings } from "~/app/initializers/cookies";
 import { LAYOUT_TEMPLATE } from "~/app/services/status-page-theme";
 import { themeReference } from "~/app/services/status-page-theme-reference";
@@ -51,6 +50,7 @@ import {
 	THEME_PREVIEW_SCHEMES,
 	THEME_PREVIEW_WIDTHS,
 } from "~/app/services/theme-editor-settings";
+import { getViewer } from "~/app/services/viewer";
 import { ThemeEditorBehavior, WHOLE_THEME_KEY } from "~/resources/components/theme-editor-behavior";
 import { ThemeProblemCount, ThemeProblemList } from "~/resources/components/theme-problems";
 import AppShell from "~/resources/layouts/app-shell";

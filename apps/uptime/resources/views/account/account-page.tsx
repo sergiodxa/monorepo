@@ -26,10 +26,10 @@ import type { AccountOverview } from "~/app/services/account-overview";
 import type { OptionalEmail } from "~/database/schema";
 
 import { EMAIL_PREFERENCES_ANCHOR } from "~/app/emails/shared/team-digest";
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedText } from "~/app/http/validators/form-submission";
 import { wantsEmail } from "~/app/models/user-preferences";
 import { accountPortalUrl } from "~/app/services/account-portal";
+import { getViewer } from "~/app/services/viewer";
 import { optionalEmails, supportedLanguages } from "~/database/schema";
 import Avatar from "~/resources/components/avatar";
 import AppShell from "~/resources/layouts/app-shell";

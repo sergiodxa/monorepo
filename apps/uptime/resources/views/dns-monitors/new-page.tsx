@@ -15,10 +15,10 @@ import { getContext } from "remix/middleware/async-context";
 
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedChecked, submittedText } from "~/app/http/validators/form-submission";
 import { MAX_TRACKED_NAMES_PER_MONITOR } from "~/app/services/dns/discovery";
 import { withPrefix } from "~/app/services/prefixed-translate";
+import { getViewer } from "~/app/services/viewer";
 import { MAX_ZONE_FILE_BYTES } from "~/app/services/zone-file";
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";

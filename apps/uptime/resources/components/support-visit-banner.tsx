@@ -12,8 +12,8 @@ import type { Handle } from "remix/component";
 import { raw } from "@sdxc/u/general";
 import { Banner, Button } from "@sdxc/ui";
 
-import type { Viewer } from "~/app/http/middleware/auth";
 import type { VisitSession } from "~/app/services/support/visit";
+import type { Viewer } from "~/app/services/viewer";
 
 import routes from "~/routes/web";
 

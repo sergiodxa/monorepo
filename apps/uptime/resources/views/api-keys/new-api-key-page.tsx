@@ -20,8 +20,8 @@ import { getContext } from "remix/middleware/async-context";
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { ApiKeyScope } from "~/database/schema";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedList, submittedText } from "~/app/http/validators/form-submission";
+import { getViewer } from "~/app/services/viewer";
 import { apiKeyScopes } from "~/database/schema";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";

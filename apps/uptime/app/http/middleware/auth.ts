@@ -13,30 +13,16 @@ import type { Middleware } from "remix/router";
 import { sessionScheme } from "@sdxc/auth/remix/schemes";
 import { currentLog } from "@sdxc/logger";
 import { getContext } from "remix/middleware/async-context";
-import { auth as createAuthMiddleware, Auth } from "remix/middleware/auth";
+import { auth as createAuthMiddleware } from "remix/middleware/auth";
 
-import type { VisitSession } from "~/app/services/support/visit";
+import type { Viewer } from "~/app/services/viewer";
 
 import { relyingParty } from "~/app/initializers/relying-party";
 import { isVisit, toVisitSession } from "~/app/services/support/visit";
+import { getViewer } from "~/app/services/viewer";
 
-/**
- * The authenticated viewer, as the app names the claims it shows a person back to
- * themselves with. Every field but `id` is display data, so an absent claim reads as
- * empty text and a view can print it straight.
- */
-export interface Viewer {
-	/** OIDC subject id, which every record this app owns is keyed on. */
-	id: string;
-	name: string;
-	email: string;
-	avatar: string;
-	/**
-	 * Set while a member of the support staff uses the app as this person. Every other field is
-	 * still the person's, so anything that names who is acting reads this first.
-	 */
-	visit?: VisitSession;
-}
+export type { Viewer } from "~/app/services/viewer";
+export { getViewer } from "~/app/services/viewer";
 
 /**
  * Projects the signed-in session's ID token into the viewer shape. A support visit signs in
@@ -87,13 +73,6 @@ export let auth: Middleware = (ctx, next) => {
 };
 
 export default auth;
-
-/** The current authenticated viewer, or `null` for a request nobody is signed in on. */
-export function getViewer(): Viewer | null {
-	let state = getContext().get(Auth) as { ok: boolean; identity: Viewer };
-	if (!state.ok) return null;
-	return state.identity;
-}
 
 /** True when the request carried a token set the auth middleware could resolve. */
 export function isAuthenticated(): boolean {

@@ -18,9 +18,9 @@ import { getContext } from "remix/middleware/async-context";
 import type { FormSubmission } from "~/app/http/validators/form-submission";
 import type { MonitorImportReport } from "~/app/http/validators/monitor-import";
 
-import { getViewer } from "~/app/http/middleware/auth";
 import { fieldIssue, submittedText } from "~/app/http/validators/form-submission";
 import { IMPORT_INTERVAL, MAX_IMPORT_LINES } from "~/app/http/validators/monitor-import";
+import { getViewer } from "~/app/services/viewer";
 import Field from "~/resources/components/field";
 import FormPage from "~/resources/components/form-page";
 import { RangeSlider } from "~/resources/components/range-slider";
