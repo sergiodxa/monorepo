@@ -14,7 +14,7 @@ import { expect, vi } from "vitest";
 
 import { ReelFeed } from "../video/reel-feed.js";
 
-/** An eight-second 32px clip; each reel adds its own query, so no two share a cache entry. */
+/** An eight-second clip; each reel adds its own query, so no two share a cache entry. */
 const CLIP = new URL("./reel.webm", import.meta.url).href;
 
 /** How many reels the feed holds. */

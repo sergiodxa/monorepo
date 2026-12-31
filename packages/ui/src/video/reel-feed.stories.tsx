@@ -24,7 +24,7 @@ const REELS = [
 	{ author: "ola.surfs", caption: "Seven degrees and you chose this.", hue: 190 },
 ];
 
-/** Every reel. The clip is one flat color, so it is hidden and the picture behind it shows. */
+/** Every reel, each over a picture that shows while its clip loads. */
 function Reels() {
 	return () => (
 		<ReelFeed.Scroller>
@@ -78,7 +78,6 @@ export default {
 	boxed: () => (
 		<div
 			mix={css({
-				"& video": { opacity: 0 },
 				"--ui-reel-feed-height": "30rem",
 				"--ui-reel-feed-radius": "0.75rem",
 				maxInlineSize: "17rem",
@@ -120,7 +119,7 @@ export default {
 	),
 	fullWindow: () => (
 		<StoryPage>
-			<ReelFeed label="Reels" autoAdvance loop mix={css({ "& video": { opacity: 0 } })}>
+			<ReelFeed label="Reels" autoAdvance loop>
 				<Reels />
 			</ReelFeed>
 		</StoryPage>
