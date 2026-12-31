@@ -8,6 +8,7 @@
  */
 
 import { render } from "@remix-run/component/test";
+import { hidden } from "@sdxc/u/layout";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { ComposerSubmit } from "./composer-submit.js";
@@ -123,7 +124,11 @@ describe("ComposerSubmit", () => {
 	});
 
 	test("sits at the toolbar's end with a hint, without one and with one that is hidden", () => {
-		for (let hint of [null, <Composer.Hint>Enter</Composer.Hint>, <Composer.Hint hidden />]) {
+		for (let hint of [
+			null,
+			<Composer.Hint>Enter</Composer.Hint>,
+			<Composer.Hint mix={[hidden()]}>Enter</Composer.Hint>,
+		]) {
 			let mounted = render(
 				<Composer style="inline-size: 24rem">
 					<Composer.Input aria-label="Message" />

@@ -9,6 +9,7 @@
  */
 
 import { render } from "@remix-run/component/test";
+import { raw } from "@sdxc/u/general";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
@@ -402,7 +403,11 @@ describe("PlayerBar", () => {
 						<PlayerBar.Button label="Mute">
 							<span />
 						</PlayerBar.Button>
-						<PlayerBar.Range aria-label="Volume" value={70} style="inline-size: 6rem; flex: none" />
+						<PlayerBar.Range
+							aria-label="Volume"
+							value={70}
+							mix={[raw({ inlineSize: "6rem", flex: "none" })]}
+						/>
 					</PlayerBar.Extras>
 				</PlayerBar>,
 			);
