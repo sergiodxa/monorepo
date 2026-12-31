@@ -13,6 +13,8 @@ import type {
 	SelectDnsMonitor,
 	SelectDnsMonitorRecord,
 	SelectDnsMonitorResult,
+	SelectFlowMonitor,
+	SelectFlowMonitorResult,
 	SelectMonitor,
 	SelectMonitorContentCheck,
 	SelectMonitorDailyStats,
@@ -247,3 +249,65 @@ export function dnsResult(row: Partial<SelectDnsMonitorResult> = {}): SelectDnsM
 
 /** A DKIM key as DNS holds it, several hundred characters with nowhere to break. */
 export const DKIM_KEY = `v=DKIM1; k=rsa; p=${"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx3s9".repeat(8)}`;
+
+/** The spec the sample flow monitor runs. */
+export const FLOW_SOURCE = `test "a member can sign in" {
+	when {
+		let session = http.post "https://acme.example.com/session" form {
+			email: "uptime-monitor@example.com"
+			password: "the monitor account's password"
+		}
+	}
+	then {
+		expect session.status 200
+	}
+}
+
+test "the dashboard lists this month's invoices" {
+	when {
+		let invoices = http.get "https://acme.example.com/api/invoices?month=current&include=customer,payments,refunds" bearer session.json.token
+	}
+	then {
+		expect invoices.status 200
+		expect invoices.json.currency "EUR"
+	}
+}`;
+
+/** A flow monitor whose last run passed. */
+export function flowMonitor(row: Partial<SelectFlowMonitor> = {}): SelectFlowMonitor {
+	return {
+		id: "flow_sign_in",
+		created_at: minutesAgo(90 * DAY),
+		updated_at: minutesAgo(9 * DAY),
+		team_id: STORY_TEAM.id,
+		name: "Sign in and load the dashboard",
+		source: FLOW_SOURCE,
+		interval_seconds: 3600,
+		next_due_at: minutesAgo(-40),
+		is_enabled: true,
+		last_checked_at: minutesAgo(20),
+		last_status: "up",
+		...row,
+	};
+}
+
+/** A run of a flow monitor in which every test passed. */
+export function flowResult(row: Partial<SelectFlowMonitorResult> = {}): SelectFlowMonitorResult {
+	return {
+		id: "flow_result_1",
+		flow_monitor_id: "flow_sign_in",
+		status: "up",
+		tests_total: 2,
+		tests_passed: 2,
+		tests_failed: 0,
+		requests_made: 2,
+		failed_test: null,
+		failed_at_line: null,
+		failure_detail: null,
+		duration_ms: 1240,
+		error_message: null,
+		trace_key: null,
+		checked_at: minutesAgo(20),
+		...row,
+	};
+}
