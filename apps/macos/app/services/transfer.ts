@@ -111,7 +111,8 @@ export async function importFiles(
 		for (let note of [...imported].reverse()) await store.add(note.body);
 		count += imported.length;
 	}
-	await Promise.all([syncDesktop(await store.list(), intl), dock.bounce()]);
+	let notes = await store.list();
+	await Promise.all([syncDesktop(notes, intl), dock.bounce()]);
 	let from =
 		readable.length === 1
 			? fileName(readable[0] ?? "")
