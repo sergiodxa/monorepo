@@ -20,9 +20,9 @@ import { hover, when } from "@sdxc/u/state";
 import { text, weight } from "@sdxc/u/typography";
 import { DocsFooter, DocsLayout as DocsShell, DocsNav, DocsPager } from "@sdxc/ui/docs";
 
-import type { DocSection } from "~/app/services/docs";
+import type { DocSection } from "~/app/services/docs-format";
 
-import { toDocsTree } from "~/app/services/docs";
+import { toDocsTree } from "~/app/services/docs-format";
 import SiteOwnerCard from "~/resources/components/site-owner-card";
 import MarketingLayout, { buildMarketingChrome } from "~/resources/layouts/marketing";
 import routes from "~/routes/web";

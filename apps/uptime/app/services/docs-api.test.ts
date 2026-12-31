@@ -13,8 +13,8 @@ import { headings } from "@sdxc/markdown/plugin/headings";
 import { unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { MARKDOWN_OPTIONS } from "./docs";
 import { curlToFetch, endpointSections } from "./docs-api";
+import { MARKDOWN_OPTIONS } from "./docs-format";
 
 /** A page as the docs controller hands it over: parsed, with ids, painted. */
 function page(source: string): Markdown.Document {

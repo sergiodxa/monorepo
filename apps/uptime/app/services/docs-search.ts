@@ -16,7 +16,8 @@ import { isFailure } from "@sdxc/result";
 
 import type { DocKind } from "~/app/services/docs";
 
-import { docKind, loadDocSources, MARKDOWN_OPTIONS } from "~/app/services/docs";
+import { docKind, loadDocSources } from "~/app/services/docs";
+import { MARKDOWN_OPTIONS } from "~/app/services/docs-format";
 
 /**
  * Words a question carries that say nothing about its subject, dropped before matching

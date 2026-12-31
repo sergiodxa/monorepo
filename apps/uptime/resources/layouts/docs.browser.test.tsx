@@ -21,15 +21,15 @@ import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import type { DocSection } from "~/app/services/docs";
+import type { DocSection } from "~/app/services/docs-format";
 
 import DocsLayout, { buildDocsLabels } from "~/resources/layouts/docs";
 import { buildMarketingChrome } from "~/resources/layouts/marketing";
 import en from "~/resources/locales/en";
 
 import "@sdxc/ui/reset.css";
-import "~/resources/css/colors.css";
 import "@sdxc/ui/theme.css";
+import "~/resources/css/colors.css";
 
 /** English copy, built here because the app's translator also wires the server logger. */
 const translate = createTranslator({

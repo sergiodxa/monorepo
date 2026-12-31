@@ -13,7 +13,7 @@ import { raw } from "@sdxc/u/general";
 import { DocsHub } from "@sdxc/ui/docs";
 import { createAction } from "remix/router";
 
-import type { DocSection } from "~/app/services/docs";
+import type { DocSection } from "~/app/services/docs-format";
 import type { MockupArea } from "~/resources/components/marketing/product-mockups";
 
 import { getViewer } from "~/app/http/middleware/auth";

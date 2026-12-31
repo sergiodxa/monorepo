@@ -11,7 +11,8 @@
 
 import { describe, expect, test } from "vitest";
 
-import { docKind, findDoc, getDocLoader, listDocs, toDocsTree } from "./docs";
+import { docKind, findDoc, getDocLoader, listDocs } from "./docs";
+import { toDocsTree } from "./docs-format";
 
 describe("listDocs", () => {
 	test("returns non-empty sections", async () => {
