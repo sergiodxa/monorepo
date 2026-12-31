@@ -134,6 +134,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"passkey",
 	"password-policy",
 	"pdf",
+	"pixel-art",
 	"png",
 	"privacy-pass",
 	"problem",
