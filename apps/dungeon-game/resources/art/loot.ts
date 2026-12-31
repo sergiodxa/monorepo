@@ -6,12 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Likeness } from "~/app/services/game/look";
 
+import type { Art, Plate } from "./bitmap";
 import type { Outfit } from "./hero";
 import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
 
+import { flatOf } from "./bitmap";
 import { heroFrames, heroPalette } from "./hero";
 import { Sketch } from "./sketch";
 import { METAL_COLORS, WEAPONS } from "./weapons";
@@ -127,38 +131,32 @@ export const CHESTS = {
 	empty: { detail: 2, grid: openChest(true), palette: CHEST_COLORS },
 } as const satisfies Record<string, Drawing>;
 
-/** Surrounds a drawing with a line of light, a pixel wide, on a grid a pixel larger on every side. */
-function lit(grid: Grid): string[] {
-	let isInk = (x: number, y: number) => (grid[y]?.[x] ?? ".") !== ".";
-	return Array.from({ length: grid.length + 2 }, (_, line) =>
-		Array.from({ length: grid[0]!.length + 2 }, (_, column) => {
-			let [x, y] = [column - 1, line - 1];
-			if (isInk(x, y)) return grid[y]![x]!;
-			let isEdge = isInk(x - 1, y) || isInk(x + 1, y) || isInk(x, y - 1) || isInk(x, y + 1);
-			return isEdge ? "=" : ".";
-		}).join(""),
-	);
+/** The color of the pale line around what lies in the dark, and of the shadow of an icon on the floor. */
+const LAID = { "pale edge": "#f4e8c4", "floor shadow": "#12101c88" };
+
+/** A drawing with a pale line around it, a pixel larger on every side, and some empty rows under it. */
+function lit(art: Art, rows = 0): Bitmap {
+	let bitmap = flatOf(art);
+	let { anchor, colors, height, width } = bitmap;
+	let size = { width: width + 2, height: height + 2 + rows };
+	return new Bitmap<string, "default">({ ...size, palettes: { default: { ...colors, ...LAID } } })
+		.stamp(bitmap, anchor.x + 1, anchor.y + 1)
+		.outline("pale edge");
 }
 
-/** The color of the pale line around what lies in the dark. */
-const EDGE = "#f4e8c4";
-
 /** A drawing twice as fine as a figure with a pale line around it, so a dark animal is seen on any floor. */
-export function edged({ grid, palette }: Drawing): Drawing {
-	return { detail: 2, grid: lit(grid), palette: { ...palette, "=": EDGE } };
+export function edged(art: Art): Plate {
+	return { detail: 2, bitmap: lit(art) };
 }
 
 /**
  * Lays an icon on the floor, at the size of what is dropped there and over its own shadow. A pale line
  * around it keeps thin and dark things in sight on the floor of any stratum.
  */
-export function onFloor(icon: Drawing): Drawing {
-	let grid = lit(icon.grid);
-	let width = grid[0]!.length;
-	let empty = ".".repeat(width);
-	let foot = Array.from({ length: width }, (_, x) => (x > 1 && x < width - 2 ? "_" : ".")).join("");
-	let palette = { ...icon.palette, "=": EDGE, _: "#12101c88" };
-	return { detail: 2, grid: [...grid, foot, empty], palette };
+export function onFloor(icon: Art): Plate {
+	let bitmap = lit(icon, 2);
+	let { height, width } = bitmap;
+	return { detail: 2, bitmap: bitmap.rect(2, height - 2, width - 4, 1, "floor shadow") };
 }
 
 /** The glint over an item on the floor, growing and going out. */

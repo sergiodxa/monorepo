@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Drawing } from "~/resources/art/item";
+import type { Art } from "~/resources/art/bitmap";
 import type { Pixels } from "~/resources/art/sprite";
 
 import { SPELL_ELEMENTS, SPELLS } from "~/app/services/game/magic/spells";
@@ -28,7 +28,7 @@ import { TROPHY_ICONS } from "~/resources/art/trophies";
 import { paintLayers } from "./paint";
 
 /** The drawings by their names; every weapon is the steel one, and every spell, branch and god has its own. */
-const DRAWINGS: ReadonlyMap<string, Drawing> = new Map<string, Drawing>([
+const DRAWINGS: ReadonlyMap<string, Art> = new Map<string, Art>([
 	...Object.entries(LOOT_ICONS),
 	...WEAPON_KINDS.map((kind) => [kind, weaponIcon(kind, "steel")] as const),
 	...FOCUS_KINDS.map((kind) => [kind, focusIcon(kind, "steel")] as const),

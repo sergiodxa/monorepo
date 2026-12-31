@@ -11,6 +11,8 @@ import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Drawing } from "./item";
 import type { Palette } from "./sprite";
 
+import { DETAIL } from "./sprite";
+
 /** The color of a bitmap each key stands for, one letter each. */
 export type Keys<Color extends string = string> = Readonly<Record<string, Color>>;
 
@@ -63,4 +65,24 @@ function readerOf(palette: Palette): Reader {
 /** A drawing written as rows as a bitmap of the same size, with its colors named after their keys. */
 export function bitmapOf({ grid, palette }: Pick<Drawing, "grid" | "palette">): Bitmap {
 	return Bitmap.parse(grid, readerOf(palette)) as unknown as Bitmap;
+}
+
+/** A bitmap to show. */
+export interface Plate {
+	bitmap: Bitmap<any, any>;
+	/** Set when the bitmap already has two pixels for each unit; any other is enlarged to match. */
+	detail?: 2;
+}
+
+/** Something to show, as a bitmap or as rows of keys with their colors. */
+export type Art = Drawing | Plate;
+
+/** The bitmap of something to show, whichever way it is written. */
+export function flatOf(art: Art): Bitmap<any, any> {
+	return "bitmap" in art ? art.bitmap : bitmapOf(art);
+}
+
+/** The bitmap of something to show, with two pixels for each unit of the game. */
+export function detailedOf(art: Art): Bitmap<any, any> {
+	return art.detail === DETAIL ? flatOf(art) : flatOf(art).scale(DETAIL);
 }

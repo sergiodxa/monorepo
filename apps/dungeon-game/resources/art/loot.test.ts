@@ -12,6 +12,7 @@ import { DYES } from "~/app/services/game/look";
 
 import type { Drawing } from "./item";
 
+import { flatOf } from "./bitmap";
 import { ARROW_HIT, ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import {
@@ -88,12 +89,14 @@ test("a chest stays in its place as it opens and empties", () => {
 });
 
 test("an item on the floor keeps its icon inside a pale line, over a shadow", () => {
-	let lying = onFloor(LOOT_ICONS.ring);
-	let inside = lying.grid.slice(1, 17).map((row) => row.slice(1, 17).replaceAll("=", "."));
-
-	expectWhole(lying, 18, 20);
-	expect(inside).toEqual(LOOT_ICONS.ring.grid);
-	expect(lying.grid.join("")).toContain("=");
+	let { bitmap } = onFloor(LOOT_ICONS.ring);
+	let inside = bitmap.crop({ x: 1, y: 1, width: 16, height: 16 }).paint((_x, _y, color) => {
+		return color === "pale edge" ? null : undefined;
+	});
+	expect([bitmap.width, bitmap.height]).toEqual([18, 20]);
+	expect(inside.toImage()).toEqual(flatOf(LOOT_ICONS.ring).toImage());
+	expect(bitmap.get(9, 18)).toBe("floor shadow");
+	expect(bitmap.toJSON().colors).toContain("pale edge");
 });
 
 test("a fallen adventurer keeps their size once searched, and their blade is gone", () => {

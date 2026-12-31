@@ -28,6 +28,7 @@ import { MOUNTS } from "~/app/services/game/mounts/kinds";
 
 import type { HeldBy } from "./allies/index";
 import type { AllyLook } from "./allies/look";
+import type { Art } from "./bitmap";
 import type { FoeCoat } from "./foe";
 import type { ShieldMaterial } from "./gear";
 import type { FightPose, Outfit, Pose, View } from "./hero";
@@ -51,6 +52,7 @@ import type { HeldTrophy } from "./trophies";
 import type { FocusKind, Heft, HeldWeapon, Metal, Pull } from "./weapons";
 
 import { ALLY_LOOKS } from "./allies/index";
+import { detailedOf } from "./bitmap";
 import { breathe } from "./breathe";
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
@@ -82,7 +84,7 @@ import { FANG_BOW, HELD_FANGS } from "./pieces/fangs";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
-import { DETAIL, drawGrid, enlarge, showPixels, toPicture } from "./sprite";
+import { DETAIL, enlarge, showPixels, toPicture } from "./sprite";
 import * as stairs from "./stairs";
 import { Gallery } from "./strata/gallery";
 import { lookOf } from "./strata/paint";
@@ -134,9 +136,9 @@ export interface Wardrobe {
  * Renders a grid that belongs to the game's own art, which is known to be well formed. Figures and
  * what they carry are drawn at one pixel a unit and enlarged; the scenery comes at full detail.
  */
-async function render({ detail, grid, palette }: Drawing): Promise<Picture> {
+async function render(art: Art): Promise<Picture> {
 	await breathe();
-	return unwrap(await drawGrid(detail === 2 ? grid : enlarge(grid), palette));
+	return showPixels(detailedOf(art).toImage());
 }
 
 /** Paints a tilesheet when it is its turn. */
@@ -378,9 +380,9 @@ export interface Artwork {
 	/** The fallen adventurers, each before and after being searched. */
 	fallen: ReadonlyArray<Readonly<Record<"untouched" | "searched", Picture>>>;
 	/** An item on the floor by a name of its own, or null for the instant it takes to draw the first. */
-	dropped: (name: string, icon: () => Drawing) => Picture | null;
+	dropped: (name: string, icon: () => Art) => Picture | null;
 	/** A drawing as it is by a name of its own, or null for the instant it takes to draw the first. */
-	plain: (name: string, drawing: () => Drawing) => Picture | null;
+	plain: (name: string, drawing: () => Art) => Picture | null;
 	lights: Lights;
 	skeletons: FoePictures;
 	/** A guard off balance, by the side of the screen its shield arm is on. */

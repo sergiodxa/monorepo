@@ -1,56 +1,62 @@
 /**
- * Turns drawings written as grids of keys into the pixels of an image: cut to what is drawn, and enlarged by
+ * Turns drawings into the pixels of an image: cut to what is drawn, and enlarged by
  * whole pixels so the art stays sharp at the size a page shows it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Piece } from "~/resources/art/creatures/likeness";
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
+import type { Art } from "~/resources/art/bitmap";
 import type { Pixels } from "~/resources/art/sprite";
+
+import { flatOf } from "~/resources/art/bitmap";
 
 /** The longest side a picture can have, in pixels, which fits the box beside an article. */
 export const LONGEST = 264;
 
-/** The four bytes of a color written as `#rrggbb` or `#rrggbbaa`. */
-function bytesOf(color: string): number[] {
-	let value = Number.parseInt(color.slice(1).padEnd(8, "f"), 16);
-	return [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
+/** A drawing and the place of its upper left corner. */
+export type Layer = Art & { x: number; y: number };
+
+/** The layers over each other, on pixels that go as far as the last of them. */
+function pixelsOf(layers: ReadonlyArray<Layer>): Pixels {
+	let pieces = layers.map(({ x, y, ...art }) => {
+		let bitmap = flatOf(art);
+		return { bitmap, x: x + bitmap.anchor.x, y: y + bitmap.anchor.y };
+	});
+	let width = Math.max(...pieces.map(({ bitmap, x }) => x - bitmap.anchor.x + bitmap.width));
+	let height = Math.max(...pieces.map(({ bitmap, y }) => y - bitmap.anchor.y + bitmap.height));
+	return Bitmap.compose({ width, height }, pieces);
 }
 
-/** Every pixel the layers cover by its place, the later layers over the earlier. */
-function pixelsOf(layers: ReadonlyArray<Piece>): Array<{ x: number; y: number; color: number[] }> {
-	let placed = new Map<string, { x: number; y: number; color: number[] }>();
-	for (let { grid, palette, x: left, y: top } of layers) {
-		let colors = new Map(Object.entries(palette).map(([key, color]) => [key, bytesOf(color)]));
-		for (let [row, keys] of grid.entries()) {
-			for (let [column, key] of Array.from(keys).entries()) {
-				let color = colors.get(key);
-				let [x, y] = [left + column, top + row];
-				if (color !== undefined) placed.set(`${x},${y}`, { x, y, color });
-			}
-		}
+/** The sides of what is drawn on some pixels. */
+function boundsOf({ height, width }: Pixels, words: Uint32Array) {
+	let [left, top, right, bottom] = [width, height, 0, 0];
+	for (let [index, word] of words.entries()) {
+		if (word === 0) continue;
+		let [x, y] = [index % width, Math.floor(index / width)];
+		left = Math.min(left, x);
+		right = Math.max(right, x + 1);
+		top = Math.min(top, y);
+		bottom = y + 1;
 	}
-	return [...placed.values()];
+	return { left, top, columns: right - left, rows: bottom - top };
 }
 
 /** Paints layers over each other, as large as whole pixels let them be within {@link LONGEST}. */
-export function paintLayers(layers: ReadonlyArray<Piece>): Pixels {
+export function paintLayers(layers: ReadonlyArray<Layer>): Pixels {
 	let pixels = pixelsOf(layers);
-	let left = Math.min(...pixels.map(({ x }) => x));
-	let top = Math.min(...pixels.map(({ y }) => y));
-	let columns = Math.max(...pixels.map(({ x }) => x)) - left + 1;
-	let rows = Math.max(...pixels.map(({ y }) => y)) - top + 1;
+	let words = new Uint32Array(pixels.data.buffer);
+	let { columns, left, rows, top } = boundsOf(pixels, words);
 	let size = Math.max(1, Math.floor(LONGEST / Math.max(columns, rows)));
 	let [width, height] = [columns * size, rows * size];
-	let data = new Uint8ClampedArray(width * height * 4);
-	for (let { color, x, y } of pixels) {
-		for (let down = 0; down < size; down++) {
-			for (let across = 0; across < size; across++) {
-				let column = (x - left) * size + across;
-				data.set(color, (((y - top) * size + down) * width + column) * 4);
-			}
+	let data = new Uint32Array(width * height);
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			let from = (top + Math.floor(y / size)) * pixels.width + left + Math.floor(x / size);
+			data[y * width + x] = words[from]!;
 		}
 	}
-	return { width, height, data };
+	return { width, height, data: new Uint8ClampedArray(data.buffer) };
 }

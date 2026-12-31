@@ -6,11 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Bitmap } from "@sdxc/pixel-art";
 import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Plate } from "~/resources/art/bitmap";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { bitmapPaths, pathsOf } from "~/resources/art/paths";
@@ -22,7 +22,7 @@ export function px(count: number): string {
 
 namespace PixelIcon {
 	/** A drawing as a bitmap, or as rows of keys with their colors. */
-	export type Art = { bitmap: Bitmap<any, any> } | { grid: Grid; palette: Palette };
+	export type Art = Pick<Plate, "bitmap"> | { grid: Grid; palette: Palette };
 
 	export type Props = Art & {
 		/** What it says to a screen reader, for a drawing that is not repeated by a text beside it. */
