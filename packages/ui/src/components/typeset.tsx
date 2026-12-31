@@ -134,7 +134,7 @@ export namespace Typeset {
 	/**
 	 * Every native `<div>` attribute plus `mix`. `preset` defaults to
 	 * {@link DEFAULT_PRESET}; setting a `--ui-typeset-*` property directly
-	 * overrides it, and `data-not-typeset` opts a subtree out entirely.
+	 * overrides it, and `data-not-typeset` opts a subtree out, keeping only the space before it.
 	 */
 	export interface Props extends TagProps<"div"> {
 		/** Rhythm context. Defaults to {@link DEFAULT_PRESET}. */
@@ -217,6 +217,16 @@ export function Typeset(handle: Handle<Typeset.Props>) {
 						}),
 						when(
 							prose("& > * + *"),
+							raw({
+								marginBlockStart: "var(--ui-typeset-flow, 1.25em)",
+							}),
+						),
+						/**
+						 * An opted-out block still takes the flow's space before it. The rule weighs nothing,
+						 * so any margin the block sets for itself wins.
+						 */
+						when(
+							":where(& > * + [data-not-typeset])",
 							raw({
 								marginBlockStart: "var(--ui-typeset-flow, 1.25em)",
 							}),

@@ -8,6 +8,7 @@
  */
 
 import { render } from "@remix-run/component/test";
+import { raw } from "@sdxc/u/general";
 import { describe, expect, test } from "vitest";
 
 import { Callout } from "./callout.js";
@@ -102,6 +103,29 @@ describe("Typeset blocks", () => {
 		expect(gapBetween(figure, middle)).toBeCloseTo(28, 0);
 		expect(gapBetween(middle, callout)).toBeCloseTo(28, 0);
 		expect(gapBetween(callout, last)).toBeCloseTo(28, 0);
+	});
+
+	test("sets an opted-out block a paragraph's space below, unless it has a margin of its own", () => {
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		let { container } = render(
+			<Typeset size="16px">
+				<p data-probe="intro">Add your first check below.</p>
+				<div data-not-typeset="" data-probe="widget">
+					<p>First.</p>
+					<p data-probe="inner">Second.</p>
+				</div>
+				<div data-not-typeset="" data-probe="flush" mix={raw({ marginBlockStart: "0" })}>
+					Flush
+				</div>
+			</Typeset>,
+			{ container: host },
+		);
+		let probe = (name: string) => container.querySelector(`[data-probe=${name}]`)!;
+
+		expect(gapBetween(probe("intro"), probe("widget"))).toBeCloseTo(20, 0);
+		expect(gapBetween(probe("widget"), probe("flush"))).toBe(0);
+		expect(getComputedStyle(probe("inner")).marginBlockStart).toBe("0px");
 	});
 
 	test("starts flush when a figure opens the article", () => {
