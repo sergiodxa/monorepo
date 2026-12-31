@@ -147,6 +147,9 @@ export function play(canvas: HTMLCanvasElement, slime: Sprite, signal: AbortSign
 Make recolored and mirrored sprites once, before the loop, as `slimes` does. Each call to `recolor` or
 `map` makes new frames.
 
+The frames of a sprite are read-only, so what you painted stays right. To draw on one, call `clone()`
+first, or use `map`, which gives you a copy of each.
+
 ## Put it on the page
 
 A client entry loads the sprites and stops the loop when it leaves the page:

@@ -53,6 +53,9 @@ export function slime() {
 The `anchor` is the point that goes where you put the drawing. Here it is the floor under the slime,
 so a taller monster with its own anchor stands on the same floor.
 
+Drawing methods change the bitmap they are called on, `outline` included. Call `clone()` first to keep
+the original. `set` takes whole pixels and throws for `1.5`, while shapes go to the nearest pixel.
+
 ## Change its colors
 
 A palette lists only what it changes, so `red` keeps the eyes of `default`:
