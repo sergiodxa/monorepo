@@ -12,6 +12,8 @@ import type { RenderResult } from "@remix-run/component/test";
 import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { Carousel, CarouselSync } from "./carousel.js";
 
 import "../reset.css";
@@ -101,5 +103,15 @@ describe("Carousel with CarouselSync", () => {
 		await vi.waitFor(() =>
 			expect(feed.container.querySelector("#count")?.textContent).toBe("2 / 3"),
 		);
+	});
+});
+
+describe("Carousel right to left", () => {
+	test("points the previous arrow right and the next one left", () => {
+		rightToLeft();
+		mounted = mountPhotos();
+
+		expect(facing(mounted.$("[data-slot=previous] svg")!, "left")).toBe("right");
+		expect(facing(mounted.$("[data-slot=next] svg")!, "right")).toBe("left");
 	});
 });

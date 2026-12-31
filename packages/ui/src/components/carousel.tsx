@@ -22,6 +22,7 @@ import { bs, is, minIs, pi } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 
 import { carouselSync } from "../mixins/carousel-controls.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 import { Button } from "./button.js";
 
@@ -368,7 +369,7 @@ Carousel.Previous = function CarouselPrevious(handle: Handle<Carousel.PreviousPr
 				data-slot="previous"
 				mix={mergeMix([minIs(0), when("& > svg", [is(4), bs(4)])], mix)}
 			>
-				{children ?? <ChevronLeftIcon />}
+				{children ?? <ChevronLeftIcon mix={[mirrorInRtl()]} />}
 			</Button>
 		);
 	};
@@ -403,7 +404,7 @@ Carousel.Next = function CarouselNext(handle: Handle<Carousel.NextProps>) {
 				data-slot="next"
 				mix={mergeMix([minIs(0), when("& > svg", [is(4), bs(4)])], mix)}
 			>
-				{children ?? <ChevronRightIcon />}
+				{children ?? <ChevronRightIcon mix={[mirrorInRtl()]} />}
 			</Button>
 		);
 	};
