@@ -38,11 +38,8 @@ import {
 	getResolvedMoveDamage as getResolvedMoveDamageSystem,
 } from "./systems/damage";
 import {
-	applyDelayedAttacks as applyDelayedAttacksSystem,
-	applyEndOfTurnEffects as applyEndOfTurnEffectsSystem,
 	reconcileAfterTurn as reconcileAfterTurnSystem,
 	scheduleDelayedAttacks as scheduleDelayedAttacksSystem,
-	tickTurnEffects as tickTurnEffectsSystem,
 } from "./systems/end-of-turn";
 import { resolveMissingTargetEvents, resolveMoveEvents } from "./systems/move-resolution";
 import {
@@ -1274,10 +1271,6 @@ export class Battle {
 		}
 	}
 
-	private tickTurnEffects() {
-		tickTurnEffectsSystem(this.state);
-	}
-
 	private flattenEffects(effect: MoveEffect): MoveEffect[] {
 		if (effect.kind !== "compound") return [effect];
 
@@ -1790,10 +1783,6 @@ export class Battle {
 		);
 	}
 
-	private applyDelayedAttacks(): BattleEvent[] {
-		return applyDelayedAttacksSystem(this.createEndOfTurnContext());
-	}
-
 	private scheduleDelayedAttacks(
 		user: CombatantState,
 		userPosition: BattlePosition,
@@ -1838,10 +1827,6 @@ export class Battle {
 			user.volatile.rampageMoveSlot = null;
 			user.volatile.confusionTurns = 2;
 		}
-	}
-
-	private applyEndOfTurnEffects(): BattleEvent[] {
-		return applyEndOfTurnEffectsSystem(this.createEndOfTurnContext());
 	}
 
 	private getMoveHitCount(effects: MoveEffect[]): number {
