@@ -21,8 +21,8 @@ export interface TextFillerOptions {
 /** `{{path}}`, or a format before the path: `{{percent path}}`. */
 const PLACEHOLDER = /\{\{(?:(?<format>\w+) )?(?<path>[\w.-]+)\}\}/gu;
 
-/** Code of any length of fence, which shows what it holds. */
-const CODE = /(`+)[\s\S]*?\1/gu;
+/** A run of backticks, which opens code or closes it. */
+const BACKTICKS = /`+/gu;
 
 /** A number with at most two decimals, as the language writes it. */
 function written(value: number, language: string): string {
@@ -95,7 +95,31 @@ export function textFiller({
  * @returns The placeholders nothing answered, those shown as code left out
  */
 export function unfilled(text: string): string[] {
-	return Array.from(text.replace(CODE, "").matchAll(PLACEHOLDER), ([placeholder]) => placeholder);
+	return Array.from(withoutCode(text).matchAll(PLACEHOLDER), ([placeholder]) => placeholder);
+}
+
+/**
+ * Leaves out code, which shows what it holds. It ends at the first run of backticks as long as the one that
+ * opened it, or longer; a run nothing closes is text.
+ */
+function withoutCode(text: string): string {
+	let runs = Array.from(text.matchAll(BACKTICKS), ({ 0: { length }, index }) => ({
+		length,
+		index,
+	}));
+	let kept = "";
+	let from = 0;
+	for (let at = 0; at < runs.length; at++) {
+		let open = runs[at]!;
+		let closing = at + 1;
+		while (closing < runs.length && runs[closing]!.length < open.length) closing++;
+		let close = runs[closing];
+		if (!close) continue;
+		kept += text.slice(from, open.index);
+		from = close.index + close.length;
+		at = closing;
+	}
+	return kept + text.slice(from);
 }
 
 /**

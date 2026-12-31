@@ -9,6 +9,8 @@
 import { Color } from "@sdxc/color";
 import { isFailure } from "@sdxc/result";
 
+import { withoutComments } from "./css-comments.js";
+
 /** The two sets of colors a reader may ask for. */
 export type Scheme = "light" | "dark";
 
@@ -47,7 +49,7 @@ export interface ThemeColors {
  * @param classes - The classes of the wiki's outermost element, which a look declares its variables on
  */
 export function themeColors(stylesheet: string, classes: readonly string[]): ThemeColors {
-	let declarations = declarationsIn(stylesheet.replace(/\/\*[\s\S]*?\*\//g, ""), classes);
+	let declarations = declarationsIn(withoutComments(stylesheet), classes);
 
 	/** Replaces every `var()` of a declaration; `null` when one has no value and no fallback. */
 	function substitute(

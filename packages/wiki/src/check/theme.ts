@@ -19,6 +19,7 @@ import { hasMessage, templateFilters } from "../theme/template-data.js";
 
 import type { WikiProblem } from "./problems.js";
 
+import { withoutComments } from "./css-comments.js";
 import { problem } from "./problems.js";
 import { SAMPLE_SCREENS } from "./sample-screens.js";
 import { checkVariables } from "./template-variables.js";
@@ -108,7 +109,7 @@ function checkMessages(
 
 /** The wiki's custom properties a stylesheet reads with no fallback and never declares. */
 function undeclaredProperties(stylesheet: string): string[] {
-	let css = stylesheet.replace(/\/\*[\s\S]*?\*\//g, "");
+	let css = withoutComments(stylesheet);
 	let declared = new Set(Array.from(css.matchAll(/(--wiki-[\w-]+)\s*:/g), (match) => match[1]!));
 	let read = Array.from(css.matchAll(/var\(\s*(--wiki-[\w-]+)\s*\)/g), (match) => match[1]!);
 	return [...new Set(read)].filter((name) => !declared.has(name));

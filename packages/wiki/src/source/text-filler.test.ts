@@ -49,6 +49,22 @@ test("a placeholder shown as code is not one to fill", () => {
 	expect(unfilled("Write `{{path}}` or\n\n```md\n{{path}}\n```\n")).toEqual([]);
 });
 
+test.each([
+	["`` a ` {{path}} ``", []],
+	["```\n{{path}}\n````", []],
+	["an open ` and {{path}}", ["{{path}}"]],
+	["an open ``` then `code` and {{path}}", ["{{path}}"]],
+	["`a` {{path}} `b`", ["{{path}}"]],
+])("reads where the code of %j ends", (text, expected) => {
+	expect(unfilled(text)).toEqual(expected);
+});
+
+test("takes linear time over a long run of backticks", () => {
+	let start = performance.now();
+	expect(unfilled(`${"`".repeat(100_000)}a{{path}}`)).toEqual(["{{path}}"]);
+	expect(performance.now() - start).toBeLessThan(1000);
+});
+
 test("files are filled before they are read, their frontmatter included", async () => {
 	let source = files(
 		{ "/content/es/house.md": "---\ntitle: '{{name house}}'\n---\n\n{{house.share}}" },
