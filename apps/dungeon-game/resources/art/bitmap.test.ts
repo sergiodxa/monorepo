@@ -10,7 +10,7 @@ import { Bitmap } from "@sdxc/pixel-art/bitmap";
 import { expect, test } from "vitest";
 
 import { bitmapOf, colorsOf, rowsOf } from "./bitmap";
-import { bitmapPaths, pathsOf } from "./paths";
+import { bitmapPaths } from "./paths";
 
 test("rows go to a bitmap and back", () => {
 	let keys = { a: "edge", b: "shine" } as const;
@@ -27,8 +27,11 @@ test("a palette may name its colors with digits and have hundreds of them", () =
 	expect([...bitmap.toImage().data]).toEqual([1, 2, 3, 255, 0, 0, 0, 0, 10, 11, 12, 255]);
 });
 
-test("a bitmap has the same paths as its rows", () => {
+test("each color of a bitmap has a path with a rectangle for each of its runs", () => {
 	let grid = ["aab.", ".bba"];
 	let bitmap = Bitmap.parse(grid, { palettes: { default: { a: "#000", b: "#fff" } } });
-	expect(bitmapPaths(bitmap)).toEqual(pathsOf(grid));
+	expect([...bitmapPaths(bitmap)]).toEqual([
+		["a", "M0 0h2v1h-2zM3 1h1v1h-1z"],
+		["b", "M2 0h1v1h-1zM1 1h2v1h-2z"],
+	]);
 });

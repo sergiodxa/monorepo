@@ -161,9 +161,14 @@ ones say how the game does it today, which playtesting may still change.
   always play the same fight. Effects may use `Math.random`, because the engine never reads them.
 - MUST add a rule to the engine with a test that plays it through `step()`, and put its numbers in
   `balance.ts` with their unit.
-- MUST draw with grids of palette keys and near-black outlines at 16 by 24 pixels for a figure, in
-  the style of A Link to the Past; `drawings.test.ts` fails on a row of another length or a key without a
-  color.
+- MUST draw with the `Bitmap` and `Sprite` of `@sdxc/pixel-art`, with near-black outlines at 16 by 24 pixels for a figure, in
+  the style of A Link to the Past. A drawing by hand is `Bitmap.parse(rows, { palettes })`, which throws on a row of another length or a key without
+  a color; the same shape in other colors is one more palette, picked with `recolor`. A shape worked out by a rule (`Figure`, `Effect`, `Sketch`) builds rows and ends in a bitmap.
+- MUST give each sprite, with its bitmaps, a file of its own, and so each bitmap that belongs to no sprite, named after what it shows. The modules that used to hold
+  many only list them. What one rule draws in series, such as the slabs of a floor, is one family in one file.
+- MUST show a drawing as a `Plate` (`{ bitmap, detail? }`), and hand whatever draws it often the same bitmap each time, since its runs, its paths and its pixels are kept by bitmap: `recolor` once and keep the result.
+- MUST keep what a module works out as it loads small, since a floor waits for every module its painter imports: draw something costly the first time it is
+  asked for, and import only the drawings a place uses (`town/below.ts` is the town the dungeon uses).
 - MUST draw places (tiles, stairs, furniture, the campfire) at 32 pixels for each tile, twice the
   detail of figures, as bitmaps made with `tileset.ts`, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own. The lair of Tiamat and the dens of the
   dragons are the exception: something is painted over their tiles.

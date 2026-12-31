@@ -6,9 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Drawing } from "./item";
+import type { Plate } from "./bitmap";
 
 import { grain, Sketch } from "./sketch";
+import { drawn } from "./tileset";
 
 /** The size of the drawing, how far from its sides the hole is, and how high its round top starts. */
 const MOUTH = { width: 54, height: 52, stone: 9, arch: 27 } as const;
@@ -42,34 +43,36 @@ function insideAt(x: number, y: number, out: number): string {
 }
 
 /** The mouth, in the colors of the caves; each stratum gives it its own. */
-export const PASSAGE: Drawing = {
+export const PASSAGE: Plate = {
 	detail: 2,
-	grid: new Sketch(MOUTH.height, MOUTH.width)
-		.each((x, y) => {
-			let { along, out } = ringAt(x, y);
-			if (out < -0.5) return insideAt(x, y, out);
-			let place = along * STONES;
-			let stone = Math.min(STONES - 1, Math.floor(place));
-			let deep = MOUTH.stone - 0.5 - (grain(stone, 5, 157) < 0.5 ? 2 : 0);
-			if (out > deep) return null;
-			let within = Math.min(place - stone, stone + 1 - place) * 11;
-			if (within < 0.7 || out < 0.7 || out > deep - 1.2 || y === MOUTH.height - 1) return "o";
-			let isLit = x < MOUTH.width / 2 ? place - stone > 0.5 : place - stone < 0.5;
-			if (out > deep - 3) return isLit || y < MOUTH.arch ? "c" : "t";
-			if (out < 2.4) return "S";
-			return grain(x >> 1, y >> 1, 159) < 0.22 ? "t" : "s";
-		})
-		.grid(),
-	palette: {
-		2: "#2e2938",
-		3: "#453e4c",
-		4: "#5e5560",
-		o: "#1a1624",
-		c: "#b8b4d2",
-		s: "#8f8cab",
-		t: "#716d90",
-		S: "#504c6c",
-		W: "#1f1b30",
-		d: "#0c0916",
-	},
+	bitmap: drawn(
+		new Sketch(MOUTH.height, MOUTH.width)
+			.each((x, y) => {
+				let { along, out } = ringAt(x, y);
+				if (out < -0.5) return insideAt(x, y, out);
+				let place = along * STONES;
+				let stone = Math.min(STONES - 1, Math.floor(place));
+				let deep = MOUTH.stone - 0.5 - (grain(stone, 5, 157) < 0.5 ? 2 : 0);
+				if (out > deep) return null;
+				let within = Math.min(place - stone, stone + 1 - place) * 11;
+				if (within < 0.7 || out < 0.7 || out > deep - 1.2 || y === MOUTH.height - 1) return "o";
+				let isLit = x < MOUTH.width / 2 ? place - stone > 0.5 : place - stone < 0.5;
+				if (out > deep - 3) return isLit || y < MOUTH.arch ? "c" : "t";
+				if (out < 2.4) return "S";
+				return grain(x >> 1, y >> 1, 159) < 0.22 ? "t" : "s";
+			})
+			.grid(),
+		{
+			2: "#2e2938",
+			3: "#453e4c",
+			4: "#5e5560",
+			o: "#1a1624",
+			c: "#b8b4d2",
+			s: "#8f8cab",
+			t: "#716d90",
+			S: "#504c6c",
+			W: "#1f1b30",
+			d: "#0c0916",
+		},
+	),
 };

@@ -11,10 +11,8 @@ import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Dye, Skin } from "~/app/services/game/look";
 import type { GearMaterials } from "~/app/services/game/types";
 
-import type { Drawing } from "./item";
-import type { Grid } from "./sprite";
+import type { Plate } from "./bitmap";
 
-import { rowsOf } from "./bitmap";
 import { BREASTPLATE_ICON } from "./gear/icons/breastplate";
 import { COIN_ICON } from "./gear/icons/coin";
 import { CRYSTAL_ICON } from "./gear/icons/crystal";
@@ -59,53 +57,46 @@ export const SHIELDS = {
 	orichalcum: ORICHALCUM_SHIELD,
 } as const satisfies Record<ShieldMaterial, Bitmap<any, any>>;
 
-/** The rows of a bitmap whose colors are named with one letter, which are the keys of its rows. */
-function lettersOf(bitmap: Bitmap<any, any>): Grid {
-	return rowsOf(bitmap, Object.fromEntries(Object.keys(bitmap.colors).map((key) => [key, key])));
-}
+/** The icon of each armor, which a dye paints. */
+const ARMORS = { leather: JERKIN_ICON, iron: BREASTPLATE_ICON, steel: SUIT_ICON } as const;
 
-/** An icon as rows and colors, for whoever still puts icons together from them. */
-function written(bitmap: Bitmap<any, any>): Drawing {
-	return { grid: lettersOf(bitmap), palette: bitmap.colors };
-}
+/** The icons already painted, by what they are and their paint, so each is drawn from the same bitmap every time. */
+const PAINTED = new Map<string, Plate>();
 
-/** The icon of each armor and its rows, which are the same in any paint. */
-const ARMORS = {
-	leather: { icon: JERKIN_ICON, grid: lettersOf(JERKIN_ICON) },
-	iron: { icon: BREASTPLATE_ICON, grid: lettersOf(BREASTPLATE_ICON) },
-	steel: { icon: SUIT_ICON, grid: lettersOf(SUIT_ICON) },
-} as const satisfies Record<GearMaterials["armor"], unknown>;
+/** The icon kept under a name, painted the first time it is asked for. */
+function painted(name: string, paint: () => Bitmap<any, any>): Plate {
+	let icon = PAINTED.get(name) ?? { bitmap: paint() };
+	PAINTED.set(name, icon);
+	return icon;
+}
 
 /** The icon of an armor, painted in a dye's two colors or in those of its material. */
-export function armorIcon(material: GearMaterials["armor"], paint: Dye | null): Drawing {
-	let { grid, icon } = ARMORS[material];
-	return { grid, palette: icon.recolor(paint ?? "default").colors };
+export function armorIcon(material: GearMaterials["armor"], paint: Dye | null): Plate {
+	let worn = paint ?? ("default" as const);
+	return painted(`${material} ${worn}`, () => ARMORS[material].recolor(worn));
 }
 
-/** The rows of the fist, which are the same in any skin. */
-const FIST = lettersOf(FIST_ICON);
-
 /** The icon of bare hands, for the place of a sword that is gone. */
-export function fistIcon(skin: Skin): Drawing {
-	return { grid: FIST, palette: FIST_ICON.recolor(skin).colors };
+export function fistIcon(skin: Skin): Plate {
+	return painted(`fist ${skin}`, () => FIST_ICON.recolor(skin));
 }
 
 /** Every icon that is the same for all characters, by what it is. */
 export const ICONS = {
-	"sword-iron": written(SWORD_ICON),
-	"sword-steel": written(SWORD_ICON.recolor("steel")),
-	"sword-orichalcum": written(GREAT_SWORD_ICON),
+	"sword-iron": { bitmap: SWORD_ICON },
+	"sword-steel": { bitmap: SWORD_ICON.recolor("steel") },
+	"sword-orichalcum": { bitmap: GREAT_SWORD_ICON },
 	"armor-leather": armorIcon("leather", null),
 	"armor-iron": armorIcon("iron", null),
 	"armor-steel": armorIcon("steel", null),
-	"shield-wood": written(WOOD_SHIELD_ICON),
-	"shield-iron": written(IRON_SHIELD_ICON),
-	"shield-steel": written(STEEL_SHIELD_ICON),
-	"shield-orichalcum": written(ORICHALCUM_SHIELD_ICON),
-	coin: written(COIN_ICON),
-	crystal: written(CRYSTAL_ICON),
-	potion: written(POTION_ICON),
-	mana: written(MANA_POTION_ICON),
-	stamina: written(STAMINA_POTION_ICON),
-	stone: written(STONE_ICON),
-} as const satisfies Record<string, Drawing>;
+	"shield-wood": { bitmap: WOOD_SHIELD_ICON },
+	"shield-iron": { bitmap: IRON_SHIELD_ICON },
+	"shield-steel": { bitmap: STEEL_SHIELD_ICON },
+	"shield-orichalcum": { bitmap: ORICHALCUM_SHIELD_ICON },
+	coin: { bitmap: COIN_ICON },
+	crystal: { bitmap: CRYSTAL_ICON },
+	potion: { bitmap: POTION_ICON },
+	mana: { bitmap: MANA_POTION_ICON },
+	stamina: { bitmap: STAMINA_POTION_ICON },
+	stone: { bitmap: STONE_ICON },
+} as const satisfies Record<string, Plate>;

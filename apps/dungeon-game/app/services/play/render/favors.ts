@@ -16,7 +16,10 @@ import { wardOf } from "~/app/services/game/gods";
 import { isSentry } from "~/app/services/game/growing";
 import { FIELD, THEFT } from "~/app/services/game/growth/balance";
 import { LIGHTS } from "~/resources/art/ascension";
+import { RUNE } from "~/resources/art/signs/rune";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
+
+import { fillBitmap } from "../fill-bitmap";
 
 import type { Brush, Scene, Standing } from "./scene";
 
@@ -145,9 +148,6 @@ export function drawWoven({ context }: Brush, { effects, game }: Scene): void {
 	context.restore();
 }
 
-/** The rune Odin leaves over a foe, as the pixels of each of its rows that are lit. */
-const RUNE = ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"] as const;
-
 /** Draws over each foe the rune that waits to be read, which blinks as it is about to go. */
 export function drawInscribed({ context }: Brush, { effects, game, time }: Scene): void {
 	if (game.travel !== null) return;
@@ -158,12 +158,7 @@ export function drawInscribed({ context }: Brush, { effects, game, time }: Scene
 		let from = { x: snap(foe.x) - 2, y: snap(foe.y - 34) };
 		context.fillStyle = LIGHTS.odin[2];
 		context.fillRect(from.x - 2, from.y - 2, 9, 10);
-		context.fillStyle = LIGHTS.odin[1];
-		for (let [down, row] of RUNE.entries()) {
-			for (let across = 0; across < row.length; across++) {
-				if (row[across] === "#") context.fillRect(from.x + across, from.y + down, 1, 1);
-			}
-		}
+		fillBitmap(context, RUNE, { ...from, color: LIGHTS.odin[1] });
 	}
 	context.restore();
 }

@@ -10,42 +10,15 @@ import type { Vector } from "~/app/services/game/types";
 
 import { featsOf } from "~/app/services/game/named/feats";
 import { powerWith } from "~/app/services/game/named/using";
+import { LIGHT_HEAD } from "~/resources/art/signs/light-head";
 import { snap } from "~/resources/art/sprite";
 import { mix, OUTLINE, TONES } from "~/resources/art/tiamat/colors";
+
+import { fillBitmap } from "../fill-bitmap";
 
 import type { Brush, Scene } from "./scene";
 
 import { drawHero } from "./hero";
-
-/** A head that looks to the right, with its jaws closed and open: horns, light, body, shadow, eye and teeth. */
-const HEADS = {
-	calm: [
-		".oo...............",
-		"ohho..............",
-		".ohhoo............",
-		"..ohhoooo.........",
-		".ooolllllooo......",
-		"ohholbbelbllooooo.",
-		".oolbbbbbbbbllllbo",
-		"..obbbbbbbbbbbbbso",
-		"..osbbbwsssssssso.",
-		"..osssooooooooooo.",
-		"...ooo............",
-	],
-	open: [
-		".oo...............",
-		"ohho.......oooo...",
-		".ohhoo..oooolllo..",
-		"..ohhoooollllbbbo.",
-		".ooolllllbbbbsso..",
-		"ohholbbelbbwowo...",
-		".oolbbbbbooo......",
-		"..obbbbbsoowowo...",
-		"..osbbbbbbbbbbso..",
-		"..ossssssssssso...",
-		"...ooooooooooo....",
-	],
-} as const;
 
 /** The point of a head its neck reaches, from its upper left corner. */
 const NAPE = { x: 5, y: 7 } as const;
@@ -82,6 +55,18 @@ const COLORS = TONES.map(([light, body, shadow, eye]) => ({
 	w: "#ffffff",
 }));
 
+/** A head in the colors of one of them, looking to each side. */
+function sidesOf(frame: "calm" | "open", colors: (typeof COLORS)[number]) {
+	let right = LIGHT_HEAD.frame(frame).recolor(colors);
+	return { right, left: right.flipX() };
+}
+
+/** The five heads with their jaws closed and open, ready to draw. */
+const HEADS = COLORS.map((colors) => ({
+	calm: sidesOf("calm", colors),
+	open: sidesOf("open", colors),
+}));
+
 /** A point some way from one to another. */
 function between(from: Vector, to: Vector, share: number): Vector {
 	return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
@@ -113,16 +98,11 @@ function drawNeck({ context }: Brush, from: Vector, to: Vector, colors: (typeof 
 function drawHead(
 	{ context }: Brush,
 	{ x, y }: Vector,
-	{ colors, isLeft, isOpen }: { colors: (typeof COLORS)[number]; isLeft: boolean; isOpen: boolean },
+	{ head, isLeft, isOpen }: { head: (typeof HEADS)[number]; isLeft: boolean; isOpen: boolean },
 ): void {
-	for (let [down, row] of HEADS[isOpen ? "open" : "calm"].entries()) {
-		for (let [across, key] of Array.from(row).entries()) {
-			if (key === ".") continue;
-			context.fillStyle = colors[key as keyof typeof colors];
-			let column = isLeft ? NAPE.x - across : across - NAPE.x;
-			context.fillRect(snap(x) + column, snap(y) - NAPE.y + down, 1, 1);
-		}
-	}
+	let { left, right } = isOpen ? head.open : head.calm;
+	let from = isLeft ? NAPE.x - right.width + 1 : -NAPE.x;
+	fillBitmap(context, isLeft ? left : right, { x: snap(x) + from, y: snap(y) - NAPE.y });
 }
 
 /** Draws a spark for each element the hits have taken since the heads last came out. */
@@ -173,7 +153,11 @@ export function drawLightHeads(brush: Brush, scene: Scene): void {
 		let isLeft = prey === null || reach === 0 ? aside < 0 : prey.x < x;
 		let colors = COLORS[index]!;
 		drawNeck(brush, chest, at, colors);
-		drawHead(brush, at, { colors, isLeft, isOpen: reach > 0 || (since < 0 && since > -0.15) });
+		drawHead(brush, at, {
+			head: HEADS[index]!,
+			isLeft,
+			isOpen: reach > 0 || (since < 0 && since > -0.15),
+		});
 	}
 	context.restore();
 	drawHero(brush, scene);

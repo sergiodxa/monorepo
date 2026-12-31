@@ -7,8 +7,8 @@
  */
 
 import type { Foe, Vector } from "~/app/services/game/types";
-import type { Grid, Palette } from "~/resources/art/sprite";
 
+import { HAND } from "~/resources/art/signs/hand";
 import { DETAIL, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../bubbles";
@@ -17,7 +17,7 @@ import type { Fellow } from "../company-view";
 import { headOf } from "../bubbles";
 import { barOf } from "../company-hud";
 import { fellowsOf, isGone, spotOf } from "../company-view";
-import { paint } from "../hud";
+import { paintArt } from "../hud";
 import { write } from "../lettering";
 import { boxOf, linesOf, placeWords, WORDS } from "../speech";
 
@@ -201,26 +201,6 @@ function drawPaper(
 	}
 }
 
-/** The sign of a call for help: an open hand. */
-const HAND: Grid = [
-	"......oooo......",
-	"...ooowowoo.....",
-	"...owowowowo....",
-	"...owowowowo....",
-	"...owowowowooo..",
-	"...owowowowowo..",
-	"...owwwwwwwowo..",
-	"...owwwwwwwwwo..",
-	"...owwwwwwwwo...",
-	"....owwwwwwwo...",
-	"....owwwwwwo....",
-	".....owwwwwo....",
-	".....oooooo.....",
-];
-
-/** The colors of the hand. */
-const HAND_PAINT: Palette = { o: "#1a1624", w: "#fff6e0" };
-
 /** The sign: its size, how high over the feet it goes, and how far inside the window it waits. */
 const SIGN = { width: 14, height: 16, over: 40, edge: 14, top: 46, bottom: 34, bar: 2 } as const;
 
@@ -296,7 +276,7 @@ function drawCall(
 	context.fillRect(x, y, width, height);
 	context.fillStyle = Math.sin(time * 7) > 0 ? CALL.loud : CALL.calm;
 	context.fillRect(x + 1, y, width - 2, height - 4);
-	paint(context, HAND, HAND_PAINT, x + 3, y + 2.5);
+	paintArt(context, { bitmap: HAND }, x + 3, y + 2.5);
 	let bar = barOf(fellow);
 	context.fillStyle = CALL.empty;
 	context.fillRect(x + 1, y + height - 3, width - 2, SIGN.bar);

@@ -12,7 +12,7 @@ import type { Plate } from "./bitmap";
 import type { Drawing } from "./item";
 import type { Pixels } from "./sprite";
 
-import { bitmapOf, flatOf } from "./bitmap";
+import { bitmapOf } from "./bitmap";
 
 /** Clear pixels of a size. */
 export function clearPixels(width: number, height: number): Pixels {
@@ -29,7 +29,7 @@ export function imprint(
 	return Bitmap.compose(
 		size,
 		pieces.map(({ x, y, ...art }) => {
-			let bitmap = flatOf(art);
+			let bitmap = "bitmap" in art ? art.bitmap : bitmapOf(art);
 			return { bitmap, x: x + bitmap.anchor.x, y: y + bitmap.anchor.y };
 		}),
 	);

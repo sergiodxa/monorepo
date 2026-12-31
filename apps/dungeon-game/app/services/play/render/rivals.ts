@@ -11,10 +11,12 @@ import type { Foe } from "~/app/services/game/types";
 
 import { isAwake } from "~/app/services/game/foes";
 import { rivalOf } from "~/app/services/game/rivals/rivals";
+import { SKULL } from "~/resources/art/signs/skull";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../bubbles";
 
+import { fillBitmap } from "../fill-bitmap";
 import { grownBy } from "../foe-size";
 import { iconFor } from "../items";
 import { widthOf, write } from "../lettering";
@@ -26,9 +28,6 @@ import { scaleOf } from "./creatures";
 import { nameOf } from "./loot";
 import { isCreature } from "./studio";
 import { middleOf, TITLED, titleNow, writeTitle } from "./titles";
-
-/** A skull, one for each time the rival won. */
-const SKULL = [".###.", "#.#.#", "#####", ".#.#."];
 
 /** The color of the name by its rank, brighter as it grows, and the edge of everything here. */
 const PAINT = {
@@ -109,7 +108,7 @@ function isNamed({ hero }: Pick<Scene["game"], "hero">, foe: Foe): boolean {
 
 /** The baseline of a name over a foe, higher when its title goes under it. */
 function baselineFor(top: number, title: string | null): number {
-	let over = SKULL.length + ROW.under * 2 + (title === null ? 0 : TITLED.row);
+	let over = SKULL.height + ROW.under * 2 + (title === null ? 0 : TITLED.row);
 	return Math.max(EDGE, Math.round(top) - over);
 }
 
@@ -136,7 +135,7 @@ export function nameArea(
 		left: middle - half,
 		top: baseline - ROW.letters,
 		right: middle + half,
-		bottom: baseline + (title === null ? 0 : TITLED.row) + ROW.under + SKULL.length,
+		bottom: baseline + (title === null ? 0 : TITLED.row) + ROW.under + SKULL.height,
 	};
 }
 
@@ -157,23 +156,18 @@ export function drawName(brush: Brush, scene: Scene, foe: Foe, top: number): voi
 	let draw = (x: number, y: number) => {
 		write(context, name, left + x, baseline + y);
 	};
-	let mark = (x: number, y: number) => {
+	let mark = (x: number, y: number, color: string) => {
 		for (let one = 0; one < rank; one++) {
-			for (let [line, keys] of SKULL.entries()) {
-				for (let [column, key] of Array.from(keys).entries()) {
-					if (key !== "#") continue;
-					context.fillRect(skulls + one * ROW.skull + column + x, row + ROW.under + line + y, 1, 1);
-				}
-			}
+			let at = { x: skulls + one * ROW.skull + x, y: row + ROW.under + y };
+			fillBitmap(context, SKULL, { ...at, color });
 		}
 	};
 	context.fillStyle = PAINT.edge;
 	for (let { x, y } of AROUND) {
 		draw(x, y);
-		mark(x, y);
+		mark(x, y, PAINT.edge);
 	}
 	context.fillStyle = PAINT.ranks[rank - 1]!;
 	draw(0, 0);
-	context.fillStyle = PAINT.skull;
-	mark(0, 0);
+	mark(0, 0, PAINT.skull);
 }

@@ -6,10 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Drawing } from "./item";
+import type { Plate } from "./bitmap";
 import type { Palette } from "./sprite";
 
 import { band, Sketch } from "./sketch";
+import { drawn } from "./tileset";
 
 /** Fire from its heart to its edge. */
 export const FIRE_COLORS: Palette = { w: "#fff2b0", f: "#ffc444", r: "#f47c2c", R: "#b83c28" };
@@ -108,11 +109,10 @@ const BEFORE: ReadonlyArray<ReadonlyArray<Tongue>> = [
 function drawMoments(
 	moments: ReadonlyArray<ReadonlyArray<Tongue>>,
 	height: number,
-): ReadonlyArray<Drawing> {
+): ReadonlyArray<Plate> {
 	return moments.map((tongues) => ({
 		detail: 2,
-		grid: burn(new Sketch(height, 44), tongues).grid(),
-		palette: PALETTE,
+		bitmap: drawn(burn(new Sketch(height, 44), tongues), PALETTE),
 	}));
 }
 

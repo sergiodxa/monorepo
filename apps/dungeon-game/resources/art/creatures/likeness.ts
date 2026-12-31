@@ -15,7 +15,6 @@ import { flatOf } from "../bitmap";
 import { BAT_FRAMES } from "../foe/bat";
 import { SKELETON } from "../foe/skeleton";
 import { BONE_SHIELD, BOW, RUSTY_BLADE } from "../item";
-import { asRows } from "../rows";
 
 import { drawCreature, momentOf, POSES } from "./creature";
 
@@ -42,12 +41,9 @@ function bones(frame: number): Piece {
 const FIRST: Readonly<Record<FirstSpecies, (frame: number) => Piece[]>> = {
 	skeleton: (frame) => [
 		bones(frame),
-		{ ...asRows(RUSTY_BLADE), x: HANDS.right[0] - 2, y: HANDS.right[1] - 2 + frame },
+		{ ...RUSTY_BLADE, x: HANDS.right[0] - 2, y: HANDS.right[1] - 2 + frame },
 	],
-	archer: (frame) => [
-		bones(frame),
-		{ ...asRows(BOW), x: HANDS.right[0], y: HANDS.right[1] - 5 + frame },
-	],
+	archer: (frame) => [bones(frame), { ...BOW, x: HANDS.right[0], y: HANDS.right[1] - 5 + frame }],
 	bat: (frame) => [{ bitmap: BAT_FRAMES[frame]!, x: 0, y: 0 }],
 	guard: (frame) => [
 		{
@@ -56,7 +52,7 @@ const FIRST: Readonly<Record<FirstSpecies, (frame: number) => Piece[]>> = {
 			y: HANDS.left[1] - 10 + frame,
 		},
 		bones(frame),
-		{ ...asRows(BONE_SHIELD), x: 5, y: 10 + frame },
+		{ ...BONE_SHIELD, x: 5, y: 10 + frame },
 	],
 };
 

@@ -48,8 +48,7 @@
 ## Consequences
 
 - `dungeon-builder` draws with the package, and its sheets came out identical.
-- `dungeon-game` keeps its own helpers, which some 400 files import. A test draws its art with the
-  package and compares every pixel, so a later move starts from a known result.
+- `dungeon-game` draws with the package too ([ADR-006](./dungeon-game/ADR-006-drawings-are-bitmaps.md)).
 - Colors are read once per object, so changing a `palettes` object after using it throws.
 - A bitmap has at most 65,535 colors. Keeping two bytes for every bitmap, and not only for those
   that need them, lets an engine compile its loops for one kind of memory; mixing both was seven

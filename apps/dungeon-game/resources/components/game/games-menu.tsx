@@ -19,6 +19,7 @@ import { levelOf } from "~/app/services/game/growth/layers";
 import { atMost, NARROW } from "~/app/services/play/page";
 import { isOpenable } from "~/app/services/play/slots";
 import { KEEPER } from "~/resources/art/keeper";
+import { BIN } from "~/resources/art/menus/bin";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer } from "./menu";
@@ -30,19 +31,6 @@ const BUST = { width: 28, height: 26, x: 2, y: 4 } as const;
 
 /** The size of a figure without what stands around its head, in pixels of its drawing. */
 const FIGURE = { width: 32, height: 48 } as const;
-
-/** The bin that deletes a game. */
-const BIN = [
-	"...ooo...",
-	".ooooooo.",
-	".........",
-	".ooooooo.",
-	".o.o.o.o.",
-	".o.o.o.o.",
-	".o.o.o.o.",
-	".o.o.o.o.",
-	".ooooooo.",
-];
 
 namespace Bust {
 	export interface Props {
@@ -223,7 +211,7 @@ function PlaceRow(handle: Handle<PlaceRow.Props>) {
 							"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
 						})}
 					>
-						<PixelIcon grid={BIN} palette={{ o: "currentColor" }} />
+						<PixelIcon bitmap={BIN} isInked />
 					</button>
 				) : null}
 			</div>

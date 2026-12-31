@@ -14,41 +14,24 @@ import { guardReady } from "~/app/services/game/named/named";
 import { preyOf } from "~/app/services/game/named/ravens";
 import { powerWith } from "~/app/services/game/named/using";
 import { completeSet } from "~/app/services/game/sets/sets";
+import { LOST_MARK } from "~/resources/art/signs/lost-mark";
+import { RAVEN } from "~/resources/art/signs/raven";
 import { snap } from "~/resources/art/sprite";
+
+import { fillBitmap } from "../fill-bitmap";
 
 import type { Brush, Scene } from "./scene";
 
 import { drawRim } from "./marks";
 
-/** A raven with its wings up and with them down, looking to the right. */
-const RAVENS = [
-	[
-		"#.......#.",
-		"##.....##.",
-		".##...##..",
-		"..#ff##...",
-		"..#####e#.",
-		".######oo.",
-		"##.###....",
-	],
-	[
-		"..........",
-		"..........",
-		"..####....",
-		".#ff###e#.",
-		"########oo",
-		"##.###....",
-		"#...#.....",
-	],
-] as const;
+/** A frame of a raven looking to each side. */
+function sidesOf(frame: "up" | "down") {
+	let right = RAVEN.frame(frame);
+	return { right, left: right.flipX() };
+}
 
-/** The black of a raven, the blue of its feathers, its eye and its beak. */
-const FEATHERS: Readonly<Record<string, string>> = {
-	"#": "#1c2148",
-	f: "#6c82c4",
-	e: "#ffe070",
-	o: "#a8a8b8",
-};
+/** Each frame of the ravens, ready to draw. */
+const RAVENS = { up: sidesOf("up"), down: sidesOf("down") } as const;
 
 /** Seconds a raven takes to go to whoever it pecks, and to come back. */
 const FLIES = 0.3;
@@ -59,15 +42,8 @@ function drawRaven(
 	{ x, y }: Vector,
 	{ isFlapped, isLeft }: { isFlapped: boolean; isLeft: boolean },
 ): void {
-	for (let [down, row] of RAVENS[isFlapped ? 1 : 0].entries()) {
-		for (let across = 0; across < row.length; across++) {
-			let color = FEATHERS[row[across]!];
-			if (color === undefined) continue;
-			context.fillStyle = color;
-			let column = isLeft ? row.length - 1 - across : across;
-			context.fillRect(snap(x) - 5 + column, snap(y) - 4 + down, 1, 1);
-		}
-	}
+	let raven = RAVENS[isFlapped ? "down" : "up"];
+	fillBitmap(context, isLeft ? raven.left : raven.right, { x: snap(x) - 5, y: snap(y) - 4 });
 }
 
 /** Draws the two ravens around the head of the character, one of them on its way to a marked foe. */
@@ -93,22 +69,13 @@ export function drawRavens(brush: Brush, { effects, game, time }: Scene): void {
 	}
 }
 
-/** The mark over a foe that lost sight of the character, its outline and its light. */
-const LOST_MARK = ["#####", "#ooo#", "###o#", " #o##", " ###", " #o#", " ###"] as const;
-
 /** Draws a mark over every foe the set of Neith keeps from seeing the character. */
 export function drawLost({ context }: Brush, { effects, game, time }: Scene): void {
 	if (completeSet(game.progress.gear) !== "neith") return;
 	for (let foe of game.room.foes) {
 		if (!isLost(foe) || isBeaten(foe) || isUnseen(foe)) continue;
 		let lifts = effects.calm ? 0 : Math.round(Math.sin(time * 5 + foe.id));
-		for (let [down, row] of LOST_MARK.entries()) {
-			for (let [across, key] of Array.from(row).entries()) {
-				if (key === " ") continue;
-				context.fillStyle = key === "o" ? "#d8f0c8" : "#18281c";
-				context.fillRect(snap(foe.x) - 2 + across, snap(foe.y) - 38 + down + lifts, 1, 1);
-			}
-		}
+		fillBitmap(context, LOST_MARK, { x: snap(foe.x) - 2, y: snap(foe.y) - 38 + lifts });
 	}
 }
 

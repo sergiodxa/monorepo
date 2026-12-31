@@ -16,7 +16,7 @@ import type { Drawing } from "./item";
 import type { Act, Facing } from "./wield";
 
 import { fightFrames, heroFrames, heroPalette } from "./hero";
-import { ARROWS, BOWS, FIST, METALS, WEAPON_KINDS, WEAPONS } from "./weapons";
+import { ARROWS, BOWS, fistIn, METALS, WEAPON_KINDS, WEAPONS } from "./weapons";
 import { GRIPS, stanceOf } from "./wield";
 
 const FACINGS: Facing[] = ["down", "up", "left", "right"];
@@ -59,7 +59,7 @@ describe("the poses of a fight", () => {
 			let look = { ...DEFAULT_LOOK, hair };
 			let outfit = { head: material, body: material, feet: material, hands: material };
 			let palette = heroPalette(look, outfit);
-			expectWhole({ grid: FIST, palette });
+			expectWhole(writtenOf({ bitmap: fistIn(palette) }));
 			for (let views of Object.values(fightFrames(look, outfit))) {
 				for (let grid of Object.values(views).flat()) {
 					expectWhole({ grid, palette });

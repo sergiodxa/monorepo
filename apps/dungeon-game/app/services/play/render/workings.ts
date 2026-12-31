@@ -10,8 +10,11 @@ import type { Working } from "~/app/services/game/named/workings";
 import type { Vector } from "~/app/services/game/types";
 
 import { featsOf } from "~/app/services/game/named/feats";
+import { NOTE } from "~/resources/art/signs/note";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows/blow-radius";
 import { snap } from "~/resources/art/sprite";
+
+import { fillBitmap } from "../fill-bitmap";
 
 import type { Brush, Scene, Standing } from "./scene";
 
@@ -346,9 +349,6 @@ export function drawWards({ context }: Brush, { effects, game, time }: Scene): v
 	context.restore();
 }
 
-/** The pixels of a note, row by row. */
-const NOTE = ["..##", "..#.", "..#.", "###.", "###."] as const;
-
 /** Draws the notes that climb over each foe that dances. */
 export function drawNotes({ context }: Brush, { effects, game, time }: Scene): void {
 	context.save();
@@ -361,12 +361,7 @@ export function drawNotes({ context }: Brush, { effects, game, time }: Scene): v
 				y: snap(foe.y - 24 - up * 12),
 			};
 			context.globalAlpha = Math.min(1, (1 - up) * 2);
-			context.fillStyle = paint;
-			for (let [down, row] of NOTE.entries()) {
-				for (let across = 0; across < row.length; across++) {
-					if (row[across] === "#") context.fillRect(from.x + across, from.y + down, 1, 1);
-				}
-			}
+			fillBitmap(context, NOTE, { ...from, color: paint });
 		}
 	}
 	context.restore();

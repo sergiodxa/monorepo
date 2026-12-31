@@ -324,17 +324,19 @@ test("every branch has a round emblem of its own, which no icon of a spell looks
 	let shape = (grid: Grid) => grid.join("\n").replaceAll(/[^.\n]/g, "#");
 	let fields = Object.values(EMBLEMS).map(({ colors }) => colors.field);
 	let seals = Object.values(EMBLEMS).map(flatten);
+	let [seal] = Object.values(EMBLEMS);
 	for (let { grid, palette } of seals) expectWhole(grid, palette, { width: 16, height: 16 });
 
 	expect(new Set(seals.map(({ grid }) => shape(grid))).size).toBe(1);
 	expect(new Set(seals.map(({ grid }) => grid.join("\n"))).size).toBe(seals.length);
 	expect(new Set(fields).size).toBe(seals.length);
 	let icons = Object.values(SPELL_ICONS).map((icon) => outlineOf(icon));
-	expect(icons).not.toContain(outlineOf(seals[0]!));
+	expect(icons).not.toContain(outlineOf({ bitmap: seal! }));
 });
 
 test("the levels of a start tell apart by how many steps are empty, before any color", () => {
-	let empty = Object.values(START_LEVEL_ICONS).map(({ grid, palette }) => {
+	let empty = Object.values(START_LEVEL_ICONS).map(({ bitmap }) => {
+		let { grid, palette } = writtenOf(bitmap);
 		expectWhole(grid, palette, { width: 16, height: 16 });
 		return grid.join("").replaceAll(/[^e]/g, "").length;
 	});
@@ -344,10 +346,8 @@ test("the levels of a start tell apart by how many steps are empty, before any c
 });
 
 test("the flames of a foe on fire are whole and wide enough to wrap it", () => {
-	for (let { grid, palette } of FLAMES_BEHIND)
-		expectWhole(grid, palette, { width: 44, height: 64 });
-	for (let { grid, palette } of FLAMES_BEFORE)
-		expectWhole(grid, palette, { width: 44, height: 28 });
+	for (let flames of FLAMES_BEHIND) expectPainted(flames, { width: 44, height: 64 });
+	for (let flames of FLAMES_BEFORE) expectPainted(flames, { width: 44, height: 28 });
 });
 
 test("every item is whole", () => {
@@ -481,7 +481,7 @@ describe("the animals to ride", () => {
 				}
 			}
 		}
-		let face = mountFace(kind);
+		let face = writtenOf(mountFace(kind).bitmap);
 		expectWhole(face.grid, face.palette, { width: 16, height: 16 });
 	});
 

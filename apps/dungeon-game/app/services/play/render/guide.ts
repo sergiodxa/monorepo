@@ -9,12 +9,13 @@
 import type { Goal } from "~/app/services/game/beginning";
 import type { Game } from "~/app/services/game/engine";
 import type { BuildingId, Fixture, Room, Side, Vector } from "~/app/services/game/types";
-import type { Grid } from "~/resources/art/sprite";
 
 import { STEPS, TILE } from "~/app/services/game/floor";
 import { openingOf, sideTowards } from "~/app/services/game/homes";
 import { placeIn, placesOpened } from "~/app/services/game/neighborhood/places";
 import { GATE } from "~/app/services/game/ranch-map";
+import { runsOf } from "~/resources/art/paths";
+import { ARROW } from "~/resources/art/signs/arrow";
 import { snap } from "~/resources/art/sprite";
 
 import { widthOf, write } from "../lettering";
@@ -38,22 +39,6 @@ const DOOR = 24;
 
 /** The colors of a board: its edge, its wood, the light on it and its letters, and the ones of home. */
 const BOARD = { edge: "#241410", wood: "#7a4c2c", lit: "#a87040", ink: "#fff0d0", own: "#ffd35a" };
-
-/** The arrow, pointing down. */
-const ARROW: Grid = [
-	"..ooooo..",
-	"..oyyyo..",
-	"..oyyyo..",
-	"oooyyyooo",
-	"oyyyyyyyo",
-	".oyyyyyo.",
-	"..owyyo..",
-	"...oyo...",
-	"....o....",
-];
-
-/** The colors of the arrow. */
-const ARROW_PAINT: Readonly<Record<string, string>> = { o: "#241410", y: "#ffd35a", w: "#fff6cc" };
 
 /** How far from the edges of the window the arrow waits, clear of the status at the top, in units. */
 const EDGE = { side: 14, top: 60, bottom: 40 } as const;
@@ -215,12 +200,10 @@ function drawArrow(context: CanvasRenderingContext2D, at: Vector, turn: number, 
 	context.save();
 	context.translate(snap(at.x), snap(at.y));
 	context.rotate(turn - Math.PI / 2);
-	for (let [row, keys] of ARROW.entries()) {
-		for (let [column, key] of Array.from(keys).entries()) {
-			let paint = ARROW_PAINT[key];
-			if (paint === undefined) continue;
-			context.fillStyle = paint;
-			context.fillRect(column - 4.5, row - 9 - bob, 1, 1);
+	for (let { color, width, x, y } of runsOf(ARROW)) {
+		context.fillStyle = ARROW.colors[color as keyof typeof ARROW.colors];
+		for (let column = x; column < x + width; column++) {
+			context.fillRect(column - 4.5, y - 9 - bob, 1, 1);
 		}
 	}
 	context.restore();

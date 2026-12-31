@@ -49,13 +49,14 @@ test("every sword reaches as far as the rest", () => {
 });
 
 test.each(Object.entries(ICONS))("the icon of %s is whole and square", (_, icon) => {
-	expectWhole(icon);
-	expect([icon.grid.length, icon.grid[0]!.length]).toEqual([16, 16]);
+	expectWhole(writtenOf(icon));
+	expect([icon.bitmap.height, icon.bitmap.width]).toEqual([16, 16]);
 });
 
 test("the icons that change with the character are whole", () => {
-	for (let armor of ARMORS) for (let dye of [...DYES, null]) expectWhole(armorIcon(armor, dye));
-	expectWhole(fistIcon("dark"));
+	for (let armor of ARMORS)
+		for (let dye of [...DYES, null]) expectWhole(writtenOf(armorIcon(armor, dye)));
+	expectWhole(writtenOf(fistIcon("dark")));
 });
 
 describe("armor on the character", () => {

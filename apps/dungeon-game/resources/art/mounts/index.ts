@@ -10,10 +10,8 @@ import type { MountId } from "~/app/services/game/mounts/kinds";
 
 import type { Plate } from "../bitmap";
 import type { View } from "../hero";
-import type { Drawing } from "../item";
 import type { Grid } from "../sprite";
 
-import { writtenOf } from "../bitmap";
 import { dress, Figure, MARGIN, only } from "../creatures/figure";
 import { DETAIL } from "../sprite";
 
@@ -85,9 +83,9 @@ export function wildDrawing(kind: MountId, moment: Partial<Moment> = {}): Plate 
 	return { bitmap, detail: DETAIL };
 }
 
-/** The face of an animal for a button, as the rows that buttons are put together from. */
-export function mountFace(kind: MountId): Drawing {
-	return writtenOf(MOUNT_LOOKS[kind].face);
+/** The face of an animal, for a button and for the status. */
+export function mountFace(kind: MountId): Plate {
+	return { bitmap: MOUNT_LOOKS[kind].face };
 }
 
 /** Whether a key is part of a long coat, which covers the legs and stays over the saddle. */

@@ -10,9 +10,10 @@ import type { SpellElement, SpellRank } from "~/app/services/game/magic/spells";
 
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 
-import type { Drawing } from "./item";
+import type { Plate } from "./bitmap";
 import type { Palette } from "./sprite";
 
+import { bitmapOf } from "./bitmap";
 import { BRANCH_LOOKS } from "./spells/looks/index";
 
 /** How tall the book of each rank is; the different heights keep a shelf from looking like a wall. */
@@ -39,10 +40,16 @@ function backOf(rank: SpellRank): string[] {
 	});
 }
 
+/** The backs already drawn, by their branch, their rank and whether they are a shade. */
+const SPINES = new Map<string, Plate>();
+
 /** The back of a grimoire, or its shade on the wood while the character never got it. */
-export function spineOf(element: SpellElement, rank: SpellRank, isGot: boolean): Drawing {
-	return {
-		grid: backOf(rank),
-		palette: isGot ? { g: "#f0c048", ...BRANCH_LOOKS[element].cover } : SHADE,
-	};
+export function spineOf(element: SpellElement, rank: SpellRank, isGot: boolean): Plate {
+	let name = `${isGot ? element : "shade"} ${rank}`;
+	let known = SPINES.get(name);
+	if (known !== undefined) return known;
+	let palette = isGot ? { g: "#f0c048", ...BRANCH_LOOKS[element].cover } : SHADE;
+	let spine = { bitmap: bitmapOf({ grid: backOf(rank), palette }) };
+	SPINES.set(name, spine);
+	return spine;
 }

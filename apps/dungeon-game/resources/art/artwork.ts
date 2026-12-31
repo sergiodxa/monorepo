@@ -94,7 +94,7 @@ import { MOMENTS, paintFlame, paintWarmth } from "./torch";
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
 import { HELD_TROPHIES } from "./trophies";
-import { ARROWS, BOWS, FIST, FOCUSES, STONES, WEAPONS } from "./weapons";
+import { ARROWS, BOWS, fistIn, FOCUSES, STONES, WEAPONS } from "./weapons";
 
 /** The pictures of an ally: the four frames of its walk, and what it carries. */
 export interface AllyPictures<Held extends string> {
@@ -230,7 +230,7 @@ function heroPictures(
 			side: paintedOnUse([() => RIDER_LEGS.side], palette),
 			front: paintedOnUse([() => RIDER_LEGS.front], palette),
 		};
-		let fist = showPixels(paintGrid({ grid: enlarge(FIST), palette }));
+		let fist = showPixels(fistIn(palette).scale(DETAIL).toImage());
 		return {
 			...posesOf((frame) => showPixels(frame.recolor(palette).scale(DETAIL).toImage())),
 			fist,
@@ -267,7 +267,7 @@ export async function createStand(look: Look): Promise<StandPictures> {
 		render({ bitmap: walk.down[0]! }),
 		render({ bitmap: walk.side[0]! }),
 		render({ bitmap: walk.up[0]! }),
-		render({ grid: FIST, palette }),
+		render({ bitmap: fistIn(palette) }),
 	]);
 	return { walk: { down: [down], side: [side], up: [up] }, fist };
 }

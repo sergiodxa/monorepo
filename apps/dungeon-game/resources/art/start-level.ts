@@ -6,11 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { StartLevel } from "~/app/services/game/gods";
 
 import { LEVELS_OF_START } from "~/app/services/game/gods";
 
-import type { Drawing } from "./item";
+import type { Plate } from "./bitmap";
 
 import { Sketch } from "./sketch";
 
@@ -22,7 +24,7 @@ const COLORS: Readonly<Record<StartLevel, readonly [string, string, string]>> = 
 };
 
 /** Draws the steps of a level. */
-function drawSteps(level: StartLevel): Drawing {
+function drawSteps(level: StartLevel): Plate {
 	let sketch = new Sketch(16, 16);
 	let lit = LEVELS_OF_START.indexOf(level);
 	for (let step of LEVELS_OF_START.keys()) {
@@ -38,11 +40,12 @@ function drawSteps(level: StartLevel): Drawing {
 		}
 	}
 	let [l, m, d] = COLORS[level];
-	return { grid: sketch.grid(), palette: { o: "#0a0818", e: "#262c5c", l, m, d } };
+	let palettes = { default: { o: "#0a0818", e: "#262c5c", l, m, d } };
+	return { bitmap: Bitmap.parse(sketch.grid(), { palettes }) };
 }
 
 /** The drawing of each level. */
-export const START_LEVEL_ICONS: Readonly<Record<StartLevel, Drawing>> = {
+export const START_LEVEL_ICONS: Readonly<Record<StartLevel, Plate>> = {
 	easy: drawSteps("easy"),
 	normal: drawSteps("normal"),
 	hard: drawSteps("hard"),

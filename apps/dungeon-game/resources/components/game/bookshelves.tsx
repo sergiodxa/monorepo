@@ -220,7 +220,7 @@ function Bay(handle: Handle<Bay.Props>) {
 						let back = spineOf(element, SPELLBOOK[spell].rank, look !== "shape");
 						return (
 							<span key={spell} style={{ opacity: look === "faded" ? "0.4" : "1" }}>
-								<PixelIcon grid={back.grid} palette={back.palette} />
+								<PixelIcon {...back} />
 							</span>
 						);
 					})}

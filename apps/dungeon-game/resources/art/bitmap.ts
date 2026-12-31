@@ -88,12 +88,11 @@ export interface Plate {
 	detail?: 2;
 }
 
-/** Something to show, as a bitmap or as rows of keys with their colors. */
-export type Art = Drawing | Plate;
+export type Art = Plate;
 
 /** The bitmap of something to show, whichever way it is written. */
 export function flatOf(art: Art): Bitmap<any, any> {
-	return "bitmap" in art ? art.bitmap : bitmapOf(art);
+	return art.bitmap;
 }
 
 /** The bitmap of something to show, with two pixels for each unit of the game. */

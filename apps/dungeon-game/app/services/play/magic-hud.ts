@@ -16,11 +16,12 @@ import type { Art } from "~/resources/art/bitmap";
 
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { SEND_BADGE } from "~/resources/art/allies/send-badge";
-import { flatOf, writtenOf } from "~/resources/art/bitmap";
+import { flatOf } from "~/resources/art/bitmap";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
-import { enlarge, snap } from "~/resources/art/sprite";
+import { snap } from "~/resources/art/sprite";
 
-import { drawBar, paint, paintArt } from "./hud";
+import { fillBitmap } from "./fill-bitmap";
+import { drawBar, paintArt } from "./hud";
 import { BAR } from "./hud-layout";
 import { hasSpells } from "./magic-view";
 
@@ -195,7 +196,6 @@ export function drawCompany(
 		context.fillRect(x, y + size - 1, size, bar + 1);
 		context.fillStyle = life < 0.35 ? low : full;
 		context.fillRect(x + 0.5, y + size - 0.5, Math.max(0.5, snap((size - 1) * life)), bar);
-		let { grid, palette } = writtenOf(ALLY_LOOKS[kind].face);
-		paint(context, enlarge(grid), palette, x, y);
+		fillBitmap(context, ALLY_LOOKS[kind].face, { x, y });
 	}
 }

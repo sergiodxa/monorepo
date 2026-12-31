@@ -11,9 +11,8 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Plate } from "~/resources/art/bitmap";
-import type { Grid, Palette } from "~/resources/art/sprite";
 
-import { bitmapPaths, pathsOf } from "~/resources/art/paths";
+import { bitmapPaths } from "~/resources/art/paths";
 
 /** A length in pixels of the game, as large as the menus draw them. */
 export function px(count: number): string {
@@ -21,31 +20,28 @@ export function px(count: number): string {
 }
 
 namespace PixelIcon {
-	/** A drawing as a bitmap, or as rows of keys with their colors. */
-	export type Art = Pick<Plate, "bitmap"> | { grid: Grid; palette: Palette };
-
-	export type Props = Art & {
+	export interface Props extends Plate {
 		/** What it says to a screen reader, for a drawing that is not repeated by a text beside it. */
 		label?: string;
-	};
+		/** Shows all of it in the color of the text around it, in place of its own. */
+		isInked?: boolean;
+	}
 }
 
 /** The size of a drawing, and the path and the paint of each of its colors. */
-function readArt(art: PixelIcon.Art) {
-	if ("bitmap" in art) {
-		let { colors, height, width } = art.bitmap;
-		return { width, height, colors, paths: bitmapPaths(art.bitmap) };
-	}
-	let { grid, palette } = art;
-	return { width: grid[0]!.length, height: grid.length, colors: palette, paths: pathsOf(grid) };
+function readArt(art: Plate) {
+	let { colors, height, width } = art.bitmap;
+	return { width, height, colors, paths: bitmapPaths(art.bitmap) };
 }
 
 /** Shows the drawing. */
 export function PixelIcon(handle: Handle<PixelIcon.Props>) {
 	return () => {
-		let { label } = handle.props;
+		let { isInked = false, label } = handle.props;
 		let { colors, height, paths: traced, width } = readArt(handle.props);
-		let paths = [...traced].map(([key, path]) => <path key={key} d={path} fill={colors[key]} />);
+		let paths = [...traced].map(([key, path]) => (
+			<path key={key} d={path} fill={isInked ? "currentColor" : colors[key]} />
+		));
 		let style = { inlineSize: px(width), blockSize: px(height) };
 		let look = css({ display: "block", flex: "none", shapeRendering: "crispEdges" });
 		let viewBox = `0 0 ${width} ${height}`;

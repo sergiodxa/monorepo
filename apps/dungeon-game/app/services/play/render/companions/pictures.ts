@@ -25,7 +25,7 @@ import { BONE_HOUND } from "~/resources/art/hounds/bone-hound";
 import { SHEEPDOG } from "~/resources/art/hounds/sheepdog";
 import { AXE_IN_HAND, escortedFrames, fighterFrames, personPalette } from "~/resources/art/people";
 import { showPixels } from "~/resources/art/sprite";
-import { FIST } from "~/resources/art/weapons";
+import { fistIn } from "~/resources/art/weapons";
 
 /** Every pose of a companion, ready to draw. */
 type Poses = {
@@ -68,7 +68,7 @@ async function paintPoses(
 async function paintAll(who: GuildmateId): Promise<CompanionPictures> {
 	return {
 		poses: (await paintPoses(fighterFrames(who))) as Poses,
-		fist: await paint({ grid: FIST, palette: personPalette(who) }),
+		fist: await paint({ bitmap: fistIn(personPalette(who)) }),
 		axe: await paint({ bitmap: AXE_IN_HAND }),
 	};
 }

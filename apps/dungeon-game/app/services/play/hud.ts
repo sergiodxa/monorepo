@@ -6,18 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Bitmap } from "@sdxc/pixel-art/bitmap";
+
 import type { Game } from "~/app/services/game/engine";
-import type {
-	BeltItem,
-	Gear,
-	PotionKind,
-	Room,
-	Side,
-	Slot,
-	Vector,
-} from "~/app/services/game/types";
-import type { Art } from "~/resources/art/bitmap";
-import type { Grid, Palette, Picture } from "~/resources/art/sprite";
+import type { BeltItem, Gear, Room, Side, Slot, Vector } from "~/app/services/game/types";
+import type { Art, Plate } from "~/resources/art/bitmap";
+import type { Picture } from "~/resources/art/sprite";
 
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
 import { SCREEN, spanOf, wayShift } from "~/app/services/game/floor";
@@ -26,15 +20,27 @@ import { TRAITS } from "~/app/services/game/mounts/balance";
 import { riddenBy } from "~/app/services/game/mounts/riding";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { isSanctuary } from "~/app/services/game/world/geometry";
-import { POTION_COLORS } from "~/resources/art/gear";
+import { flatOf } from "~/resources/art/bitmap";
+import { LOST_ARMOR } from "~/resources/art/hud/armor";
+import { COIN } from "~/resources/art/hud/coin";
+import { CONE } from "~/resources/art/hud/cone";
+import { DIGITS } from "~/resources/art/hud/digits";
+import { FLASK } from "~/resources/art/hud/flask";
+import { HEART } from "~/resources/art/hud/heart";
+import { LOST_SHIELD } from "~/resources/art/hud/shield";
+import { SMALL_HEART } from "~/resources/art/hud/small-heart";
+import { SQUARE } from "~/resources/art/hud/square";
+import { STAIRS } from "~/resources/art/hud/stairs";
+import { STONE } from "~/resources/art/hud/stone";
+import { LOST_SWORD } from "~/resources/art/hud/sword";
 import { mountFace } from "~/resources/art/mounts/index";
-import { runsOf } from "~/resources/art/paths";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
 import type { BeltPlace, HudLayout } from "./hud-layout";
 
 import { shortAmount } from "./amounts";
+import { fillBitmap } from "./fill-bitmap";
 import { hasGuardian } from "./floor-map";
 import {
 	BAR,
@@ -50,423 +56,36 @@ import { iconFor } from "./items";
 import { trace } from "./silhouette";
 import { WORN, wornView } from "./worn-view";
 
-/** Digits, what goes with them in a short amount and the sign before a combo, three units wide. */
-const GLYPHS: Readonly<Record<string, Grid>> = {
-	"0": [
-		".####.",
-		"##..##",
-		"##..##",
-		"##..##",
-		"##..##",
-		"##..##",
-		"##..##",
-		"##..##",
-		"##..##",
-		".####.",
-	],
-	"1": [
-		"..##..",
-		".###..",
-		"####..",
-		"..##..",
-		"..##..",
-		"..##..",
-		"..##..",
-		"..##..",
-		"######",
-		"######",
-	],
-	"2": [
-		".####.",
-		"##..##",
-		"....##",
-		"....##",
-		"...##.",
-		"..##..",
-		".##...",
-		"##....",
-		"######",
-		"######",
-	],
-	"3": [
-		".####.",
-		"##..##",
-		"....##",
-		"....##",
-		"..###.",
-		"..###.",
-		"....##",
-		"....##",
-		"##..##",
-		".####.",
-	],
-	"4": [
-		"...##.",
-		"..###.",
-		".####.",
-		"##.##.",
-		"##.##.",
-		"######",
-		"######",
-		"...##.",
-		"...##.",
-		"...##.",
-	],
-	"5": [
-		"######",
-		"######",
-		"##....",
-		"#####.",
-		"######",
-		"....##",
-		"....##",
-		"....##",
-		"##..##",
-		".####.",
-	],
-	"6": [
-		"..###.",
-		".##...",
-		"##....",
-		"#####.",
-		"######",
-		"##..##",
-		"##..##",
-		"##..##",
-		"##..##",
-		".####.",
-	],
-	"7": [
-		"######",
-		"######",
-		"....##",
-		"....##",
-		"...##.",
-		"...##.",
-		"..##..",
-		"..##..",
-		".##...",
-		".##...",
-	],
-	"8": [
-		".####.",
-		"##..##",
-		"##..##",
-		"##..##",
-		".####.",
-		".####.",
-		"##..##",
-		"##..##",
-		"##..##",
-		".####.",
-	],
-	"9": [
-		".####.",
-		"##..##",
-		"##..##",
-		"##..##",
-		"######",
-		".#####",
-		"....##",
-		"....##",
-		"...##.",
-		".###..",
-	],
-	x: [
-		"......",
-		"......",
-		"##..##",
-		"##..##",
-		".####.",
-		"..##..",
-		".####.",
-		"##..##",
-		"##..##",
-		"......",
-	],
-	k: [
-		"##....",
-		"##....",
-		"##....",
-		"##..##",
-		"##.##.",
-		"####..",
-		"####..",
-		"##.##.",
-		"##..##",
-		"##..##",
-	],
-	M: [
-		"#....#",
-		"##..##",
-		"######",
-		"######",
-		"#.##.#",
-		"#.##.#",
-		"#....#",
-		"#....#",
-		"#....#",
-		"#....#",
-	],
-	".": [
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"..##..",
-		"..##..",
-	],
-	",": [
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"......",
-		"..##..",
-		"..##..",
-		".##...",
-	],
-};
+/** A drawing of the status, for what is there and for what is gone. */
+interface Held {
+	full: Plate;
+	empty: Plate;
+}
 
-const HEART: Grid = [
-	"..ooo....ooo..",
-	".owwroooorrro.",
-	"owwrrrrrrrrrRo",
-	"owrrrrrrrrrrRo",
-	"orrrrrrrrrrrRo",
-	"orrrrrrrrrrRRo",
-	".orrrrrrrrrRo.",
-	"..orrrrrrrRo..",
-	"...orrrrrRo...",
-	"....orrrRo....",
-	".....orRo.....",
-	"......oo......",
-];
-
-const ARMOR: Grid = [
-	".oooo....oooo.",
-	"owaaao..oaaaAo",
-	"owaaaaooaaaaAo",
-	"owaaaaaaaaaaAo",
-	"oowaaaaaaaaAoo",
-	".oowaaaaaaAoo.",
-	"..owaaaaaaAo..",
-	"..owaaAaaaAo..",
-	"..owaaAaaaAo..",
-	"..owaaAaaaAo..",
-	"..oAAAAAAAAo..",
-	"...oooooooo...",
-];
-
-const SHIELD: Grid = [
-	".oooooooooooo.",
-	".owwwwwwwwwAo.",
-	".owaaaaaaaaAo.",
-	".owaaAAAAaaAo.",
-	".owaaAaaAaaAo.",
-	".owaaAaaAaaAo.",
-	".owaaAAAAaaAo.",
-	"..owaaaaaaAo..",
-	"..owaaaaaaAo..",
-	"...owaaaaAo...",
-	"....ooAAoo....",
-	"......oo......",
-];
-
-const FLASK: Grid = [
-	".....oooo.....",
-	".....okko.....",
-	"....oooooo....",
-	".....owgo.....",
-	".....owgo.....",
-	"....owgggo....",
-	"...owaaaaAo...",
-	"..owaaaaaaAo..",
-	"..owaaaaaaAo..",
-	"..oaaaaaaAAo..",
-	"...oAAAAAAo...",
-	"....oooooo....",
-];
-
-/** The bottle of the mana potion, which widens down to its foot. */
-const CONE: Grid = [
-	".....oooo.....",
-	".....okko.....",
-	"....oooooo....",
-	".....owgo.....",
-	".....owgo.....",
-	"....owgggo....",
-	"...owaaaaAo...",
-	"...owaaaaAo...",
-	"..owaaaaaaAo..",
-	".owaaaaaaaaAo.",
-	".oaaaaaaaAAAo.",
-	"..oooooooooo..",
-];
-
-/** The bottle of the stamina potion, square and with a bolt on it. */
-const SQUARE: Grid = [
-	"....oooooo....",
-	"....okkkko....",
-	"...oooooooo...",
-	"..owggggggAo..",
-	"..owaaallaAo..",
-	"..owaallaaAo..",
-	"..owallllaAo..",
-	"..owaallaaAo..",
-	"..owallaaaAo..",
-	"..oaaaaaaAAo..",
-	"..oAAAAAAAAo..",
-	"...oooooooo...",
-];
-
-const SWORD: Grid = [
-	"..........oooo",
-	".........owwwo",
-	"........owwaAo",
-	".......owwaAo.",
-	"......owwaAo..",
-	".ooo.owwaAo...",
-	".oyyowwaAo....",
-	"..oyywaAo.....",
-	"...oyyAo......",
-	"..okkyyo......",
-	".okko.oyyo....",
-	".ooo...ooo....",
-];
-
-/** A return stone: smooth and violet, with the rune of light it has in the shop. */
-const STONE: Grid = [
-	"....oooooo....",
-	"..oowwwaaaoo..",
-	".owwaaccaaaAo.",
-	".owaaccccaaAo.",
-	"owaaccaaccaaAo",
-	"owaccaaaaccaAo",
-	"oaaaaaccaaaAAo",
-	"oaaaaccccaaAAo",
-	".oaaccaaccaAo.",
-	".oaccaaaaccAo.",
-	"..ooAAAAAAoo..",
-	"....oooooo....",
-];
-
-const COIN: Grid = [
-	"....oooo....",
-	"..oowwwyoo..",
-	".owwyyyyyYo.",
-	".owyyYYyyYo.",
-	"owyyYwyyyyYo",
-	"owyyYwyyyyYo",
-	"owyyYwyyyyYo",
-	"oyyyYwyyyyYo",
-	".oyyyYYyyYo.",
-	".oyyyyyyYYo.",
-	"..ooYYYYoo..",
-	"....oooo....",
-];
-
-/** Steps going down, beside the number of the floor. */
-const STAIRS: Grid = [
-	"oooo............",
-	"owwwo...........",
-	"oaaao...........",
-	"oaaaoooo........",
-	"oaaawwwwo.......",
-	"oaaaAAAAo.......",
-	"oaaaAAAAoooo....",
-	"oaaaAAAAwwwwo...",
-	"oaaaAAAAaaaao...",
-	"oaaaAAAAaaaaoooo",
-	"oaaaAAAAaaaawwwo",
-	"oaaaAAAAaaaaAAAo",
-	"oaaaAAAAaaaaAAAo",
-	"oooooooooooooooo",
-];
-
-const STAIRS_PAINT: Palette = { o: "#1a1624", w: "#f0ecff", a: "#a8a2d0", A: "#8680b0" };
-
-const FULL: Palette = {
-	o: "#1a1624",
-	r: "#e84838",
-	R: "#a82c34",
-	w: "#ffd0c0",
-	a: "#c0c8dc",
-	A: "#7c86a4",
-	y: "#f0c050",
-	k: "#8a5a34",
-};
-const EMPTY: Palette = {
-	o: "#1a1624",
-	r: "#483848",
-	R: "#3a2c3c",
-	w: "#5c4a5c",
-	a: "#584858",
-	A: "#443648",
-	g: "#584858",
-	k: "#584858",
-	y: "#584858",
-	c: "#584858",
-	l: "#584858",
-};
-const STONE_PAINT: Palette = {
-	o: "#1a1624",
-	w: "#b898f0",
-	a: "#7c58c8",
-	A: "#4c3490",
-	c: "#c8fff0",
-};
-const COIN_PAINT: Palette = { o: "#1a1624", w: "#fff4c0", y: "#f4c44c", Y: "#b87c28" };
-
-/** The colors of a bottle of the belt, by what is in it. */
-function potionPaint(potion: PotionKind): Palette {
-	let [a, A] = POTION_COLORS[potion];
-	return { o: "#1a1624", w: "#ffffff", g: "#9cc8c0", k: "#b07840", l: "#fffbd8", a, A };
+/** Puts a drawing in the colors of what is there and of what is gone. */
+function heldOf(bitmap: Bitmap<any, "empty">): Held {
+	return { full: { bitmap }, empty: { bitmap: bitmap.recolor("empty") } };
 }
 
 /** What each thing of the belt looks like on the status. */
-const BELT_ICONS: Readonly<Record<BeltItem, { grid: Grid; palette: Palette }>> = {
-	potion: { grid: FLASK, palette: potionPaint("potion") },
-	mana: { grid: CONE, palette: potionPaint("mana") },
-	stamina: { grid: SQUARE, palette: potionPaint("stamina") },
-	stone: { grid: STONE, palette: STONE_PAINT },
+const BELT_ICONS: Readonly<Record<BeltItem, Held>> = {
+	potion: heldOf(FLASK),
+	mana: heldOf(CONE),
+	stamina: heldOf(SQUARE),
+	stone: heldOf(STONE),
 };
 
-/** Draws straight to the game's canvas, which suits a few dozen pixels that change often. */
-export function paint(
-	context: CanvasRenderingContext2D,
-	grid: Grid,
-	palette: Palette,
-	x: number,
-	y: number,
-): void {
-	grid.forEach((row, line) => {
-		Array.from(row).forEach((key, column) => {
-			let color = palette[key];
-			if (color === undefined) return;
-			context.fillStyle = color;
-			context.fillRect(x + column / DETAIL, y + line / DETAIL, 1 / DETAIL, 1 / DETAIL);
-		});
-	});
+/** A heart of the character and one of a mount. */
+const HEARTS = { hero: heldOf(HEART), mount: heldOf(SMALL_HEART) } as const;
+
+/** Draws something to show on the game's canvas, with two of its pixels for each unit. */
+export function paintArt(context: CanvasRenderingContext2D, art: Art, x: number, y: number): void {
+	fillBitmap(context, flatOf(art), { x, y, unit: 1 / DETAIL });
 }
 
-/** Draws a drawing the same way, whichever way it is written. A bitmap goes in runs of one color, read once. */
-export function paintArt(context: CanvasRenderingContext2D, art: Art, x: number, y: number): void {
-	if (!("bitmap" in art)) {
-		paint(context, art.grid, art.palette, x, y);
-		return;
-	}
-	let { colors } = art.bitmap;
-	for (let run of runsOf(art.bitmap)) {
-		context.fillStyle = colors[run.color]!;
-		context.fillRect(x + run.x / DETAIL, y + run.y / DETAIL, run.width / DETAIL, 1 / DETAIL);
-	}
+/** Whether there is a drawing for a character of a number. */
+function isDigit(character: string): character is (typeof DIGITS.frames)[number] {
+	return (DIGITS.frames as ReadonlyArray<string>).includes(character);
 }
 
 /** Writes digits with a dark edge, readable over anything. */
@@ -478,8 +97,8 @@ export function drawNumber(
 	color = "#ffffff",
 ): void {
 	Array.from(text).forEach((character, index) => {
-		let glyph = GLYPHS[character];
-		if (glyph === undefined) return;
+		if (!isDigit(character)) return;
+		let glyph = DIGITS.frame(character);
 		let left = x + index * 4;
 		for (let [across, down] of [
 			[-0.5, 0],
@@ -489,9 +108,10 @@ export function drawNumber(
 			[0.5, 0.5],
 			[1, 1],
 		] as const) {
-			paint(context, glyph, { "#": "#1a1624" }, left + across, y + down);
+			let at = { x: left + across, y: y + down, unit: 1 / DETAIL };
+			fillBitmap(context, glyph, { ...at, color: "#1a1624" });
 		}
-		paint(context, glyph, { "#": color }, left, y);
+		fillBitmap(context, glyph, { x: left, y, unit: 1 / DETAIL, color });
 	});
 }
 
@@ -727,10 +347,10 @@ function drawBacking(
 }
 
 /** The dark shape in the place of what is not worn: a shield for the hand free beside a weapon. */
-function lostIn(gear: Gear, slot: Slot): Grid {
-	if (slot !== "right" && slot !== "left") return ARMOR;
+function lostIn(gear: Gear, slot: Slot): Bitmap<any> {
+	if (slot !== "right" && slot !== "left") return LOST_ARMOR;
 	let hasWeapon = gear[otherHand(slot)]?.type === "weapon";
-	return hasWeapon || (slot === "left" && gear.right === null) ? SHIELD : SWORD;
+	return hasWeapon || (slot === "left" && gear.right === null) ? LOST_SHIELD : LOST_SWORD;
 }
 
 /** Whether something that blinks shows itself at a moment: longer on than off. */
@@ -750,8 +370,9 @@ function drawGear(
 ): void {
 	for (let { hasBar, isAtRisk, isBroken, item, slot, x } of wornView(progress.gear)) {
 		let left = at.x + x;
-		if (item === null) paint(context, lostIn(progress.gear, slot), EMPTY, left, at.y);
-		else if (!isAtRisk || isBlinkOn(time)) {
+		if (item === null) {
+			paintArt(context, { bitmap: lostIn(progress.gear, slot) }, left, at.y);
+		} else if (!isAtRisk || isBlinkOn(time)) {
 			context.globalAlpha = isBroken ? FADED : 1;
 			paintArt(context, iconFor(item), left, at.y - 1);
 			context.globalAlpha = 1;
@@ -783,8 +404,7 @@ function drawPlace(
 		context.fillRect(x + width / 2 - 1, 6.5, 2, 2);
 		return;
 	}
-	let { grid, palette } = BELT_ICONS[item];
-	paint(context, grid, isFull ? palette : EMPTY, x + width / 2 - 3.5, 4.5);
+	paintArt(context, BELT_ICONS[item][isFull ? "full" : "empty"], x + width / 2 - 3.5, 4.5);
 }
 
 /**
@@ -838,19 +458,6 @@ const VIGOR_PAINTS = {
 	spent: ["#f07860", "#a83838"],
 } as const;
 
-/** A small heart: how many hits a mount still bears. */
-const SMALL_HEART: Grid = [
-	".ooo...ooo.",
-	"owwrooorrro",
-	"owrrrrrrrRo",
-	"orrrrrrrrRo",
-	".orrrrrrRo.",
-	"..orrrrRo..",
-	"...orrRo...",
-	"....oRo....",
-	".....o.....",
-];
-
 /** The parts of the line of a mount, in units: its face, a small heart, and the bar at its longest. */
 const MOUNT_LINE = { face: 9, heart: 5.5, bar: 26, gap: 1 } as const;
 
@@ -866,13 +473,12 @@ function drawMountLine(context: CanvasRenderingContext2D, game: Game, layout: Hu
 	let { hearts: most, vigor } = TRAITS[mount.kind];
 	let hearts = most * heart;
 	let width = Math.min(longest, end - x - wide - hearts - gap);
-	let { grid, palette } = mountFace(mount.kind);
-	paint(context, grid, palette, x, y - 1.5);
+	paintArt(context, mountFace(mount.kind), x, y - 1.5);
 	let paints = mount.isSpent ? VIGOR_PAINTS.spent : VIGOR_PAINTS.usual;
 	drawBar(context, { x: x + wide, y, width }, mount.vigor / vigor, paints);
 	for (let at = 0; at < most; at++) {
 		let left = x + wide + width + gap + at * heart;
-		paint(context, SMALL_HEART, at < mount.hearts ? FULL : EMPTY, left, y + 0.5);
+		paintArt(context, HEARTS.mount[at < mount.hearts ? "full" : "empty"], left, y + 0.5);
 	}
 }
 
@@ -908,13 +514,8 @@ export function drawHud(
 		drawBacking(context, start, 0, edge - start - 1, layout.height);
 	}
 	for (let heart = 0; heart < WOUNDS; heart++) {
-		paint(
-			context,
-			HEART,
-			heart < WOUNDS - hero.wounds ? FULL : EMPTY,
-			4 + heart * 8,
-			layout.hearts,
-		);
+		let state = heart < WOUNDS - hero.wounds ? ("full" as const) : ("empty" as const);
+		paintArt(context, HEARTS.hero[state], 4 + heart * 8, layout.hearts);
 	}
 	drawEnergy(context, game, { isTired: effects.tired > 0, y: layout.energy });
 	drawGear(context, game, layout.gear, time);
@@ -925,13 +526,13 @@ export function drawHud(
 	drawNumber(context, count, left, 5);
 	if (!isBelow) {
 		let top = isStacked ? 15 : 5;
-		paint(context, COIN, COIN_PAINT, purse - 8, top - 0.5);
+		paintArt(context, { bitmap: COIN }, purse - 8, top - 0.5);
 		drawNumber(context, coins, purse, top);
 		return;
 	}
 	let floor = String(game.floor);
 	let number = edge - 5 - floor.length * 4;
-	paint(context, STAIRS, STAIRS_PAINT, number - 11, 14.5);
+	paintArt(context, { bitmap: STAIRS }, number - 11, 14.5);
 	drawNumber(context, floor, number, 15);
 	drawMap(context, game, layout);
 }

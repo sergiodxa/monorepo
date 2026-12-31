@@ -9,7 +9,6 @@
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 import type { Sprite } from "@sdxc/pixel-art/sprite";
 
-import type { Grid } from "./sprite";
 import type { Metal } from "./weapons/palettes";
 import type { Pull } from "./weapons/pulls";
 
@@ -102,9 +101,6 @@ export const FOCUSES: Readonly<Record<FocusKind, Readonly<Record<Metal, Bitmap<a
 	mask: inMetals(MASK),
 };
 
-/** A closed hand, drawn over the handle it holds. It takes the colors of whoever it belongs to, so it is only rows. */
-export const FIST: Grid = [".oo.", "ofFo", "ofFo", ".oo."];
-
 /** The bow of each metal, with a frame for each moment of drawing it. */
 export const BOWS: Readonly<Record<Metal, Sprite<Pull, any, any, any>>> = inMetals(BOW);
 
@@ -123,3 +119,5 @@ export const STONES: Readonly<Record<Metal, Readonly<Record<Heft, Bitmap<any, an
 	steel: { quick: QUICK_STONES.steel, heavy: HEAVY_STONES.steel },
 	orichalcum: { quick: QUICK_STONES.orichalcum, heavy: HEAVY_STONES.orichalcum },
 };
+
+export { fistIn } from "./weapons/fist";

@@ -12,7 +12,7 @@ import { Bitmap } from "@sdxc/pixel-art";
 import { unwrap } from "@sdxc/result";
 import { expect } from "vitest";
 
-import type { Art } from "~/resources/art/bitmap";
+import type { Art, Plate } from "~/resources/art/bitmap";
 import type { Drawing } from "~/resources/art/item";
 import type { Palette, Pixels } from "~/resources/art/sprite";
 
@@ -72,8 +72,8 @@ export function flatten(bitmap: Bitmap<any, any>): Flat {
 }
 
 /** The frames of a sprite, in order. */
-export function framesOf(sprite: Sprite<any, any, any, any>): Flat[] {
-	return Array.from(sprite, ([, frame]) => flatten(frame));
+export function framesOf(sprite: Sprite<any, any, any, any>): Plate[] {
+	return Array.from(sprite, ([, bitmap]) => ({ bitmap }));
 }
 
 /** Whether two pictures are the same to the last byte. */

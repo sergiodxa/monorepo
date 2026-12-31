@@ -8,19 +8,6 @@
 
 import type { Bitmap } from "@sdxc/pixel-art";
 
-import type { Grid } from "./sprite";
-
-/** One path for each color of a drawing, with a rectangle for each run of the same color. */
-export function pathsOf(grid: Grid): Map<string, string> {
-	let paths = new Map<string, string>();
-	for (let [y, row] of grid.entries()) {
-		for (let { 0: run, index: x } of row.matchAll(/([^.])\1*/g)) {
-			paths.set(run[0]!, `${paths.get(run[0]!) ?? ""}M${x} ${y}h${run.length}v1h-${run.length}z`);
-		}
-	}
-	return paths;
-}
-
 /** Some pixels of the same color, one beside another on a row. */
 export interface Run {
 	/** The name of the color in the bitmap. */
@@ -53,7 +40,7 @@ export function runsOf(bitmap: Bitmap<any, any>): ReadonlyArray<Run> {
 /** The paths of each bitmap already traced. */
 const PATHS = new WeakMap<Bitmap<any, any>, ReadonlyMap<string, string>>();
 
-/** The same paths for a finished bitmap, by the name of each color and traced once. */
+/** A path for each color of a finished bitmap, by its name, with a rectangle for each run of it. They are traced once. */
 export function bitmapPaths(bitmap: Bitmap<any, any>): ReadonlyMap<string, string> {
 	let known = PATHS.get(bitmap);
 	if (known !== undefined) return known;
