@@ -17,7 +17,7 @@ import {
 } from "@sdxc/icons";
 import { border, fg } from "@sdxc/u/color";
 import { rounded } from "@sdxc/u/effects";
-import { hstack, vstack } from "@sdxc/u/layout";
+import { grow, hstack, vstack } from "@sdxc/u/layout";
 import { is, maxIs, p } from "@sdxc/u/size";
 import { text, weight } from "@sdxc/u/typography";
 import { Item } from "@sdxc/ui";
@@ -72,10 +72,10 @@ const CODE = `<div mix={[vstack({ gap: 2, align: "stretch" }), is("100%"), maxIs
 		<ContextMenu.Group aria-labelledby="preview-row-menu-share">
 			<ContextMenu.Label id="preview-row-menu-share">Share</ContextMenu.Label>
 			<ContextMenu.SubTrigger commandfor="preview-row-menu-share-surface" command="toggle-popover">
-				Send a copy
+				<span mix={[grow()]}>Send a copy</span>
 				<ChevronRightIcon data-slot="icon" size={16} aria-hidden="true" />
 			</ContextMenu.SubTrigger>
-			<ContextMenu.CheckboxItem aria-selected="true">Anyone with the link</ContextMenu.CheckboxItem>
+			<ContextMenu.CheckboxItem aria-checked="true">Anyone with the link</ContextMenu.CheckboxItem>
 		</ContextMenu.Group>
 
 		<ContextMenu.Separator />
@@ -152,10 +152,10 @@ export const ContextMenuPreview = clientEntry(import.meta.url, function ContextM
 						commandfor="preview-row-menu-share-surface"
 						command="toggle-popover"
 					>
-						Send a copy
+						<span mix={[grow()]}>Send a copy</span>
 						<ChevronRightIcon data-slot="icon" size={16} aria-hidden="true" />
 					</ContextMenu.SubTrigger>
-					<ContextMenu.CheckboxItem aria-selected="true">
+					<ContextMenu.CheckboxItem aria-checked="true">
 						Anyone with the link
 					</ContextMenu.CheckboxItem>
 				</ContextMenu.Group>
