@@ -426,6 +426,32 @@ describe("QueueList", () => {
 		expect(host.textContent).toContain("Nothing else queued");
 	});
 
+	test("lines a length up at the row's end whether or not the row has an action", () => {
+		let host = mount(
+			360,
+			<QueueList.Items>
+				<QueueList.Item>
+					<QueueList.Title>Salt Glass</QueueList.Title>
+					<QueueList.Duration seconds={178} />
+				</QueueList.Item>
+				<QueueList.Item>
+					<QueueList.Title>Harbor Bells</QueueList.Title>
+					<QueueList.Duration seconds={178} />
+					<QueueList.Action>
+						<button type="button" aria-label="Play Harbor Bells" />
+					</QueueList.Action>
+				</QueueList.Item>
+			</QueueList.Items>,
+		);
+		let [plain, pressable] = [...host.querySelectorAll("[data-slot=queue-list-duration]")].map(
+			(length) => length.getBoundingClientRect().right,
+		);
+		expect(pressable).toBeCloseTo(plain!, 1);
+		let row = host.querySelectorAll("li")[1]!.getBoundingClientRect();
+		let button = host.querySelector("button")!.getBoundingClientRect();
+		expect([button.width, button.height]).toEqual([row.width, row.height]);
+	});
+
 	test("draws a title alone, with no playing mark outside a current row", () => {
 		let host = mount(360, <QueueList.Title>Salt Glass</QueueList.Title>);
 		expect(host.querySelector("[data-slot=equalizer]")).toBeNull();

@@ -180,6 +180,7 @@ QueueList.Item = function QueueListItem(
 							},
 							"& > :not([data-queue-list-part=art], [data-queue-list-part=title], [data-queue-list-part=subtitle])":
 								{ gridRow: "1 / span 2", marginInlineStart: "0.75rem" },
+							"& > [data-queue-list-part=action]": { marginInlineStart: "0" },
 							"&:hover, &:focus-within": { backgroundColor: "var(--ui-neutral-bg-tint-hover)" },
 						}),
 					],
