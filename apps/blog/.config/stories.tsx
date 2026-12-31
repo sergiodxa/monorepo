@@ -10,7 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { bg, colorScheme, fg } from "@sdxc/u/color";
-import { gap, grid } from "@sdxc/u/layout";
+import { gap, grid, gridTemplate } from "@sdxc/u/layout";
 import { m, maxIs, minBs, p } from "@sdxc/u/size";
 import { font } from "@sdxc/u/typography";
 
@@ -36,7 +36,11 @@ export default function StoriesLayout(handle: Handle<{ children: RemixNode }>) {
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 			</head>
 			<body mix={[m(0), minBs("100vh"), font("serif"), fg("neutral.emphasis"), bg("neutral.tint")]}>
-				<div mix={[maxIs("85ch"), p(6), grid(), gap(6)]}>{handle.props.children}</div>
+				<div
+					mix={[maxIs("85ch"), p(6), grid(), gridTemplate({ columns: "minmax(0, 1fr)" }), gap(6)]}
+				>
+					{handle.props.children}
+				</div>
 			</body>
 		</html>
 	);
