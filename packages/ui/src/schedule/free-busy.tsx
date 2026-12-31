@@ -26,6 +26,15 @@ const NARROW_NAMES = "var(--ui-free-busy-names-narrow, 7.5rem)";
 /** The tracks column's least width, under which the grid scrolls sideways. */
 const TRACKS = "var(--ui-free-busy-tracks, 36rem)";
 
+/** The corner a slot's label and its band share. */
+const SLOT_RADIUS = "0.375rem";
+
+/** The space a slot's label and its band keep from each other and from the grid's frame. */
+const SLOT_GAP = "0.25rem";
+
+/** The height of the row the slots' labels sit in; their bands start under it. */
+const SLOT_ROW = "2rem";
+
 /** The column granularity when `step` is unset. */
 const DEFAULT_STEP = 30;
 
@@ -223,7 +232,7 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 										gridRow: "1",
 										gridColumn: "2",
 										zIndex: "3",
-										blockSize: "2rem",
+										blockSize: SLOT_ROW,
 									}),
 								]}
 							>
@@ -267,6 +276,7 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 						{hours.map((hour) => (
 							<span
 								data-minute={hour.minute}
+								data-crossed={isCrossed(hour.minute, slots) ? "" : undefined}
 								style={`inset-inline-start: ${percent(hour.minute)}`}
 								mix={[
 									raw({
@@ -276,6 +286,7 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 										justifyContent: "center",
 										inlineSize: "0",
 										whiteSpace: "nowrap",
+										"&[data-crossed]": { visibility: "hidden" },
 										"&[data-minute]:first-child": { justifyContent: "start" },
 										"&[data-minute]:last-child": { justifyContent: "end" },
 									}),
@@ -338,9 +349,9 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 								mix={[
 									raw({
 										position: "absolute",
-										insetBlock: "0",
+										insetBlock: `${SLOT_ROW} ${SLOT_GAP}`,
 										boxSizing: "border-box",
-										borderRadius: "0.375rem",
+										borderRadius: SLOT_RADIUS,
 										backgroundColor:
 											"color-mix(in oklch, var(--ui-brand-bg-solid) 12%, transparent)",
 										"&[data-selected]": {
@@ -359,7 +370,7 @@ export function FreeBusy<T>(handle: Handle<FreeBusy.Props<T>, FreeBusy.Context>)
 								mix={[
 									raw({
 										position: "absolute",
-										insetBlockStart: hasSlots ? "2rem" : "0",
+										insetBlockStart: hasSlots ? SLOT_ROW : "0",
 										insetBlockEnd: "0",
 										inlineSize: "2px",
 										marginInlineStart: "-1px",
@@ -392,20 +403,30 @@ function summarize(
 	return labels.busy.replace("{times}", times);
 }
 
-/** A slot's label in the top row: a link when it books something, focusable and clickable. */
+/** True where the outline of the selected band would strike through an hour's label. */
+function isCrossed(minute: number, slots: FreeBusy.Slot[]): boolean {
+	return slots.some((slot) => slot.selected && (slot.start === minute || slot.end === minute));
+}
+
+/**
+ * A slot's label in the top row: a link when it books something, focusable and clickable. It is
+ * centered over its band and at least as wide, and grows evenly to show its text whole.
+ */
 function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: string }>) {
 	return () => {
 		let { slot, left, width } = handle.props;
 		let mix = [
 			raw({
 				position: "absolute",
-				insetBlock: "0.25rem",
+				insetBlock: SLOT_GAP,
+				translate: "-50% 0",
+				"&:dir(rtl)": { translate: "50% 0" },
 				boxSizing: "border-box",
 				display: "flex",
 				alignItems: "center",
 				justifyContent: "center",
 				paddingInline: "0.375rem",
-				borderRadius: "999px",
+				borderRadius: SLOT_RADIUS,
 				fontSize: "0.6875rem",
 				fontWeight: "600",
 				whiteSpace: "nowrap",
@@ -424,7 +445,7 @@ function SlotLabel(handle: Handle<{ slot: FreeBusy.Slot; left: string; width: st
 			),
 			when("&:focus-visible", raw({ boxShadow: "0 0 0 2px var(--ui-brand-ring)" })),
 		];
-		let style = `inset-inline-start: ${left}; min-inline-size: ${width}`;
+		let style = `inset-inline-start: calc(${left} + ${width} / 2); min-inline-size: ${width}`;
 		if (slot.href === undefined)
 			return (
 				<span

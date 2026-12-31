@@ -130,8 +130,38 @@ describe("FreeBusy", () => {
 			.querySelector<HTMLElement>('[data-slot="free-busy-band"]')!
 			.getBoundingClientRect();
 		expect(band.top).toBeLessThanOrEqual(first.top);
-		expect(band.bottom).toBeGreaterThanOrEqual(last.bottom - 1);
+		expect(last.bottom - band.bottom).toBeCloseTo(4, 0);
 		expect(band.left - first.left).toBeCloseTo((first.width * 120) / 660, 0);
+	});
+
+	test.each(["ltr", "rtl"])("sets each slot's label over its band, clear of it, in %s", (dir) => {
+		if (dir === "rtl") rightToLeft();
+		let grid = mount();
+		let bands = [...grid.querySelectorAll('[data-slot="free-busy-band"]')];
+		let labels = [...grid.querySelectorAll('[data-slot="free-busy-slot"]')];
+		let row = grid.querySelector('[data-slot="free-busy-slots"]')!.getBoundingClientRect();
+		expect(labels).toHaveLength(bands.length);
+		for (let [index, label] of labels.entries()) {
+			let above = label.getBoundingClientRect();
+			let below = bands[index]!.getBoundingClientRect();
+			expect(above.top - row.top).toBeCloseTo(4, 0);
+			expect(below.top - above.bottom).toBeCloseTo(4, 0);
+			expect(above.left - below.left).toBeCloseTo(below.right - above.right, 0);
+			expect(above.width).toBeGreaterThanOrEqual(below.width - 0.5);
+		}
+	});
+
+	test("leaves out the hours the selected band's outline would strike through", () => {
+		let grid = mount();
+		let hours = [...grid.querySelectorAll<HTMLElement>("[data-minute]")];
+		let hidden = hours.filter((hour) => getComputedStyle(hour).visibility === "hidden");
+		let selected = SLOTS.find((slot) => slot.selected)!;
+		expect(hidden.map((hour) => Number(hour.dataset.minute))).toEqual(
+			hours
+				.map((hour) => Number(hour.dataset.minute))
+				.filter((minute) => minute === selected.start || minute === selected.end),
+		);
+		expect(hidden.length).toBeGreaterThan(0);
 	});
 
 	test("marks the selected slot on its band and its link", () => {
