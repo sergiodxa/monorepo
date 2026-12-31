@@ -52,7 +52,7 @@ const SPAN_VARIANTS: Partial<Record<AccentText.Variant, Record<string, string>>>
 	},
 	chip: {
 		display: "inline-flex",
-		alignItems: "center",
+		alignItems: "baseline",
 		gap: "0.2em",
 		whiteSpace: "nowrap",
 		paddingInline: "0.25em",
@@ -89,8 +89,8 @@ export namespace AccentText {
 
 /**
  * Stresses one phrase of a display heading while the heading keeps one weight; the
- * swash, marker and chip dot are decorative, and the sheen falls back to solid ink
- * under forced colors.
+ * swash, marker and chip dot are decorative, a chip's word shares the heading's baseline,
+ * and the sheen falls back to solid ink under forced colors.
  *
  * @param handle Runtime handle carrying the host `<span>`'s props.
  * @returns The render function producing the accent span.
@@ -154,6 +154,7 @@ export function AccentText(handle: Handle<AccentText.Props>) {
 											inlineSize: "0.3em",
 											blockSize: "0.3em",
 											flexShrink: "0",
+											alignSelf: "center",
 											borderRadius: "9999px",
 											backgroundColor: "currentColor",
 										}),

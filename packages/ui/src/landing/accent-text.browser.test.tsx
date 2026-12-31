@@ -65,4 +65,24 @@ describe("AccentText chip", () => {
 		expect(parseFloat(dot.inlineSize)).toBeCloseTo(64 * 0.3, 0);
 		expect(span.getClientRects()).toHaveLength(1);
 	});
+
+	test("sets the word on the headline's baseline", () => {
+		let mark = <i style="display: inline-block; width: 1px; height: 0" data-baseline="" />;
+		let host = document.createElement("div");
+		document.body.appendChild(host);
+		render(
+			<h1 style="font-size: 64px; white-space: nowrap">
+				{mark}Built{" "}
+				<AccentText variant="chip">
+					<span>for teams{mark}</span>
+				</AccentText>
+			</h1>,
+			{ container: host },
+		);
+		let [headline, chip] = [...host.querySelectorAll("[data-baseline]")].map(
+			(each) => each.getBoundingClientRect().bottom,
+		);
+
+		expect(Math.abs(chip! - headline!)).toBeLessThan(0.5);
+	});
 });
