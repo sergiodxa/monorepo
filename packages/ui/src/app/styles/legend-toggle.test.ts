@@ -21,22 +21,30 @@ function styles(mixin: CSSMixinDescriptor): Record<string, unknown> {
 describe(legendToggle.name, () => {
 	test("hides each slot when its matching legend item is unchecked", () => {
 		expect(styles(legendToggle())).toEqual({
-			"&:has(~ [data-slot='legend'] label:nth-of-type(1):not(:has(input:checked))) [data-color='1']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(2):not(:has(input:checked))) [data-color='2']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(3):not(:has(input:checked))) [data-color='3']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(4):not(:has(input:checked))) [data-color='4']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(5):not(:has(input:checked))) [data-color='5']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(6):not(:has(input:checked))) [data-color='6']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(7):not(:has(input:checked))) [data-color='7']":
-				{ display: "none" },
-			"&:has(~ [data-slot='legend'] label:nth-of-type(8):not(:has(input:checked))) [data-color='8']":
-				{ display: "none" },
+			"&:has(~ [data-slot='legend'] label:nth-of-type(1) input:not(:checked)) [data-color='1']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(2) input:not(:checked)) [data-color='2']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(3) input:not(:checked)) [data-color='3']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(4) input:not(:checked)) [data-color='4']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(5) input:not(:checked)) [data-color='5']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(6) input:not(:checked)) [data-color='6']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(7) input:not(:checked)) [data-color='7']": {
+				display: "none",
+			},
+			"&:has(~ [data-slot='legend'] label:nth-of-type(8) input:not(:checked)) [data-color='8']": {
+				display: "none",
+			},
 		});
 	});
 

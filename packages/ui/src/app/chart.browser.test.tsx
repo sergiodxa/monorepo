@@ -117,6 +117,76 @@ describe("Chart edges", () => {
 	});
 });
 
+describe("Chart legend", () => {
+	test("hides a series while its legend row is unticked, in every chart with a legend", async () => {
+		let frame = { width: 300, height: 100, "aria-label": "Runs" };
+		let charts = [
+			<Chart {...frame} xDomain={[0, 1]} yDomain={[0, 10]}>
+				{[1, 2].map((color) => (
+					<Chart.Line
+						key={color}
+						color={color as Chart.Color}
+						points={[0, 1].map((x) => ({ x, y: color * 3, label: `${x}` }))}
+					/>
+				))}
+			</Chart>,
+			<Chart.Bar
+				{...frame}
+				domain={[0, 10]}
+				series={["passed", "failed"]}
+				data={[
+					{
+						category: "Mon",
+						values: { passed: { value: 3, label: "3" }, failed: { value: 1, label: "1" } },
+					},
+				]}
+			/>,
+			<Chart.Pie
+				{...frame}
+				data={[
+					{ value: 3, color: 1, label: "Passed" },
+					{ value: 1, color: 2, label: "Failed" },
+				]}
+			/>,
+		];
+		for (let chart of charts) {
+			let host = mount(
+				<div>
+					{chart}
+					<Chart.Legend aria-label="Series">
+						<Chart.Legend.Item color={1}>Passed</Chart.Legend.Item>
+						<Chart.Legend.Item color={2}>Failed</Chart.Legend.Item>
+					</Chart.Legend>
+				</div>,
+			);
+			let shown = (color: number) =>
+				getComputedStyle(host.querySelector(`svg [data-color="${color}"]`)!).display !== "none";
+			expect([shown(1), shown(2)]).toEqual([true, true]);
+
+			await userEvent.click(host.querySelector("label")!);
+			expect([shown(1), shown(2)]).toEqual([false, true]);
+
+			await userEvent.click(host.querySelector("label")!);
+			expect([shown(1), shown(2)]).toEqual([true, true]);
+		}
+	});
+});
+
+describe("Chart.Area", () => {
+	test("strokes the line along its points and leaves the sides and baseline unstroked", () => {
+		let host = mount(
+			<Chart width={300} height={100} xDomain={[0, 1]} yDomain={[0, 10]} aria-label="Points">
+				<Chart.Area points={[0, 1].map((x) => ({ x, y: 5, label: `Day ${x}: 5` }))} />
+			</Chart>,
+		);
+		let stroked = [...host.querySelectorAll("path")].filter(
+			(path) => getComputedStyle(path).stroke !== "none",
+		);
+		expect(stroked.map((path) => path.getAttribute("d"))).toEqual(["M 0,50 L 300,50"]);
+		expect(host.querySelectorAll("path")).toHaveLength(2);
+	});
+});
+
 describe("Chart markers", () => {
 	test("rests markers at --ui-chart-point-opacity and shows a hovered one in full", async () => {
 		let host = mount(

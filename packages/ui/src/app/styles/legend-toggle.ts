@@ -1,7 +1,7 @@
 /**
  * Position-keyed visibility rules pairing a chart root with a later
- * legend: hides each `[data-color]` slot once the legend's same-position
- * `<label>` holds no checked input.
+ * legend: hides each `[data-color]` slot while the legend's same-position
+ * `<label>` holds an unchecked input.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -42,7 +42,7 @@ export function legendToggle<Node extends Element = Element>(): MixinDescriptor<
 	return combine<Node>(
 		slots.map((slot) =>
 			when<Node>(
-				`&:has(~ [data-slot='legend'] label:nth-of-type(${slot}):not(:has(input:checked))) [data-color='${slot}']`,
+				`&:has(~ [data-slot='legend'] label:nth-of-type(${slot}) input:not(:checked)) [data-color='${slot}']`,
 				hidden(),
 			),
 		),

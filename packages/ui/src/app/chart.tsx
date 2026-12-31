@@ -986,9 +986,9 @@ ChartTooltip.Value = function ChartTooltipValue(handle: Handle<Chart.Tooltip.Val
 Chart.Tooltip = ChartTooltip;
 
 /**
- * Renders an area series: a filled, `aria-hidden` `<path>` tracing `points`
- * and closing down to `baseline`, mapped through {@link linearScale} and
- * {@link areaPath}, plus a focusable marker sampled via {@link ticks}.
+ * Renders an area series: an `aria-hidden` fill closing down to `baseline` under a line
+ * stroked along `points` alone, plus a focusable marker sampled via {@link ticks}.
+ * `--ui-chart-area-width` sets the line's width, and `0` leaves the fill on its own.
  *
  * @param handle Runtime handle carrying the host `<g>`'s props.
  * @returns The render function producing the series' markup.
@@ -1032,6 +1032,13 @@ Chart.Area = function ChartArea(handle: Handle<Chart.AreaProps>) {
 						attrs({ "aria-hidden": DEFAULT_PATH_ARIA_HIDDEN }),
 						fill("currentColor"),
 						fillOpacity("var(--ui-chart-area-fill-opacity, 0.25)"),
+					]}
+				/>
+				<path
+					d={linePath(scaledPoints)}
+					mix={[
+						attrs({ "aria-hidden": DEFAULT_PATH_ARIA_HIDDEN }),
+						fill("none"),
 						stroke("currentColor"),
 						strokeWidth("var(--ui-chart-area-width, 2px)"),
 						strokeLinejoin("round"),
