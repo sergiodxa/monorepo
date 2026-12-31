@@ -114,4 +114,28 @@ describe("UsageEstimate", () => {
 		expect(parseFloat(total.fontSize)).toBeGreaterThan(parseFloat(line.fontSize));
 		expect(host.querySelector("tfoot")!.getAttribute("aria-live")).toBe("polite");
 	});
+
+	test("rounds the sheet's corners where it meets the card's", () => {
+		let corners = (host: HTMLElement) => {
+			let style = getComputedStyle(
+				host.querySelector<HTMLElement>('[data-slot="usage-estimate-sheet"]')!,
+			);
+			return [
+				style.borderStartStartRadius,
+				style.borderStartEndRadius,
+				style.borderEndEndRadius,
+				style.borderEndStartRadius,
+			];
+		};
+		let wide = mount(800);
+		let radius = getComputedStyle(
+			wide.querySelector<HTMLElement>('[data-slot="usage-estimate"]')!,
+		).borderStartStartRadius;
+		expect(parseFloat(radius)).toBeGreaterThan(0);
+		expect(corners(wide)).toEqual(["0px", radius, radius, "0px"]);
+		mounted?.cleanup();
+		document.body.innerHTML = "";
+
+		expect(corners(mount(320))).toEqual(["0px", "0px", radius, radius]);
+	});
 });

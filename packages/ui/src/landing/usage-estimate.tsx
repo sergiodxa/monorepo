@@ -148,7 +148,11 @@ export function UsageEstimate(handle: Handle<UsageEstimate.Props, UsageEstimate.
 			>
 				<div
 					mix={[
-						raw({ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }),
+						raw({
+							display: "grid",
+							gridTemplateColumns: "minmax(0, 1fr)",
+							borderRadius: "inherit",
+						}),
 						at(
 							"40rem",
 							CONTAINER_NAME,
@@ -225,8 +229,9 @@ UsageEstimate.Submit = function UsageEstimateSubmit(handle: Handle<UsageEstimate
 };
 
 /**
- * The tinted sheet the bill sits on, ruled from the form in `--ui-landing-hairline`. It shows
- * the {@link UsageEstimate.Bill} written into it, or in a live calculator the bill frame.
+ * The tinted sheet the bill sits on, ruled from the form in `--ui-landing-hairline` and
+ * rounded where it meets the card's corners. It shows the {@link UsageEstimate.Bill} written
+ * into it, or in a live calculator the bill frame.
  *
  * @param handle Runtime handle carrying the sheet's props.
  * @returns The render function producing the sheet.
@@ -246,7 +251,6 @@ UsageEstimate.Sheet = function UsageEstimateSheet(handle: Handle<UsageEstimate.B
 							display: "grid",
 							padding: "1.5rem",
 							backgroundColor: "color-mix(in oklch, CanvasText 3%, transparent)",
-							borderStartEndRadius: "inherit",
 							borderEndEndRadius: "inherit",
 							borderEndStartRadius: "inherit",
 							boxShadow: "inset 0 1px 0 var(--ui-landing-hairline)",
@@ -255,6 +259,7 @@ UsageEstimate.Sheet = function UsageEstimateSheet(handle: Handle<UsageEstimate.B
 							"40rem",
 							CONTAINER_NAME,
 							raw({
+								borderStartEndRadius: "inherit",
 								borderEndStartRadius: "0",
 								boxShadow: "inset 1px 0 0 var(--ui-landing-hairline)",
 							}),
