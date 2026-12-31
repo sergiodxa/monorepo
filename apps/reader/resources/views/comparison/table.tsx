@@ -10,6 +10,7 @@ import type { AppMessages, MessageAt, MessageKey, Messages, Translate } from "@s
 import type { Handle } from "remix/component";
 
 import { fg } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
 import { weight } from "@sdxc/u/typography";
 import { viewReveal } from "@sdxc/ui/animations";
 import { Table } from "@sdxc/ui/app";
@@ -90,7 +91,16 @@ export default function ComparisonTable(handle: Handle<ComparisonTable.Props>) {
 					<LandingHeader.Description>{t("landing.compare.checked")}</LandingHeader.Description>
 				</LandingHeader>
 				<Table.Container>
-					<Table aria-label={t("landing.compare.tableLabel", { competitor })}>
+					<Table
+						mix={[
+							raw({
+								"@media (width < 40rem)": {
+									"& :is(th, td)": { whiteSpace: "normal", paddingInline: "0.5rem" },
+								},
+							}),
+						]}
+						aria-label={t("landing.compare.tableLabel", { competitor })}
+					>
 						<Table.Header>
 							<Table.Row>
 								<Table.Column>{t("landing.compare.column")}</Table.Column>
