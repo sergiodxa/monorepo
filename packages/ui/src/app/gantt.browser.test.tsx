@@ -270,6 +270,16 @@ describe("Gantt right to left", () => {
 		expect(Math.abs(centre(week) - (origin - offset("2026-09-07") * 6))).toBeLessThanOrEqual(1);
 	});
 
+	test("draws the week lines on their Mondays", () => {
+		rightToLeft();
+		let weeks = mount().querySelector('[data-slot="gantt-weeks"]')!;
+		let box = weeks.getBoundingClientRect();
+		let { backgroundPositionX, scale } = getComputedStyle(weeks);
+		let shift = Number.parseFloat(backgroundPositionX);
+		let line = scale === "-1 1" ? box.right - shift : box.left + shift;
+		expect(line).toBeCloseTo(box.right - offset("2026-09-07") * 6, 0);
+	});
+
 	test("opens scrolled so today sits a third of the way from the list", async () => {
 		rightToLeft();
 		let gantt = mount(600);

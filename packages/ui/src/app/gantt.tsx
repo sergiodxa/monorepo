@@ -15,6 +15,8 @@ import { visuallyHidden } from "@sdxc/u/a11y";
 import { mergeMix, raw } from "@sdxc/u/general";
 import { when } from "@sdxc/u/state";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 import { ganttToday } from "./mixins/gantt-today.js";
 
 /** Milliseconds in a day, the axis's unit. */
@@ -378,6 +380,7 @@ export function Gantt(handle: Handle<Gantt.Props, Gantt.Context>) {
 								backgroundPositionX: along(firstMonday - first),
 								opacity: "0.45",
 							}),
+							mirrorInRtl(),
 						]}
 					/>
 					{iife(() => {
