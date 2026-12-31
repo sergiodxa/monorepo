@@ -269,7 +269,7 @@ function CardBack(handle: Handle<{ id: string }>) {
 		let ribbons = [-1, 1].map((side) => {
 			let x = (offset: number) => 160 + offset * side;
 			return {
-				key: side,
+				key: `ribbon${side}`,
 				outer: `M${x(112)} 42 C${x(30)} 82 ${x(144)} 142 ${x(88)} 222 C${x(22)} 306 ${x(146)} 342 ${x(110)} 418`,
 				inner: `M${x(50)} 54 C${x(112)} 92 ${x(8)} 148 ${x(48)} 204 C${x(106)} 266 ${x(4)} 338 ${x(52)} 406`,
 			};

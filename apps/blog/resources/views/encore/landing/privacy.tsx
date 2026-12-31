@@ -76,7 +76,7 @@ export function Privacy(handle: Handle) {
 								}),
 							]}
 						>
-							<CheckIcon size={16} aria-hidden="true" mix={[raw({ color: "var(--app-accent)" })]} />
+							<CheckIcon size={16} aria-hidden="true" mix={[raw({ color: "var(--app-accent)", flexShrink: "0" })]} />
 							{check}
 						</li>
 					))}

@@ -10,7 +10,7 @@
 import type { RenderResult } from "remix/component/test";
 
 import { render } from "remix/component/test";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { EncoreLandingContent } from "~/resources/views/encore/landing";
 
@@ -178,6 +178,30 @@ describe("The closing band", () => {
 		let ground = luminance(getComputedStyle(band).backgroundColor);
 
 		expect((Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05)).toBeGreaterThan(4.5);
+		host.remove();
+	});
+});
+
+describe("The privacy band", () => {
+	test("draws every check at one size, beside a promise that wraps too", () => {
+		let host = mount(375, "es-AR");
+		let checks = Array.from(host.querySelectorAll("#privacy li svg"));
+
+		expect(checks.length).toBeGreaterThan(0);
+		expect(checks.map((check) => check.getBoundingClientRect().width)).toEqual(
+			checks.map(() => 16),
+		);
+		host.remove();
+	});
+});
+
+describe("The card back", () => {
+	test("gives each of its strokes a key of its own", () => {
+		let warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		let host = mount(375);
+
+		expect(warn.mock.calls.flat().filter((text) => String(text).includes("Duplicate"))).toEqual([]);
+		warn.mockRestore();
 		host.remove();
 	});
 });
