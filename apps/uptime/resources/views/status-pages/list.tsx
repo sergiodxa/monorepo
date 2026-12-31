@@ -19,6 +19,7 @@ import { Empty, Table } from "@sdxc/ui/app";
 
 import type { SelectStatusPage } from "~/database/schema";
 
+import ClippedText from "~/resources/components/clipped-text";
 import routes from "~/routes/web";
 
 export namespace StatusPageListView {
@@ -78,7 +79,9 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 							return (
 								<Table.Row key={page.id}>
 									<Table.Cell>
-										<Table.RowLink href={editHref}>{page.name}</Table.RowLink>
+										<Table.RowLink href={editHref}>
+											<ClippedText text={page.name} />
+										</Table.RowLink>
 									</Table.Cell>
 									<Table.Cell>
 										<a
@@ -92,7 +95,7 @@ export default function StatusPageListView(handle: Handle<StatusPageListView.Pro
 												hover(textDecoration("underline")),
 											]}
 										>
-											/status/{page.slug}
+											<ClippedText text={`/status/${page.slug}`} />
 										</a>
 									</Table.Cell>
 									<Table.NumberCell value={countsByPageId.get(page.id) ?? 0} locale={locale} />
