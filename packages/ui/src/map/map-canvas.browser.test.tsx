@@ -13,6 +13,9 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
+import { rightToLeft } from "../test/direction.js";
+import { offCentre } from "../test/generated-box.js";
+
 import { MapCanvas } from "./map-canvas.js";
 import { mapLink, mapLinks } from "./mixins/map-link.js";
 
@@ -312,5 +315,18 @@ describe("MapCanvas", () => {
 			320,
 		);
 		expect(host.scrollWidth).toBe(320);
+	});
+
+	test("centres a pin's tail under it in a right-to-left page", () => {
+		rightToLeft();
+		let host = mount(
+			<MapCanvas label="Stays">
+				<MapCanvas.Pin x={100} y={150}>
+					$182
+				</MapCanvas.Pin>
+			</MapCanvas>,
+		);
+
+		expect(offCentre(find(host, '[data-slot="map-canvas-pin"]'), "::after")).toBeCloseTo(0, 0);
 	});
 });

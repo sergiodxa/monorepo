@@ -433,7 +433,7 @@ MapCanvas.Pin = function MapCanvasPin(handle: Handle<MapCanvas.PinProps>) {
 							content: '""',
 							position: "absolute",
 							insetBlockStart: "100%",
-							insetInlineStart: "50%",
+							left: "50%",
 							inlineSize: `${PIN_TAIL * 2}px`,
 							blockSize: `${PIN_TAIL}px`,
 							translate: "-50% -0.5px",
