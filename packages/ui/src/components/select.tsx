@@ -78,6 +78,15 @@ const DEFAULT_TRIGGER_TYPE: NonNullable<Select.TriggerProps["type"]> = "button";
  */
 const DEFAULT_ICON_ARIA_HIDDEN = "true";
 
+/**
+ * Where a choice longer than its field starts to fade before the arrow. The browser draws the
+ * choice in a box of its own that takes no style but what it inherits, so the arrow covers its end.
+ */
+const VALUE_FADE = "0.75rem";
+
+/** Space between the field's edge and what it shows, on both ends. */
+const FIELD_PADDING = "0.75rem";
+
 /** Space between the field and the list it opens, on whichever side the list opens. */
 const PICKER_GAP = "0.25rem";
 
@@ -172,9 +181,15 @@ export function Select(handle: Handle<Select.Props>) {
 
 		let fieldMix = mergeMix(
 			[
-				flex(),
+				/** The choice holds one line in the width the arrow leaves, however long its option. */
+				raw({
+					display: "grid",
+					gridTemplateColumns: "minmax(0, 1fr) auto",
+					gap: "0",
+					overflow: "clip",
+				}),
+				whiteSpace("nowrap"),
 				items("center"),
-				justify("between"),
 				cursor("default"),
 				text("sm"),
 				/**
@@ -214,6 +229,7 @@ export function Select(handle: Handle<Select.Props>) {
 					is("max-content"),
 					maxIs("calc(100vw - 1rem)"),
 					overflow("auto"),
+					whiteSpace("normal"),
 					overscrollBehavior("contain"),
 					outline("none"),
 					opacity(0),
@@ -238,14 +254,13 @@ export function Select(handle: Handle<Select.Props>) {
 						},
 					},
 				}),
-				gap("0.5rem"),
 				is("full"),
 				bs("2.5rem"),
 				rounded("md"),
 				border({ color: "neutral", width: 1 }),
 				bg(FIELD_FILL),
 				fg("neutral.emphasis"),
-				pi("0.75rem"),
+				pi(FIELD_PADDING),
 				pb("0.5rem"),
 				appearance("base-select"),
 				transition(
@@ -258,7 +273,21 @@ export function Select(handle: Handle<Select.Props>) {
 					outline({ color: "danger.ring", offset: 2 }),
 				]),
 				when("&:disabled", bg("neutral.bg-tint-hover")),
-				when("&::picker-icon", fg("neutral.muted")),
+				when("&::picker-icon", [
+					fg("neutral.muted"),
+					raw({
+						marginInline: `calc(0.5rem - ${VALUE_FADE}) calc(-1 * ${FIELD_PADDING})`,
+						paddingInline: `${VALUE_FADE} ${FIELD_PADDING}`,
+						backgroundColor: "inherit",
+						maskImage: `linear-gradient(to right, transparent, black calc(${VALUE_FADE} - 0.25rem))`,
+					}),
+				]),
+				when(
+					"&:dir(rtl)::picker-icon",
+					raw({
+						maskImage: `linear-gradient(to left, transparent, black calc(${VALUE_FADE} - 0.25rem))`,
+					}),
+				),
 				/** A trigger drawing its own arrow leaves the browser's as a second one beside it. */
 				when('&:has(> button [data-slot="icon"])::picker-icon', hidden()),
 			],

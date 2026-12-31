@@ -244,6 +244,30 @@ describe("Select keyboard", () => {
 	});
 });
 
+describe("Select field", () => {
+	test.each([true, false])("holds a long choice to one line, with a trigger: %s", (trigger) => {
+		let long = "Checkout, payments and every other service ".repeat(4);
+		let select = mount({ options: [long], trigger });
+		let field = select.getBoundingClientRect();
+		let style = getComputedStyle(select);
+
+		expect(field.width).toBe(200);
+		expect(field.height).toBe(40);
+		expect(select.scrollHeight).toBeLessThanOrEqual(field.height);
+		expect(style.whiteSpace).toBe("nowrap");
+		expect(style.overflow).toBe("clip");
+	});
+
+	test("keeps the arrow at its end beside a long choice", () => {
+		let columns = getComputedStyle(mount({ options: ["Long name ".repeat(12)] }))
+			.gridTemplateColumns.split(" ")
+			.map(parseFloat);
+
+		expect(columns[0]! + columns[1]!).toBeCloseTo(174, 0);
+		expect(columns[1]).toBeGreaterThan(5);
+	});
+});
+
 describe("Select arrow", () => {
 	/** Whether the browser draws its own arrow in a field. */
 	function nativeArrow(select: HTMLSelectElement): boolean {
