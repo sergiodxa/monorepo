@@ -21,7 +21,7 @@ export type SecretRevealLabels = ReturnType<typeof secretRevealLabels>;
  *
  * @param title - What just happened: a client was registered, or it got another secret.
  */
-export function secretRevealLabels(ctx: AppContext, title: string) {
+export function secretRevealLabels(ctx: Pick<AppContext, "intl">, title: string) {
 	let t = ctx.intl.t;
 
 	return {
@@ -41,7 +41,7 @@ export function submittedMaxAge(formData: FormData): number | null {
 }
 
 /** Resolves the copy of the fields both forms share. */
-export function clientFormLabels(ctx: AppContext) {
+export function clientFormLabels(ctx: Pick<AppContext, "intl">) {
 	let t = ctx.intl.t;
 
 	return {

@@ -22,7 +22,7 @@ export interface LogoFieldApp {
 }
 
 /** The control before anything was submitted. */
-export function logoField(ctx: AppContext, app: LogoFieldApp): LogoFieldProps {
+export function logoField(ctx: Pick<AppContext, "intl">, app: LogoFieldApp): LogoFieldProps {
 	let t = ctx.intl.t;
 	return {
 		src: app.client ? logoSrc(app.client) : null,
