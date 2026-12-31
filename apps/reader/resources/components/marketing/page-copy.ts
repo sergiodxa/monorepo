@@ -8,7 +8,7 @@
 
 import type { AppMessages, MessageAt, MessageKey } from "@sdxc/i18n";
 
-import type { FeatureSlug, UseCaseSlug } from "~/config/marketing";
+import type { FeatureSlug, ComparisonSlug, UseCaseSlug } from "~/config/marketing";
 
 import { FEATURE_KEYS } from "~/config/marketing";
 
@@ -25,4 +25,11 @@ export function useCaseCopy(slug: UseCaseSlug) {
 	return <Path extends MessageKey<MessageAt<AppMessages, `landing.useCases.pages.${typeof slug}`>>>(
 		path: Path,
 	) => `landing.useCases.pages.${slug}.${path}` as const;
+}
+
+/** The keys of the page comparing the app with one other reader. */
+export function comparisonCopy(slug: ComparisonSlug) {
+	return <Path extends MessageKey<MessageAt<AppMessages, `landing.compare.pages.${typeof slug}`>>>(
+		path: Path,
+	) => `landing.compare.pages.${slug}.${path}` as const;
 }
