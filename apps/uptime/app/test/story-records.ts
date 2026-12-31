@@ -11,6 +11,7 @@ import type { ScopeMonitorGroup } from "~/app/services/scope-monitors";
 import type {
 	SelectAlert,
 	SelectAlertEvent,
+	SelectApiKey,
 	SelectCronJobMonitor,
 	SelectCronJobPing,
 	SelectDnsMonitor,
@@ -395,6 +396,23 @@ export function maintenanceWindow(
 		show_on_status_page: true,
 		is_recurring: false,
 		recurring_pattern: null,
+		...row,
+	};
+}
+
+/** An API key a script used an hour ago, which never expires. */
+export function apiKey(row: Partial<SelectApiKey> = {}): SelectApiKey {
+	return {
+		id: "key_deploys",
+		created_at: minutesAgo(40 * DAY),
+		updated_at: minutesAgo(40 * DAY),
+		last_used_at: minutesAgo(60),
+		expires_at: null,
+		team_id: STORY_TEAM.id,
+		name: "Deploy script",
+		key_hash: "example-hash",
+		key_prefix: "up_exampl",
+		scopes: ["monitors:read", "maintenance:write"],
 		...row,
 	};
 }
