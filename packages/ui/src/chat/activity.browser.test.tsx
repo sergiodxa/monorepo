@@ -10,6 +10,8 @@
 import { render } from "@remix-run/component/test";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { Activity } from "./activity.js";
 import { STREAM_HIDDEN_ATTRIBUTE, revealStream } from "./mixins/reveal-stream.js";
 import { streamTarget } from "./mixins/stream-target.js";
@@ -202,5 +204,19 @@ describe("Activity", () => {
 		await vi.waitFor(() => expect(reply.textContent).toContain("Ran the tests"));
 		reveal.stop();
 		expect(activity.open).toBe(true);
+	});
+});
+
+describe("Activity right to left", () => {
+	test("points a closed step's chevron left and an open one's down", () => {
+		rightToLeft();
+		let chevron = mount().querySelector<HTMLElement>("[data-activity-chevron]")!;
+		chevron.style.transition = "none";
+		let details = chevron.closest("details")!;
+
+		details.open = false;
+		expect(facing(chevron, "right")).toBe("left");
+		details.open = true;
+		expect(facing(chevron, "right")).toBe("down");
 	});
 });

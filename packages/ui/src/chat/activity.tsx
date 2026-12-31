@@ -19,6 +19,8 @@ import { open, when } from "@sdxc/u/state";
 import { rotate } from "@sdxc/u/transform";
 import { text } from "@sdxc/u/typography";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 /** The attribute a reply carries while its text streams in, which turns the summary live. */
 const BUSY_SELECTOR = ':where([aria-busy="true"])';
 
@@ -494,7 +496,11 @@ Activity.StepSummary = function ActivityStepSummary(handle: Handle<Activity.Step
 				<span
 					aria-hidden="true"
 					data-activity-chevron=""
-					mix={[glyph(), raw({ display: "inline-flex", marginInlineStart: "0.5rem" })]}
+					mix={[
+						glyph(),
+						mirrorInRtl(),
+						raw({ display: "inline-flex", marginInlineStart: "0.5rem" }),
+					]}
 				>
 					<ChevronRightIcon size={14} aria-hidden="true" />
 				</span>
