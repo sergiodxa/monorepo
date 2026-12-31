@@ -63,7 +63,7 @@ export function BranchEmblem(handle: Handle<BranchEmblem.Props>) {
 	return () => {
 		return (
 			<span mix={css({ flex: "none", marginBlock: px(-1) })}>
-				<PixelIcon {...BRANCH_EMBLEMS[handle.props.branch]} />
+				<PixelIcon bitmap={BRANCH_EMBLEMS[handle.props.branch]} />
 			</span>
 		);
 	};

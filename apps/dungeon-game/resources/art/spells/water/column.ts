@@ -11,7 +11,7 @@ import type { Animation } from "../effect";
 
 import { ball, limb } from "../../creatures/figure";
 import { WATER, animate, around, ring, scatter } from "../effect";
-import { drop } from "../marks";
+import { drop } from "../marks/drop";
 
 import { DEEP } from "./deep";
 

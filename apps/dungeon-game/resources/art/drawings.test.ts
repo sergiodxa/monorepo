@@ -24,6 +24,7 @@ import {
 	SKINS,
 } from "~/app/services/game/look";
 import { MOUNTS } from "~/app/services/game/mounts/kinds";
+import { flatten } from "~/app/test/pixel-art";
 import { expectWhole as expectColored } from "~/app/test/tiles";
 
 import type { AllyLook } from "./allies/look";
@@ -321,12 +322,13 @@ test("only Kagutsuchi and the torches of Hecate burn", () => {
 
 test("every branch has a round emblem of its own, which no icon of a spell looks like", () => {
 	let shape = (grid: Grid) => grid.join("\n").replaceAll(/[^.\n]/g, "#");
-	let seals = Object.values(EMBLEMS);
+	let fields = Object.values(EMBLEMS).map(({ colors }) => colors.field);
+	let seals = Object.values(EMBLEMS).map(flatten);
 	for (let { grid, palette } of seals) expectWhole(grid, palette, { width: 16, height: 16 });
 
 	expect(new Set(seals.map(({ grid }) => shape(grid))).size).toBe(1);
 	expect(new Set(seals.map(({ grid }) => grid.join("\n"))).size).toBe(seals.length);
-	expect(new Set(seals.map(({ palette }) => palette.f)).size).toBe(seals.length);
+	expect(new Set(fields).size).toBe(seals.length);
 	let icons = Object.values(SPELL_ICONS).map((icon) => outlineOf(icon));
 	expect(icons).not.toContain(outlineOf(seals[0]!));
 });

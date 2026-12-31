@@ -11,7 +11,7 @@ import type { Animation } from "../effect";
 
 import { flat, limb } from "../../creatures/figure";
 import { WATER, animate } from "../effect";
-import { drop } from "../marks";
+import { drop } from "../marks/drop";
 
 import { foamOn } from "./foam-on";
 import { wake } from "./wake";

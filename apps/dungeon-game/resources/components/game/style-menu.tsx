@@ -237,7 +237,7 @@ export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 								),
 							)}
 							<Gift
-								icon={BRANCH_EMBLEMS[branch]}
+								icon={{ bitmap: BRANCH_EMBLEMS[branch] }}
 								about={t("fighting.magic")}
 								color={BRANCH_LOOKS[branch].aim}
 							>

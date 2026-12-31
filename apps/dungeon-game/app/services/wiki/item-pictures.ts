@@ -34,7 +34,9 @@ const DRAWINGS: ReadonlyMap<string, Art> = new Map<string, Art>([
 	...FOCUS_KINDS.map((kind) => [kind, focusIcon(kind, "steel")] as const),
 	...SPELLS.map((spell) => [spell, SPELL_ICONS[spell]] as const),
 	...GODS.map((god) => [god, GOD_STATUES[god]] as const),
-	...SPELL_ELEMENTS.map((branch) => [`branch-${branch}`, BRANCH_EMBLEMS[branch]] as const),
+	...SPELL_ELEMENTS.map(
+		(branch) => [`branch-${branch}`, { bitmap: BRANCH_EMBLEMS[branch] }] as const,
+	),
 	["fists", fistIcon("tan")],
 	["armor", wearIcon("body", "steel")],
 	["armor-leather", wearIcon("body", "leather")],
