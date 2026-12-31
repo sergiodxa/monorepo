@@ -10,6 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { CircleQuestionMarkIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from "@sdxc/icons";
+import { raw } from "@sdxc/u/general";
 import { flexWrap, hstack } from "@sdxc/u/layout";
 import { Badge, Logo } from "@sdxc/ui";
 import { SettingsSection } from "@sdxc/ui/app";
@@ -58,6 +59,27 @@ export namespace SessionItem {
 	}
 }
 
+/** Where a long address may break: after a colon, which keeps each IPv6 group whole. */
+const AFTER_COLON = /(?<=:)/;
+
+/** The facts on one line, which a narrow row breaks between the groups of a long address. */
+function Facts(handle: Handle<{ facts: string[] }>) {
+	return () => {
+		let [first, ...rest] = handle.props.facts.join(FACT_SEPARATOR).split(AFTER_COLON);
+		return (
+			<>
+				{first}
+				{rest.map((part) => (
+					<>
+						<wbr />
+						{part}
+					</>
+				))}
+			</>
+		);
+	};
+}
+
 /** Renders the row as a list item; its card carries `role="list"`. */
 export function SessionItem(handle: Handle<SessionItem.Props>) {
 	return () => {
@@ -81,7 +103,9 @@ export function SessionItem(handle: Handle<SessionItem.Props>) {
 						</Badge>
 					)}
 				</SettingsSection.Label>
-				<SettingsSection.Help>{session.facts.join(FACT_SEPARATOR)}</SettingsSection.Help>
+				<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
+					<Facts facts={session.facts} />
+				</SettingsSection.Help>
 				<RowEnd date={session.active}>{children}</RowEnd>
 			</SettingsSection.Row>
 		);
