@@ -257,6 +257,29 @@ describe("screenshot", { timeout: 120_000 }, () => {
 		}
 	});
 
+	test("shows what waits for a scroll to come into view", () => {
+		let root = writeApp({
+			...APP_FILES,
+			"app.css": `
+				#block { margin-block-start: 1500px; block-size: 200px; background: red; }
+				@keyframes reveal { from { opacity: 0; translate: 0 24px; } }
+				.reveal { animation: reveal auto both; animation-timeline: view(); animation-range: entry; }
+			`,
+			"views/reveal.stories.tsx": `
+				export default {
+					still: () => <div id="block" />,
+					revealed: () => <div id="block" class="reveal" />,
+				};
+			`,
+		});
+		let taken = run(root, "screenshot", "views/reveal", "-w", "400", "-o", ".");
+		expect(taken).toMatchObject({ code: 0, stderr: "" });
+		let [still, revealed] = ["still", "revealed"].map((story) =>
+			readFileSync(join(root, `views/reveal/${story}-400-light.png`)),
+		);
+		expect(revealed!.equals(still!)).toBe(true);
+	});
+
 	test("draws a grid over the page and over a modal", () => {
 		let root = writeApp({
 			...APP_FILES,
