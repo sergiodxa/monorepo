@@ -10,7 +10,6 @@ import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
 import { bg, fg } from "@sdxc/u/color";
-import { raw } from "@sdxc/u/general";
 import { flex, flexWrap, gap, grow, items, vstack } from "@sdxc/u/layout";
 import { divide } from "@sdxc/u/overflow";
 import { m, p } from "@sdxc/u/size";
@@ -168,9 +167,7 @@ export default function RulesPage(handle: Handle<RulesPage.Props>) {
 
 							return (
 								<SettingsSection.Row key={rule.id} layout="inline-switch">
-									<SettingsSection.Label mix={[raw({ overflowWrap: "anywhere" })]}>
-										{read.sentence}
-									</SettingsSection.Label>
+									<SettingsSection.Label>{read.sentence}</SettingsSection.Label>
 									<SettingsSection.Help>
 										{[read.scope, matched, last].filter((part) => part !== null).join(" · ")}
 									</SettingsSection.Help>
