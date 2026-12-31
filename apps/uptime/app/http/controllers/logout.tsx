@@ -10,19 +10,13 @@
 import { contextOf } from "@sdxc/auth/remix/context";
 import { redirect } from "@sdxc/http/response";
 import { isFailure, wrap } from "@sdxc/result";
-import { border } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { dark } from "@sdxc/u/responsive";
-import { m, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button } from "@sdxc/ui";
 import { createController } from "remix/router";
 import { Session } from "remix/session";
 
 import { getViewer } from "~/app/http/middleware/auth";
 import { relyingParty } from "~/app/initializers/relying-party";
 import DocumentLayout from "~/resources/layouts/document";
+import LogoutView from "~/resources/views/auth/logout";
 import routes from "~/routes/web";
 
 /**
@@ -37,26 +31,7 @@ export default createController(routes.logout, {
 		index(ctx) {
 			return ctx.render(
 				<DocumentLayout assets={ctx.assets} title={ctx.intl.t("page.logout.title")}>
-					<main mix={[flex(), flexCol(), minBs("100vh")]}>
-						<div
-							mix={[
-								flex(),
-								flexCol(),
-								items("center"),
-								textAlign("center"),
-								gap(3),
-								p(16, 8),
-								border({ color: "oklch(0.83 0.011 250)", width: 1, style: "dashed" }),
-								rounded("12px"),
-								dark(border("oklch(0.42 0.012 250)")),
-							]}
-						>
-							<h1 mix={[m(0)]}>{ctx.intl.t("page.logout.title")}</h1>
-							<form method="post" action={routes.logout.action.href()} data-rmx-document="">
-								<Button type="submit">{ctx.intl.t("page.logout.cta")}</Button>
-							</form>
-						</div>
-					</main>
+					<LogoutView title={ctx.intl.t("page.logout.title")} cta={ctx.intl.t("page.logout.cta")} />
 				</DocumentLayout>,
 			);
 		},

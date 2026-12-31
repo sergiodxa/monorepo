@@ -10,16 +10,11 @@
 import { AuthSession } from "@sdxc/auth/auth-session";
 import { sessionOf } from "@sdxc/auth/remix/context";
 import { redirect } from "@sdxc/http/response";
-import { border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { m, maxIs, minBs, p } from "@sdxc/u/size";
-import { textAlign } from "@sdxc/u/typography";
-import { Button } from "@sdxc/ui";
 import { createController } from "remix/router";
 
 import { DEV_USER } from "~/config/dev-user";
 import DocumentLayout from "~/resources/layouts/document";
+import DevLoginView from "~/resources/views/auth/dev-login";
 import routes from "~/routes/web";
 
 /** How long the written session lasts, in seconds: a week of local work between logins. */
@@ -47,31 +42,11 @@ export default createController(routes.devLogin, {
 		index(ctx) {
 			return ctx.render(
 				<DocumentLayout assets={ctx.assets} title={ctx.intl.t("page.devLogin.title")}>
-					<main mix={[flex(), flexCol(), items("center"), minBs("100vh"), p(16, 4)]}>
-						<div
-							mix={[
-								flex(),
-								flexCol(),
-								items("center"),
-								textAlign("center"),
-								gap(3),
-								p(12, 8),
-								maxIs("32rem"),
-								border({ color: "neutral", width: 1, style: "dashed" }),
-								rounded("12px"),
-							]}
-						>
-							<h1 mix={[m(0)]}>{ctx.intl.t("page.devLogin.title")}</h1>
-							<p mix={[m(0), fg("neutral.muted")]}>
-								{ctx.intl.t("page.devLogin.description", { email: DEV_USER.email })}
-							</p>
-							<form method="post" action={routes.devLogin.action.href()} data-rmx-document="">
-								<Button type="submit">
-									{ctx.intl.t("page.devLogin.cta", { name: DEV_USER.name })}
-								</Button>
-							</form>
-						</div>
-					</main>
+					<DevLoginView
+						title={ctx.intl.t("page.devLogin.title")}
+						description={ctx.intl.t("page.devLogin.description", { email: DEV_USER.email })}
+						cta={ctx.intl.t("page.devLogin.cta", { name: DEV_USER.name })}
+					/>
 				</DocumentLayout>,
 			);
 		},

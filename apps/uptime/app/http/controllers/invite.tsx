@@ -9,18 +9,13 @@
 
 import { redirect } from "@sdxc/http/response";
 import { unwrap } from "@sdxc/result";
-import { border, fg } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
-import { flex, flexCol, gap, items } from "@sdxc/u/layout";
-import { m, minBs, p } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
-import { fontSize, textAlign, textDecoration } from "@sdxc/u/typography";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
 import DocumentLayout from "~/resources/layouts/document";
+import RefusedView from "~/resources/views/auth/refused";
 import routes from "~/routes/web";
 
 /** GET /invite/:inviteId — accepts a team invite for the signed-in account. */
@@ -39,29 +34,11 @@ export default createAction(routes.invite, {
 					assets={ctx.assets}
 					title={ctx.intl.t("page.acceptInvite.errors.pageTitle")}
 				>
-					<main mix={[flex(), flexCol(), minBs("100vh")]}>
-						<div
-							mix={[
-								flex(),
-								flexCol(),
-								items("center"),
-								textAlign("center"),
-								gap("12px"),
-								p("64px", "32px"),
-								border({ color: "neutral", width: 1, style: "dashed" }),
-								rounded("12px"),
-							]}
-						>
-							<h1 mix={[m("0")]}>{ctx.intl.t("page.acceptInvite.errors.pageTitle")}</h1>
-							<p mix={[fontSize("0.8125rem"), fg("neutral.muted")]}>{message}</p>
-							<a
-								href={routes.home.href()}
-								mix={[fg("brand"), textDecoration("none"), hover(textDecoration("underline"))]}
-							>
-								{ctx.intl.t("errors.backHome")}
-							</a>
-						</div>
-					</main>
+					<RefusedView
+						title={ctx.intl.t("page.acceptInvite.errors.pageTitle")}
+						message={message}
+						homeLabel={ctx.intl.t("errors.backHome")}
+					/>
 				</DocumentLayout>,
 				{ status: 400 },
 			);
