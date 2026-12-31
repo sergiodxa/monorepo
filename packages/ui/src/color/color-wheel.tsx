@@ -167,6 +167,8 @@ export function ColorWheel(handle: Handle<ColorWheel.Props>) {
 							is("var(--ui-color-wheel-size, 12rem)"),
 							bs("var(--ui-color-wheel-size, 12rem)"),
 							minIs("0"),
+							/** The thumb reads the ring's own measure from here, however the wheel was sized. */
+							raw({ containerType: "size" }),
 							/**
 							 * A wheel holds its one measure on both axes; as a flex item it would shrink on the
 							 * inline axis alone when the row runs short, and a circle squeezed on one axis is an ellipse.
@@ -197,7 +199,7 @@ export function ColorWheel(handle: Handle<ColorWheel.Props>) {
 								pseudoContent('""'),
 								raw({
 									transform:
-										"rotate(calc(var(--ui-color-wheel-hue, 0) * 1deg)) translateY(calc(var(--ui-color-wheel-size, 12rem) / -2 + var(--ui-color-wheel-thumb-size, 1.25rem) / 2))",
+										"rotate(calc(var(--ui-color-wheel-hue, 0) * 1deg)) translateY(calc(-50cqb + var(--ui-color-wheel-thumb-size, 1.25rem) / 2))",
 								}),
 							]),
 

@@ -1,6 +1,6 @@
 /**
- * A ring that picks a hue, by drag or with the arrow keys, over the accent it reads as; and one
- * an administrator locked, with the switch that frees it.
+ * A ring that picks a hue, by drag or with the arrow keys, over the accent it reads as; one
+ * an administrator locked, with the switch that frees it; and a small one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,6 +12,7 @@ import type { Stories } from "@sdxc/stories";
 import { clientEntry, on } from "@remix-run/component";
 import { fg } from "@sdxc/u/color";
 import { flexWrap, hstack, vstack } from "@sdxc/u/layout";
+import { bs, is } from "@sdxc/u/size";
 import { font, text, weight } from "@sdxc/u/typography";
 
 import { Label } from "../components/label.js";
@@ -101,7 +102,19 @@ export const LockedHue = clientEntry(import.meta.url, function LockedHue(handle:
 	);
 });
 
+/** A ring sized by its own width and height, as an island so it draws round. */
+export const SmallHue = clientEntry(import.meta.url, function SmallHue() {
+	return () => (
+		<ColorWheel
+			aria-label="Accent hue"
+			defaultValue={300}
+			mix={[is("6rem"), bs("6rem"), colorWheelDrag()]}
+		/>
+	);
+});
+
 export default {
 	accentHue: () => <AccentHue />,
 	locked: () => <LockedHue />,
+	small: () => <SmallHue />,
 } satisfies Stories;
