@@ -16,6 +16,7 @@ import type { SparklinePoint } from "~/app/services/analytics";
 
 const WIDTH = 240;
 const HEIGHT = 32;
+const STROKE = 2;
 
 namespace Sparkline {
 	export interface Props {
@@ -23,7 +24,10 @@ namespace Sparkline {
 	}
 }
 
-/** Renders the polyline scaled to fit `points`, or a "No recent data yet." message when empty. */
+/**
+ * Renders the polyline scaled to fit `points`, or a "No recent data yet." message when empty.
+ * One check has no trend to draw, so it reads as a level line.
+ */
 export default function Sparkline(handle: Handle<Sparkline.Props>) {
 	return () => {
 		let { points } = handle.props;
@@ -35,11 +39,12 @@ export default function Sparkline(handle: Handle<Sparkline.Props>) {
 		let max = Math.max(...values, 1);
 		let min = Math.min(...values, 0);
 		let range = max - min || 1;
-		let step = points.length > 1 ? WIDTH / (points.length - 1) : 0;
+		let step = WIDTH / Math.max(points.length - 1, 1);
+		let drawn = values.length === 1 ? [...values, ...values] : values;
 
-		let coordinates = values.map((value, index) => {
+		let coordinates = drawn.map((value, index) => {
 			let x = step * index;
-			let y = HEIGHT - ((value - min) / range) * HEIGHT;
+			let y = HEIGHT - STROKE / 2 - ((value - min) / range) * (HEIGHT - STROKE);
 			return `${x.toFixed(1)},${y.toFixed(1)}`;
 		});
 
@@ -56,7 +61,7 @@ export default function Sparkline(handle: Handle<Sparkline.Props>) {
 					points={coordinates.join(" ")}
 					fill="none"
 					stroke="currentColor"
-					strokeWidth={2}
+					strokeWidth={STROKE}
 				/>
 			</svg>
 		);
