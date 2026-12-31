@@ -261,10 +261,10 @@ function buildTheme(): ThemeReference {
 	return collectTheme(stylesheets, collectUsage(sources, modules));
 }
 
-/** Every component module in the catalogue, tests left out. */
+/** Every component module in the catalogue, tests and stories left out. */
 function componentFiles(root: string): string[] {
 	return readdirSync(root)
-		.filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+		.filter((file) => file.endsWith(".tsx") && !/\.(?:test|stories)\.tsx$/.test(file))
 		.sort();
 }
 
