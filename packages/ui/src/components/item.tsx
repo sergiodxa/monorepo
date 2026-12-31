@@ -290,7 +290,7 @@ Item.Description = function ItemDescription(handle: Handle<Item.DescriptionProps
 /**
  * Renders {@link Item.ActionsProps.children} as the row's trailing slot,
  * pinned to the inline-end edge; once {@link Item} wraps narrow, it drops
- * to its own line, indented past {@link Item.Media} to read as trailing.
+ * to its own line, indented past {@link Item.Media}, and a run too wide for it wraps.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the action slot's markup.
@@ -316,7 +316,10 @@ Item.Actions = function ItemActions(handle: Handle<Item.ActionsProps>) {
 						shrink(),
 						gap("var(--ui-item-actions-gap, 0.5rem)"),
 						atMax(NARROW_CONTAINER_SIZE, CONTAINER_NAME, [
+							/** The full basis claims the line, and shrinking leaves room for the indent within it. */
 							basis("100%"),
+							shrink(1),
+							flexWrap("wrap"),
 							raw({
 								justifyContent: "flex-end",
 								marginInlineStart:
