@@ -8,7 +8,6 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
-import { items } from "@sdxc/u/layout";
 import { LinkButton } from "@sdxc/ui";
 import { SponsorWall } from "@sdxc/ui/landing";
 
@@ -38,7 +37,7 @@ export function Roster(handle: Handle<Roster.Props>) {
 		return (
 			<SponsorWall align="start">
 				<SponsorWall.Individuals>
-					<SponsorWall.People mix={[items("start")]}>
+					<SponsorWall.People>
 						{sponsors.map((sponsor) => (
 							<SponsorWall.Person
 								key={sponsor.login}
