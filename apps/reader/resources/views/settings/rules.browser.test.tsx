@@ -57,6 +57,7 @@ test("keeps a long address clear of the button beside it", async () => {
 			candidate={null}
 			preview={null}
 			entries={[]}
+			saving
 			returnTo="/rules"
 		/>,
 	);

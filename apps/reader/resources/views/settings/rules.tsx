@@ -96,6 +96,8 @@ export namespace RulesPage {
 		preview: UserStore.RulePreview | null;
 		/** The posts the preview caught, as rows. */
 		entries: TimelineView.Entry[];
+		/** Whether a previewed post carries the mark that keeps it, which goes with saving. */
+		saving: boolean;
 		/** The page a row's forms return to, which is the page being rendered. */
 		returnTo: string;
 	}
@@ -117,6 +119,7 @@ export default function RulesPage(handle: Handle<RulesPage.Props>) {
 			note,
 			preview,
 			returnTo,
+			saving,
 		} = handle.props;
 
 		return (
@@ -376,6 +379,7 @@ export default function RulesPage(handle: Handle<RulesPage.Props>) {
 							<Timeline
 								entries={entries}
 								copy={timelineCopy(intl)}
+								saving={saving}
 								returnTo={returnTo}
 								cursors={{ next: null, prev: null }}
 							/>

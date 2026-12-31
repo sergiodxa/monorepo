@@ -9,13 +9,18 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createEngine } from "@sdxc/flags-engine";
+import { EngineProvider } from "@sdxc/flags-engine/provider";
+import { InMemoryFlagStore } from "@sdxc/flags-engine/store/memory";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { AppRouter } from "~/app/test/controller";
 import type { UserStoreDouble } from "~/app/test/store";
 
+import { FLAG_SET, flags } from "~/app/initializers/flags";
 import { createTestRouter, fetchRoute, VIEWER } from "~/app/test/controller";
 import { createUserStoreDouble, FREE_ENTITLEMENT } from "~/app/test/store";
+import { storyItem } from "~/app/test/story-library";
 import routes from "~/routes/web";
 
 let store: UserStoreDouble = createUserStoreDouble();
@@ -31,8 +36,11 @@ function createRouter(viewer: typeof VIEWER | null): AppRouter {
 	return router;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
 	store = createUserStoreDouble();
+	await flags.setProvider(
+		new EngineProvider(createEngine({ store: new InMemoryFlagStore(FLAG_SET) })),
+	);
 });
 
 describe("GET /rules", () => {
@@ -127,6 +135,35 @@ describe("GET /rules", () => {
 		});
 
 		expect(html).toContain("This matches every one of your newest posts");
+	});
+
+	test.each([true, false])("offers to save a previewed post while saving is on: %s", async (on) => {
+		await flags.setProvider(
+			new EngineProvider(
+				createEngine({
+					store: new InMemoryFlagStore({
+						flags: {
+							...FLAG_SET.flags,
+							"saved-posts": { variants: { set: on }, defaultVariant: "set" },
+						},
+					}),
+				}),
+			),
+		);
+		store.previewRule = vi.fn(async () => ({
+			ok: true,
+			scanned: 2,
+			matched: 1,
+			items: [storyItem({ id: "item_ferry" })],
+			feeds: [],
+		}));
+
+		let html = await (
+			await fetchRoute(createRouter(VIEWER), `${routes.rules.index.href()}?value=ferry`)
+		).text();
+
+		expect(html).toContain(routes.items.read.href({ itemId: "item_ferry" }));
+		expect(html.includes(routes.items.save.href({ itemId: "item_ferry" }))).toBe(on);
 	});
 });
 

@@ -48,6 +48,7 @@ function Rules(handle: Handle<Partial<RulesPageView.Props> & { nav?: boolean }>)
 						candidate={null}
 						preview={null}
 						entries={[]}
+						saving
 						returnTo={routes.rules.index.href()}
 						{...page}
 					/>

@@ -25,6 +25,7 @@ import {
 } from "~/app/http/fields";
 import { getViewer } from "~/app/http/middleware/auth";
 import requireUser from "~/app/http/middleware/require-user";
+import { features } from "~/app/initializers/flags";
 import { userStore } from "~/app/models/user-store";
 import { getVisitedViewer, offers } from "~/app/services/support/visited-viewer";
 import { RULE_ACTIONS, RULE_FIELDS } from "~/database/schema";
@@ -175,6 +176,8 @@ async function rulesView(
 				)
 			: [];
 
+	let saving = await ctx.flags.get(features.savedPosts);
+
 	return ctx.render(
 		<AppLayout
 			assets={ctx.assets}
@@ -200,6 +203,7 @@ async function rulesView(
 					candidate={candidate}
 					preview={preview}
 					entries={previewed}
+					saving={saving}
 					returnTo={`${ctx.url.pathname}${ctx.url.search}`}
 				/>
 			</SettingsPage>

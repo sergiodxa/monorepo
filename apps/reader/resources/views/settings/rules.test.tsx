@@ -33,6 +33,7 @@ test("reads each filter back as one sentence", async () => {
 			candidate={null}
 			preview={null}
 			entries={[]}
+			saving
 			returnTo="/rules"
 		/>,
 	);
