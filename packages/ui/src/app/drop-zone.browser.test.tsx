@@ -69,6 +69,17 @@ describe("DropZone", () => {
 		expect(getComputedStyle(zone).cursor).toBe("pointer");
 	});
 
+	test("dims a disabled zone and refuses the pointer", () => {
+		mounted = render(
+			<DropZone name="archive" disabled>
+				Uploads are paused
+			</DropZone>,
+		);
+		let zone = getComputedStyle(document.querySelector('[data-slot="zone"]')!);
+		expect(zone.opacity).toBe("0.5");
+		expect(zone.cursor).toBe("not-allowed");
+	});
+
 	test("fits a 320px column without overflowing", () => {
 		let zone = mount(320);
 		expect(zone.scrollWidth).toBeLessThanOrEqual(zone.clientWidth);

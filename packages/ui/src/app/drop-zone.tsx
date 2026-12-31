@@ -14,7 +14,7 @@ import type { Handle, Props as TagProps, RemixNode } from "@remix-run/component"
 
 import { visuallyHidden } from "@sdxc/u/a11y";
 import { bg, border, fg, outline } from "@sdxc/u/color";
-import { rounded } from "@sdxc/u/effects";
+import { opacity, rounded } from "@sdxc/u/effects";
 import { cursor, mergeMix } from "@sdxc/u/general";
 import { flex, flexCol, gap, items, justify } from "@sdxc/u/layout";
 import { minBs, pb, pi } from "@sdxc/u/size";
@@ -44,7 +44,7 @@ export namespace DropZone {
 		capture?: TagProps<"input">["capture"];
 		/** Marks the control required for its enclosing form. */
 		required?: boolean;
-		/** Marks the control inert and excluded from the tab order. */
+		/** Dims the zone, makes the control inert and takes it out of the tab order. */
 		disabled?: boolean;
 		/**
 		 * The zone's visible content — an icon, an instructional caption, or both —
@@ -109,6 +109,7 @@ export function DropZone(handle: Handle<DropZone.Props>) {
 						bg("neutral.tint"),
 						fg("neutral"),
 						when("&[data-drop-target]", [border("brand.ring"), bg("brand.tint")]),
+						when("&:has(input:disabled)", [opacity(50), cursor("not-allowed")]),
 						interactiveTransition(),
 					],
 					mix,
