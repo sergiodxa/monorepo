@@ -11,6 +11,7 @@ import { render } from "@remix-run/component/test";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { HeadingScope } from "../components/heading-scope.js";
+import { facing, rightToLeft } from "../test/direction.js";
 
 import { DocsHub } from "./docs-hub.js";
 import { DocsLayout } from "./docs-layout.js";
@@ -277,5 +278,14 @@ describe("DocsHub", () => {
 			let list = host.querySelector<HTMLElement>(`[data-slot="docs-hub-${slot}-list"]`)!;
 			expect(getComputedStyle(list).maxInlineSize).toBe("none");
 		}
+	});
+});
+
+describe("DocsHub right to left", () => {
+	test("points a start card's arrow left", () => {
+		rightToLeft();
+		let arrow = mount(1100).querySelector('[data-slot="docs-hub-start-cta"] svg')!;
+
+		expect(facing(arrow, "right")).toBe("left");
 	});
 });

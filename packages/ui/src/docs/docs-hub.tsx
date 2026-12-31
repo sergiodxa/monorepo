@@ -31,6 +31,7 @@ import {
 import type { HeadingLevel } from "../components/heading-scope.js";
 
 import { resolveHeadingLevel, TAG_BY_LEVEL } from "../components/heading-scope.js";
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
 
 /**
  * Prop types for {@link DocsHub} and its parts.
@@ -624,7 +625,7 @@ DocsHub.CardCta = function DocsHubCardCta(handle: Handle<DocsHub.CardCtaProps>) 
 				)}
 			>
 				{children}
-				<ArrowRightIcon size={14} aria-hidden="true" />
+				<ArrowRightIcon size={14} aria-hidden="true" mix={[mirrorInRtl()]} />
 			</span>
 		);
 	};
