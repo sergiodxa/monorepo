@@ -8,6 +8,7 @@
  */
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
+import { unwrap } from "@sdxc/result";
 
 import type { MountId } from "~/app/services/game/mounts/kinds";
 import type { BeltItem } from "~/app/services/game/types";
@@ -18,7 +19,6 @@ import type { Palette } from "./sprite";
 import { flatOf } from "./bitmap";
 import { ICONS } from "./gear";
 import { mountFace } from "./mounts/index";
-import { runsOf } from "./paths";
 import { ALIGHT } from "./touch/alight";
 import { DOWN } from "./touch/down";
 import { ENTER } from "./touch/enter";
@@ -120,32 +120,12 @@ function bitmapFor(art: Art): Bitmap<any, any> {
 	return bitmap;
 }
 
-/** Puts bitmaps over the first one as a single one of its size, whose colors take their own code for a name. */
+/** Puts bitmaps over the first one as a single one of its size. */
 function compose(base: Bitmap<any, any>, layers: ReadonlyArray<Layer>): Plate {
-	let { height, width } = base;
-	let cells: Array<string | undefined> = Array.from({ length: width * height });
-	for (let { bitmap, x: left, y: top } of [{ bitmap: base, x: 0, y: 0 }, ...layers]) {
-		for (let run of runsOf(bitmap)) {
-			let y = top + run.y;
-			let from = left + run.x;
-			if (y < 0 || y >= height) continue;
-			let [start, end] = [Math.max(0, from), Math.min(width, from + run.width)];
-			if (start < end) cells.fill(bitmap.colors[run.color], y * width + start, y * width + end);
-		}
-	}
-	let codes = new Map<string, string>();
-	let text = cells.map((color) => {
-		if (color === undefined) return ".";
-		let code = codes.get(color) ?? String.fromCodePoint(0x100 + codes.size);
-		codes.set(color, code);
-		return code;
+	let pieces = [{ bitmap: base, x: 0, y: 0 }, ...layers].map(({ bitmap, x, y }) => {
+		return { bitmap, x: x + bitmap.anchor.x, y: y + bitmap.anchor.y };
 	});
-	let rows = Array.from({ length: height }, (_row, y) =>
-		text.slice(y * width, (y + 1) * width).join(""),
-	);
-	let palette = Object.fromEntries(Array.from(codes.keys(), (color) => [color, color]));
-	let keys = Object.fromEntries(Array.from(codes, ([color, code]) => [code, color]));
-	return { bitmap: Bitmap.parse(rows, { palettes: { default: palette }, keys }) };
+	return { bitmap: unwrap(Bitmap.from(Bitmap.compose(base, pieces))) };
 }
 
 /** The same drawing without color and half gone, for what cannot be done now. */
