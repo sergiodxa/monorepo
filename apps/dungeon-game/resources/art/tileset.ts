@@ -58,16 +58,9 @@ export function rowsIn(tile: Bitmap, palette: Palette): string[] {
 	return rowsOf(tile, readerOf(palette).keys);
 }
 
-/** Whether nothing is drawn on a bitmap. */
-function isEmpty(bitmap: Bitmap): boolean {
-	for (let y = 0; y < bitmap.height; y++)
-		for (let x = 0; x < bitmap.width; x++) if (bitmap.get(x, y) !== null) return false;
-	return true;
-}
-
 /** Cuts a drawing in tiles, named by their column and row, without the empty ones. */
 export function cut(name: string, drawing: Bitmap): Tiles {
-	return Object.fromEntries(piecesOf(name, drawing).filter(([, tile]) => !isEmpty(tile)));
+	return Object.fromEntries(piecesOf(name, drawing).filter(([, tile]) => !tile.isEmpty));
 }
 
 /** Cuts a drawing in tiles as `cut` does, with the empty ones last, so whoever lays it needs only its size. */
@@ -83,15 +76,11 @@ export function halves(name: string, drawing: Bitmap): Tiles {
 
 /** Every tile of a drawing with its name, row by row. */
 function piecesOf(name: string, drawing: Bitmap): Array<[name: string, tile: Bitmap]> {
-	let tiles: Array<[string, Bitmap]> = [];
-	for (let row = 0; row * TILE < drawing.height; row++) {
-		for (let column = 0; column * TILE < drawing.width; column++) {
-			let corner = { x: column * TILE, y: row * TILE };
-			let tile = drawing.crop({ ...corner, width: TILE, height: TILE });
-			tiles.push([`${name}-${column}-${row}`, tile]);
-		}
-	}
-	return tiles;
+	return drawing
+		.tiles({ width: TILE, height: TILE })
+		.flatMap((tiles, row) =>
+			tiles.map((tile, column): [string, Bitmap] => [`${name}-${column}-${row}`, tile]),
+		);
 }
 
 /** The frames of a sprite as tiles, named after it and each frame. */

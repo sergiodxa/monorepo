@@ -31,7 +31,7 @@ export const BURROW_STAGE: StyleStage<Patches> = {
 			for (let [column, tile] of Array.from(line).entries()) {
 				if (tile !== "x") continue;
 				let at = cornerOf(column, row);
-				put(`soft-${patchTileAt(rows, column, row)}`, at);
+				put(`soft-${patchTileAt(rows, column, row).id}`, at);
 				let index = row * line.length + column;
 				if (!spent.includes(index)) {
 					let strain = strainOn(laid, index);

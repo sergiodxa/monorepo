@@ -21,9 +21,6 @@ import { cornerOf } from "./draw";
 /** The prints: how far apart they are in pixels, the seconds until the wind fills them, and how many a room keeps. */
 const PRINTS = { apart: 9, stays: 12, most: 160, paint: "#8490b8" } as const;
 
-/** The tile of a patch with snow on its four sides, where old blood may lie. */
-const WHOLE = 15;
-
 /** The prints of each room, and where each one who walks in it left the last. */
 const TRACKS = new WeakMap<
 	Room,
@@ -39,9 +36,10 @@ export const LAIR_STAGE: StyleStage<Patches> = {
 			for (let [column, tile] of Array.from(line).entries()) {
 				if (tile !== "x") continue;
 				let shape = patchTileAt(rows, column, row);
-				put(`snow-${shape}`, cornerOf(column, row));
+				let isWhole = shape.top && shape.right && shape.bottom && shape.left;
+				put(`snow-${shape.id}`, cornerOf(column, row));
 				let chance = grain(column, row, 5);
-				if (shape === WHOLE && chance > 0.72)
+				if (isWhole && chance > 0.72)
 					put(`snow-stain-${chance > 0.86 ? 0 : 1}`, cornerOf(column, row));
 			}
 		}

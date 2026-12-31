@@ -32,7 +32,7 @@ export const CRYPT_STAGE: StyleStage<Patches> = {
 			Array.from(line).flatMap((tile, column) => (tile === "x" ? [{ column, row }] : [])),
 		);
 		for (let { column, row } of tiles)
-			put(`ice-${patchTileAt(rows, column, row)}`, cornerOf(column, row));
+			put(`ice-${patchTileAt(rows, column, row).id}`, cornerOf(column, row));
 		for (let { column, row } of tiles) {
 			if (!hasKing(rows, column, row)) continue;
 			put("ice-king-upper", cornerOf(column, row));

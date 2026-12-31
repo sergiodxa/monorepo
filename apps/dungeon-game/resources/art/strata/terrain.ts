@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Autotile } from "@sdxc/pixel-art/autotile";
+
 import type { Vector } from "~/app/services/game/types";
 
 import { TILE as UNITS } from "~/app/services/game/floor";
@@ -59,61 +61,37 @@ export const TERRAIN_FRAMES = 4;
 
 const MOVING: ReadonlySet<TerrainId> = new Set<TerrainId>(["water", "deep"]);
 
-/** The places around a tile, clockwise from the north, each one a bit of its mask. */
-const AROUND = [
-	[0, -1],
-	[1, -1],
-	[1, 0],
-	[1, 1],
-	[0, 1],
-	[-1, 1],
-	[-1, 0],
-	[-1, -1],
-] as const;
-
-/** Drops the corners that a missing side already leaves out, so equal shores share a tile. */
-function tidy(mask: number): number {
-	let has = (bit: number) => (mask & (1 << (bit % 8))) > 0;
-	return AROUND.reduce((sum, _, bit) => {
-		let isCorner = bit % 2 === 1;
-		let stays = has(bit) && (!isCorner || (has(bit - 1) && has(bit + 1)));
-		return stays ? sum + (1 << bit) : sum;
-	}, 0);
-}
-
-/** Every shape a place of a patch can have. */
-const MASKS = [...new Set(Array.from({ length: 256 }, (_, mask) => tidy(mask)))];
+/** The corners between two sides that go on have tiles of their own, so a shore turns inward round. */
+const SHORES = { corners: true } as const;
 
 /** How much of a tile the ground keeps on an open side, and how round the corners are, in pixels. */
 const SHORE = { keeps: 3, round: 11 } as const;
 
 /** How far inside its patch a pixel is; under 0 it is ground. */
-function depthAt(mask: number, x: number, y: number): number {
-	let isOpen = (bit: number) => (mask & (1 << bit)) === 0;
+function depthAt(shape: Autotile.Shape, x: number, y: number): number {
 	let last = TILE - 1;
 	let ripple = (along: number) => Math.sin((along / TILE) * Math.PI * 4) * 0.9;
 	let sides = [
-		{ bit: 0, far: y + ripple(x) },
-		{ bit: 2, far: last - x + ripple(y) },
-		{ bit: 4, far: last - y + ripple(x) },
-		{ bit: 6, far: x + ripple(y) },
+		{ joins: shape.top, far: y + ripple(x) },
+		{ joins: shape.right, far: last - x + ripple(y) },
+		{ joins: shape.bottom, far: last - y + ripple(x) },
+		{ joins: shape.left, far: x + ripple(y) },
 	];
 	let depth = 16;
-	for (let { bit, far } of sides) if (isOpen(bit)) depth = Math.min(depth, far - SHORE.keeps);
+	for (let { far, joins } of sides) if (!joins) depth = Math.min(depth, far - SHORE.keeps);
 	let corners = [
-		{ bit: 1, across: last - x, down: y },
-		{ bit: 3, across: last - x, down: last - y },
-		{ bit: 5, across: x, down: last - y },
-		{ bit: 7, across: x, down: y },
-	];
-	for (let { across, bit, down } of corners) {
-		let [before, after] = [isOpen(bit - 1), isOpen((bit + 1) % 8)];
-		if (before && after) {
+		{ at: "topRight", sides: ["top", "right"], across: last - x, down: y },
+		{ at: "bottomRight", sides: ["right", "bottom"], across: last - x, down: last - y },
+		{ at: "bottomLeft", sides: ["bottom", "left"], across: x, down: last - y },
+		{ at: "topLeft", sides: ["left", "top"], across: x, down: y },
+	] as const;
+	for (let { across, at, down, sides: beside } of corners) {
+		if (beside.every((side) => !shape[side])) {
 			let reach = SHORE.keeps + SHORE.round;
 			if (across < reach && down < reach) {
 				depth = Math.min(depth, SHORE.round - Math.hypot(reach - across, reach - down));
 			}
-		} else if (!before && !after && isOpen(bit)) {
+		} else if (beside.every((side) => shape[side]) && !shape[at]) {
 			depth = Math.min(depth, Math.hypot(across, down) - SHORE.keeps);
 		}
 	}
@@ -375,13 +353,13 @@ export function drawTerrain(terrain: TerrainId): Family {
 	}
 	let { paint, palette } = LOOKS[terrain];
 	let isMoving = MOVING.has(terrain);
-	for (let mask of MASKS) {
+	for (let shape of Autotile.shapes(SHORES)) {
 		let depths = Array.from({ length: TILE * TILE }, (_, at) =>
-			depthAt(mask, at % TILE, Math.floor(at / TILE)),
+			depthAt(shape, at % TILE, Math.floor(at / TILE)),
 		);
 		for (let index = 0; index < TERRAIN_FRAMES; index++) {
 			let [left, top] = isMoving ? [0, 0] : [(index % 2) * TILE, (index >> 1) * TILE];
-			tiles[tileOf(terrain, mask, index)] = new Sketch()
+			tiles[tileOf(terrain, shape.id, index)] = new Sketch()
 				.each((x, y) => paint(depths[y * TILE + x]!, left + x, top + y, isMoving ? index : 0))
 				.tile();
 		}
@@ -433,12 +411,7 @@ export function layTerrain(map: ReadonlyArray<string>): TerrainLayout {
 				standing.push({ tile: `${name}-lower`, ...place });
 				continue;
 			}
-			let mask = tidy(
-				AROUND.reduce(
-					(sum, [x, y], bit) => (at(column + x, row + y) === key ? sum + (1 << bit) : sum),
-					0,
-				),
-			);
+			let { id: mask } = Autotile.shapeAt(column, row, (x, y) => at(x, y) === key, SHORES);
 			let turn = grain(column, row, 139);
 			for (let [moment, tiles] of flat.entries()) {
 				let index = MOVING.has(terrain) ? moment : (column % 2) + (row % 2) * 2;

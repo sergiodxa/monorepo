@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Autotile } from "@sdxc/pixel-art/autotile";
 import type { Bitmap } from "@sdxc/pixel-art/bitmap";
 
 import type { Grid } from "../../sprite";
@@ -273,9 +274,9 @@ function drawBeyond(index: number): Grid {
 }
 
 /** Deep snow: a bank thick enough to throw a shadow, with soft hollows and nothing that repeats at a glance. */
-function snowAt(x: number, y: number, depth: number, bits: number): string {
+function snowAt(x: number, y: number, depth: number, { bottom }: Autotile.Shape): string {
 	if (depth < 1) return "v";
-	let isFoot = y > 16 && ((bits >> 2) & 1) === 0;
+	let isFoot = y > 16 && !bottom;
 	if (isFoot && depth < 5) return depth < 4 ? "U" : "h";
 	if (depth < 3) return "w";
 	let hollow = drift(x, y, 57);
