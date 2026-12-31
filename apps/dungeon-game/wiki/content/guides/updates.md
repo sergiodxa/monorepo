@@ -15,7 +15,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
-- The axe of Sunna has its blade of steel when they fight beside you. It showed only the edge, with the floor seen through it.
+- The two axes of Sunna have their blades of steel, with the edges looking outward. They showed only the outline of the blade, with the floor behind it, and both looked the same way.
 
 ## 30 December 2026, the ground you walk on
 

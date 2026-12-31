@@ -15,7 +15,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
-- El hacha de Sunna tiene su hoja de acero cuando pelea a tu lado. Antes se veía solo el borde, y a través de ella el suelo.
+- Las dos hachas de Sunna tienen su hoja de acero, y el filo mira hacia afuera. Antes se veía solo el borde de la hoja, con el suelo detrás, y las dos miraban al mismo lado.
 
 ## 30 de diciembre de 2026, el suelo que pisás
 
