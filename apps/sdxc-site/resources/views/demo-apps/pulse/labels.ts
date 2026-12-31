@@ -87,7 +87,7 @@ export const COPY = {
 	},
 	overview: {
 		title: "Overview",
-		description: "Every Northwind service in one place. Two incidents are open right now.",
+		description: "Every Northwind service in one place. Three incidents are open right now.",
 		tabs: "Metric shown in the chart",
 		metrics: {
 			uptime: "Uptime",
