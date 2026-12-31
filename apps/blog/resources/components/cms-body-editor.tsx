@@ -322,7 +322,7 @@ export function BodyEditor(handle: Handle<BodyEditorProps>) {
 						insTop(0),
 						z(10),
 						pb(2),
-						bg("neutral.bg"),
+						bg(),
 					]}
 				>
 					<Tool label="Heading" pressed={isHeading(state, 2)} press={() => run(toggleHeading(2))}>
@@ -557,8 +557,8 @@ function codeBlockLook() {
 			text("xs"),
 			fg("neutral.emphasis"),
 			raw({ flex: "1 1 9rem", border: 0, background: "transparent", outline: "none" }),
-			hover(bg("neutral.bg")),
-			focusVisible(bg("neutral.bg")),
+			hover(bg("neutral.bg-tint-hover")),
+			focusVisible(bg("neutral.bg-tint-hover")),
 		]),
 		when("& [data-slot=code-language]", [
 			bs(7),
@@ -567,7 +567,7 @@ function codeBlockLook() {
 			text("xs"),
 			fg("neutral"),
 			raw({ border: 0, background: "transparent" }),
-			hover(bg("neutral.bg")),
+			hover(bg("neutral.bg-tint-hover")),
 		]),
 		when("& [data-slot=code-marks]", [hstack({ gap: 0.5, align: "center" }), shrink(0)]),
 		when("& [data-slot=code-mark]", [
@@ -578,7 +578,7 @@ function codeBlockLook() {
 			weight("medium"),
 			fg("neutral"),
 			raw({ border: 0, background: "transparent", cursor: "pointer" }),
-			hover(bg("neutral.bg")),
+			hover(bg("neutral.bg-tint-hover")),
 			disabled(raw({ opacity: 0.5, cursor: "default" })),
 		]),
 		when('& [data-slot=code-mark][data-mark="highlight"]', [

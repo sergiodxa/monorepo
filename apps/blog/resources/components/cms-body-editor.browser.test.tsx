@@ -64,6 +64,13 @@ describe("CmsBodyEditor", () => {
 		expect(posted(form)).toBe(BODY);
 	});
 
+	test("covers the text that scrolls under the toolbar", () => {
+		let { form } = mount(BODY);
+		let toolbar = form.querySelector('[role="toolbar"]')!;
+
+		expect(getComputedStyle(toolbar).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+	});
+
 	test("posts a word bolded from the toolbar as Markdown", async () => {
 		let { form, editable } = mount(BODY);
 		let text = editable.querySelector("p")?.firstChild;
