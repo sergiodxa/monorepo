@@ -511,4 +511,15 @@ describe("LogViewer right to left", () => {
 		section.open = true;
 		expect(facing(chevron, "right")).toBe("down");
 	});
+
+	test("centres the jump button under the log", async () => {
+		rightToLeft();
+		let root = await mount({ steps: smallJob() });
+		let pill = root.querySelector<HTMLButtonElement>("[data-log-jump]")!;
+		pill.hidden = false;
+		let button = pill.getBoundingClientRect();
+		let log = pill.parentElement!.getBoundingClientRect();
+
+		expect(button.left + button.width / 2).toBeCloseTo(log.left + log.width / 2, 0);
+	});
 });

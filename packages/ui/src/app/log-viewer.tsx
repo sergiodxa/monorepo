@@ -462,7 +462,7 @@ export function LogViewer(handle: Handle<LogViewer.Props, LogViewer.Context>) {
 						raw({
 							position: "absolute",
 							insetBlockEnd: "1rem",
-							insetInlineStart: "50%",
+							left: "50%",
 							transform: "translateX(-50%)",
 							zIndex: "2",
 							display: "inline-flex",
