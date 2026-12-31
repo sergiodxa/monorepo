@@ -13,7 +13,7 @@ import { attrs } from "@remix-run/component";
 import { bg, border, fg, outline } from "@sdxc/u/color";
 import { opacity, rounded } from "@sdxc/u/effects";
 import { cursor, raw, userSelect, mergeMix } from "@sdxc/u/general";
-import { flex, gap, inlineFlex, items } from "@sdxc/u/layout";
+import { flex, flexWrap, gap, inlineFlex, items } from "@sdxc/u/layout";
 import { p, pb, pi } from "@sdxc/u/size";
 import { active, disabled, hover, when } from "@sdxc/u/state";
 import { radius } from "@sdxc/u/tokens";
@@ -76,8 +76,8 @@ export namespace Menubar {
 
 /**
  * Renders the row's host: a native `<div>` carrying the `menubar` role for
- * {@link Menubar.Trigger}s. In dev mode, a root missing an `aria-label` or
- * `aria-labelledby` logs a `console.warn`.
+ * {@link Menubar.Trigger}s, which wrap onto another line in a narrow container. A root with
+ * no `aria-label` or `aria-labelledby` logs a `console.warn` in dev mode.
  *
  * @param handle Runtime handle carrying the host `<div>`'s props.
  * @returns The render function producing the row's markup.
@@ -112,6 +112,7 @@ export function Menubar(handle: Handle<Menubar.Props>) {
 					[
 						attrs({ role: DEFAULT_ROLE }),
 						flex(),
+						flexWrap("wrap"),
 						items("center"),
 						gap("0.125rem"),
 						raw({ borderRadius: concentricRadius(surfacePadding(1), radius("sm")) }),
