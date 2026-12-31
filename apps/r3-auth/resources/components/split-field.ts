@@ -10,10 +10,13 @@ import { css } from "remix/component";
 /** The width a settings card needs for the two columns; any other container keeps the stack. */
 const WIDE_CARD = "@container ui-settings-card (min-width: 40rem)";
 
+/** Outranks the element's stacked layout, whichever of the two the page inserts first. */
+const OVER_OWN_LAYOUT = "&:not(#\\#)";
+
 /**
  * Lays out a field's own element: its `<label>` and `data-caption` children on the left, the
  * control and its messages on the right. Mark a message that is neither an error nor a status
- * `data-message`, and declare any other layout the element has before this one.
+ * `data-message`. In a wide card it wins over any other layout the element has.
  *
  * @example
  * <TextField name="name" mix={[splitField()]}>…</TextField>
@@ -21,12 +24,14 @@ const WIDE_CARD = "@container ui-settings-card (min-width: 40rem)";
 export function splitField() {
 	return css({
 		[WIDE_CARD]: {
-			display: "grid",
-			gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)",
-			gridTemplateRows: "auto auto auto 1fr",
-			columnGap: "2rem",
-			rowGap: "0",
-			alignItems: "start",
+			[OVER_OWN_LAYOUT]: {
+				display: "grid",
+				gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)",
+				gridTemplateRows: "auto auto auto 1fr",
+				columnGap: "2rem",
+				rowGap: "0",
+				alignItems: "start",
+			},
 			"& > *": { gridColumn: "2" },
 			"& > :is(label, [data-caption])": {
 				gridColumn: "1",
