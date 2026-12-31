@@ -50,8 +50,11 @@ const COPY: TimelineView.Copy = {
 	end: "You have reached the end.",
 };
 
-/** Mounts one row in a pane `width` wide, named the way the app shell names its content. */
-function mountRow(width: string) {
+/**
+ * Mounts a row per source in a pane `width` wide, named the way the app shell names its
+ * content, and answers with the words of the first.
+ */
+function mountRow(width: string, sources: Array<string | null> = ["Julia Evans"]) {
 	mounted = render(
 		<div
 			style={{ inlineSize: width, containerType: "inline-size", containerName: "ui-app-content" }}
@@ -61,23 +64,21 @@ function mountRow(width: string) {
 					copy={COPY}
 					returnTo="/reading"
 					cursors={{ next: null, prev: null }}
-					entries={[
-						{
-							id: "item-1",
-							title: LONG_TITLE,
-							url: "https://jvns.ca/post",
-							ping: null,
-							readHref: "/reading/feed-1/item-1",
-							source: "Julia Evans",
-							summary: "A while back I decided to stop using Tailwind for new projects.",
-							time: "May 15",
-							timeLabel: "May 15, 2026",
-							dateTime: "2026-05-15T12:00:00.000Z",
-							isRead: false,
-							isSaved: false,
-							isFlagged: false,
-						},
-					]}
+					entries={sources.map((source, index) => ({
+						id: `item-${index + 1}`,
+						title: LONG_TITLE,
+						url: "https://jvns.ca/post",
+						ping: null,
+						readHref: "/reading/feed-1/item-1",
+						source,
+						summary: "A while back I decided to stop using Tailwind for new projects.",
+						time: "May 15",
+						timeLabel: "May 15, 2026",
+						dateTime: "2026-05-15T12:00:00.000Z",
+						isRead: false,
+						isSaved: false,
+						isFlagged: false,
+					}))}
 				/>
 			</div>
 		</div>,
@@ -139,5 +140,15 @@ describe("Timeline row", () => {
 		for (let box of marks) {
 			expect(Math.abs(box.top + box.height / 2 - middle)).toBeLessThanOrEqual(1);
 		}
+	});
+
+	test("leaves no gap on a phone for a row naming nobody", async () => {
+		await page.viewport(375, 812);
+		mountRow("343px", ["Julia Evans", null]);
+		let row = mounted?.container.querySelectorAll("li")[1];
+		let link = row?.querySelector('a[href^="/reading/"]')?.getBoundingClientRect();
+		let time = row?.querySelector("time")?.getBoundingClientRect();
+
+		expect((time?.left ?? 0) - (link?.right ?? 0)).toBeLessThanOrEqual(8);
 	});
 });

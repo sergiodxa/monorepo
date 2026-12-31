@@ -34,7 +34,7 @@ import {
 } from "@sdxc/u/layout";
 import { at, motionSafe } from "@sdxc/u/responsive";
 import { is, maxIs, mbs, mie, minIs, mis, p, pb } from "@sdxc/u/size";
-import { hover } from "@sdxc/u/state";
+import { hover, when } from "@sdxc/u/state";
 import { color } from "@sdxc/u/tokens";
 import {
 	font,
@@ -604,7 +604,18 @@ export default function Timeline(handle: Handle<Timeline.Props>) {
 											)}
 
 											{hasSource && (
-												<span mix={[truncate(), wideRow([is(SOURCE_COLUMN), textAlign("end")])]}>
+												<span
+													mix={[
+														truncate(),
+														/** A row naming nobody keeps its column on a wide pane and leaves no gap on a narrow one. */
+														when("&:empty", hidden()),
+														wideRow([
+															is(SOURCE_COLUMN),
+															textAlign("end"),
+															when("&:empty", raw({ display: "block" })),
+														]),
+													]}
+												>
 													{entry.source}
 												</span>
 											)}
