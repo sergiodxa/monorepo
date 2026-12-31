@@ -14,6 +14,8 @@ import { render } from "@remix-run/component/test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
+import { facing, rightToLeft } from "../test/direction.js";
+
 import { DocsPager } from "./docs-pager.js";
 
 /** One neighbouring page, as `findNeighbours` returns it. */
@@ -188,5 +190,22 @@ describe("DocsPager", () => {
 			previous!.getBoundingClientRect().bottom,
 		);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+	});
+});
+
+describe("DocsPager right to left", () => {
+	test("points each arrow toward its page and nudges it that way on hover", async () => {
+		rightToLeft();
+		let host = mount(<Pager previous={PREVIOUS} next={NEXT} />);
+		let [previous, next] = cards(host);
+		let back = previous!.querySelector('[data-slot="docs-pager-arrow"]')!;
+		let forward = next!.querySelector('[data-slot="docs-pager-arrow"]')!;
+
+		expect(facing(back, "left")).toBe("right");
+		expect(facing(forward, "right")).toBe("left");
+		await userEvent.hover(next!);
+		await expect.poll(() => getComputedStyle(forward).translate).toBe("-2px");
+		await userEvent.hover(previous!);
+		await expect.poll(() => getComputedStyle(back).translate).toBe("2px");
 	});
 });

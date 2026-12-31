@@ -21,6 +21,8 @@ import { hover, when } from "@sdxc/u/state";
 import { translateProperty } from "@sdxc/u/transform";
 import { overflowWrap, text, textAlign, textDecoration, weight } from "@sdxc/u/typography";
 
+import { mirrorInRtl } from "../styles/mirror-in-rtl.js";
+
 /** Container the pager measures; at 36rem of its own width a pair of cards sits side by side. */
 const PAGER_CONTAINER = "ui-docs-pager";
 
@@ -166,6 +168,12 @@ DocsPager.Link = function DocsPagerLink(
 								when(ARROW, translateProperty(isNext ? "2px 0" : "-2px 0")),
 							),
 						),
+						motionSafe(
+							when(
+								"&:dir(rtl):hover, &:dir(rtl):focus-visible",
+								when(ARROW, translateProperty(isNext ? "-2px 0" : "2px 0")),
+							),
+						),
 					],
 					mix,
 				)}
@@ -196,7 +204,7 @@ DocsPager.Label = function DocsPagerLabel(handle: Handle<DocsPager.LabelProps>) 
 				size={14}
 				aria-hidden="true"
 				data-slot="docs-pager-arrow"
-				mix={[transition("translate")]}
+				mix={[mirrorInRtl(), transition("translate")]}
 			/>
 		);
 
