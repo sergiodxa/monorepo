@@ -35,7 +35,7 @@ import { bg, border, borderEdge, fg } from "@sdxc/u/color";
 import { rounded, shadow } from "@sdxc/u/effects";
 import { raw, vars } from "@sdxc/u/general";
 import { flexWrap, hstack, insTop, shrink, sticky, vstack } from "@sdxc/u/layout";
-import { bs, is, m, mbe, mi, minIs, p, pb, pi } from "@sdxc/u/size";
+import { bs, is, m, mbe, mi, minBs, minIs, p, pb, pi } from "@sdxc/u/size";
 import { z } from "@sdxc/u/stacking";
 import { aria, disabled, focusVisible, hover, when } from "@sdxc/u/state";
 import { font, text, weight } from "@sdxc/u/typography";
@@ -540,7 +540,8 @@ function codeBlockLook() {
 		]),
 		when("& [data-slot=code-header]", [
 			hstack({ gap: 2, align: "center" }),
-			bs("2.5rem"),
+			flexWrap("wrap"),
+			minBs("2.5rem"),
 			pi(4, 1),
 			borderEdge("block-end", { color: "neutral.border", width: 1, style: "solid" }),
 			text("xs"),
@@ -554,7 +555,7 @@ function codeBlockLook() {
 			font("mono"),
 			text("xs"),
 			fg("neutral.emphasis"),
-			raw({ flex: "1", border: 0, background: "transparent", outline: "none" }),
+			raw({ flex: "1 1 9rem", border: 0, background: "transparent", outline: "none" }),
 			hover(bg("neutral.bg")),
 			focusVisible(bg("neutral.bg")),
 		]),

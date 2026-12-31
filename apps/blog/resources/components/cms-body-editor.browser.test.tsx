@@ -93,5 +93,7 @@ describe("CmsBodyEditor", () => {
 		await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 		expect(editable.getBoundingClientRect().width).toBeLessThanOrEqual(340);
+		let title = editable.querySelector("[data-slot=code-title]");
+		expect(title?.getBoundingClientRect().width).toBeGreaterThan(120);
 	});
 });
