@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
@@ -20,6 +19,7 @@ import { getEmailCode, unsetEmailCode } from "~/app/http/middleware/session";
 import { completeProvedSignIn, proveFirstStep } from "~/app/http/responses/held-sign-in";
 import { reservedAddressPage } from "~/app/http/responses/reserved-address";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
+import { signInProblemPage } from "~/app/http/responses/sign-in-problem-page";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { EmailCodeVerifySchema } from "~/app/http/validators/email-code";
 import { emailCodeRefusal } from "~/app/http/view-models/email-code";
@@ -47,7 +47,7 @@ export default createController(routes.emailCode.verify, {
 		 */
 		index: async (ctx) => {
 			let parked = await getParkedSignIn(ctx);
-			if (!parked) return badRequest({ message: "Invalid request" });
+			if (!parked) return signInProblemPage(ctx, "expired");
 
 			let pending = getEmailCode();
 			if (!pending) return signInPage(ctx, parked.client, parked.authz);
@@ -65,7 +65,7 @@ export default createController(routes.emailCode.verify, {
 			if (limited) return limited;
 
 			let parked = await getParkedSignIn(ctx);
-			if (!parked) return badRequest({ message: "Invalid request" });
+			if (!parked) return signInProblemPage(ctx, "expired");
 
 			let pending = getEmailCode();
 			if (!pending) return signInPage(ctx, parked.client, parked.authz);

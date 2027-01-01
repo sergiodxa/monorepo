@@ -8,7 +8,6 @@
  */
 
 import { redirect } from "@sdxc/http/response";
-import { badRequest } from "@sdxc/http/response/json";
 import { isFailure } from "@sdxc/result";
 import { patchCsp } from "@sdxc/security-headers/csp-patch";
 import { validate } from "@sdxc/validate";
@@ -56,7 +55,7 @@ function admitFrontchannelFrames(ctx: AppContext, urls: OIDC.FrontchannelLogoutU
  * leaves the parameters or the subject undetermined: the person in front of the browser
  * can still answer the question the page asks.
  */
-function confirmationPage(ctx: AppContext): Response | Promise<Response> {
+function confirmationPage(ctx: AppContext, status = 200): Response | Promise<Response> {
 	return ctx.render(
 		<LogoutView
 			assets={ctx.assets}
@@ -66,6 +65,7 @@ function confirmationPage(ctx: AppContext): Response | Promise<Response> {
 			cta={ctx.intl.t("logout.cta")}
 			cancel={ctx.intl.t("logout.cancel")}
 		/>,
+		{ status },
 	);
 }
 
@@ -96,7 +96,7 @@ export default createController(routes.oidc.logout, {
 		/**
 		 * GET /oidc/logout — an RP-initiated logout, or the confirmation page when no app's hint
 		 * says the person asked for it, since any link can lead here. Back-channel delivery uses
-		 * recipient lists captured before the sessions were deleted; a refused request answers 400.
+		 * recipient lists captured before the sessions were deleted; a refused hint gets the same page as a 400.
 		 */
 		index: async (ctx) => {
 			let result = await validate(ctx.url.searchParams, LogoutQuerySchema);
@@ -129,7 +129,7 @@ export default createController(routes.oidc.logout, {
 				if (error instanceof OIDC.InvalidRequestError) {
 					ctx.log.set({ oidc: { error: "invalid_request" } });
 					ctx.log.note("oidc.logout.refused", { reason: error.message });
-					return badRequest({ error: "invalid_request", error_description: error.message });
+					return confirmationPage(ctx, 400);
 				}
 
 				throw error;

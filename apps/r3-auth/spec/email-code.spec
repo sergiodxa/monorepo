@@ -12,7 +12,6 @@ test "POST /authorize/email refuses a code request with no parked authorization 
 	}
 	then {
 		expect result.status 400
-		expect result.json.message "Invalid request"
 	}
 }
 
@@ -24,7 +23,6 @@ test "GET /authorize/code refuses a browser with no parked authorization request
 	}
 	then {
 		expect result.status 400
-		expect result.json.message "Invalid request"
 	}
 }
 
@@ -40,7 +38,6 @@ test "POST /authorize/code refuses a code with no parked authorization request" 
 	}
 	then {
 		expect result.status 400
-		expect result.json.message "Invalid request"
 	}
 }
 
@@ -51,7 +48,6 @@ test "POST /authorize/code/cancel refuses a browser with no parked authorization
 	}
 	then {
 		expect result.status 400
-		expect result.json.message "Invalid request"
 	}
 }
 

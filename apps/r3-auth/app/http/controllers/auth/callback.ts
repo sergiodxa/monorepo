@@ -8,7 +8,6 @@
  */
 
 import { redirect } from "@sdxc/http/response";
-import { badRequest } from "@sdxc/http/response/json";
 import { createAction } from "remix/router";
 
 import {
@@ -20,14 +19,15 @@ import {
 	takeReturnTo,
 	unsetAuthz,
 } from "~/app/http/middleware/session";
+import { signInProblemPage } from "~/app/http/responses/sign-in-problem-page";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
 import routes from "~/routes/web";
 
 /**
  * GET /auth/callback — redeems this server's own authorization code and starts a
- * session. The exchange authenticates with this client's newest secret, the session begins only
- * once a refresh token comes back, and a failure logs the OAuth reason alone.
+ * session, which begins only once a refresh token comes back. A failure shows a page to start
+ * again from and logs the reason; reloading a callback that worked leads to the account.
  */
 export default createAction(routes.auth.callback, async (ctx) => {
 	let code = ctx.url.searchParams.get("code");
@@ -35,29 +35,34 @@ export default createAction(routes.auth.callback, async (ctx) => {
 
 	if (!code || !state) {
 		ctx.log.note("auth.callback.params_missing");
-		return badRequest({ message: "Missing code or state parameter" });
+		return signInProblemPage(ctx, "failed");
 	}
 
 	let authz = getAuthz();
 	if (!authz) {
+		if (getRefreshToken()) {
+			ctx.log.note("auth.callback.already_signed_in");
+			return redirect(routes.account.profile.href(), { status: redirect.Status.SeeOther });
+		}
+
 		ctx.log.note("auth.callback.authz_missing");
-		return badRequest({ message: "Invalid request - no authorization session" });
+		return signInProblemPage(ctx, "expired");
 	}
 
 	if (authz.state !== state) {
 		ctx.log.note("auth.callback.state_mismatch");
-		return badRequest({ message: "Invalid state parameter" });
+		return signInProblemPage(ctx, "failed");
 	}
 
 	if (authz.clientId !== AUTH_SERVER_CLIENT_ID) {
 		ctx.log.note("auth.callback.wrong_client", { client_id: authz.clientId });
-		return badRequest({ message: "Invalid client" });
+		return signInProblemPage(ctx, "failed");
 	}
 
 	let secret = await ctx.models.clientSecrets.newest(AUTH_SERVER_CLIENT_ID);
 	if (!secret) {
 		ctx.log.warn("auth.callback.client_missing");
-		return badRequest({ message: "Auth server client not found" });
+		return signInProblemPage(ctx, "failed");
 	}
 
 	try {
@@ -71,7 +76,7 @@ export default createAction(routes.auth.callback, async (ctx) => {
 
 		if (!("refresh_token" in tokens) || typeof tokens.refresh_token !== "string") {
 			ctx.log.warn("auth.callback.refresh_token_missing");
-			return badRequest({ message: "Failed to exchange authorization code" });
+			return signInProblemPage(ctx, "failed");
 		}
 
 		/** The session this one takes over from is closed, unless it is also the browser's own. */
@@ -94,6 +99,6 @@ export default createAction(routes.auth.callback, async (ctx) => {
 		ctx.log.warn("auth.callback.token_exchange_failed", {
 			error: error instanceof Error ? error.message : "Unknown error",
 		});
-		return badRequest({ message: "Failed to exchange authorization code" });
+		return signInProblemPage(ctx, "failed");
 	}
 });

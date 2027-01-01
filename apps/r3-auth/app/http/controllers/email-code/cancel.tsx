@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { badRequest } from "@sdxc/http/response/json";
 import { createAction } from "remix/router";
 
 import {
@@ -16,6 +15,7 @@ import {
 	unsetPasswordAddress,
 } from "~/app/http/middleware/session";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
+import { signInProblemPage } from "~/app/http/responses/sign-in-problem-page";
 import routes from "~/routes/web";
 
 /**
@@ -28,7 +28,7 @@ export default createAction(routes.emailCode.cancel, async (ctx) => {
 	unsetHeldSignIn();
 
 	let parked = await getParkedSignIn(ctx);
-	if (!parked) return badRequest({ message: "Invalid request" });
+	if (!parked) return signInProblemPage(ctx, "expired");
 
 	return signInPage(ctx, parked.client, parked.authz);
 });

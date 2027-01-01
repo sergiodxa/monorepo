@@ -8,7 +8,6 @@
  */
 
 import { redirect } from "@sdxc/http/response";
-import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
@@ -22,6 +21,7 @@ import {
 	setPasswordAddress,
 } from "~/app/http/middleware/session";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
+import { signInProblemPage } from "~/app/http/responses/sign-in-problem-page";
 import { EmailCodeRequestSchema } from "~/app/http/validators/email-code";
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { checkForBot } from "~/app/services/bot-check";
@@ -61,7 +61,7 @@ export default createAction(routes.emailCode.request, async (ctx) => {
 	let parked = await getParkedSignIn(ctx);
 	if (!parked) {
 		ctx.log.note("auth.email_code.authz_missing");
-		return badRequest({ message: "Invalid request" });
+		return signInProblemPage(ctx, "expired");
 	}
 
 	let result = await validate(ctx.formData, EmailCodeRequestSchema);

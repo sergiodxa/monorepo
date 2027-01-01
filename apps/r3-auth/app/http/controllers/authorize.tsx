@@ -28,7 +28,7 @@ import { awaitsContinue, continuePage } from "~/app/http/responses/continue-page
 import { askForSecondFactor, requiresSecondFactor } from "~/app/http/responses/second-factor";
 import { signInPage } from "~/app/http/responses/sign-in-page";
 import { toAuthentication } from "~/app/http/responses/subject-sign-in";
-import { AuthorizeQuerySchema } from "~/app/http/validators/authorize";
+import { AuthorizeQuerySchema, parseMaxAge } from "~/app/http/validators/authorize";
 import { redirectUrisOf } from "~/app/models/clients";
 import { createOidcProvider } from "~/app/models/oidc-storage";
 import { isAgentId } from "~/app/services/agent-document";
@@ -87,8 +87,8 @@ async function errorRedirect(
 
 /**
  * Starts this server's own sign-in: ensures its client registration exists, parks an
- * authorization request for it, and redirects to itself carrying that request, so a
- * bare `/authorize` reaches the account area through the same flow relying parties use.
+ * authorization request for it, and redirects to itself carrying that request. The parked copy
+ * is complete, so a sign-in started over from it still earns the tokens the account area needs.
  *
  * @param secondStep - Whether this sign-in must pass the second step.
  * @param maxAge - Seconds ago the person may have proved it, as the page asking sent them.
@@ -101,7 +101,14 @@ async function selfRedirect(
 	let client = unwrap(await ctx.models.clients.ensureAuthServerClient(ctx.url));
 	let state = randomToken();
 
-	setAuthz({ clientId: client.id, state, redirectUri: client.redirect_uri });
+	setAuthz({
+		clientId: client.id,
+		state,
+		redirectUri: client.redirect_uri,
+		scope: SELF_LOGIN_SCOPE.split(" "),
+		acrValues: secondStep ? [MFA_CONTEXT] : undefined,
+		maxAge: maxAge ? parseMaxAge(maxAge) : undefined,
+	});
 
 	let url = new URL(routes.authorize.href(), ctx.url.origin);
 	url.searchParams.set("response_type", "code");

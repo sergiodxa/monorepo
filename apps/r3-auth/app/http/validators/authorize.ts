@@ -27,6 +27,11 @@ const PROMPT_VALUES: readonly PromptValue[] = [
 /** Shape of the ids this server issues, so a malformed `client_id` never reaches a query. */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** A `max_age` in whole seconds; anything else reads as `0`, accepting only a sign-in made right now. */
+export function parseMaxAge(value: string): number {
+	return /^[0-9]{1,9}$/.test(value) ? Number(value) : 0;
+}
+
 /**
  * An authorization request as it arrives on the query string. `scope` keeps what it
  * dropped beside what it granted, so a narrowed request is reportable (RFC 6749 §3.3)
@@ -64,11 +69,9 @@ export const AuthorizeQuerySchema = s.object({
 		let values = value?.split(" ").filter((entry) => entry === MFA_CONTEXT) ?? [];
 		return values.length > 0 ? values : undefined;
 	}),
-	/** Whole seconds; anything else reads as `0`, which accepts only a sign-in made right now. */
-	max_age: s.optional(s.string()).transform((value) => {
-		if (value === undefined) return undefined;
-		return /^[0-9]{1,9}$/.test(value) ? Number(value) : 0;
-	}),
+	max_age: s
+		.optional(s.string())
+		.transform((value) => (value === undefined ? undefined : parseMaxAge(value))),
 	code_challenge: s.optional(s.string()),
 	code_challenge_method: s.optional(s.string()),
 });

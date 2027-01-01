@@ -445,6 +445,21 @@ export default {
 				"{$client} has a problem with its sign-in. Go back and try again. If it keeps happening, tell the people who run it.",
 		},
 
+		/** A sign-in step that cannot go on, with a button that starts again. */
+		problem: {
+			expired: {
+				title: "This sign-in has expired",
+				description:
+					"It took too long, or you finished it in another tab. Go back to the app you were signing in to and start again.",
+				action: "Go to your account",
+			},
+			failed: {
+				title: "We could not finish signing you in",
+				description: "Nothing is wrong with your account. Please try again.",
+				action: "Try again",
+			},
+		},
+
 		/**
 		 * One line per OAuth error code a refused sign-in can carry, since the
 		 * sign-in page shows the reason as a single sentence above the form.
@@ -588,6 +603,12 @@ export default {
 			title: "Something went wrong",
 			description: "We could not check that link just now. Please try again in a moment.",
 		},
+	},
+
+	/** Too many attempts in a short time, on any page or form. */
+	limited: {
+		title: "Too many attempts",
+		description: "Wait a minute, then go back and try again.",
 	},
 
 	splat: {

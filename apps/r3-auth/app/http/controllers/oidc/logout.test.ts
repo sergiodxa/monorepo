@@ -20,6 +20,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { authorizeUrl, ORIGIN, seed, signIn, submitSignIn } from "~/app/test/seed";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 const OTHER_BACKCHANNEL = "https://other.example.com/backchannel-logout";
@@ -201,7 +202,7 @@ describe("GET /oidc/logout", () => {
 		);
 
 		expect(response.status).toBe(400);
-		expect(await response.json()).toMatchObject({ error: "invalid_request" });
+		expect(await response.text()).toContain(en.logout.title);
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).not.toBeNull();
 	});
 
@@ -228,7 +229,7 @@ describe("GET /oidc/logout", () => {
 		);
 
 		expect(response.status).toBe(400);
-		expect(await response.json()).toMatchObject({ error: "invalid_request" });
+		expect(await response.text()).toContain(en.logout.title);
 		expect(await app.models.sessions.findByRefreshToken(tokens.refresh_token)).not.toBeNull();
 	});
 

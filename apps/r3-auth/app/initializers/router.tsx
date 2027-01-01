@@ -45,6 +45,7 @@ import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
 import defaultHandler from "~/app/http/controllers/default-handler";
 import { audit } from "~/app/http/middleware/audit";
 import i18n from "~/app/http/middleware/i18n";
+import limitedPage from "~/app/http/middleware/limited-page";
 import { mediaSafety } from "~/app/http/middleware/media-safety";
 import { isPictureForm, pictureForms } from "~/app/http/middleware/picture-forms";
 import { rateLimiters } from "~/app/http/middleware/rate-limiters";
@@ -170,6 +171,7 @@ export function createWebRouter(options: WebRouterOptions) {
 				nonce: (ctx) => getCspNonce(ctx),
 			}),
 			render({ assets: assetResolver }),
+			limitedPage(),
 		],
 		defaultHandler,
 	});

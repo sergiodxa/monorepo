@@ -28,6 +28,35 @@ export default {
 			/>
 		</StoryPage>
 	),
+	signInExpired: () => (
+		<StoryPage>
+			<NoticeView
+				title={t("authorize.problem.expired.title")}
+				description={t("authorize.problem.expired.description")}
+				action={{
+					label: t("authorize.problem.expired.action"),
+					href: routes.authorize.href(),
+				}}
+			/>
+		</StoryPage>
+	),
+	signInFailed: () => (
+		<StoryPage>
+			<NoticeView
+				title={t("authorize.problem.failed.title")}
+				description={t("authorize.problem.failed.description")}
+				action={{
+					label: t("authorize.problem.failed.action"),
+					href: routes.authorize.href(),
+				}}
+			/>
+		</StoryPage>
+	),
+	tooManyAttempts: () => (
+		<StoryPage>
+			<NoticeView title={t("limited.title")} description={t("limited.description")} action={null} />
+		</StoryPage>
+	),
 	quieterWayOn: () => (
 		<StoryPage>
 			<NoticeView

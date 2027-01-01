@@ -16,6 +16,7 @@ import type { Fixtures } from "~/app/test/seed";
 import { createTestApp } from "~/app/test/http";
 import { authorizeUrl, ORIGIN, seed, submitSignIn } from "~/app/test/seed";
 import { AUTH_SERVER_CLIENT_ID } from "~/config/oidc";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 let app: TestApp;
@@ -63,6 +64,42 @@ describe("GET /auth/callback", () => {
 
 		let afterwards = await visit(`${ORIGIN}${routes.authorize.href()}`);
 		expect(afterwards.headers.get("location")).toBe(routes.account.profile.href());
+	});
+
+	/** The session is read back as it was before `/authorize` opened its page, as a late copy is. */
+	test("finishes a sign-in started over from the request parked first", async () => {
+		await visit(`${ORIGIN}${routes.authorize.href()}`);
+
+		let restart = await visit(`${ORIGIN}${routes.passwordSignIn.index.href()}`);
+		await visit(new URL(restart.headers.get("location")!, ORIGIN).toString());
+		let login = await submitSignIn(app);
+		let response = await visit(login.headers.get("location")!);
+
+		expect(response.status).toBe(303);
+		expect(response.headers.get("location")).toBe(routes.account.profile.href());
+	});
+
+	test("sends a reload of a finished callback to the account", async () => {
+		let callback = await signInAsSelf();
+		await visit(callback);
+
+		let reloaded = await visit(callback);
+
+		expect(reloaded.status).toBe(303);
+		expect(reloaded.headers.get("location")).toBe(routes.account.profile.href());
+	});
+
+	test("shows a page to try again from when the code cannot be redeemed", async () => {
+		let callback = new URL(await signInAsSelf());
+		callback.searchParams.set("code", "spent-code");
+
+		let response = await visit(callback.toString());
+		let page = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(response.headers.get("content-type")).toContain("text/html");
+		expect(page).toContain(en.authorize.problem.failed.title);
+		expect(page).toContain(`href="${routes.authorize.href()}"`);
 	});
 
 	test("redeems the code with this client's newest secret, whichever it registered with", async () => {
@@ -115,5 +152,6 @@ describe("GET /auth/callback", () => {
 		let response = await visit(url.toString());
 
 		expect(response.status).toBe(400);
+		expect(await response.text()).toContain(en.authorize.problem.expired.title);
 	});
 });

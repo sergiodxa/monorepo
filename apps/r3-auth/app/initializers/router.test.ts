@@ -19,6 +19,7 @@ import type { Fixtures } from "~/app/test/seed";
 
 import { createTestApp } from "~/app/test/http";
 import { authorizeUrl, ORIGIN, seed, signIn } from "~/app/test/seed";
+import en from "~/resources/locales/en";
 import routes from "~/routes/web";
 
 /** The body a rate-limited request is refused with, frozen because clients parse it. */
@@ -138,6 +139,20 @@ describe("rate limiting", () => {
 		expect(response.status).toBe(429);
 		expect(response.headers.get("retry-after")).toBe("60");
 		expect(await response.json()).toEqual(LIMITED_BODY);
+	});
+
+	test("a browser over its budget reads a page under the same status and Retry-After", async () => {
+		app = await createTestApp({ limits: { authorize: 1 } });
+		fixtures = await seed(app);
+		let headers = { accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
+
+		await app.fetch(new Request(authorizeUrl(fixtures), { headers }));
+		let response = await app.fetch(new Request(authorizeUrl(fixtures), { headers }));
+
+		expect(response.status).toBe(429);
+		expect(response.headers.get("retry-after")).toBe("60");
+		expect(response.headers.get("content-type")).toContain("text/html");
+		expect(await response.text()).toContain(en.limited.title);
 	});
 
 	test("the login limiter refuses a flood of sign-in attempts", async () => {

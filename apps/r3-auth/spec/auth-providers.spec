@@ -31,7 +31,6 @@ test "GET /auth/:provider/callback rejects an unknown provider" {
 	}
 	then {
 		expect result.status 400
-		expect result.json.message "Invalid provider"
 	}
 }
 
@@ -47,7 +46,6 @@ test "GET /auth/callback rejects a request missing code and state" {
 	}
 	then {
 		expect result.status 400
-		expect result.json.message "Missing code or state parameter"
 	}
 }
 

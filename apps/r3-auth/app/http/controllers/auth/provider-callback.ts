@@ -8,7 +8,6 @@
  */
 
 import { redirect } from "@sdxc/http/response";
-import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
@@ -17,6 +16,7 @@ import { getAuthz, isLinking } from "~/app/http/middleware/session";
 import { askToConfirm } from "~/app/http/responses/connect-confirm";
 import { completeProvedSignIn, proveFirstStep } from "~/app/http/responses/held-sign-in";
 import { reservedAddressPage } from "~/app/http/responses/reserved-address";
+import { signInProblemPage } from "~/app/http/responses/sign-in-problem-page";
 import { authorizationError } from "~/app/http/responses/subject-sign-in";
 import { finishGitHubLogin, resolveGitHubSubject } from "~/app/services/github-login";
 import { spendRateLimit } from "~/app/services/rate-limit";
@@ -36,7 +36,7 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 
 	if (ctx.params.provider !== "github") {
 		ctx.log.note("auth.provider.unknown");
-		return badRequest({ message: "Invalid provider" });
+		return signInProblemPage(ctx, "failed");
 	}
 
 	if (isLinking(ctx.url.searchParams.get("state"))) {
@@ -48,7 +48,7 @@ export default createAction(routes.auth.providerCallback, async (ctx) => {
 	let authz = getAuthz();
 	if (!authz) {
 		ctx.log.note("auth.provider.authz_missing");
-		return badRequest({ message: "Invalid request" });
+		return signInProblemPage(ctx, "expired");
 	}
 
 	let identity = await finishGitHubLogin(ctx);

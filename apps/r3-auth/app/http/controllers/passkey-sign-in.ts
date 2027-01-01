@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { badRequest } from "@sdxc/http/response/json";
 import { addressKey } from "@sdxc/rate-limit";
 import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
@@ -15,6 +14,7 @@ import { createAction } from "remix/router";
 
 import { proveFirstStep } from "~/app/http/responses/held-sign-in";
 import { getParkedSignIn, signInPage } from "~/app/http/responses/sign-in-page";
+import { signInProblemPage } from "~/app/http/responses/sign-in-problem-page";
 import { completeSubjectSignIn } from "~/app/http/responses/subject-sign-in";
 import { PasskeySignInSchema } from "~/app/http/validators/passkey";
 import { verifyPasskeySignIn } from "~/app/services/passkeys";
@@ -33,7 +33,7 @@ export default createAction(routes.passkeySignIn, async (ctx) => {
 	let parked = await getParkedSignIn(ctx);
 	if (!parked) {
 		ctx.log.note("passkey.authz_missing");
-		return badRequest({ message: "Invalid request" });
+		return signInProblemPage(ctx, "expired");
 	}
 
 	let form = await validate(ctx.formData, PasskeySignInSchema);
