@@ -2,7 +2,9 @@ name: CI
 
 # Every job runs the script `sdxc ci` runs locally, .config/sdxc/ci.ts, so the steps live in one
 # place: this file only provisions machines and expands the test matrix. A commit a contributor
-# already signed off with a green local `sdxc ci` skips every job after the gate.
+# already signed off with a green local `sdxc ci` skips every job after the gate. A run covers the
+# workspaces its changes touch and everything that depends on them (scripts/ci-scope.ts); one
+# started by hand covers the whole repository.
 
 permissions:
   contents: read
@@ -31,8 +33,10 @@ on:
       - "docs/**"
       - "*.md"
 
+# A new push to a pull request replaces its running jobs. Each push to `main` runs to the end in a
+# group of its own: it covers only its own changes, so no later run would check them for it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -105,7 +109,7 @@ jobs:
   # head, and a new branch with no `before` falls back to `main`.
   check:
     name: Check
-    needs: gate
+    needs: [gate, scope]
     if: github.event.action != 'closed' && needs.gate.outputs.signed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -125,21 +129,26 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          SCOPE: ${{ needs.scope.outputs.flags }}
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             BASE=origin/main
           fi
-          SDXC_COMMIT_RANGE="$BASE..$HEAD" bun packages/kit/src/bin.ts ci --runner remote --skip Tests
+          SDXC_COMMIT_RANGE="$BASE..$HEAD" bun packages/kit/src/bin.ts ci --runner remote --skip Tests $SCOPE
 
-  # The script's Tests matrix holds one entry per workspace with a test file, plus `root` for the
-  # repo-level suites, so a new workspace gets its own job without editing this file. It runs
-  # while the gate waits for a signoff, so the test jobs start as soon as the gate clears.
-  entries:
-    name: List test entries
+  # What the run covers, for every job after it. The script's Tests matrix holds one entry per
+  # workspace with a test file, plus `root` for the repo-level suites, which every run keeps; the
+  # stories one holds each workspace with a story. So a new workspace gets its own jobs without
+  # editing this file. It runs while the gate waits for a signoff, so the jobs start as soon as
+  # the gate clears.
+  scope:
+    name: Find what changed
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      flags: ${{ steps.scope.outputs.flags }}
+      stories: ${{ steps.scope.outputs.stories }}
       entries: ${{ steps.list.outputs.entries }}
 
     steps:
@@ -148,20 +157,31 @@ jobs:
       - *setup-socket-firewall
       - *install-dependencies
 
+      # A manual run has no base, which covers everything.
+      - name: Compare with the base
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bun scripts/ci-scope.ts "$BASE" | tee -a "$GITHUB_OUTPUT"
+
       - name: List the Tests matrix
         id: list
-        run: echo "entries=$(bun packages/kit/src/bin.ts ci list --runner remote --matrix Tests --json)" >> "$GITHUB_OUTPUT"
+        env:
+          SCOPE: ${{ steps.scope.outputs.flags }}
+        run: |
+          entries="$(bun packages/kit/src/bin.ts ci list --runner remote --matrix Tests --json $SCOPE)"
+          echo "entries=$entries" | tee -a "$GITHUB_OUTPUT"
 
   test:
     name: Test (${{ matrix.entry }})
-    needs: [gate, entries]
+    needs: [gate, scope]
     if: github.event.action != 'closed' && needs.gate.outputs.signed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        entry: ${{ fromJSON(needs.entries.outputs.entries) }}
+        entry: ${{ fromJSON(needs.scope.outputs.entries) }}
 
     steps:
       - *checkout
@@ -207,36 +227,19 @@ jobs:
           ENTRY: ${{ matrix.entry }}
         run: bun packages/kit/src/bin.ts ci --runner remote --only "Example secrets" --only "Tests/$ENTRY"
 
-  # One entry per workspace with a story, so a new one gets its own job without editing this file.
-  story-workspaces:
-    name: List workspaces with stories
-    if: github.event.action != 'closed'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      workspaces: ${{ steps.list.outputs.workspaces }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: List them
-        id: list
-        run: echo "workspaces=$(git ls-files -- '*.stories.tsx' | cut -d/ -f1-2 | sort -u | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
-
   # Draws the stories of this commit and of the one it is compared with, and reports the ones that
   # look different (ADR-246). A change is never a failure; only a story that does not render is. The
   # local script has no such step, so a signed-off commit gets its report too.
   stories:
     name: Stories diff (${{ matrix.workspace }})
-    needs: story-workspaces
-    if: github.event.action != 'closed' && needs.story-workspaces.outputs.workspaces != '[]'
+    needs: scope
+    if: github.event.action != 'closed' && needs.scope.outputs.stories != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        workspace: ${{ fromJSON(needs.story-workspaces.outputs.workspaces) }}
+        workspace: ${{ fromJSON(needs.scope.outputs.stories) }}
 
     steps:
       - *checkout

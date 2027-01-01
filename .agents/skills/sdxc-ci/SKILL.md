@@ -34,8 +34,12 @@ sdxc ci --watch                    # re-run when files change; cached steps repl
 `--since` diffs `<ref>...HEAD` plus uncommitted changes, maps each file to its workspace, and
 widens to dependents exactly like `--scope`. A changed file outside every workspace (the root
 `package.json`, the lockfile, root config, `.config/sdxc/ci.ts`) falls back to every entry and
-names that file. A scoped or `--since` run also narrows typegen and doctor to the scoped apps;
-Check uses `vp check <paths>` for those workspaces. Unchanged steps replay from the cache.
+names that file. A scoped or `--since` run also narrows typegen, doctor and Check to those
+workspaces and their dependents. Unchanged steps replay from the cache.
+
+GitHub Actions narrows its runs the same way, through `scripts/ci-scope.ts`: the changed
+workspaces, their dependents and the `root` suites. Documents that ride along add nothing, and a
+run started by hand from the Actions tab covers everything.
 
 After a red run, fix it and run only what failed:
 

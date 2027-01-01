@@ -10,7 +10,7 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Runner } from "@sdxc/ci";
+import type { PackageManifest, Runner, Workspace } from "@sdxc/ci";
 
 import { defineCI } from "@sdxc/ci";
 import { isFailure } from "@sdxc/result";
@@ -158,6 +158,33 @@ export function appDoctorCommand(root: string): string[] {
 	return ["bun", join(root, KIT_BIN), "doctor"];
 }
 
+/**
+ * What a scoped run checks outside any workspace: the code, which imports packages and so can
+ * break with any of them, and the documents, whose formatting no workspace's check reads.
+ */
+const ROOT_CHECK_PATHS = ["test", "scripts", ".config", "docs", ".claude", "*.md"];
+
+/**
+ * The workspaces a run's static checks cover: every one, or the scoped ones with their
+ * dependents, since a package's change can break the types of whatever imports it.
+ */
+export function scopedWorkspaces<Item extends Pick<Workspace, "name" | "path" | "dependents">>(
+	all: readonly Item[],
+	scope: readonly string[] | null,
+): Item[] {
+	if (scope === null) return [...all];
+	let kept = new Set(
+		all.flatMap((ws) => (scope.includes(ws.path) ? [ws.name, ...ws.dependents] : [])),
+	);
+	return all.filter((ws) => kept.has(ws.name));
+}
+
+/** Whether an app has the command line that writes its types; a desktop app has none to write. */
+export function hasTypegen(manifest: PackageManifest): boolean {
+	let scripts = manifest.scripts;
+	return typeof scripts === "object" && scripts !== null && "cli" in scripts;
+}
+
 export default defineCI(async (ci) => {
 	let missing = await missingDevVars(ci.root, await ci.files("apps/*/.env.example"));
 	await ci.step(
@@ -172,19 +199,20 @@ export default defineCI(async (ci) => {
 	);
 
 	let all = await ci.workspaces();
-	let scoped = ci.scope === null ? all : all.filter((ws) => ci.scope?.includes(ws.path) === true);
+	let scoped = scopedWorkspaces(all, ci.scope);
 	let scopedApps = scoped.filter((ws) => ws.path.startsWith("apps/"));
+	let typedApps = scopedApps.filter((ws) => hasTypegen(ws.manifest));
 
 	if (ci.scope === null) {
 		await ci.step("Typegen", "bun --filter '*' cli typegen", {
 			halt: true,
 			cache: { inputs: TYPEGEN_INPUTS, outputs: await typegenOutputs((glob) => ci.files(glob)) },
 		});
-	} else if (scopedApps.length > 0) {
+	} else if (typedApps.length > 0) {
 		await ci.step(
 			"Typegen",
 			async (step) => {
-				for (let app of scopedApps) {
+				for (let app of typedApps) {
 					let ran = await step.run(["bun", "--filter", `./${app.path}`, "cli", "typegen"]);
 					if (isFailure(ran)) return ran;
 				}
@@ -223,8 +251,8 @@ export default defineCI(async (ci) => {
 			if (ci.scope === null) {
 				return ci.step("Check", "bun run check", { cache: true });
 			}
-			let paths = [...new Set(scoped.map((ws) => ws.path))];
-			return ci.step("Check", ["vp", "check", ...paths], { cache: true });
+			let paths = scoped.map((ws) => ws.path);
+			return ci.step("Check", ["vp", "check", ...ROOT_CHECK_PATHS, ...paths], { cache: true });
 		},
 		() =>
 			ci.step(

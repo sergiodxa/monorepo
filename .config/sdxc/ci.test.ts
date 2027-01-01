@@ -15,8 +15,10 @@ import { describe, expect, test } from "vitest";
 
 import {
 	appDoctorCommand,
+	hasTypegen,
 	LOCAL_TEST_WORKERS,
 	missingDevVars,
+	scopedWorkspaces,
 	testInputs,
 	testStep,
 } from "./ci.js";
@@ -44,6 +46,29 @@ describe("testInputs", () => {
 		expect(inputs).toEqual(expect.arrayContaining(["packages/jwt/**", "packages/result/**"]));
 		expect(inputs).toEqual(expect.arrayContaining(["bun.lock", "vite.config.ts", "test/**"]));
 		expect(inputs).not.toContain("*");
+	});
+});
+
+describe("scopedWorkspaces", () => {
+	let blog = { name: "blog", path: "apps/blog", dependents: [] };
+	let demo = { name: "demo", path: "apps/demo", dependents: [] };
+	let jwt = { name: "@sdxc/jwt", path: "packages/jwt", dependents: ["blog"] };
+
+	test("checks a scoped package's dependents with it", () => {
+		expect(scopedWorkspaces([blog, demo, jwt], ["root", "packages/jwt"])).toEqual([blog, jwt]);
+	});
+
+	test("checks a scoped app alone, and everything in a full run", () => {
+		expect(scopedWorkspaces([blog, demo, jwt], ["apps/demo"])).toEqual([demo]);
+		expect(scopedWorkspaces([blog, demo, jwt], null)).toEqual([blog, demo, jwt]);
+	});
+});
+
+describe("hasTypegen", () => {
+	test("leaves out an app without a command line, which would fail a scoped run", () => {
+		expect(hasTypegen({ scripts: { cli: "bun bootstrap/cli.ts" } })).toBe(true);
+		expect(hasTypegen({ scripts: { dev: "sdxc-desktop dev" } })).toBe(false);
+		expect(hasTypegen({})).toBe(false);
 	});
 });
 
