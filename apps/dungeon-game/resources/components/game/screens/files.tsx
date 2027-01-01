@@ -10,6 +10,7 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { aboutGame } from "~/app/services/play/game-words";
 import { FILES_ID, PLACE_ID } from "~/app/services/play/games";
 import { isOpenable } from "~/app/services/play/slots";
 
@@ -27,8 +28,8 @@ export function FilesView(handle: Handle<ScreenProps>) {
 				<FilesMenu id={id} t={t} hasGames={hasGames} news={games.news} />
 				<Question
 					id={PLACE_ID}
-					title={t("games.replaceTitle", { number: games.asked })}
-					note={t("games.replaceNote")}
+					title={t("games.replaceTitle")}
+					note={aboutGame(t, games.at(games.asked), t("games.replaceNote"))}
 					cancel={t("title.cancel")}
 					confirm={t("games.placeConfirm")}
 					intent="replace-with-file"

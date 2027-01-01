@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import type { Slot } from "~/app/services/play/slots";
 
+import { aboutGame } from "~/app/services/play/game-words";
 import { DELETE_ID, GAMES_ID } from "~/app/services/play/games";
 import { loadAgain } from "~/app/services/play/page";
 import { slotOf } from "~/app/services/play/slots";
@@ -24,6 +25,7 @@ export function GamesView(handle: Handle<ScreenProps>) {
 		let { id, play } = handle.props;
 		let { entrance, games, t } = play;
 		if (!entrance.isOutside) return null;
+		let asked = games.at(games.asked);
 		return (
 			<>
 				<GamesMenu
@@ -36,8 +38,8 @@ export function GamesView(handle: Handle<ScreenProps>) {
 				/>
 				<Question
 					id={DELETE_ID}
-					title={t("games.deleteTitle", { number: games.asked })}
-					note={t("games.deleteNote")}
+					title={t(asked === "broken" ? "games.deleteBroken" : "games.deleteTitle")}
+					note={aboutGame(t, asked, t("games.deleteNote"))}
 					cancel={t("title.cancel")}
 					confirm={t("games.deleteConfirm")}
 					intent="delete-game"

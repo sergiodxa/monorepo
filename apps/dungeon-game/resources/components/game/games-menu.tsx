@@ -15,14 +15,16 @@ import type { Place, Purpose } from "~/app/services/play/games";
 import type { KeptGame } from "~/app/services/play/slots";
 import type { Plate } from "~/resources/art/bitmap";
 
-import { levelOf } from "~/app/services/game/growth/layers";
+import { aboutGame, factsOf } from "~/app/services/play/game-words";
 import { outfitOf } from "~/app/services/play/outfit";
 import { atMost, SAFE } from "~/app/services/play/page";
 import { isOpenable } from "~/app/services/play/slots";
 import { FACE_SIZE, ownFace } from "~/resources/art/faces";
 import { BIN } from "~/resources/art/menus/bin";
+import { BROKEN } from "~/resources/art/menus/marks/broken";
 import { CHEATED } from "~/resources/art/menus/marks/cheated";
 import { LAST_PLAYED } from "~/resources/art/menus/marks/last-played";
+import { NEWER } from "~/resources/art/menus/marks/newer";
 import { ONE_LIFE } from "~/resources/art/menus/marks/one-life";
 
 import { Face } from "./face";
@@ -43,6 +45,12 @@ const AROUND = 22;
 
 /** The narrowest a row can be before the list goes in fewer columns. */
 const COLUMN = 188;
+
+/** What takes the place of the face in a game that cannot be opened, by why. */
+const STAND_INS = {
+	broken: { bitmap: BROKEN },
+	newer: { bitmap: NEWER },
+} as const satisfies Record<string, Plate>;
 
 /** How far from the list a row begins to be drawn, so its face is there by the time it scrolls into sight. */
 const AHEAD = "50% 0px";
@@ -94,17 +102,22 @@ function Portrait(handle: Handle<Portrait.Props>) {
 
 namespace Line {
 	export interface Props {
+		/** Whether it is one of the facts that tell a game from the others at a glance. */
+		isBright?: boolean;
 		children: RemixNode;
 	}
 }
 
-/** Short facts side by side, which go on below when the row is narrow. */
+/** One fact about a game, always on a line of its own, so every row reads the same. */
 function Line(handle: Handle<Line.Props>) {
-	return () => (
-		<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(6) })}>
-			{handle.props.children}
-		</span>
-	);
+	return () => {
+		let { children, isBright = false } = handle.props;
+		return (
+			<span style={{ color: isBright ? "#ffffff" : INK.quiet }} mix={css({ display: "block" })}>
+				{children}
+			</span>
+		);
+	};
 }
 
 namespace Summary {
@@ -118,21 +131,13 @@ namespace Summary {
 function Summary(handle: Handle<Summary.Props>) {
 	return () => {
 		let { game, t } = handle.props;
-		let { day, deepest, god, growth } = game.progress;
+		let [level, god, day] = factsOf(t, game);
 		return (
 			<>
-				<Line>
-					<span mix={css({ color: "#ffffff" })}>
-						{t("growth.level", { level: levelOf(growth) })}
-					</span>
-					<span mix={css({ color: "#ffffff" })}>
-						{god === null ? t("games.godless") : t(`gods.${god}.name`)}
-					</span>
-				</Line>
-				<Line>
-					<span>{t("games.day", { day })}</span>
-					<span>{t("games.deepest", { floor: deepest })}</span>
-				</Line>
+				<Line isBright>{level}</Line>
+				<Line isBright>{god}</Line>
+				<Line>{day}</Line>
+				<Line>{t("games.deepest", { floor: game.progress.deepest })}</Line>
 			</>
 		);
 	};
@@ -235,22 +240,21 @@ function GameRow(handle: Handle<GameRow.Props>) {
 							background: INK.window,
 						})}
 					>
-						{isOpenable(kept) ? <Portrait game={kept} /> : null}
+						{isOpenable(kept) ? (
+							<Portrait game={kept} />
+						) : (
+							<Face of={STAND_INS[kept]} scale={SCALE} />
+						)}
 					</span>
 					<span mix={css({ flex: "1", minInlineSize: "0" })}>
-						<Line>
-							<span>{t("games.number", { number: slot })}</span>
-						</Line>
 						{isOpenable(kept) ? (
 							<Summary t={t} game={kept} />
 						) : (
-							<>
-								<Line>
-									<span mix={css({ color: "#ffa878" })}>{t(`games.${kept}`)}</span>
-								</Line>
-								<Line>{t(`games.${kept}Note`)}</Line>
-							</>
+							<Line>
+								<span mix={css({ color: "#ffa878" })}>{t(`games.${kept}`)}</span>
+							</Line>
 						)}
+						{kept === "newer" ? <Line>{t("games.newerNote")}</Line> : null}
 					</span>
 					<Marks t={t} kept={kept} isLast={isLast} />
 				</button>
@@ -260,14 +264,14 @@ function GameRow(handle: Handle<GameRow.Props>) {
 						name="intent"
 						value="ask-delete"
 						data-erases={slot}
-						aria-label={t("games.delete", { number: slot })}
+						aria-label={aboutGame(t, kept, t("games.delete"))}
 						mix={css({
 							display: "grid",
-							placeContent: "center",
+							placeContent: "start center",
 							flex: "none",
 							minInlineSize: `max(var(--finger, 0px), ${px(18)})`,
 							margin: "0",
-							padding: "0",
+							padding: `${px(4)} 0 0`,
 							border: "0",
 							background: "none",
 							color: INK.quiet,

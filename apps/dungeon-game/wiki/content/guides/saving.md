@@ -15,9 +15,9 @@ The game saves by itself, and you can save whenever you want from the pause menu
 Each game has its own character, dungeon and [[guides/modes|way to play]], and its own [[Cheats|cheats]]. What happens in one leaves the others as they were, so you can keep your main game and try another way to play beside it. The options and the lessons about the controls are the same for all of them.
 
 - **{{name title.continue}}** goes on with the last game you played.
-- **{{name title.games}}** shows all of them, with the face of each character, the god, the level, the day and the deepest floor. The icons in its corner say more: a play triangle for the last one you played, a heart with a 1 for an only life and a gamepad for cheats. The last one you played is the first, and the rest follow by their number. Choose a game to play it.
+- **{{name title.games}}** shows all of them, with the face of each character, the god, the level, the day and the deepest floor. The icons in its corner say more: a play triangle for the last one you played, a heart with a 1 for an only life and a gamepad for cheats. The last one you played is the first, and the rest always keep the same order. Choose a game to play it.
 - **{{name title.new}}** starts another one, and the others stay as they are. It is on the title and over the list.
-- The bin beside a game deletes it. It asks you first, and a deleted game is gone for good. The others keep their numbers.
+- The bin beside a game deletes it. It asks you first, and a deleted game is gone for good. The others stay as they are.
 
 ## When there is no room left
 

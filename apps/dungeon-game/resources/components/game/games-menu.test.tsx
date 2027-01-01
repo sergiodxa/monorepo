@@ -52,7 +52,6 @@ describe.each(LANGUAGES)("in %s", (language) => {
 		let html = await read({});
 
 		for (let words of [
-			t("games.number", { number: 12 }),
 			"Neith",
 			t("growth.level", { level: 1 }),
 			t("games.day", { day: 23 }),
@@ -64,6 +63,16 @@ describe.each(LANGUAGES)("in %s", (language) => {
 		])
 			expect(html).toContain(words);
 		expect(html.split(`aria-label="${t("games.last")}"`)).toHaveLength(2);
+		let facts = `${t("growth.level", { level: 1 })}. Neith. ${t("games.day", { day: 23 })}.`;
+		expect(html).toContain(`aria-label="${facts} ${t("games.delete")}"`);
+	});
+
+	test("says of a damaged game only what is wrong with it", async () => {
+		let html = await read({ places: [{ slot: 3, kept: "broken" }] });
+
+		expect(html).toContain(t("games.broken"));
+		expect(html).toContain(`aria-label="${t("games.delete")}"`);
+		expect(html).toContain("data-face");
 	});
 
 	test("says how to open a game from a later version", async () => {
