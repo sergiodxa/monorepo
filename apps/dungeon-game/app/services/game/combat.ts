@@ -50,6 +50,8 @@ export interface Hit {
 	effects?: HitEffects;
 	/** Whether a strong foe or a boss landed it, which costs more to block. */
 	strong?: boolean;
+	/** Whether it is a spell of a foe, for the shield that drinks them. */
+	isSpell?: boolean;
 	/** Who or what landed it on the character. */
 	by?: LastBlow;
 	/** Seconds its full charge was held standing still. */

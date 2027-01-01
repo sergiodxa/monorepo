@@ -248,6 +248,16 @@ export function markPath(
 	mindOf(foe).marks.push(createMark(foe, at, { ...mark, power: powerOf(foe) * power }));
 }
 
+/** The marks an element lands on, which count as spells as they land; what goes on burning after that is the floor. */
+export const SPELL_MARKS: ReadonlySet<MarkKind> = new Set<MarkKind>([
+	"beam",
+	"fire",
+	"ice",
+	"shade",
+	"shock",
+	"wave",
+]);
+
 /**
  * Lands a hit on the character, and gives it back when they block it just in time from close by. The one
  * who lands from a `dive` comes out of it to take the hit, however far it dived from.
@@ -259,13 +269,21 @@ export function strike(
 		direction,
 		dive,
 		effects,
+		isSpell = false,
 		power,
-	}: { direction: Vector; dive?: MarkKind; power: number; effects: Mark["effects"] },
+	}: {
+		direction: Vector;
+		dive?: MarkKind;
+		isSpell?: boolean;
+		power: number;
+		effects: Mark["effects"];
+	},
 ): boolean {
 	let result = game.strikeHero({
 		power,
 		direction,
 		strong: isStronger(foe),
+		isSpell,
 		by: blowOf(game.room, foe),
 		...(effects === null ? {} : { effects }),
 	});
@@ -324,6 +342,7 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 			direction: directionTo(from, hero),
 			power: mark.power,
 			effects: mark.effects,
+			isSpell: isLanding && SPELL_MARKS.has(mark.kind),
 			...(isLanding && mark.follows && mind.hidden ? { dive: mark.kind } : {}),
 		});
 	}

@@ -8,7 +8,7 @@
  */
 
 import type { Game } from "./engine";
-import type { Arrow, Foe, FoeAction, Vector } from "./types";
+import type { Arrow, ArrowLook, Foe, FoeAction, Vector } from "./types";
 
 import { strikeAlly } from "./allies/hits";
 import { chooseQuarry, isAlly, isNoticed, isOpenToHits, quarryOf } from "./allies/state";
@@ -78,6 +78,20 @@ export {
  * character a boss stays, which would cover them whole.
  */
 const SPACE = { foes: 17, arrow: 9, boss: 21 } as const;
+
+/** The shots that are made of an element, which count as spells; the rest are things somebody throws or spits. */
+const SPELL_SHOTS: ReadonlySet<ArrowLook> = new Set<ArrowLook>([
+	"fire",
+	"ice",
+	"bolt",
+	"wind",
+	"ray",
+	"water",
+	"wave",
+	"energy",
+	"gloom",
+	"ghost-flame",
+]);
 
 /** What is left of the armor of one whose style carries no shield. */
 const LIGHTER = 0.8;
@@ -521,7 +535,8 @@ export function stepArrows(game: Game, seconds: number): void {
 		let { hero } = game;
 		if (Math.hypot(hero.x - arrow.x, hero.y - 4 - arrow.y) >= SPACE.arrow) return true;
 		let { by, effects = {}, power, strong = false } = arrow;
-		let hit = { power, direction, effects, strong, ...(by === undefined ? {} : { by }) };
+		let isSpell = by?.by === "foe" && arrow.look !== undefined && SPELL_SHOTS.has(arrow.look);
+		let hit = { power, direction, effects, strong, isSpell, ...(by === undefined ? {} : { by }) };
 		let result = game.strikeHero(hit);
 		let shooter = by?.by === "foe" ? by.id : null;
 		quench(

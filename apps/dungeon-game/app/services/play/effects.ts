@@ -232,6 +232,18 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	pecked: { bits: { count: 5, paints: ["#1c2038", "#5c6c98"], speed: 60, weight: 60 } },
 	guarding: { bits: { count: 12, paints: FAVORS.athena, speed: 90 }, ring: LIGHTS.athena[1] },
+	repaid: {
+		bits: { count: 12, paints: ["#fffbc8", "#ffd048", "#78c048"], speed: 55, weight: -60 },
+		ring: "#ffd048",
+	},
+	absorbed: {
+		bits: { count: 12, paints: ["#ffffff", "#80e0ff", "#3088e0"], speed: 60, weight: -40 },
+		ring: "#80e0ff",
+	},
+	soothed: {
+		bits: { count: 9, paints: ["#b0f070", "#58c050", "#ffffff"], speed: 40, weight: -60 },
+	},
+	poured: { bits: { count: 9, paints: ["#ffa8c8", "#ffd048", "#fffbc8"], speed: 45, weight: -50 } },
 	dancing: { bits: { count: 8, paints: ["#ffe070", "#ff9cd0"], speed: 60, weight: -50 } },
 	bound: {
 		bits: { count: 9, paints: ["#c8f07c", "#5c9c3c", "#2c5428"], speed: 50 },

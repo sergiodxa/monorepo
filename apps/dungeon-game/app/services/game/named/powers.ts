@@ -173,8 +173,8 @@ export interface Answer {
 	/** The share of its life every ally recovers. */
 	feeds?: number;
 	around?: Around;
-	/** Closes a share of a wound with one of every few. */
-	closes?: { every: number; share: number };
+	/** Closes a share of a wound with one of every few, counting only some of each foe when it says how many. */
+	closes?: { every: number; share: number; each?: number };
 	/** Seconds the next heavy blow of the piece costs nothing for. */
 	eases?: number;
 	/** Whether the next blow is the one that answers it. */
@@ -185,6 +185,8 @@ export interface Answer {
 	calls?: { kind: AllyKind; species?: FoeSpecies; seconds: number; level: number };
 	/** Whether the character vanishes from sight, which shows and sounds around them. */
 	veils?: boolean;
+	/** What shows around the character. */
+	shows?: "absorbed";
 	/** Whether whoever comes stands where the character is, as a copy they leave behind. */
 	isBehind?: boolean;
 	/** The foe that fell gets up on the side of the character, one of every few. */
@@ -212,6 +214,8 @@ export type Moment =
 	| "kill"
 	| "parry"
 	| "block"
+	/** A spell of a foe was stopped, just in time or not. */
+	| "spell-stopped"
 	| "evade"
 	/** A roll began with a foe awake close by. */
 	| "roll"
@@ -310,6 +314,10 @@ export interface NamedPower {
 	doubleRoll?: number;
 	/** Whether the first potion on each floor stays on the belt. */
 	keepsPotion?: boolean;
+	/** What the shield gives back once lowered: the stamina for each blow it stopped, up to some of them. */
+	repays?: { each: number; most: number };
+	/** How many times faster a potion is drunk with the shield up, which stays up meanwhile. */
+	pours?: number;
 	/** Seconds whoever wounds the character owes it for. */
 	avenges?: number;
 	/** Whether blocking the last element blocked costs nothing, and what it leaves on the character does not hold. */
@@ -537,10 +545,10 @@ export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	charge: { rams: UNIQUE.charge },
 	chiron: { on: { parry: { heals: true } } },
 	/** The legendary shields that give something back. */
-	augustus: {},
-	lake: {},
-	panacea: {},
-	hebe: {},
+	augustus: { repays: UNIQUE.augustus },
+	lake: { on: { "spell-stopped": { mana: UNIQUE.lake, shows: "absorbed" } } },
+	panacea: { on: { parry: { closes: UNIQUE.panacea } } },
+	hebe: { pours: UNIQUE.hebe },
 	/** The legendary shields that strike back. */
 	ochain: {},
 	brynhild: {},

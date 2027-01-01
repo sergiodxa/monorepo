@@ -536,7 +536,7 @@ export function happen(game: Game, moment: Moment, about: Happening = {}): void 
 		let { hits } = game.hero.combo;
 		if (answer.hits !== undefined && (hits === 0 || hits % answer.hits !== 0)) continue;
 		if (answer.rests !== undefined && !isRested(game, piece.id, answer.rests)) continue;
-		give(game, answer, about);
+		give(game, answer, { ...about, piece: piece.id });
 	}
 }
 
@@ -544,7 +544,7 @@ export function happen(game: Game, moment: Moment, about: Happening = {}): void 
 function give(
 	game: Game,
 	answer: Answer,
-	{ ally: called, at, foe, power = 0, way }: Happening,
+	{ ally: called, at, foe, piece, power = 0, way }: Happening & { piece: string },
 ): void {
 	let { hero } = game;
 	let {
@@ -567,15 +567,18 @@ function give(
 		petrifies,
 		raises,
 		safe = 0,
+		shows,
 		stamina = 0,
 		veils = false,
 	} = answer;
 	if (veils) game.emit("veiled", hero);
+	if (shows !== undefined) game.emit(shows, hero);
 	breathe(game, stamina);
 	game.magic.restore(mana);
 	hero.safe = Math.max(hero.safe, safe);
 	if (heals && mend(game, 1) > 0) game.emit("drank", hero);
-	if (closes !== undefined && closeWound(game, closes)) game.emit("drank", hero);
+	let closed = closes === undefined ? "none" : closeWound(game, closes, { foe, piece });
+	if (closed !== "none") game.emit(closed === "whole" ? "drank" : "soothed", hero);
 	let feats = featsOf(hero);
 	feats.eased = Math.max(feats.eased, eases);
 	if (counters) feats.countering = { left: COUNTER_TIME };

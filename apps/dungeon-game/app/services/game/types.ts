@@ -1431,6 +1431,11 @@ export interface GameEvent extends Vector {
 		| "rammed"
 		| "floored"
 		| "guarding"
+		/** What a shield with a name gives: stamina once lowered, mana from a spell, part of a wound, a faster potion. */
+		| "repaid"
+		| "absorbed"
+		| "soothed"
+		| "poured"
 		| "coins"
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
 		| "bound"

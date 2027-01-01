@@ -210,10 +210,10 @@ export default {
 		charge: "While you hold it up, the roll is a lunge that knocks down whoever is in the way.",
 		chiron: "Once on each floor, a well-timed block closes a wound.",
 		/** The legendary shields that give something back. */
-		augustus: "Its power is still asleep.",
-		lake: "Its power is still asleep.",
-		panacea: "Its power is still asleep.",
-		hebe: "Its power is still asleep.",
+		augustus: "Lowering it gives you back stamina for each hit it stopped.",
+		lake: "Blocking a foe's spell gives you mana.",
+		panacea: "Every third well-timed block closes part of a wound.",
+		hebe: "You can drink potions behind it, twice as fast.",
 		/** The legendary shields that strike back. */
 		ochain: "Its power is still asleep.",
 		brynhild: "Its power is still asleep.",

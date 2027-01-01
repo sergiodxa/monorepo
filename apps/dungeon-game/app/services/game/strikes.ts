@@ -132,7 +132,7 @@ import { noteRally, noteRoused, rallyAt, rousedHit, steadied } from "./magic/bra
 import { reek } from "./mounts/aid";
 import { PRICK, TRAITS as MOUNT_TRAITS } from "./mounts/balance";
 import { riddenBy, scareMount } from "./mounts/riding";
-import { isCounter } from "./named/feats";
+import { featsOf, isCounter } from "./named/feats";
 import { takeColor } from "./named/heads";
 import { holdElement, isCopied, isElementHeld, withoutElement } from "./named/mythic-shields";
 import {
@@ -245,6 +245,15 @@ export function strikeHero(game: Game, sent: Hit): Landed {
 	return landed === null ? "missed" : takeHit(game, landed);
 }
 
+/** Tells the pieces in use that the guard stopped a hit, of whom, and whether it was a spell. */
+function noteStopped(game: Game, { by, isSpell }: Hit, how: "block" | "parry"): void {
+	let foe = by?.by === "foe" ? game.room.foes.find(({ id }) => id === by.id) : undefined;
+	let about = { at: game.hero, ...(foe === undefined ? {} : { foe }) };
+	featsOf(game.hero).stopped++;
+	happen(game, how, about);
+	if (isSpell === true) happen(game, "spell-stopped", about);
+}
+
 /** Lands on the character what is left of an attack. */
 function takeHit(game: Game, landed: Hit): Landed {
 	let { hero } = game;
@@ -309,13 +318,13 @@ function takeHit(game: Game, landed: Hit): Landed {
 			game.train("endurance", 9);
 			game.train("dexterity", 4);
 			hero.stamina = Math.min(effects.stamina, hero.stamina + effects.parryStamina);
-			happen(game, "parry");
+			noteStopped(game, hit, "parry");
 			game.emit("parried", hero);
 			return outcome.result;
 		case "blocked":
 			hero.breath = STAMINA.delay;
 			game.train("endurance", 6);
-			happen(game, "block");
+			noteStopped(game, hit, "block");
 			game.emit("blocked", hero);
 			return outcome.result;
 	}

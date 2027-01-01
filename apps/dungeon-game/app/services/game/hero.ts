@@ -43,7 +43,15 @@ import { shoveAside } from "./mounts/aid";
 import { TRAITS } from "./mounts/balance";
 import { canGallop, gallop, getOff, payLeap, riddenBy, ridingSpeed } from "./mounts/riding";
 import { move } from "./movement";
-import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
+import {
+	featsOf,
+	isBlowFree,
+	isPotionKept,
+	isRollFree,
+	noteRun,
+	pouring,
+	repay,
+} from "./named/feats";
 import { stepRam } from "./named/mythic-shields";
 import { happen, powerOfPiece } from "./named/named";
 import { powerWith as powerInUse } from "./named/using";
@@ -323,7 +331,7 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	game.running = running;
 	hero.moving = wants && speed > 0;
 	noteRun(game, hero.moving ? speed * seconds : 0);
-	let turns = (isFree(hero) && hero.guard === null) || hero.action.kind === "drink";
+	let turns = (isFree(hero) || hero.action.kind === "drink") && hero.guard === null;
 	let { stick } = game.aim;
 	if (game.magic.chant !== null && stick !== null) hero.facing = facingOf(stick);
 	else if (turns && hero.moving) hero.facing = facingOf(controls.move);
@@ -622,6 +630,7 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 	let { action } = hero;
 	if (action.kind === "free") return;
 	let seconds = step * paceWith(game.effects, action) * rhythmOf(game, action).pace;
+	if (action.kind === "drink" && hero.guard !== null) seconds *= pouring(game) ?? 1;
 	action.time += seconds;
 	switch (action.kind) {
 		case "swing":
@@ -770,10 +779,14 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 	goOnThrowing(game, controls);
 	if (!LINKABLE.has(hero.action.kind)) hero.link = null;
 	let guard = guardHand(game.progress.gear);
-	let isUp = isFree(hero) || hero.action.kind === "ram";
-	if (guard !== null && controls[guard] && isUp && riddenBy(hero) === null)
+	let sipped = hero.action.kind === "drink" && pouring(game) !== null ? hero.action.time : null;
+	let pours = sipped !== null;
+	let isUp = isFree(hero) || pours || hero.action.kind === "ram";
+	if (guard !== null && controls[guard] && isUp && riddenBy(hero) === null) {
+		if (pours && (hero.guard === null || sipped === 0)) game.emit("poured", hero);
 		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
-	else hero.guard = null;
+	} else hero.guard = null;
+	repay(game);
 	walk(game, controls, seconds);
 	beDragged(game, seconds);
 	hero.firm = isStanding(hero) ? (hero.firm ?? 0) + seconds : 0;

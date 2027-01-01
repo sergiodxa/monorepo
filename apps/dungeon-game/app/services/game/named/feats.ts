@@ -9,7 +9,7 @@
 import type { MagicDamageType } from "../damage";
 import type { Game } from "../engine";
 import type { SpellId } from "../magic/spells";
-import type { Hand, Hero, Vector } from "../types";
+import type { Foe, Hand, Hero, Vector } from "../types";
 
 import { UNIQUE } from "../balance";
 import { usableIn } from "../gear";
@@ -29,8 +29,11 @@ export interface Feats {
 	ran: number;
 	/** The share of a wound that has already closed. */
 	closed: number;
-	/** The foes brought down with the piece that counts them. */
-	felled: number;
+	/** What each piece that closes wounds has counted, by its id, and how many of them each foe gave it. */
+	counted: Map<string, number>;
+	given: WeakMap<Foe, number>;
+	/** The blows the shield has stopped since it went up. */
+	stopped: number;
 	/** The foe the last arrow reached and the shot it was part of; null once two of them made a pair. */
 	arrow: { foe: number; shot: number } | null;
 	/** The hits of the allies, for what one in every few of them does. */
@@ -69,7 +72,9 @@ export function featsOf(hero: Hero): Feats {
 		flowing: 0,
 		ran: 0,
 		closed: 0,
-		felled: 0,
+		counted: new Map(),
+		given: new WeakMap(),
+		stopped: 0,
 		arrow: null,
 		beats: 0,
 		isRollFree: false,
@@ -165,20 +170,49 @@ export function isGreatSpell(spell: SpellId): boolean {
 	return SPELLBOOK[spell].numbers.chant > 0;
 }
 
-/** Closes a part of a wound with every few foes a piece brings down while the character has one, and answers whether it was whole. */
+/**
+ * Closes a part of a wound with every few foes a piece brings down, or blocks it makes in time, while the character
+ * has one. Each foe counts as many times as the piece says.
+ * @returns whether a part closed, and whether it was the last one of the wound.
+ */
 export function closeWound(
 	{ hero }: Game,
-	{ every, share }: { every: number; share: number },
-): boolean {
-	if (hero.wounds === 0) return false;
+	{ each = Infinity, every, share }: { each?: number; every: number; share: number },
+	{ foe, piece }: { foe: Foe | undefined; piece: string },
+): "none" | "part" | "whole" {
+	if (hero.wounds === 0) return "none";
 	let feats = featsOf(hero);
-	feats.felled++;
-	if (feats.felled % every !== 0) return false;
+	if (each !== Infinity) {
+		let given = foe === undefined ? each : (feats.given.get(foe) ?? 0);
+		if (foe === undefined || given >= each) return "none";
+		feats.given.set(foe, given + 1);
+	}
+	let counted = (feats.counted.get(piece) ?? 0) + 1;
+	feats.counted.set(piece, counted % every);
+	if (counted < every) return "none";
 	feats.closed += share;
-	if (feats.closed < 0.99) return false;
+	if (feats.closed < 0.99) return "part";
 	feats.closed = 0;
 	hero.wounds--;
-	return true;
+	return "whole";
+}
+
+/** Gives back what the blows the shield stopped are worth, once it is lowered. One broken through gives nothing. */
+export function repay(game: Game): void {
+	let { hero, progress } = game;
+	let feats = featsOf(hero);
+	if (feats.stopped === 0 || hero.guard !== null) return;
+	let paid = powerWith(progress.gear, "repays");
+	let blows = Math.min(paid?.most ?? 0, feats.stopped);
+	feats.stopped = 0;
+	if (paid === null || hero.action.kind === "stagger" || hero.action.kind === "fallen") return;
+	hero.stamina = Math.min(game.effects.stamina, hero.stamina + paid.each * blows);
+	game.emit("repaid", hero);
+}
+
+/** How many times faster the character drinks behind a raised shield, or null when they have to lower it. */
+export function pouring({ progress }: Game): number | null {
+	return powerWith(progress.gear, "pours");
 }
 
 /** The seconds a blow has to answer a well-timed block. */

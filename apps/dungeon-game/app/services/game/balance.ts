@@ -1109,6 +1109,17 @@ export const UNIQUE = {
 	beowulf: { power: 1.3, lasts: 6 },
 	/** Seconds after a roll for the next one to cost nothing in the boots of Puss in Boots. */
 	puss: 0.45,
+	/** The stamina the Clipeus of Augustus gives back once lowered for each blow it stopped, and the most blows that count. */
+	augustus: { each: 12, most: 4 },
+	/** The mana each spell stopped with the Moon of the Lake gives. */
+	lake: 8,
+	/**
+	 * The well-timed blocks with the Buckler of Panacea, with a wound open, for each part of it that closes, how large
+	 * that part is, and the most blocks that count of each foe.
+	 */
+	panacea: { every: 3, share: 1 / 3, each: 3 },
+	/** How many times faster a potion is drunk behind the Targe of Hebe. */
+	hebe: 2,
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

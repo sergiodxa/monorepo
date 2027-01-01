@@ -220,10 +220,10 @@ export default {
 			"Mientras lo tenés en alto, en vez de rodar embestís y tirás al piso a los que estén adelante.",
 		chiron: "Una vez por piso, un bloqueo a tiempo cierra una herida.",
 		/** The legendary shields that give something back. */
-		augustus: "Su poder todavía duerme.",
-		lake: "Su poder todavía duerme.",
-		panacea: "Su poder todavía duerme.",
-		hebe: "Su poder todavía duerme.",
+		augustus: "Al bajarlo te devuelve aguante por cada golpe que paró.",
+		lake: "Bloquear el hechizo de un enemigo te da maná.",
+		panacea: "Cada tercer bloqueo justo a tiempo te cierra una parte de una herida.",
+		hebe: "Podés tomar pociones detrás de ella, el doble de rápido.",
 		/** The legendary shields that strike back. */
 		ochain: "Su poder todavía duerme.",
 		brynhild: "Su poder todavía duerme.",
