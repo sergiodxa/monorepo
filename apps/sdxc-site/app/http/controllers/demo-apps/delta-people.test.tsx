@@ -57,6 +57,11 @@ describe("Delta's org page", () => {
 
 		expect(body).toContain(`href="${href(`delta/commit/${history.commits[0]!.sha}`)}"`);
 		expect(body).toMatch(/ran (CI|Deploy|Browser tests) #\d+/);
+		let newest = history.commits[0];
+		if (newest !== undefined && newest.author !== "Sergio Xalambrí") {
+			expect(body).toContain(newest.author);
+			expect(body).not.toContain(`href="${href(`u/${newest.author}`)}"`);
+		}
 	});
 });
 

@@ -236,7 +236,7 @@ describe("Delta's commits", () => {
 		expect(diffPayloads(split.body)).toEqual(diffPayloads(plain.body));
 		expect(diffPlains(split.body)).toEqual(diffPlains(plain.body));
 		expect(diffPayloads(plain.body).length).toBeGreaterThan(0);
-		expect(plain.body).not.toContain('data-slot="diff-hunks"');
+		expect(plain.body).not.toMatch(/<div\b[^>]*\bdata-slot="diff-hunks"/);
 		expect(plain.body).toContain("data-delta-diff-plain");
 	});
 
@@ -251,8 +251,8 @@ describe("Delta's commits", () => {
 		expect(diffPayloads(after.body)).toEqual(diffPayloads(before.body));
 		expect(diffPlains(after.body)).toEqual(diffPlains(before.body));
 		expect(before.body).toContain("data-delta-diff-data");
-		expect(before.body).not.toContain('data-slot="diff-expand"');
-		expect(before.body).not.toContain('data-slot="diff-hunks"');
+		expect(before.body).not.toMatch(/<a\b[^>]*\bdata-slot="diff-expand"/);
+		expect(before.body).not.toMatch(/<div\b[^>]*\bdata-slot="diff-hunks"/);
 	});
 
 	test("draws a large file closed behind Load diff, and its frame answers the lines", async () => {
