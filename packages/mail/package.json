@@ -23,6 +23,7 @@
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/highlight": "workspace:*",
 		"@sdxc/iife": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/markdown": "workspace:*",
 		"@sdxc/result": "workspace:*",
