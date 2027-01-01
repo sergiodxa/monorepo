@@ -6,9 +6,11 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Failure, Result } from "@sdxc/result";
+import type { LoadOnce } from "@sdxc/load-once";
+import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { loadOnce } from "@sdxc/load-once";
+import { failure, isFailure, wrap } from "@sdxc/result";
 
 import type { TaskDeclaration, TaskGroup } from "./contract.js";
 import type { Pool } from "./pool.js";
@@ -38,8 +40,7 @@ export class Threads<T extends TaskGroup = TaskGroup> {
 	/** The pool jobs run on: the shared one unless `createThreads` was given another. */
 	readonly pool: Pool;
 
-	#mapped = new Map<string, Mapped>();
-	#loaded = new Map<string, Promise<Result<TaskHandler, Error>>>();
+	#handlers = new Map<string, LoadOnce<TaskHandler>>();
 
 	/**
 	 * @param options - The contract, and optionally a pool of its own
@@ -59,8 +60,11 @@ export class Threads<T extends TaskGroup = TaskGroup> {
 		declaration: D,
 		handler: TaskHandler<D> | Lazy<TaskHandler<D>>,
 	): this {
-		this.#mapped.set(declaration.name, handler as Mapped);
-		this.#loaded.delete(declaration.name);
+		let mapped = handler as Mapped;
+		this.#handlers.set(
+			declaration.name,
+			loadOnce(async () => (isLazy(mapped) ? (await mapped.load()).default : mapped)),
+		);
 		return this;
 	}
 
@@ -89,27 +93,15 @@ export class Threads<T extends TaskGroup = TaskGroup> {
 		return result as Result<TaskDeclaration.Value<D>, ThreadError>;
 	}
 
-	/**
-	 * The loaded handler for `name`, loading a lazy one once and sharing that load. A load whose
-	 * request ended halfway starts again: Cloudflare Workers reject whoever waits for it.
-	 */
+	/** The loaded handler for `name`, loading a lazy one once and sharing that load. */
 	async #handler(name: string): Promise<Result<TaskHandler, ThreadError>> {
-		let mapped = this.#mapped.get(name);
-		if (!mapped) return failure(new ThreadError("failed", `No handler is mapped for ${name}`));
-		if (!isLazy(mapped)) return success(mapped);
-		let loading = this.#loaded.get(name);
-		if (!loading) {
-			loading = wrap(async () => (await mapped.load()).default);
-			this.#loaded.set(name, loading);
-		}
-		let waited = await wrap(() => loading);
-		if (!isFailure(waited) && !isFailure(waited.data)) return waited.data;
-		if (this.#loaded.get(name) === loading) this.#loaded.delete(name);
-		if (isFailure(waited)) return await this.#handler(name);
-		let { error } = waited.data as Failure<Error>;
+		let load = this.#handlers.get(name);
+		if (!load) return failure(new ThreadError("failed", `No handler is mapped for ${name}`));
+		let loaded = await wrap(() => load());
+		if (!isFailure(loaded)) return loaded;
 		return failure(
-			new ThreadError("failed", `The handler for ${name} could not load: ${error.message}`, {
-				cause: error,
+			new ThreadError("failed", `The handler for ${name} could not load: ${loaded.error.message}`, {
+				cause: loaded.error,
 			}),
 		);
 	}

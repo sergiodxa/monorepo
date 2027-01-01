@@ -20,6 +20,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {
