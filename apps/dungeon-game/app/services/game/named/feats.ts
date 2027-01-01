@@ -9,7 +9,7 @@
 import type { MagicDamageType } from "../damage";
 import type { Game } from "../engine";
 import type { SpellId } from "../magic/spells";
-import type { Foe, Hand, Hero, Vector } from "../types";
+import type { Foe, Gear, Hand, Hero, Vector } from "../types";
 
 import { UNIQUE } from "../balance";
 import { usableIn } from "../gear";
@@ -17,7 +17,7 @@ import { SPELLBOOK } from "../magic/spells";
 
 import type { Flown } from "./retorts";
 
-import { powerOfPiece, powerWith } from "./using";
+import { inUse, powerOfPiece, powerWith } from "./using";
 
 /** What the powers in use remember. */
 export interface Feats {
@@ -107,13 +107,21 @@ export function featsOf(hero: Hero): Feats {
 	return hero.feats;
 }
 
+/** Whether a shield in use makes copies of itself, which go away with it. */
+function makesCopies(gear: Gear): boolean {
+	return inUse(gear).some(({ power }) => power.on?.parry?.copies !== undefined);
+}
+
 /** Runs out what lasts some seconds. */
 export function stepFeats({ hero, progress }: Game, seconds: number): void {
 	let feats = featsOf(hero);
 	let stands = powerWith(progress.gear, "stands") ?? Infinity;
 	feats.warded = Math.max(0, feats.warded - seconds);
 	if ((hero.firm ?? 0) >= stands) feats.warded = powerWith(progress.gear, "keeps") ?? seconds;
-	if (feats.copies !== null && (feats.copies.time -= seconds) <= 0) feats.copies = null;
+	if (feats.copies !== null) {
+		feats.copies.time -= seconds;
+		if (feats.copies.time <= 0 || !makesCopies(progress.gear)) feats.copies = null;
+	}
 	feats.eased = Math.max(0, feats.eased - seconds);
 	feats.flowing = Math.max(0, feats.flowing - seconds);
 	for (let [name, left] of feats.rests) feats.rests.set(name, Math.max(0, left - seconds));

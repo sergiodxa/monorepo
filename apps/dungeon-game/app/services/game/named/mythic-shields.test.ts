@@ -79,6 +79,15 @@ describe("the Ancile", () => {
 		run(game, UNIQUE.ancile.lasts + 0.1);
 		expect(featsOf(game.hero).copies).toBeNull();
 	});
+
+	test("the copies go away with the shield", () => {
+		let { game } = fight(pieceNamed("ancile"));
+		guard(game, "early");
+		expect(featsOf(game.hero).copies).not.toBeNull();
+		game.progress.gear.left = null;
+		run(game, 0.05);
+		expect(featsOf(game.hero).copies).toBeNull();
+	});
 });
 
 describe("the Mirror of Perseus", () => {
