@@ -18,6 +18,7 @@ import {
 	hasTypegen,
 	LOCAL_TEST_WORKERS,
 	missingDevVars,
+	rootMarkdown,
 	scopedWorkspaces,
 	testInputs,
 	testStep,
@@ -83,6 +84,20 @@ describe("missingDevVars", () => {
 			expect(await missingDevVars(root, examples)).toEqual([
 				{ example: "apps/reader/.env.example", devVars: "apps/reader/.dev.vars" },
 			]);
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("rootMarkdown", () => {
+	test("names the root Markdown files, which a scoped check cannot pass as a glob", async () => {
+		let root = await mkdtemp(join(tmpdir(), "sdxc-ci-markdown-"));
+		try {
+			await writeFile(join(root, "README.md"), "# Readme\n");
+			await writeFile(join(root, "AGENTS.md"), "# Agents\n");
+			await writeFile(join(root, "notes.txt"), "not markdown\n");
+			expect(await rootMarkdown(root)).toEqual(["AGENTS.md", "README.md"]);
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}
