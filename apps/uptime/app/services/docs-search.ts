@@ -9,6 +9,7 @@
 
 import type { Highlight } from "@sdxc/ui";
 
+import { loadOnce } from "@sdxc/load-once";
 import { Markdown } from "@sdxc/markdown";
 import { toPlainText } from "@sdxc/markdown/plain";
 import { headings } from "@sdxc/markdown/plugin/headings";
@@ -128,9 +129,6 @@ export interface DocsSearch {
 	terms: string[];
 	results: DocsSearchResult[];
 }
-
-/** The index, built on the first search an isolate serves and kept for the rest. */
-const INDEX_CACHE = new Map<"docs", Promise<IndexedDoc[]>>();
 
 /** Lowercases, strips accents and splits on anything that isn't a letter or a digit. */
 export function tokenize(value: string): string[] {
@@ -273,14 +271,8 @@ async function buildIndex(): Promise<IndexedDoc[]> {
 	return docs;
 }
 
-/** The index, built once per isolate. */
-function getIndex(): Promise<IndexedDoc[]> {
-	let cached = INDEX_CACHE.get("docs");
-	if (cached) return cached;
-	let built = buildIndex();
-	INDEX_CACHE.set("docs", built);
-	return built;
-}
+/** The index, built on the first search an isolate serves and kept for the rest. */
+const getIndex = loadOnce(buildIndex);
 
 /** How well one section answers the query, counting heading matches over body mentions. */
 function sectionScore(section: IndexedSection, terms: readonly string[][]): number {
