@@ -21,6 +21,9 @@ import { atMost, SAFE } from "~/app/services/play/page";
 import { isOpenable } from "~/app/services/play/slots";
 import { FACE_SIZE, ownFace } from "~/resources/art/faces";
 import { BIN } from "~/resources/art/menus/bin";
+import { CHEATED } from "~/resources/art/menus/marks/cheated";
+import { LAST_PLAYED } from "~/resources/art/menus/marks/last-played";
+import { ONE_LIFE } from "~/resources/art/menus/marks/one-life";
 
 import { Face } from "./face";
 import { GameDialog } from "./game-dialog";
@@ -111,11 +114,11 @@ namespace Summary {
 	}
 }
 
-/** How far a game got, with the marks it carries. */
+/** How far a game got. */
 function Summary(handle: Handle<Summary.Props>) {
 	return () => {
 		let { game, t } = handle.props;
-		let { cheats, day, deepest, god, growth, world } = game.progress;
+		let { day, deepest, god, growth } = game.progress;
 		return (
 			<>
 				<Line>
@@ -130,13 +133,52 @@ function Summary(handle: Handle<Summary.Props>) {
 					<span>{t("games.day", { day })}</span>
 					<span>{t("games.deepest", { floor: deepest })}</span>
 				</Line>
-				<Line>
-					{world?.hardcore === true ? (
-						<span mix={css({ color: INK.gold })}>{t("story.hardcore.hardcore")}</span>
-					) : null}
-					{cheats.used ? <span mix={css({ color: "#ffa878" })}>{t("cheats.mark")}</span> : null}
-				</Line>
 			</>
+		);
+	};
+}
+
+namespace Marks {
+	export interface Props {
+		t: I18n["t"];
+		kept: Place["kept"];
+		/** Whether it is the game the title continues. */
+		isLast: boolean;
+	}
+}
+
+/** What sets a game apart, as icons in the corner of its row. A screen reader and a mouse at rest get their names. */
+function Marks(handle: Handle<Marks.Props>) {
+	return () => {
+		let { isLast, kept, t } = handle.props;
+		let progress = isOpenable(kept) ? kept.progress : null;
+		let marks = [
+			{ isOn: isLast, bitmap: LAST_PLAYED, name: t("games.last") },
+			{
+				isOn: progress?.world?.hardcore === true,
+				bitmap: ONE_LIFE,
+				name: t("story.hardcore.hardcore"),
+			},
+			{ isOn: progress?.cheats.used === true, bitmap: CHEATED, name: t("cheats.mark") },
+		];
+		return (
+			<span
+				mix={css({
+					position: "absolute",
+					insetBlockStart: px(4),
+					insetInlineEnd: px(4),
+					display: "flex",
+					gap: px(4),
+				})}
+			>
+				{marks
+					.filter(({ isOn }) => isOn)
+					.map(({ bitmap, name }) => (
+						<span key={name} title={name}>
+							<PixelIcon bitmap={bitmap} label={name} />
+						</span>
+					))}
+			</span>
 		);
 	};
 }
@@ -167,6 +209,7 @@ function GameRow(handle: Handle<GameRow.Props>) {
 					data-place={slot}
 					autofocus={autofocus}
 					mix={css({
+						position: "relative",
 						display: "flex",
 						alignItems: "center",
 						flex: "1",
@@ -197,7 +240,6 @@ function GameRow(handle: Handle<GameRow.Props>) {
 					<span mix={css({ flex: "1", minInlineSize: "0" })}>
 						<Line>
 							<span>{t("games.number", { number: slot })}</span>
-							{isLast ? <span mix={css({ color: INK.gold })}>{t("games.last")}</span> : null}
 						</Line>
 						{isOpenable(kept) ? (
 							<Summary t={t} game={kept} />
@@ -210,6 +252,7 @@ function GameRow(handle: Handle<GameRow.Props>) {
 							</>
 						)}
 					</span>
+					<Marks t={t} kept={kept} isLast={isLast} />
 				</button>
 				{isDeletable ? (
 					<button

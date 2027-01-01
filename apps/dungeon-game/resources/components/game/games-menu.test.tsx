@@ -63,7 +63,7 @@ describe.each(LANGUAGES)("in %s", (language) => {
 			t("title.new"),
 		])
 			expect(html).toContain(words);
-		expect(html.split(t("games.last"))).toHaveLength(2);
+		expect(html.split(`aria-label="${t("games.last")}"`)).toHaveLength(2);
 	});
 
 	test("says how to open a game from a later version", async () => {
