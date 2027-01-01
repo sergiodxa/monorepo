@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/grimoire-lightning.png
 ---
 
-Some pieces have a name, and each one has a power that no property gives. They appear from floor {{fight.LOOT.named}}, and very rarely. Each kind of equipment has one mythic piece and three legendary ones.
+Some pieces have a name, and each one has a power that no property gives. They appear from floor {{fight.LOOT.named}}, and very rarely. Each kind of equipment has one mythic piece and three legendary ones, except the [[Shield|shields]], which have seven mythic and twenty-one legendary.
 
 ## Once each
 
