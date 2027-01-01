@@ -889,6 +889,23 @@ export const UNIQUE = {
 	mjolnir: 0.8,
 	/** Seconds a parry with the Aegis leaves every foe in the room open. */
 	aegis: 1.2,
+	/** The copies of the Ancile a well-timed block makes, and the seconds they turn for. */
+	ancile: { count: 3, lasts: 8 },
+	/**
+	 * Seconds the Mirror of Perseus leaves of stone the foes ahead and a great one, how far in pixels, and how far to
+	 * each side of the front in radians.
+	 */
+	mirror: { time: 2.5, great: 1, reach: 84, arc: 0.9 },
+	/**
+	 * How fast a foe prepares its blow before the Prophecy of Aeneas, a great one does, and a shot comes, against
+	 * the usual, and how near in pixels.
+	 */
+	prophecy: { foes: 0.65, great: 0.82, shots: 0.6, radius: 96 },
+	/**
+	 * The lunge of the Charge of Hercules: its stamina, its seconds, its speed in pixels a second, how near a foe is hit,
+	 * how hard it is pushed against a plain hit and the seconds it stays down.
+	 */
+	charge: { cost: 26, time: 0.3, speed: 230, near: 20, push: 2.4, stun: 0.9 },
 	/** The share of its noise a character in Tarnhelm still makes. */
 	tarnhelm: 0.5,
 	/** What the horns of Asterion multiply a charged attack by. */

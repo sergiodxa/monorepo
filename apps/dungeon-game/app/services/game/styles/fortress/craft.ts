@@ -85,7 +85,7 @@ function runnersIn({ hero, room }: Game): { at: Vector; isFoe: boolean; way: Vec
 	let runners = room.foes.flatMap((foe) =>
 		foe.action.kind === "charge" ? [{ at: foe as Vector, isFoe: true, way: foe.action.aim }] : [],
 	);
-	if (hero.action.kind === "dodge")
+	if (hero.action.kind === "dodge" || hero.action.kind === "ram")
 		runners.push({ at: hero, isFoe: false, way: hero.action.direction });
 	return runners;
 }

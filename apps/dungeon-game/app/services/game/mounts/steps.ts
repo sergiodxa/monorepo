@@ -111,7 +111,8 @@ export function isStriking({ action }: Pick<Hero, "action">): boolean {
 
 /** Whether the character is doing something an animal hears: running, dodging or striking. */
 export function isLoud({ hero, running }: Pick<Game, "hero" | "running">): boolean {
-	return (running && hero.moving) || hero.action.kind === "dodge" || isStriking(hero);
+	let isRushing = hero.action.kind === "dodge" || hero.action.kind === "ram";
+	return (running && hero.moving) || isRushing || isStriking(hero);
 }
 
 /** Pushes the character away from an animal, without a wound, as far as the ground there is safe. */

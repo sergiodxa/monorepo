@@ -49,6 +49,7 @@ import { holdBack, landSent, meetShields } from "./magic/branches/protection/fig
 import { TRAITS } from "./mounts/balance";
 import { riddenBy } from "./mounts/riding";
 import { move } from "./movement";
+import { foreseen, foreseenShot } from "./named/mythic-shields";
 import { craftOf } from "./styles/crafts";
 import { touchAt, touchDetail } from "./styles/detail";
 import { isHead } from "./tiamat/kinds";
@@ -396,7 +397,9 @@ function loseSight({ hero }: Game, foe: Foe): void {
 
 /** Advances one foe by a step, of which a slowed one lives through a part. */
 export function stepFoe(game: Game, foe: Foe, step: number): void {
-	let seconds = holdAttack(game, foe, step) ? 0 : step * paceOf(foe) * hasteOf(foe);
+	let seconds = holdAttack(game, foe, step)
+		? 0
+		: step * paceOf(foe) * hasteOf(foe) * foreseen(game, foe);
 	let isGreat = isBoss(foe.species);
 	if (foe.species === "forerunner") equip(game, foe);
 	if (isGreat) withstand(game, foe, seconds);
@@ -480,8 +483,10 @@ export function stepArrows(game: Game, seconds: number): void {
 	let flying = game.arrows.filter((arrow) => {
 		if (arrow.shot !== undefined) return flyShot(game, arrow, seconds);
 		let from = { x: arrow.x, y: arrow.y };
-		arrow.x += arrow.velocity.x * seconds;
-		arrow.y += arrow.velocity.y * seconds;
+		let isComing = !arrow.returned && arrow.turned === undefined && arrow.trap !== true;
+		let pace = isComing ? foreseenShot(game, arrow) : 1;
+		arrow.x += arrow.velocity.x * seconds * pace;
+		arrow.y += arrow.velocity.y * seconds * pace;
 		let outside = arrow.x < 0 || arrow.y < 0 || arrow.x > width || arrow.y > height;
 		if (outside || isWall(game.room, arrow.x, arrow.y)) return false;
 		if (!meetShields(game, arrow, from)) return false;

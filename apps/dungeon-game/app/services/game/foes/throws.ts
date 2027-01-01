@@ -17,6 +17,7 @@ import { quarryOf } from "../allies/state";
 import { directionTo } from "../combat";
 import { isWall, sizeOf, TILE } from "../floor";
 import { blowOf } from "../last-blow";
+import { foreseenShot } from "../named/mythic-shields";
 
 import type { ThrowMove } from "./moves";
 
@@ -258,7 +259,7 @@ export function stepThrows(game: Game, seconds: number): void {
 	let { room } = game;
 	if (room.throws === undefined || room.throws.length === 0) return;
 	room.throws = room.throws.filter((thing) => {
-		thing.time += seconds;
+		thing.time += seconds * (thing.turned || thing.isBack ? 1 : foreseenShot(game, thing));
 		if (thing.turned) home(game, thing);
 		let share = Math.min(1, thing.time / thing.flies);
 		thing.x = thing.from.x + (thing.to.x - thing.from.x) * share;

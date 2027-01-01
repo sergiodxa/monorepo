@@ -195,6 +195,10 @@ export interface Answer {
 	escapes?: number;
 	/** The coins one of every few foes that fall leaves: some, and more on each floor. */
 	coins?: { every: number; from: number; each: number };
+	/** Shields that turn around the character for some seconds, each of which stops a hit from any side. */
+	copies?: { count: number; lasts: number };
+	/** Seconds the foes ahead turn to stone for, and the great ones, as far as some pixels and some radians to each side. */
+	petrifies?: { time: number; great: number; reach: number; arc: number };
 	/** Seconds until it can answer again. */
 	rests?: number;
 	/** The share of the last hit that bursts out of who fell to it. */
@@ -308,6 +312,12 @@ export interface NamedPower {
 	keepsPotion?: boolean;
 	/** Seconds whoever wounds the character owes it for. */
 	avenges?: number;
+	/** Whether blocking the last element blocked costs nothing, and what it leaves on the character does not hold. */
+	holdsElement?: boolean;
+	/** How fast, while the shield is up, the foes near prepare a blow for the character, the great ones do, and shots come. */
+	foresees?: { foes: number; great: number; shots: number; radius: number };
+	/** The lunge that takes the place of the roll while the shield is up, which throws down whoever is in the way. */
+	rams?: { cost: number; time: number; speed: number; near: number; push: number; stun: number };
 	/** What a throw gains by being held: the seconds it takes, and how much further and wider it goes by then. */
 	winds?: { seconds: number; range: number; wide: number };
 }
@@ -520,12 +530,12 @@ export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	aladdin: { keepsPotion: true },
 	freya: { freeFirst: true },
 	/** The mythic shields. */
-	ancile: {},
-	mirror: {},
-	world: {},
-	prophecy: {},
-	charge: {},
-	chiron: {},
+	ancile: { on: { parry: { copies: UNIQUE.ancile } } },
+	mirror: { on: { parry: { petrifies: UNIQUE.mirror } } },
+	world: { holdsElement: true },
+	prophecy: { foresees: UNIQUE.prophecy },
+	charge: { rams: UNIQUE.charge },
+	chiron: { on: { parry: { heals: true } } },
 	/** The legendary shields that give something back. */
 	augustus: {},
 	lake: {},

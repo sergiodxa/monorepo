@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { MagicDamageType } from "../damage";
 import type { Game } from "../engine";
 import type { SpellId } from "../magic/spells";
 import type { Hand, Hero, Vector } from "../types";
@@ -54,6 +55,10 @@ export interface Feats {
 	taken: number[];
 	/** The heads of light while they are out: the seconds since they rose, the hit each one answers and where it struck. */
 	heads: { time: number; powers: ReadonlyArray<number>; struck: (Vector | null)[] } | null;
+	/** The copies of a shield that turn around the character, and the seconds they have left. */
+	copies: { left: number; time: number } | null;
+	/** The last element the character blocked, for the shield that holds it. */
+	element: MagicDamageType | null;
 }
 
 /** What the powers remember of the character, which begins empty. */
@@ -77,6 +82,8 @@ export function featsOf(hero: Hero): Feats {
 		ravens: { next: 0, pecks: 0 },
 		taken: [],
 		heads: null,
+		copies: null,
+		element: null,
 	};
 	return hero.feats;
 }
@@ -87,6 +94,7 @@ export function stepFeats({ hero, progress }: Game, seconds: number): void {
 	let stands = powerWith(progress.gear, "stands") ?? Infinity;
 	feats.warded = Math.max(0, feats.warded - seconds);
 	if ((hero.firm ?? 0) >= stands) feats.warded = powerWith(progress.gear, "keeps") ?? seconds;
+	if (feats.copies !== null && (feats.copies.time -= seconds) <= 0) feats.copies = null;
 	feats.eased = Math.max(0, feats.eased - seconds);
 	feats.flowing = Math.max(0, feats.flowing - seconds);
 	for (let [name, left] of feats.rests) feats.rests.set(name, Math.max(0, left - seconds));

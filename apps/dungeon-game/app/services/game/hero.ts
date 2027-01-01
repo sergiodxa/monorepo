@@ -44,7 +44,9 @@ import { TRAITS } from "./mounts/balance";
 import { canGallop, gallop, getOff, payLeap, riddenBy, ridingSpeed } from "./mounts/riding";
 import { move } from "./movement";
 import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
+import { stepRam } from "./named/mythic-shields";
 import { happen, powerOfPiece } from "./named/named";
+import { powerWith as powerInUse } from "./named/using";
 import { HOUNDED } from "./sets/balance";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
@@ -203,6 +205,22 @@ function payDodge(game: Game): boolean {
 	if (!spend(game, cost)) return false;
 	if (mount !== null) getOff(game);
 	return true;
+}
+
+/** Whether the button of the roll lunges now, with the shield that does it raised. */
+function canRam({ hero, progress }: Game, controls: Controls): boolean {
+	let hand = guardHand(progress.gear);
+	let isRaised = hand !== null && controls[hand] && riddenBy(hero) === null;
+	return isRaised && powerInUse(progress.gear, "rams") !== null;
+}
+
+/** Lunges ahead behind the shield. */
+function ram(game: Game): void {
+	let { hero, progress } = game;
+	let rams = powerInUse(progress.gear, "rams");
+	if (rams === null || !spend(game, rams.cost)) return;
+	hero.action = { kind: "ram", time: 0, direction: FACINGS[hero.facing], struck: new Set() };
+	game.emit("rammed", hero);
 }
 
 /** Starts a dodge in the direction held, or straight ahead. It gives the combo time to go on. */
@@ -629,6 +647,9 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			happen(game, "landing", { power: powerWith(game, "right", 1) });
 			break;
 		}
+		case "ram":
+			stepRam(game, action, seconds);
+			break;
 		case "drink":
 			drink(game, action);
 			break;
@@ -651,7 +672,8 @@ function startAction(game: Game, controls: Controls): void {
 	let busyArms = hero.action.kind === "charge" || hero.action.kind === "drink" || isRecalling;
 	if (hero.buffer?.press === "dodge" && (isFree(hero) || busyArms)) {
 		hero.buffer = null;
-		startDodge(game, controls);
+		if (canRam(game, controls)) ram(game);
+		else startDodge(game, controls);
 		if (isRecalling && hero.action.kind === "dodge") game.emit("interrupted", hero);
 		return;
 	}
@@ -717,10 +739,13 @@ function remember(game: Game, presses: Presses): void {
 	if (presses.dodge) hero.buffer = { press: "dodge", time: BUFFER };
 }
 
+/** What takes the character from where they stand. */
+const MOVING: ReadonlySet<HeroAction["kind"]> = new Set(["dodge", "ram", "stagger"] as const);
+
 /** Whether the character holds their ground: an attack keeps it, and a step, a roll or a stagger loses it. */
 function isStanding({ action, moving }: Hero): boolean {
 	if (action.kind === "swing" || action.kind === "spin") return true;
-	return !moving && action.kind !== "dodge" && action.kind !== "stagger";
+	return !moving && !MOVING.has(action.kind);
 }
 
 /** Moves the character along with whatever drags them, until it lets go or a wall stops them. */
@@ -745,7 +770,8 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 	goOnThrowing(game, controls);
 	if (!LINKABLE.has(hero.action.kind)) hero.link = null;
 	let guard = guardHand(game.progress.gear);
-	if (guard !== null && controls[guard] && isFree(hero) && riddenBy(hero) === null)
+	let isUp = isFree(hero) || hero.action.kind === "ram";
+	if (guard !== null && controls[guard] && isUp && riddenBy(hero) === null)
 		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
 	else hero.guard = null;
 	walk(game, controls, seconds);

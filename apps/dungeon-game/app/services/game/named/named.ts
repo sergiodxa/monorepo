@@ -46,6 +46,7 @@ import type { Answer, Around, Condition, FallenAs, Moment, NamedEdge, Scope } fr
 import type { Leaves } from "./workings";
 
 import { closeWound, COUNTER_TIME, featsOf, isSecondArrow } from "./feats";
+import { petrifyAhead } from "./mythic-shields";
 import { noteCast } from "./purse";
 import { mark } from "./ravens";
 import { fling } from "./thrown";
@@ -552,6 +553,7 @@ function give(
 		calls,
 		closes,
 		coins,
+		copies,
 		counters = false,
 		cubs,
 		eases = 0,
@@ -562,6 +564,7 @@ function give(
 		leaves,
 		mana = 0,
 		mends = 0,
+		petrifies,
 		raises,
 		safe = 0,
 		stamina = 0,
@@ -586,6 +589,8 @@ function give(
 		let own = power > 0 ? power : mightWith(game, "right", 1);
 		leaveWorking(game, leaves, { at: where, power: own, way: way ?? FACINGS[hero.facing] });
 	}
+	if (petrifies !== undefined) petrifyAhead(game, petrifies);
+	if (copies !== undefined) feats.copies = { left: copies.count, time: copies.lasts };
 	if (calls !== undefined) callHelper(game, calls, isBehind ? { x: hero.x, y: hero.y } : undefined);
 	if (cubs !== undefined && called !== undefined && isAnimal(called)) {
 		callHelper(game, { ...cubs, kind: called.kind, isCub: true });

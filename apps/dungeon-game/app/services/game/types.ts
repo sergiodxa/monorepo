@@ -134,6 +134,8 @@ export type HeroAction =
 			weapon: WeaponKind | "fists";
 	  }
 	| { kind: "dodge"; time: number; direction: Vector; evaded: boolean }
+	/** The lunge behind a raised shield, with the foes it has already thrown down. */
+	| { kind: "ram"; time: number; direction: Vector; struck: Set<number> }
 	| { kind: "drink"; time: number; potion: PotionKind }
 	| { kind: "recall"; time: number }
 	| { kind: "stagger"; time: number; length: number }
@@ -1425,6 +1427,9 @@ export interface GameEvent extends Vector {
 		| "colored"
 		| "heads-rose"
 		| "head-struck"
+		/** A lunge behind the shield as it starts, and a foe it throws down. */
+		| "rammed"
+		| "floored"
 		| "guarding"
 		| "coins"
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */

@@ -210,12 +210,15 @@ export default {
 		aladdin: "La primera poción que tomás en cada piso no se gasta.",
 		freya: "Tu primer hechizo en cada sala no gasta maná.",
 		/** The mythic shields. */
-		ancile: "Su poder todavía duerme.",
-		mirror: "Su poder todavía duerme.",
-		world: "Su poder todavía duerme.",
-		prophecy: "Su poder todavía duerme.",
-		charge: "Su poder todavía duerme.",
-		chiron: "Su poder todavía duerme.",
+		ancile:
+			"Un bloqueo a tiempo crea tres copias que giran a tu alrededor. Cada una frena un golpe.",
+		mirror: "Un bloqueo a tiempo convierte en piedra por un momento a los enemigos de adelante.",
+		world:
+			"Guarda el último elemento que bloqueaste: volver a bloquearlo no cuesta nada, y no te deja ningún efecto.",
+		prophecy: "Mientras lo tenés en alto, los ataques contra vos llegan más lento.",
+		charge:
+			"Mientras lo tenés en alto, en vez de rodar embestís y tirás al piso a los que estén adelante.",
+		chiron: "Una vez por piso, un bloqueo a tiempo cierra una herida.",
 		/** The legendary shields that give something back. */
 		augustus: "Su poder todavía duerme.",
 		lake: "Su poder todavía duerme.",

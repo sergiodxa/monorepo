@@ -67,7 +67,8 @@ function loudnessOf(game: Game): number {
 	let { action } = hero;
 	if (isCutting(action)) return HITS[action.weapon];
 	let isHeavy = isBurdened(progress.gear);
-	if (action.kind === "dodge") return NOISE.dodge + (isHeavy ? NOISE.heavy.dodge : 0);
+	if (action.kind === "dodge" || action.kind === "ram")
+		return NOISE.dodge + (isHeavy ? NOISE.heavy.dodge : 0);
 	if (!hero.moving) return NOISE.still;
 	let gait: "run" | "walk" = running ? "run" : "walk";
 	let mount = riddenBy(hero);

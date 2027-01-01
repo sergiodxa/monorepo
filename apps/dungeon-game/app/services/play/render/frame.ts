@@ -65,6 +65,7 @@ import { drawHero, drawHeroSigns } from "./hero";
 import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
 import { drawLightHeads } from "./light-heads";
 import { drawCrystals } from "./loot";
+import { drawMythicShields } from "./mythic-shields";
 import {
 	drawFloor,
 	drawSmoke,
@@ -315,6 +316,7 @@ export class Renderer {
 		drawFury(brush, scene);
 		drawRavens(brush, scene);
 		drawLightHeads(brush, scene);
+		drawMythicShields(brush, scene);
 		drawNotes(brush, scene);
 		drawRooted(brush, scene);
 		drawWoven(brush, scene);

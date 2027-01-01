@@ -38,7 +38,8 @@ export function stepHold(
 	if (left === undefined) return false;
 	let { hero } = game;
 	let isOff = foe.action.kind === "stagger";
-	if (isOff || left <= 0 || hero.action.kind === "dodge" || hero.action.kind === "fallen") {
+	let isGone = ["dodge", "ram", "fallen"].includes(hero.action.kind);
+	if (isOff || left <= 0 || isGone) {
 		HOLDING.delete(foe);
 		if (!isOff) foe.action = { kind: "rest", time: 0, length: rests };
 		return false;

@@ -134,6 +134,7 @@ import { PRICK, TRAITS as MOUNT_TRAITS } from "./mounts/balance";
 import { riddenBy, scareMount } from "./mounts/riding";
 import { isCounter } from "./named/feats";
 import { takeColor } from "./named/heads";
+import { holdElement, isCopied, isElementHeld, withoutElement } from "./named/mythic-shields";
 import {
 	alternates,
 	eased,
@@ -258,7 +259,10 @@ function takeHit(game: Game, landed: Hit): Landed {
 	let { armor, stamina } = hero;
 	let ward = wardOf(game.progress, hero);
 	let toughness = powerInUse(game.progress.gear, "toughens") ?? 1;
-	let cost = effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
+	let isHeld = isElementHeld(game, hit);
+	let free = isHeld ? 0 : 1;
+	let cost =
+		free * effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
 	let outcome = resolveHit(
 		{
 			dodging,
@@ -270,10 +274,14 @@ function takeHit(game: Game, landed: Hit): Landed {
 		hit,
 	);
 	if (guard !== null) {
-		wearDown(game, guard.kept, (guard.condition - outcome.shield) * effects.armorWear);
+		wearDown(game, guard.kept, (guard.condition - outcome.shield) * effects.armorWear * free);
 	}
 	hero.stamina = outcome.stamina;
 	let isReached = outcome.result === "stopped" || outcome.result === "wounded";
+	if (isReached && isCopied(game)) {
+		hero.safe = HURT.safe;
+		return "blocked";
+	}
 	if (isReached && (isShielded(game, hit) || isDeflected(game, hit) || coverHero(game, landed))) {
 		hero.safe = HURT.safe;
 		return "blocked";
@@ -287,7 +295,10 @@ function takeHit(game: Game, landed: Hit): Landed {
 		game.train("endurance", ATHENA.earns);
 		game.emit("warded", hero);
 	}
-	if (outcome.result === "blocked" || outcome.result === "parried") takeRoot(game);
+	if (outcome.result === "blocked" || outcome.result === "parried") {
+		takeRoot(game);
+		holdElement(game, hit);
+	}
 	let isSaved = outcome.result === "dodged" || outcome.result === "parried";
 	if (isSaved && hero.combo.hits > 0) hero.combo.time = COMBO.window;
 	switch (outcome.result) {
@@ -309,7 +320,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 			return outcome.result;
 	}
 
-	sicken(hero, eased(game, hit.effects ?? {}));
+	sicken(hero, eased(game, isHeld ? withoutElement(game, hit.effects) : (hit.effects ?? {})));
 	drag(hero, hit);
 	reek(game);
 	scareMount(game);

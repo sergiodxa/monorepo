@@ -10,6 +10,7 @@ import type { Cast } from "../magic/field";
 import type { Foe } from "../types";
 
 import { GAZE } from "../magic/branches/protection/balance";
+import { isHead } from "../tiamat/kinds";
 import { leave } from "../weapons/effects";
 
 import { mindOf } from "./mind";
@@ -31,14 +32,37 @@ export function petrify(foe: Foe, { effects, lasts = 1, power }: Cast): void {
 		leave(foe, { slow: GAZE.slows });
 		return;
 	}
-	let left = (effects.has("endure") ? GAZE.longer : GAZE.time) * lasts;
-	foe.slowed = 0;
-	mind.supple = left + GAZE.safe;
-	mind.stone = {
-		left,
+	harden(foe, {
+		left: (effects.has("endure") ? GAZE.longer : GAZE.time) * lasts,
 		shards: effects.has("explode") ? power : 0,
 		slows: effects.has("slow") ? GAZE.slows : 0,
-	};
+	});
+}
+
+/** Leaves a foe of stone, and safe from another gaze until a while after it is flesh again. */
+function harden(foe: Foe, stone: { left: number; shards: number; slows: number }): void {
+	let mind = mindOf(foe);
+	foe.slowed = 0;
+	mind.supple = stone.left + GAZE.safe;
+	mind.stone = stone;
+}
+
+/**
+ * Turns a foe to stone with its own reflection, and a great one too, for less. Who moves with others, as a head of
+ * Tiamat does, only slows down.
+ * @returns whether it felt it.
+ */
+export function mirror(foe: Foe, { great, time }: { great: number; time: number }): boolean {
+	if (isBeaten(foe) || isUnseen(foe) || foe.isDummy === true) return false;
+	let mind = mindOf(foe);
+	if (mind.supple > 0) return false;
+	if (isHead(foe.species)) {
+		mind.supple = GAZE.safe;
+		leave(foe, { slow: GAZE.slows });
+		return true;
+	}
+	harden(foe, { left: isGreat(foe) ? great : time, shards: 0, slows: 0 });
+	return true;
 }
 
 /** Runs out the time a foe is of stone, and the one it is safe from it for. */

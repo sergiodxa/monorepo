@@ -202,12 +202,13 @@ export default {
 		aladdin: "The first potion you drink on each floor is not used up.",
 		freya: "Your first spell in each room costs no mana.",
 		/** The mythic shields. */
-		ancile: "Its power is still asleep.",
-		mirror: "Its power is still asleep.",
-		world: "Its power is still asleep.",
-		prophecy: "Its power is still asleep.",
-		charge: "Its power is still asleep.",
-		chiron: "Its power is still asleep.",
+		ancile: "A well-timed block makes three copies that turn around you. Each stops one hit.",
+		mirror: "A well-timed block turns the foes ahead to stone for a moment.",
+		world:
+			"Holds the last element you blocked: blocking it again costs nothing, and it leaves nothing on you.",
+		prophecy: "While you hold it up, attacks against you come slower.",
+		charge: "While you hold it up, the roll is a lunge that knocks down whoever is in the way.",
+		chiron: "Once on each floor, a well-timed block closes a wound.",
 		/** The legendary shields that give something back. */
 		augustus: "Its power is still asleep.",
 		lake: "Its power is still asleep.",
