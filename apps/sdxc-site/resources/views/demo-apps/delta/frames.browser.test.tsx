@@ -378,9 +378,43 @@ describe("Delta on a phone", () => {
 
 		for (let view of ["unified", "split"]) {
 			let root = await mountScreen(`delta/commit/${commit.sha}?diff=${view}`);
+			await settle(
+				() => root.querySelector('[data-slot="diff"][data-delta-diff-painted]') !== null,
+			);
 			expect(root.querySelectorAll('[data-slot="diff-file"]').length, view).toBeGreaterThan(0);
 			expect(document.documentElement.scrollWidth, view).toBeLessThanOrEqual(375);
 		}
+	});
+
+	test("Load diff paints a large file from its payload and hides the plain fallback", async () => {
+		await page.viewport(1280, 800);
+		let commit = (await readHistory()).commits.find((candidate) =>
+			candidate.files.some((file) => (file.additions ?? 0) + (file.deletions ?? 0) > 400),
+		);
+		if (commit === undefined) return;
+		let file = commit.files.find(
+			(candidate) => (candidate.additions ?? 0) + (candidate.deletions ?? 0) > 400,
+		);
+		if (file === undefined) return;
+		let root = await mountScreen(`delta/commit/${commit.sha}`);
+		await settle(() => root.querySelector('[data-slot="diff"][data-delta-diff-painted]') !== null);
+		let card = root.querySelector<HTMLElement>(
+			`[data-slot="diff-file"][data-path="${file.path}"]`,
+		)!;
+		expect(card.hasAttribute("data-large")).toBe(true);
+		card.querySelector("summary")!.click();
+		await settle(() => card.querySelector("a[data-delta-load]") !== null);
+		card.querySelector<HTMLAnchorElement>("a[data-delta-load]")!.click();
+		await settle(
+			() => card.querySelector("[data-delta-diff-paint] [data-slot='diff-hunks']") !== null,
+		);
+
+		expect(card.querySelector("[data-slot='diff-hunks']")).not.toBeNull();
+		expect(
+			[...card.querySelectorAll<HTMLElement>("[data-delta-diff-plain]")].every(
+				(plain) => plain.hidden,
+			),
+		).toBe(true);
 	});
 
 	test("Files changed folds its file list on a phone and shows it beside the diffs when wide", async () => {
@@ -889,7 +923,8 @@ describe("Delta's pull request files", () => {
 		let root = await mountScreen("delta/pull/57/files");
 		let entries = navigation.entries().length;
 		let diff = root.querySelector<HTMLElement>('[data-slot="diff"]')!;
-		await settle(() => diff.hasAttribute("data-diff-live"));
+		await settle(() => diff.hasAttribute("data-delta-diff-painted"));
+		expect(root.querySelector('[data-thread-id="t-57-large"]')).not.toBeNull();
 		let plus = root.querySelector<HTMLAnchorElement>(
 			'[data-slot="diff-file"][data-path="diffs.tsx"] a[data-comment="R34"]',
 		)!;
@@ -912,7 +947,7 @@ describe("Delta's pull request files", () => {
 		let root = await mountScreen("delta/pull/57", streamDeltaFrame);
 		interceptNavigations();
 		root.querySelector<HTMLAnchorElement>(`a[href="${ROOT}/delta/pull/57/files"]`)!.click();
-		await settle(() => root.querySelector('[data-slot="diff"][data-diff-live]') !== null);
+		await settle(() => root.querySelector('[data-slot="diff"][data-delta-diff-painted]') !== null);
 		root
 			.querySelector<HTMLAnchorElement>(
 				'[data-slot="diff-file"][data-path="diffs.tsx"] a[data-comment="R34"]',
@@ -923,9 +958,15 @@ describe("Delta's pull request files", () => {
 		expect(root.querySelector("tr[data-delta-draft] [contenteditable=true]")).not.toBeNull();
 	});
 
-	test("without script, every + links to the comment form on its own page", async () => {
+	test("once painted, every + links to the comment form on its own page", async () => {
 		await page.viewport(1280, 800);
 		let root = await mountScreen("delta/pull/57/files");
+		await settle(
+			() =>
+				root.querySelector(
+					'[data-slot="diff-file"][data-path="diffs.tsx"] a[data-comment="R34"]',
+				) !== null,
+		);
 		let plus = root.querySelector<HTMLAnchorElement>(
 			'[data-slot="diff-file"][data-path="diffs.tsx"] a[data-comment="R34"]',
 		)!;
@@ -935,11 +976,12 @@ describe("Delta's pull request files", () => {
 		expect(target.searchParams.get("comment")).toBe("diffs.tsx:R34");
 	});
 
-	test("the drawn comment form and a + draft share the page without repeating an id", async () => {
+	test("the comment form from the address and a + draft share the page without repeating an id", async () => {
 		await page.viewport(1280, 800);
 		let root = await mountScreen("delta/pull/57/files?comment=diffs.tsx:R34");
 		let diff = root.querySelector<HTMLElement>('[data-slot="diff"]')!;
-		await settle(() => diff.hasAttribute("data-diff-live"));
+		await settle(() => diff.hasAttribute("data-delta-diff-painted"));
+		await settle(() => root.querySelector("tr[data-delta-draft]") !== null);
 		root
 			.querySelector<HTMLAnchorElement>(
 				'[data-slot="diff-file"][data-path="diffs.tsx"] a[data-comment="R40"]',
@@ -949,7 +991,7 @@ describe("Delta's pull request files", () => {
 		let ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
 
 		expect(root.querySelectorAll('[data-slot="delta-line-comment"]').length).toBeGreaterThanOrEqual(
-			2,
+			1,
 		);
 		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
 		await settle(

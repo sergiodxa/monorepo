@@ -33,7 +33,14 @@ import type { ShellSection } from "./shell";
 
 import { ciScreen, ciStream } from "./ci";
 import { buildTree, isHeadRef, listFolder, parsePage, shortSha } from "./data";
-import { commitSource, pullSource, readDiff, readDiffFile, readView, LazyHunks } from "./diffs";
+import {
+	commitSource,
+	DIFF_VIEW_PARAMS,
+	pullSource,
+	readDiff,
+	readDiffFile,
+	LazyHunks,
+} from "./diffs";
 import { INBOX_TOASTS, inboxScreen, submitInbox } from "./inbox";
 import { COPY } from "./labels";
 import { dashboardScreen } from "./overview";
@@ -200,6 +207,21 @@ interface Screen {
 /** The repository's name as titles and the top bar write it. */
 const REPO_NAME = `${COPY.org}/${COPY.repo}`;
 
+/** Whether `page` is a commit diff or a pull request's files, whose HTML ignores view queries. */
+function isDiffPage(page: string): boolean {
+	return /^delta\/commit\/[^/]+$/.test(page) || /^delta\/pull\/\d+\/files$/.test(page);
+}
+
+/**
+ * The address a diff screen's HTML is built from: view queries stay in the browser's address
+ * and are dropped here so every query of the path answers the same body.
+ */
+function diffScreenUrl(url: URL): URL {
+	let next = new URL(url);
+	for (let name of DIFF_VIEW_PARAMS) next.searchParams.delete(name);
+	return next;
+}
+
 /** The app's own 404, inside the shell. */
 function notFound(): Screen {
 	return {
@@ -362,9 +384,8 @@ async function diffSource(scope: string | undefined, id: string): Promise<PatchS
 }
 
 /**
- * Answers one of Delta's frames: a large file's lines in a commit or a pull request, once the reader opens it.
- * The frame's query carries the page's address and its view, so expand links inside it lead
- * back to the page.
+ * Answers one of Delta's frames: a large file's plain fallback and payload, the same HTML for
+ * every view query, which the island paints once the reader opens the file.
  */
 async function framePart(part: string, request: DemoAppRequest): Promise<RemixNode | null> {
 	let [kind, scope, id, ...rest] = part.split("/");
@@ -374,12 +395,8 @@ async function framePart(part: string, request: DemoAppRequest): Promise<RemixNo
 	let file = source?.files.find((candidate) => candidate.path === path);
 	if (source === undefined || file === undefined) return null;
 	let page = new URL(request.url.searchParams.get("page") ?? "/", request.url);
-	for (let [name, value] of request.url.searchParams) {
-		if (name === "diff" || name === "expand" || name === "load")
-			page.searchParams.append(name, value);
-	}
 	let view = await readDiffFile(source, file, page, true);
-	return <LazyHunks file={view} view={readView(page)} />;
+	return <LazyHunks file={view} comments={scope === "pull"} />;
 }
 
 /**
@@ -406,12 +423,13 @@ export default {
 		let [screen, counts] = await Promise.all([route(request), repoCounts(request.cookie)]);
 		let param = request.url.searchParams.get(DEMO_APP_TOAST_PARAM);
 		let key = param === null ? null : readToastParam(param).key;
+		let url = isDiffPage(request.page) ? diffScreenUrl(request.url) : request.url;
 		return (
 			<MainScreen
 				title={screen.title}
 				nav={screen.nav}
 				crumb={screen.crumb}
-				url={request.url}
+				url={url}
 				toast={key !== null && Object.hasOwn(TOASTS, key) ? TOASTS[key] : undefined}
 			>
 				<RepoCounts
@@ -436,7 +454,9 @@ export default {
 					paths={tree.files.map((file) => file.path)}
 					file={screen.file}
 				>
-					<MainFrame src={mainSource(request.url)} />
+					<MainFrame
+						src={mainSource(isDiffPage(request.page) ? diffScreenUrl(request.url) : request.url)}
+					/>
 				</DeltaFrame>
 			),
 		};

@@ -1,7 +1,7 @@
 /**
- * Delta's page of diffs, shared by a commit and a pull request's files: each file read from the
- * patch the build baked, its context widened on request from the file as it stood, large files
- * waiting behind "Load diff", and the unified or split view kept in the address.
+ * Delta's page of diffs, shared by a commit and a pull request's files: the server ships one
+ * HTML body per path, a plain unified fallback, and the file lines the browser needs, and the
+ * island paints highlight, split view, expanded context and comments from the address.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,7 +16,6 @@ import { Frame } from "remix/component";
 
 import type { DeltaChangedFile, DeltaCommit } from "~/app/services/delta/source";
 
-import { EXPAND_STEP, expandHunks, hasHiddenLines } from "~/app/services/delta/hunks";
 import {
 	commitFiles,
 	fileHunks,
@@ -29,9 +28,21 @@ import {
 } from "~/app/services/delta/source";
 import { demoAppFrameHref } from "~/resources/views/demo-apps";
 
+import type { DiffFilePayload } from "./diff-query";
+
 import { SLUG } from "./data";
 import { DiffIsland } from "./diff-island";
 import { COPY, DIFF_FILE_LABELS, DIFF_LABELS, DIFF_TOOLBAR_LABELS } from "./labels";
+
+export type { DiffFilePayload } from "./diff-query";
+export {
+	DIFF_VIEW_PARAMS,
+	expandedBy,
+	local,
+	readView,
+	withExpansion,
+	withLoaded,
+} from "./diff-query";
 
 /** Changed lines past which a file waits behind "Load diff". */
 export const LARGE_DIFF = 400;
@@ -106,14 +117,14 @@ export interface DiffFileView {
 	deletions: number;
 	binary: boolean;
 	tooLarge: boolean;
-	/** The lines; absent for a file waiting behind "Load diff", a binary or a dropped one. */
+	/** The default hunks, for the plain fallback and the island's payload. */
 	hunks?: Hunk[];
+	/** The file on the new side, sent so the island can expand context in place. */
+	lines?: string[];
 	/** Waits behind "Load diff" until the reader opens it. */
 	lazy: boolean;
 	language?: string;
-	/** Where the expand link of this file's hunks goes; absent once every line shows. */
-	expandHref?: string;
-	/** The lazy frame's address and the no-script page that draws the file whole. */
+	/** The lazy frame's address and the no-script page that names the file as loaded. */
 	loadSrc?: string;
 	loadHref?: string;
 }
@@ -131,56 +142,55 @@ export function fileId(path: string): string {
 	return `diff-${path.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
-/** The view an address asks for; unified unless it says split. */
-export function readView(url: URL): Diff.View {
-	return url.searchParams.get("diff") === "split" ? "split" : "unified";
-}
-
-/** How many extra lines of context the address asks for around a file's hunks. */
-function expandedBy(url: URL, path: string): number {
-	let total = 0;
-	for (let value of url.searchParams.getAll("expand")) {
-		let colon = value.lastIndexOf(":");
-		if (colon === -1 || value.slice(0, colon) !== path) continue;
-		let lines = Number(value.slice(colon + 1));
-		if (Number.isSafeInteger(lines) && lines > 0) total = Math.max(total, lines);
+/**
+ * The default unified patch as plain text: hunk headers and signed lines, with no highlight
+ * and no per-line comment link, which is what a reader without script sees.
+ */
+export function plainHunks(hunks: readonly Hunk[]): string {
+	let rows: string[] = [];
+	for (let hunk of hunks) {
+		let oldCount = hunk.oldLines === 1 ? "" : `,${hunk.oldLines}`;
+		let newCount = hunk.newLines === 1 ? "" : `,${hunk.newLines}`;
+		let section = hunk.section === undefined || hunk.section === "" ? "" : ` ${hunk.section}`;
+		rows.push(`@@ -${hunk.oldStart}${oldCount} +${hunk.newStart}${newCount} @@${section}`);
+		for (let line of hunk.lines) {
+			let sign = " ";
+			if (line.kind === "add") sign = "+";
+			else if (line.kind === "del") sign = "-";
+			rows.push(`${sign}${line.text}`);
+		}
 	}
-	return Math.min(total, 10_000);
+	return rows.join("\n");
 }
 
-/** The page's address with one file's expansion set to `lines`, the rest of its query kept. */
-function withExpansion(url: URL, path: string, lines: number): URL {
-	let next = new URL(url);
-	let kept = next.searchParams
-		.getAll("expand")
-		.filter((value) => value.slice(0, value.lastIndexOf(":")) !== path);
-	next.searchParams.delete("expand");
-	for (let value of [...kept, `${path}:${lines}`]) next.searchParams.append("expand", value);
-	next.searchParams.delete("toast");
-	return next;
+/** JSON for a payload script, with `<` escaped so a line cannot close the tag. */
+export function payloadJson(payload: DiffFilePayload): string {
+	return JSON.stringify(payload).replaceAll("<", "\\u003c");
 }
 
-/** The page's address with one more file drawn whole, the rest of its query kept. */
-function withLoaded(url: URL, path: string): URL {
-	let next = new URL(url);
-	if (!next.searchParams.getAll("load").includes(path)) next.searchParams.append("load", path);
-	next.searchParams.delete("toast");
-	return next;
-}
-
-/** An address as a link writes it: path, query and an optional fragment. */
-function local(url: URL, hash?: string): string {
-	return `${url.pathname}${url.search}${hash === undefined ? "" : `#${hash}`}`;
+/** The payload the island reads for one file. */
+export function filePayload(file: DiffFileView, comments: boolean): DiffFilePayload | undefined {
+	if (file.hunks === undefined) return undefined;
+	return {
+		path: file.path,
+		id: file.id,
+		language: file.language,
+		hunks: file.hunks,
+		lines: file.lines,
+		lazy: file.lazy,
+		comments,
+	};
 }
 
 /**
- * Reads one file of a change as the page draws it: its hunks, widened by what the address
- * asks, or a lazy placeholder for a large file the reader hasn't loaded.
+ * Reads one file of a change as the page draws it: the default hunks, the new-side lines the
+ * island expands from, or a lazy placeholder for a large file. View queries on `url` are
+ * ignored so every address of the path answers the same HTML.
  *
  * @param source Where the change's patch comes from.
  * @param file The file, with its counts.
- * @param url The page's address, which carries the view, expansions and loaded files.
- * @param force Draws the file's lines even when it is large, as its lazy frame does.
+ * @param url The page's address, used only for the path a load link returns to.
+ * @param force Reads a large file's lines even when the card stays collapsed, as its lazy frame does.
  */
 export async function readDiffFile(
 	source: PatchSource,
@@ -209,77 +219,143 @@ export async function readDiffFile(
 		language: languageOf(file.path),
 	};
 	if (binary || tooLarge || header === undefined) return base;
+	let parsed = (await source.hunks(file.path)) ?? [];
+	let canWiden = status === "modified" || status === "renamed";
+	let lines = canWiden ? await source.lines(file.path) : undefined;
 	let large = additions + deletions > LARGE_DIFF;
-	if (large && !force && !url.searchParams.getAll("load").includes(file.path)) {
+	if (large && !force) {
 		let query = new URLSearchParams();
 		query.set("path", file.path);
-		for (let name of ["diff", "expand", "load"]) {
-			for (let value of url.searchParams.getAll(name)) query.append(name, value);
-		}
 		query.set("page", url.pathname);
 		return {
 			...base,
+			hunks: parsed,
+			lines,
 			lazy: true,
 			loadSrc: frameHref(`${source.part}?${query}`),
-			loadHref: local(withLoaded(url, file.path), id),
+			loadHref: `${url.pathname}?load=${encodeURIComponent(file.path)}#${id}`,
 		};
 	}
-	let parsed = (await source.hunks(file.path)) ?? [];
-	let extra = expandedBy(url, file.path);
-	let canWiden = status === "modified" || status === "renamed";
-	let lines = canWiden ? await source.lines(file.path) : undefined;
-	let hunks = lines === undefined ? parsed : expandHunks(parsed, lines, extra);
-	let more = lines !== undefined && hasHiddenLines(hunks, lines);
-	let page = large ? withLoaded(url, file.path) : url;
 	return {
 		...base,
-		hunks,
-		expandHref: more ? local(withExpansion(page, file.path, extra + EXPAND_STEP), id) : undefined,
+		hunks: parsed,
+		lines,
 	};
 }
 
 /**
- * Reads every file of a change as the page draws it.
+ * Reads every file of a change as the page draws it, always as the default unified view.
  *
  * @param source Where the change's patch comes from.
- * @param url The page's address.
+ * @param url The page's address, used only for load links back to this path.
  */
 export async function readDiff(source: PatchSource, url: URL): Promise<DiffView> {
 	let files = await Promise.all(source.files.map((file) => readDiffFile(source, file, url)));
 	return {
-		view: readView(url),
+		view: "unified",
 		files,
 		additions: files.reduce((sum, file) => sum + file.additions, 0),
 		deletions: files.reduce((sum, file) => sum + file.deletions, 0),
 	};
 }
 
-/** The page's address with the view set, for the toolbar's switch. */
+/** The page's path with the view set, for the toolbar's switch. */
 export function viewHref(url: URL, view: Diff.View): string {
-	let next = new URL(url);
-	next.searchParams.delete("toast");
-	if (view === "unified") next.searchParams.delete("diff");
-	else next.searchParams.set("diff", view);
-	return local(next);
+	if (view === "unified") return url.pathname;
+	return `${url.pathname}?diff=${view}`;
+}
+
+namespace DiffPayload {
+	export interface Props {
+		payload: DiffFilePayload;
+	}
+}
+
+/** The JSON island payload for one file, kept out of the fallback's visible text. */
+function DiffPayload(handle: Handle<DiffPayload.Props>) {
+	return () => (
+		<script type="application/json" data-delta-diff-data="" hidden={true}>
+			{payloadJson(handle.props.payload)}
+		</script>
+	);
+}
+
+namespace DiffFallback {
+	export interface Props<T = unknown> {
+		file: DiffFileView;
+		comments: boolean;
+		extra?: Partial<Diff.FileProps<T>>;
+	}
+}
+
+/**
+ * The no-JS body of one file: the default unified patch as plain text, the payload the island
+ * paints from, a slot the island fills, and the threads that do not depend on `comment`.
+ */
+function DiffFallback<T>(handle: Handle<DiffFallback.Props<T>>) {
+	return () => {
+		let { comments, extra, file } = handle.props;
+		let payload = filePayload(file, comments);
+		let threads = extra?.threads ?? [];
+		return (
+			<div data-delta-diff-fallback="" mix={[raw({ minInlineSize: 0 })]}>
+				{file.hunks !== undefined && file.hunks.length > 0 ? (
+					<pre
+						data-delta-diff-plain=""
+						mix={[
+							raw({
+								margin: 0,
+								padding: "0.75rem 1rem",
+								overflowX: "auto",
+								fontFamily: "var(--ui-font-mono)",
+								fontSize: "var(--diff-font-size, 0.75rem)",
+								lineHeight: "var(--diff-line-height, 1.25rem)",
+								whiteSpace: "pre",
+							}),
+						]}
+					>
+						{plainHunks(file.hunks)}
+					</pre>
+				) : null}
+				{payload === undefined ? null : <DiffPayload payload={payload} />}
+				<div data-delta-diff-paint="" hidden />
+				{extra?.renderThread === undefined
+					? null
+					: threads.map((thread, index) => {
+							let at = extra.threadAt?.(thread);
+							return (
+								<div
+									data-delta-thread=""
+									data-side={at?.side}
+									data-line={at === undefined ? undefined : String(at.line)}
+								>
+									{extra.renderThread?.(thread, index)}
+								</div>
+							);
+						})}
+			</div>
+		);
+	};
 }
 
 namespace DiffFile {
 	export interface Props<T = unknown> {
 		file: DiffFileView;
 		view: Diff.View;
+		comments?: boolean;
 		/** What the file's card carries beyond its lines, such as threads and "Viewed". */
 		extra?: Partial<Diff.FileProps<T>>;
 	}
 }
 
 /**
- * Renders one file's card. A large file renders closed, and opening it fetches its lines
- * through a lazy frame; without script its "Load diff" link draws the page with it whole.
+ * Renders one file's card. The server draws the plain fallback; a large file stays closed
+ * behind "Load diff". The island paints the real table from the payload.
  */
 export function DiffFile<T>(handle: Handle<DiffFile.Props<T>>) {
 	return () => {
-		let { extra, file, view } = handle.props;
-		let expand = file.expandHref;
+		let { comments = false, extra, file } = handle.props;
+		let payload = filePayload(file, comments);
 		return (
 			<Diff.File
 				id={file.id}
@@ -290,27 +366,35 @@ export function DiffFile<T>(handle: Handle<DiffFile.Props<T>>) {
 				deletions={file.deletions}
 				binary={file.binary}
 				tooLarge={file.tooLarge}
-				hunks={file.hunks}
 				language={file.language}
-				view={view}
+				view="unified"
 				largeThreshold={LARGE_DIFF}
-				expandHref={expand === undefined ? undefined : () => expand}
+				body={
+					file.lazy ? undefined : <DiffFallback file={file} comments={comments} extra={extra} />
+				}
 				load={
 					file.lazy && file.loadSrc !== undefined ? (
-						<Frame
-							src={file.loadSrc}
-							loading="lazy"
-							fallback={
-								<a href={file.loadHref} data-delta-load="" mix={[loadLink()]}>
-									{COPY.commit.loadDiff}
-								</a>
-							}
-						/>
+						<>
+							<Frame
+								src={file.loadSrc}
+								loading="lazy"
+								fallback={
+									<a href={file.loadHref} data-delta-load="" mix={[loadLink()]}>
+										{COPY.commit.loadDiff}
+									</a>
+								}
+							/>
+							{payload === undefined ? null : <DiffPayload payload={payload} />}
+							<div data-delta-diff-paint="" hidden />
+						</>
 					) : undefined
 				}
 				labels={DIFF_FILE_LABELS}
-				{...extra}
-			/>
+				viewed={extra?.viewed}
+				collapsed={extra?.collapsed}
+			>
+				{extra?.children}
+			</Diff.File>
 		);
 	};
 }
@@ -349,8 +433,8 @@ namespace DiffPage {
 }
 
 /**
- * Renders the toolbar and every file's card inside one diff root, with the island that keeps
- * expanding in place. A file loaded through its lazy frame sheds the note that stood in for it.
+ * Renders the toolbar and every file's card inside one diff root, with the island that paints
+ * the view the address asks for. The toolbar's current item is always unified on the server.
  */
 export function DiffPage<T>(handle: Handle<DiffPage.Props<T>>) {
 	return () => {
@@ -370,7 +454,7 @@ export function DiffPage<T>(handle: Handle<DiffPage.Props<T>>) {
 				]}
 			>
 				<Diff.Toolbar
-					view={diff.view}
+					view="unified"
 					unifiedHref={viewHref(url, "unified")}
 					splitHref={viewHref(url, "split")}
 					viewed={viewed}
@@ -380,7 +464,7 @@ export function DiffPage<T>(handle: Handle<DiffPage.Props<T>>) {
 					{toolbar}
 				</Diff.Toolbar>
 				{diff.files.map((file) => (
-					<DiffFile file={file} view={diff.view} extra={extra?.(file)} />
+					<DiffFile file={file} view={diff.view} comments={comments} extra={extra?.(file)} />
 				))}
 				{children}
 				<DiffIsland comments={comments} />
@@ -392,27 +476,17 @@ export function DiffPage<T>(handle: Handle<DiffPage.Props<T>>) {
 namespace LazyHunks {
 	export interface Props {
 		file: DiffFileView;
-		view: Diff.View;
-		commentHref?: Diff.HunksProps["commentHref"];
+		comments?: boolean;
 	}
 }
 
-/** Renders a large file's lines alone, as its lazy frame answers once the reader opens it. */
+/**
+ * A large file's lazy frame: the same plain fallback and payload as the page, so the frame's
+ * HTML stays the same for every view query and the island paints the lines.
+ */
 export function LazyHunks(handle: Handle<LazyHunks.Props>) {
 	return () => {
-		let { commentHref, file, view } = handle.props;
-		let expand = file.expandHref;
-		return (
-			<Diff.Hunks
-				path={file.path}
-				hunks={file.hunks ?? []}
-				language={file.language}
-				view={view}
-				fileId={file.id}
-				commentHref={commentHref}
-				expandHref={expand === undefined ? undefined : () => expand}
-				labels={DIFF_FILE_LABELS}
-			/>
-		);
+		let { comments = false, file } = handle.props;
+		return <DiffFallback file={file} comments={comments} />;
 	};
 }

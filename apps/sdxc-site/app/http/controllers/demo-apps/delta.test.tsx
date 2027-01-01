@@ -32,6 +32,22 @@ async function page(path: string): Promise<{ status: number; body: string }> {
 	return { status: response.status, body: await response.text() };
 }
 
+/** Every island payload a diff screen shipped, in document order. */
+function diffPayloads(body: string): string[] {
+	return [
+		...body.matchAll(
+			/<script type="application\/json" data-delta-diff-data=""[^>]*>([\s\S]*?)<\/script>/g,
+		),
+	].map(([, json]) => json ?? "");
+}
+
+/** Every plain unified fallback a diff screen shipped, in document order. */
+function diffPlains(body: string): string[] {
+	return [...body.matchAll(/<pre data-delta-diff-plain=""[^>]*>([\s\S]*?)<\/pre>/g)].map(
+		([, text]) => text ?? "",
+	);
+}
+
 /** The text of an HTML attribute value as the page escapes it. */
 function escaped(text: string): string {
 	return text
@@ -211,16 +227,20 @@ describe("Delta's commits", () => {
 		}
 	});
 
-	test("keeps the split view in the address", async () => {
+	test("answers the same HTML for a split address as for the default view", async () => {
 		let commit = history.commits[0];
 		if (commit === undefined) return;
-		let { body } = await page(`delta/commit/${commit.sha}?diff=split`);
+		let plain = await page(`delta/commit/${commit.sha}`);
+		let split = await page(`delta/commit/${commit.sha}?diff=split`);
 
-		expect(body).toContain('data-view="split"');
-		expect(body).toContain('aria-current="page"');
+		expect(diffPayloads(split.body)).toEqual(diffPayloads(plain.body));
+		expect(diffPlains(split.body)).toEqual(diffPlains(plain.body));
+		expect(diffPayloads(plain.body).length).toBeGreaterThan(0);
+		expect(plain.body).not.toContain('data-slot="diff-hunks"');
+		expect(plain.body).toContain("data-delta-diff-plain");
 	});
 
-	test("widens a file's context from its own lines, linking each press back to the page", async () => {
+	test("answers the same HTML when the address asks to widen a file's context", async () => {
 		let found = await expandable();
 		if (found === undefined) return;
 		let before = await page(`delta/commit/${found.sha}`);
@@ -228,10 +248,11 @@ describe("Delta's commits", () => {
 			`delta/commit/${found.sha}?expand=${encodeURIComponent(`${found.path}:20`)}`,
 		);
 
-		let headers = (body: string) => [...body.matchAll(/@@ -\d+,?\d* \+\d+,?\d* @@/g)].length;
-		expect(headers(after.body)).toBeLessThanOrEqual(headers(before.body));
-		expect(after.body).not.toBe(before.body);
-		expect(before.body).toContain(`expand=${encodeURIComponent(found.path)}%3A20`);
+		expect(diffPayloads(after.body)).toEqual(diffPayloads(before.body));
+		expect(diffPlains(after.body)).toEqual(diffPlains(before.body));
+		expect(before.body).toContain("data-delta-diff-data");
+		expect(before.body).not.toContain('data-slot="diff-expand"');
+		expect(before.body).not.toContain('data-slot="diff-hunks"');
 	});
 
 	test("draws a large file closed behind Load diff, and its frame answers the lines", async () => {
@@ -246,7 +267,9 @@ describe("Delta's commits", () => {
 		expect(frame).toBeDefined();
 		let response = await fetchApp(frame!.replaceAll("&amp;", "&"));
 		expect(response.status).toBe(200);
-		expect(await response.text()).toContain('data-slot="diff-hunks"');
+		let html = await response.text();
+		expect(html).toContain("data-delta-diff-plain");
+		expect(html).not.toContain('data-slot="diff-hunks"');
 	});
 
 	test("an unknown commit answers the app's 404", async () => {
@@ -509,11 +532,26 @@ describe("Delta's pull request files", () => {
 		expect(body).toContain("0 / 11 files viewed".replace("11", String(range.files.length)));
 	});
 
-	test("without script, a line's + draws the comment form under that line", async () => {
-		let { body } = await page(`delta/pull/57/files?comment=${encodeURIComponent("diffs.tsx:R34")}`);
+	test("answers the same HTML when the address names a comment, a split view or an expansion", async () => {
+		let plain = await page("delta/pull/57/files");
+		let commented = await page(
+			`delta/pull/57/files?comment=${encodeURIComponent("diffs.tsx:R34")}`,
+		);
+		let split = await page("delta/pull/57/files?diff=split");
+		let expanded = await page(`delta/pull/57/files?expand=${encodeURIComponent("diffs.tsx:20")}`);
 
-		expect(body).toContain('id="comment-form"');
-		expect(body).toContain('name="side" value="R"');
+		expect(diffPayloads(commented.body)).toEqual(diffPayloads(plain.body));
+		expect(diffPayloads(split.body)).toEqual(diffPayloads(plain.body));
+		expect(diffPayloads(expanded.body)).toEqual(diffPayloads(plain.body));
+		expect(diffPlains(commented.body)).toEqual(diffPlains(plain.body));
+		expect(diffPlains(split.body)).toEqual(diffPlains(plain.body));
+		expect(diffPlains(expanded.body)).toEqual(diffPlains(plain.body));
+		expect(diffPayloads(plain.body).length).toBeGreaterThan(0);
+		expect(plain.body).toContain("data-delta-diff-plain");
+		expect(plain.body).toContain("data-delta-diff-data");
+		expect(plain.body).not.toMatch(/<a\b[^>]*\bdata-comment="/);
+		expect(plain.body).not.toContain('id="comment-form"');
+		expect(plain.body).toContain('data-thread-id="t-57-large"');
 	});
 
 	test("Viewed collapses the file and counts it", async () => {

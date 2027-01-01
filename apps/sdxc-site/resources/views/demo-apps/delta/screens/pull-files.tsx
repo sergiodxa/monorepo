@@ -110,7 +110,6 @@ namespace ViewedToggle {
 		pull: number;
 		file: DiffFileView;
 		viewed: boolean;
-		url: URL;
 	}
 }
 
@@ -120,13 +119,9 @@ namespace ViewedToggle {
  */
 function ViewedToggle(handle: Handle<ViewedToggle.Props>) {
 	return () => {
-		let { file, pull, url, viewed } = handle.props;
+		let { file, pull, viewed } = handle.props;
 		return (
-			<form
-				method="post"
-				action={`${filesAction(pull, "viewed")}${carried(url)}`}
-				mix={[raw({ display: "contents" })]}
-			>
+			<form method="post" action={filesAction(pull, "viewed")} mix={[raw({ display: "contents" })]}>
 				<input type="hidden" name="path" value={file.path} />
 				<input type="hidden" name="viewed" value={viewed ? "false" : "true"} />
 				<button
@@ -186,20 +181,9 @@ function ViewedToggle(handle: Handle<ViewedToggle.Props>) {
 	};
 }
 
-/** The view and expansions a form carries back, so a post lands on the page as it was. */
-function carried(url: URL): string {
-	let params = new URLSearchParams();
-	for (let name of ["diff", "expand", "load"]) {
-		for (let value of url.searchParams.getAll(name)) params.append(name, value);
-	}
-	let query = params.toString();
-	return query === "" ? "" : `&${query}`;
-}
-
 namespace CommentFields {
 	export interface Props {
 		pull: number;
-		url: URL;
 		/** Whether a review is under way, so the primary button adds to it. */
 		reviewing: boolean;
 		/** The lines when the server draws the form, without script. */
@@ -213,11 +197,11 @@ namespace CommentFields {
  * The inline comment form: the lines it covers, the text box, and the buttons that add the
  * comment to a pending review or post it on its own. With script it lives in a template the
  * island copies under the lines a `+` or a drag names, rendering a live text box into each
- * copy; the form the server draws for `?comment=` carries its own.
+ * copy.
  */
 function CommentFields(handle: Handle<CommentFields.Props>) {
 	return () => {
-		let { cancelHref, lines, pull, reviewing, url } = handle.props;
+		let { cancelHref, lines, pull, reviewing } = handle.props;
 		let range =
 			lines === undefined
 				? ""
@@ -225,7 +209,7 @@ function CommentFields(handle: Handle<CommentFields.Props>) {
 		return (
 			<form
 				method="post"
-				action={`${filesAction(pull, "line-comment")}${carried(url)}`}
+				action={filesAction(pull, "line-comment")}
 				data-slot="delta-line-comment"
 				mix={[
 					raw({
@@ -311,7 +295,6 @@ function CommentFields(handle: Handle<CommentFields.Props>) {
 namespace ReviewDialog {
 	export interface Props {
 		pull: PullView;
-		url: URL;
 	}
 }
 
@@ -321,7 +304,7 @@ namespace ReviewDialog {
  */
 function ReviewDialog(handle: Handle<ReviewDialog.Props>) {
 	return () => {
-		let { pull, url } = handle.props;
+		let { pull } = handle.props;
 		let kinds = COPY.review.kinds;
 		let options: Array<[string, string, string]> = [
 			["comment", kinds.comment, kinds.commentHint],
@@ -347,7 +330,7 @@ function ReviewDialog(handle: Handle<ReviewDialog.Props>) {
 			>
 				<form
 					method="post"
-					action={`${filesAction(pull.number, "review")}${carried(url)}`}
+					action={filesAction(pull.number, "review")}
 					mix={[raw({ display: "grid", gap: "0.875rem", padding: "1rem" })]}
 				>
 					<h2
@@ -434,38 +417,16 @@ namespace PullFilesScreen {
 	}
 }
 
-/** The lines `?comment=path:R12` asks the server to draw the comment form under. */
-function readCommentParam(
-	url: URL,
-): { path: string; side: "L" | "R"; start: number; end: number } | undefined {
-	let value = url.searchParams.get("comment");
-	let match = value === null ? null : /^(.+):([LR])(\d+)$/.exec(value);
-	if (match === null) return undefined;
-	let line = Number(match[3]);
-	return { path: match[1]!, side: match[2] as "L" | "R", start: line, end: line };
-}
-
 /**
  * Renders the files page: the header, then the changed-files tree beside the diffs. Each file
- * carries its threads after the lines they cite (an outdated one at the file's first line),
- * its "Viewed" mark, and a `+` per line that comments without script through `?comment=`.
+ * carries its threads after the fallback (an outdated one at the file's first line) and its
+ * "Viewed" mark. The island paints the `+` links and opens `?comment=` from the address.
  */
 export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 	return () => {
 		let { commits, context, diff, listHref, now, pull, url } = handle.props;
 		let viewed = new Set(pull.viewed);
-		let drafting = readCommentParam(url);
 		let pending = pull.threads.filter((thread) => thread.pending).length;
-		let pageUrl = (next: URL) => `${next.pathname}${next.search}`;
-		let commentHref = (path: string, side: "L" | "R", line: number) => {
-			let next = new URL(url);
-			next.searchParams.set("comment", `${path}:${side}${line}`);
-			next.searchParams.delete("toast");
-			next.hash = "";
-			return `${pageUrl(next)}#comment-form`;
-		};
-		let withoutComment = new URL(url);
-		withoutComment.searchParams.delete("comment");
 		let threadsOf = (file: DiffFileView): FileThread[] => {
 			let rows: FileThread[] = [];
 			let first = file.hunks?.[0]?.lines.find((line) => line.new !== undefined)?.new;
@@ -473,35 +434,11 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 				let at = threadAnchor(thread, first);
 				if (at !== undefined) rows.push({ kind: "thread", thread, at });
 			}
-			if (drafting !== undefined && drafting.path === file.path) {
-				rows.push({
-					kind: "draft",
-					at: { side: drafting.side, line: drafting.end },
-					lines: drafting,
-				});
-			}
 			return rows;
 		};
-		let renderThread = (row: FileThread): RemixNode =>
-			row.kind === "thread" ? (
-				<PullThread
-					key={row.thread.id}
-					pull={pull}
-					thread={row.thread}
-					now={now}
-					context={context}
-				/>
-			) : (
-				<div key="comment-form" id="comment-form">
-					<CommentFields
-						pull={pull.number}
-						url={url}
-						reviewing={pending > 0}
-						lines={row.lines}
-						cancelHref={pageUrl(withoutComment)}
-					/>
-				</div>
-			);
+		let renderThread = (row: FileThread): RemixNode => (
+			<PullThread key={row.thread.id} pull={pull} thread={row.thread} now={now} context={context} />
+		);
 		return (
 			<>
 				<PullHeader
@@ -613,22 +550,16 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 									extra={(file) => ({
 										viewed: viewed.has(file.path),
 										children: (
-											<ViewedToggle
-												pull={pull.number}
-												file={file}
-												viewed={viewed.has(file.path)}
-												url={url}
-											/>
+											<ViewedToggle pull={pull.number} file={file} viewed={viewed.has(file.path)} />
 										),
 										threads: threadsOf(file),
 										threadAt: (row: FileThread) => row.at,
 										renderThread,
-										commentHref: pull.state === "open" ? commentHref : undefined,
 										labels: FILE_LABELS,
 									})}
 								>
 									<template data-delta-comment-template="">
-										<CommentFields pull={pull.number} url={url} reviewing={pending > 0} />
+										<CommentFields pull={pull.number} reviewing={pending > 0} />
 									</template>
 								</DiffPage>
 							</div>
@@ -657,7 +588,7 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 										<MessageSquarePlusIcon size={16} aria-hidden="true" />
 										{pending > 0 ? COPY.review.finishCount(pending) : COPY.review.finish}
 									</Button>
-									<ReviewDialog pull={pull} url={url} />
+									<ReviewDialog pull={pull} />
 								</div>
 							) : null}
 						</div>
@@ -668,13 +599,8 @@ export function PullFilesScreen(handle: Handle<PullFilesScreen.Props>) {
 	};
 }
 
-/** The lines a comment being drafted cites, as the address names them. */
-type CommentLines = NonNullable<ReturnType<typeof readCommentParam>>;
-
-/** One row hung off a file's lines: a review thread, or the comment form being drafted there. */
-type FileThread =
-	| { kind: "thread"; thread: ThreadView; at: Diff.ThreadAnchor }
-	| { kind: "draft"; at: Diff.ThreadAnchor; lines: CommentLines };
+/** One row hung off a file's lines: a review thread the page draws after the fallback. */
+type FileThread = { kind: "thread"; thread: ThreadView; at: Diff.ThreadAnchor };
 
 /** Where a thread sits among a file's rows: after its last line, or at the first shown line once outdated. */
 function threadAnchor(
