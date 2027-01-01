@@ -6,7 +6,7 @@
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
-import type { Result } from "@sdxc/result";
+import type { Failure, Result } from "@sdxc/result";
 
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
@@ -89,33 +89,29 @@ export class Threads<T extends TaskGroup = TaskGroup> {
 		return result as Result<TaskDeclaration.Value<D>, ThreadError>;
 	}
 
-	/** The loaded handler for `name`, loading a lazy one once and sharing that load. */
-	#handler(name: string): Promise<Result<TaskHandler, ThreadError>> {
+	/**
+	 * The loaded handler for `name`, loading a lazy one once and sharing that load. A load whose
+	 * request ended halfway starts again: Cloudflare Workers reject whoever waits for it.
+	 */
+	async #handler(name: string): Promise<Result<TaskHandler, ThreadError>> {
 		let mapped = this.#mapped.get(name);
-		if (!mapped) {
-			return Promise.resolve(
-				failure(new ThreadError("failed", `No handler is mapped for ${name}`)),
-			);
-		}
-		if (!isLazy(mapped)) return Promise.resolve(success(mapped));
+		if (!mapped) return failure(new ThreadError("failed", `No handler is mapped for ${name}`));
+		if (!isLazy(mapped)) return success(mapped);
 		let loading = this.#loaded.get(name);
 		if (!loading) {
 			loading = wrap(async () => (await mapped.load()).default);
 			this.#loaded.set(name, loading);
 		}
-		return loading.then((loaded) => {
-			if (!isFailure(loaded)) return loaded;
-			this.#loaded.delete(name);
-			return failure(
-				new ThreadError(
-					"failed",
-					`The handler for ${name} could not load: ${loaded.error.message}`,
-					{
-						cause: loaded.error,
-					},
-				),
-			);
-		});
+		let waited = await wrap(() => loading);
+		if (!isFailure(waited) && !isFailure(waited.data)) return waited.data;
+		if (this.#loaded.get(name) === loading) this.#loaded.delete(name);
+		if (isFailure(waited)) return await this.#handler(name);
+		let { error } = waited.data as Failure<Error>;
+		return failure(
+			new ThreadError("failed", `The handler for ${name} could not load: ${error.message}`, {
+				cause: error,
+			}),
+		);
 	}
 }
 
