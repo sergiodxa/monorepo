@@ -9,7 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, success } from "@sdxc/result";
+import { failure, isFailure, success, wrap } from "@sdxc/result";
 
 import type { EvaluationContext } from "../core/context.js";
 import type { ProviderEvent, ProviderEventDetails, ProviderStatus } from "../core/status.js";
@@ -45,7 +45,7 @@ export class Binding {
 	#factory: () => Provider;
 	#announce: Announce;
 	#instance: Provider | undefined;
-	#initialization: Promise<Result<void, ProviderError>> | undefined;
+	#initialization: Promise<Result<Result<void, ProviderError>, Error>> | undefined;
 
 	constructor(factory: () => Provider, announce: Announce, placeholder = false) {
 		this.#factory = factory;
@@ -81,11 +81,18 @@ export class Binding {
 
 	/**
 	 * Runs `initialize` once and hands every later caller the same answer, which
-	 * is what makes a provider bound to several domains initialize a single time.
+	 * is what makes a provider bound to several domains initialize a single time. One
+	 * whose request ended halfway starts again: Cloudflare Workers reject whoever waits for it.
 	 */
-	initialize(context: EvaluationContext): Promise<Result<void, ProviderError>> {
-		this.#initialization ??= this.#start(context);
-		return this.#initialization;
+	async initialize(context: EvaluationContext): Promise<Result<void, ProviderError>> {
+		let current = (this.#initialization ??= wrap(() => this.#start(context)));
+		let waited = await wrap(() => current);
+		if (isFailure(waited)) {
+			if (this.#initialization === current) this.#initialization = undefined;
+			return await this.initialize(context);
+		}
+		if (isFailure(waited.data)) throw waited.data.error;
+		return waited.data.data;
 	}
 
 	/** Releases the provider and returns the binding to where it started. */
