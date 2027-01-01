@@ -7,9 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Result } from "@sdxc/result";
-
-import { isFailure, isSuccess, wrap } from "@sdxc/result";
+import { loadOnce } from "@sdxc/load-once";
 
 /** Brands a loader so `map()` can tell it from a handler, both being plain functions. */
 const LAZY = Symbol.for("@sdxc/mcp.lazy");
@@ -44,9 +42,8 @@ export function isLazy(value: unknown): value is Lazy<unknown> {
 /**
  * Resolves a binding to its implementation, importing a lazy one at most once.
  *
- * The in-flight promise is what is cached, so concurrent requests share one import. A failed
- * import is dropped, leaving the next request to retry it, and so is one whose request ended
- * halfway: Cloudflare Workers reject whoever waits for it, and the waiter imports again.
+ * Concurrent requests share one import. A failed import is dropped, leaving the next request to
+ * retry it, and so is one whose request ended halfway.
  *
  * @param binding The implementation, or the lazy wrapper around it.
  * @returns A function answering with the implementation every time it is called.
@@ -54,13 +51,5 @@ export function isLazy(value: unknown): value is Lazy<unknown> {
 export function once<Target>(binding: Target | Lazy<Target>): () => Promise<Target> {
 	if (!isLazy(binding)) return () => Promise.resolve(binding as Target);
 
-	let loading: Promise<Result<Target, Error>> | undefined;
-	return async function resolve(): Promise<Target> {
-		let current = (loading ??= wrap(async (): Promise<Target> => (await binding.load()).default));
-		let waited = await wrap(() => current);
-		if (isSuccess(waited) && isSuccess(waited.data)) return waited.data.data;
-		if (loading === current) loading = undefined;
-		if (isSuccess(waited) && isFailure(waited.data)) throw waited.data.error;
-		return await resolve();
-	};
+	return loadOnce(async () => (await binding.load()).default);
 }

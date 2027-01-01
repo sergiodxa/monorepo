@@ -16,6 +16,7 @@
 	},
 	"dependencies": {
 		"@sdxc/json-schema": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/uuid": "workspace:*"
