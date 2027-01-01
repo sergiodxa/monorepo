@@ -153,12 +153,13 @@ export async function checkExportTargets(
 }
 
 /**
- * Compiles the package through its own tsconfig so the root's `types`, `paths` and `lib`
+ * Compiles the package's `src/` through its own tsconfig so the root's `types`, `paths` and `lib`
  * resolve exactly as they do for `bun check`; only the emit-related options are overridden.
  * Every error diagnostic, from reading the config to emitting, is the failure.
  */
 function emitDist(packageDir: string, outDir: string): Result<void, Error> {
 	let configPath = join(packageDir, "tsconfig.json");
+	let sourceDir = join(packageDir, "src");
 	let unreadable: ts.Diagnostic | undefined;
 	let parsed = ts.getParsedCommandLineOfConfigFile(
 		configPath,
@@ -168,7 +169,7 @@ function emitDist(packageDir: string, outDir: string): Result<void, Error> {
 			declarationMap: false,
 			sourceMap: false,
 			outDir,
-			rootDir: join(packageDir, "src"),
+			rootDir: sourceDir,
 			incremental: false,
 		},
 		{
@@ -185,7 +186,9 @@ function emitDist(packageDir: string, outDir: string): Result<void, Error> {
 	}
 	if (parsed === undefined) return failure(new Error(`${configPath} could not be read`));
 	let program = ts.createProgram({
-		rootNames: parsed.fileNames.filter(isShippedSource),
+		rootNames: parsed.fileNames.filter(
+			(file) => !relative(sourceDir, file).startsWith("..") && isShippedSource(file),
+		),
 		options: parsed.options,
 		projectReferences: parsed.projectReferences,
 		configFileParsingDiagnostics: parsed.errors,

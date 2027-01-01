@@ -47,7 +47,7 @@ function packageNamed(packages: Package[], name: string): Package {
 }
 
 /** Stages `pkg` exactly as a release would, with the given internal pins. */
-async function stage(pkg: Package, pins: Record<string, string>, stagingDir: string) {
+async function stage(pkg: Package, pins: Record<string, string>, stagingDir: string, root = ROOT) {
 	let manifest = unwrap(
 		publishManifest(pkg, {
 			version: VERSION,
@@ -56,7 +56,7 @@ async function stage(pkg: Package, pins: Record<string, string>, stagingDir: str
 			repository: { url: REPOSITORY_URL, directory: `packages/${pkg.dir}` },
 		}),
 	);
-	await unwrap(buildPackage(pkg, ROOT, stagingDir, manifest));
+	await unwrap(buildPackage(pkg, root, stagingDir, manifest));
 }
 
 async function stagedManifest(stagingDir: string): Promise<PackageManifest> {
@@ -95,6 +95,35 @@ describe("buildPackage", () => {
 			expect(existsSync(join(dir, "dist/index.js"))).toBe(true);
 			expect(existsSync(join(dir, "dist/index.d.ts"))).toBe(true);
 		}
+	});
+
+	test("compiles only src/ when the tsconfig also checks the package's own tooling", async () => {
+		let root = join(stagingRoot, "workspace");
+		let packageDir = join(root, "packages/demo");
+		await mkdir(join(packageDir, "src"), { recursive: true });
+		await mkdir(join(packageDir, ".config"));
+		await writeFile(join(packageDir, "src/index.ts"), "export let answer = 42;\n");
+		await writeFile(join(packageDir, ".config/stories.ts"), 'import "../src/reset.css";\n');
+		await writeFile(
+			join(packageDir, "tsconfig.json"),
+			JSON.stringify({
+				include: [".config/**/*", "src/**/*"],
+				compilerOptions: { module: "nodenext", target: "esnext", types: [] },
+			}),
+		);
+		let manifest = { name: "@sdxc/demo", version: "0.0.1", exports: { ".": "./src/index.ts" } };
+		await writeFile(join(packageDir, "package.json"), JSON.stringify(manifest));
+		let stagingDir = join(stagingRoot, "demo");
+
+		await stage(
+			packageNamed(await unwrap(readPackages(root)), manifest.name),
+			{},
+			stagingDir,
+			root,
+		);
+
+		expect(globSync("**/*.js", { cwd: join(stagingDir, "dist") })).toEqual(["index.js"]);
+		expect(existsSync(join(packageDir, ".config/stories.js"))).toBe(false);
 	});
 
 	test("leaves every test file out of dist", () => {
