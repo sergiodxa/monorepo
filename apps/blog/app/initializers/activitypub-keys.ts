@@ -11,6 +11,7 @@ import type { KeyProvider } from "@sdxc/activitypub";
 import type { Result } from "@sdxc/result";
 
 import { ActorKeys } from "@sdxc/activitypub";
+import { loadOnce } from "@sdxc/load-once";
 import { isSuccess, success } from "@sdxc/result";
 import { env } from "cloudflare:workers";
 
@@ -23,7 +24,9 @@ import { ACTOR_ID } from "~/config/activitypub";
  */
 export class BlogKeyProvider implements KeyProvider {
 	readonly #readPrivateKey: () => Promise<string | null>;
-	#imported: Promise<Result<ActorKeys | null, Error>> | null = null;
+	#imported = loadOnce(() => this.#import(), {
+		keep: (imported) => isSuccess(imported) && imported.data !== null,
+	});
 
 	/** @param readPrivateKey Reads the PKCS#8 PEM, `null` when it is not set. */
 	constructor(readPrivateKey: () => Promise<string | null>) {
@@ -34,10 +37,7 @@ export class BlogKeyProvider implements KeyProvider {
 	async keysOf(actor: string): Promise<Result<ActorKeys | null, Error>> {
 		if (actor !== ACTOR_ID) return success(null);
 
-		this.#imported ??= this.#import();
-		let imported = await this.#imported;
-		if (!isSuccess(imported) || imported.data === null) this.#imported = null;
-		return imported;
+		return await this.#imported();
 	}
 
 	/** Reads the secret and imports it, once per isolate when it succeeds. */
