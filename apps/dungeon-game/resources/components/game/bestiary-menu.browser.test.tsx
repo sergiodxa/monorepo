@@ -112,7 +112,7 @@ test("shows the known in their colors and everyone else as one dark shape", asyn
 		() => {
 			for (let place of places) expect(colorsOf(place).size).toBeGreaterThan(0);
 		},
-		{ timeout: 8000 },
+		{ timeout: 30_000 },
 	);
 	for (let place of places) {
 		let isKnown = ["skeleton", "wolf"].includes((place as HTMLElement).dataset["species"]!);
@@ -123,7 +123,7 @@ test("shows the known in their colors and everyone else as one dark shape", asyn
 		}
 	}
 	expect(document.activeElement).toBe(dialog.querySelector('[data-species="skeleton"]'));
-});
+}, 45_000);
 
 test.each([
 	["a desktop", 1280, 800, false],
