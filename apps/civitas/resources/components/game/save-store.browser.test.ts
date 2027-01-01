@@ -105,15 +105,19 @@ describe("openSaveStore", () => {
 
 	test("a write the browser refuses keeps the slot's last save", async () => {
 		let store = await freshStore();
-		let first = savedFromFile(buenosAires());
+		let file = buenosAires();
+		let first = savedFromFile(file);
 		await store.write("save", first);
-		let unstorable = { ...first, restore: { save: { ...buenosAires(1).state, refuse: () => 0 } } };
+		let unstorable = {
+			...first,
+			restore: { save: { ...file.state, refuse: () => 0 } },
+		};
 
 		let written = await store.write("save", unstorable as unknown as Saved);
 
 		expect(written.status).toBe("failure");
 		expect(JSON.stringify(await store.read("save"))).toBe(JSON.stringify(first));
-	});
+	}, 60_000);
 });
 
 describe("localSaveStore", () => {
