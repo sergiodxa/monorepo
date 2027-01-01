@@ -30,6 +30,9 @@ const MAX_COMPARISONS = 4;
 /** Share of a picture that has to differ for the change to be believed at once. */
 const SMALL_SHARE = 0.01;
 
+/** Up to this many changes are all drawn again, since content that loads late can miss a picture. */
+const FEW_CHANGES = 50;
+
 /** How many times a small difference is drawn again; a real one is there every time. */
 const MAX_REDRAWS = 3;
 
@@ -149,8 +152,11 @@ export async function diffStories(root: string, options: DiffOptions): Promise<D
 	if (isFailure(compared)) return { ...report, fatal: compared.error.message };
 	let changed = compared.data;
 
+	let isFew = changed.length <= FEW_CHANGES;
 	for (let round = 0; round < MAX_REDRAWS; round++) {
-		let doubtful = new Set(changed.filter(isSmall).map((change) => change.story));
+		let doubtful = new Set(
+			changed.filter(round === 0 && isFew ? () => true : isSmall).map((change) => change.story),
+		);
 		if (doubtful.size === 0) break;
 		if (isFailure(await drawBoth([...doubtful]))) break;
 		let again = await compareAll(

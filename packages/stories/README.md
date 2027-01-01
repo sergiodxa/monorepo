@@ -10,7 +10,7 @@ A story is a view with sample props: a refused form, an empty list, a secret tha
 npm add -D @sdxc/stories @sdxc/kit
 ```
 
-[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) brings the `sdxc` command that runs it. Install [Bun](https://bun.com) too, since the stories server runs on it. The app needs Remix v3 and may run anywhere.
+[`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit) brings the `sdxc` command that runs it. Install [Bun](https://bun.com) 1.5 or later too, since the stories server runs on it. The app needs Remix v3 and may run anywhere.
 
 ## Usage
 

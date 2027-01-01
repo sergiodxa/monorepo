@@ -48,12 +48,17 @@ function diff(root: string, ...args: string[]) {
 /** Writes an app and commits it, with its installed packages since it has no lockfile. */
 function writeRepository(): string {
 	let root = writeApp(VERSIONED_FILES);
-	let author = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
 	run(root, "git", "init", "--quiet");
-	run(root, "git", "add", "--all");
-	let committed = run(root, "git", ...author, "commit", "--quiet", "--message", "First");
-	expect(committed.code).toBe(0);
+	commitAll(root);
 	return root;
+}
+
+/** Commits every file of a repository. */
+function commitAll(root: string) {
+	let author = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
+	run(root, "git", "add", "--all");
+	let committed = run(root, "git", ...author, "commit", "--quiet", "--message", "Version");
+	expect(committed.code).toBe(0);
 }
 
 describe("diff", { timeout: 120_000 }, () => {
@@ -105,6 +110,21 @@ describe("diff", { timeout: 120_000 }, () => {
 			"views/counter/many",
 		]);
 		expect(same).toBe(1);
+	});
+
+	test("sees a change in what a frame shows", () => {
+		let root = writeRepository();
+		let path = join(root, "views/late.stories.tsx");
+		let story = (text: string) => `
+			import { Frame } from "@remix-run/component";
+			export let frames = { "/late": () => <h1>${text}</h1> };
+			export default { late: () => <Frame src="/late" fallback={<p>Loading</p>} /> };
+		`;
+		writeFileSync(path, story("First"));
+		commitAll(root);
+		expect(diff(root, "HEAD", "views/late").stdout).toContain("0 changed, 1 the same");
+		writeFileSync(path, story("Second"));
+		expect(diff(root, "HEAD", "views/late").stdout).toContain("1 changed, 0 the same");
 	});
 
 	test("compares only the stories it is given, and exits 1 when one stopped rendering", () => {

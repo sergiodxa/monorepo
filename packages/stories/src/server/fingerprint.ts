@@ -10,6 +10,7 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import { FRAME_PATH } from "../browser/names.js";
 import { storyHref } from "../ui/view.js";
 
 import { stopClock } from "./clock.js";
@@ -25,7 +26,7 @@ const ADDRESS = /\/assets\/files\/[^\s"'`<>\\)]+/g;
  * Where Remix writes a random id: the comment an island or a frame starts with, and the start of
  * every `handle.id` of the page.
  */
-const RANDOM_ID = /(?<=<!-- rmx:[hf]:)[hf][\da-f]{8}(?= -->)|(?<=")s[\da-f]{8}(?=-\d)/g;
+const RANDOM_ID = /(?<=<!-- rmx:[hf]:)[hf][\da-f]{8}(?= -->)|(?<![\da-z])s[\da-f]{8}(?=-\d)/g;
 
 /** The map back to the source, which says nothing of how a page looks. */
 const SOURCE_MAP = /\/\/# sourceMappingURL=\S+/g;
@@ -58,8 +59,9 @@ export interface FingerprintReport {
 }
 
 /**
- * Sums up each story of the app in `root`. One that does not render, or that asks the server for a
- * frame, has none, since what it shows can come from more than its page's files.
+ * Sums up each story of the app in `root`, with the frames its file answers. One that does not
+ * render has none, nor one of a file with a frame that reads its address, since an island can ask for
+ * any address.
  *
  * @param root - Absolute path of the app's folder.
  */
@@ -84,14 +86,20 @@ export async function fingerprintStories(
 	let shared = [await files.hash("/styles.css"), await hashFolder(config.data.public)].join();
 	for (let file of selection.files) {
 		if (file.error) report.broken.push(file.path);
+		let canVary = Object.values(file.frames).some((render) => render.length > 0);
 		for (let { id } of file.stories) {
 			if (file.skipDiff.includes(id)) {
 				report.skipped.push(id);
 				continue;
 			}
-			let hasFrames = Object.keys(file.frames).length > 0;
-			let page = hasFrames ? failure(new Error("Frames")) : await files.page(storyHref(id));
-			report.fingerprints[id] = isFailure(page) ? "" : hash(`${shared},${page.data}`);
+			let hrefs = [storyHref(id)];
+			for (let src of Object.keys(file.frames)) {
+				hrefs.push(`${FRAME_PATH}?${new URLSearchParams({ src, story: id })}`);
+			}
+			let pages = canVary ? [] : await Promise.all(hrefs.map((href) => files.page(href)));
+			let sums = pages.flatMap((page) => (isFailure(page) ? [] : [page.data]));
+			let isWhole = sums.length === hrefs.length;
+			report.fingerprints[id] = isWhole ? hash([shared, ...sums].join()) : "";
 		}
 	}
 	return report;
