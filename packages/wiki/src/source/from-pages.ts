@@ -51,7 +51,7 @@ export interface FromPagesOptions {
 /**
  * Answers every question of a wiki from pages in memory. The pages load on the first question, once for
  * everyone waiting, and stay. A load that fails is reported to those waiting and tried again on the next
- * question, so a passing failure heals itself.
+ * question, so a passing failure heals itself, and so is one whose request ended halfway.
  *
  * @param load - Returns every page in every language; two at one address and language are refused
  * @param options - The wiki's fallback language
@@ -77,12 +77,23 @@ export function fromPages(
 		return createLibrary(pages, options.language);
 	}
 
+	/**
+	 * The load everyone waits for. Cloudflare Workers never settle a promise of a request that ended, and reject whoever
+	 * waits for it from another one, so a load left that way makes room for a new one.
+	 */
+	async function shared(): Promise<Result<Library, WikiSourceError>> {
+		let current = (loading ??= read().finally(() => {
+			loading = null;
+		}));
+		let waited = await wrap(() => current);
+		if (!isFailure(waited)) return waited.data;
+		if (loading === current) loading = null;
+		return await shared();
+	}
+
 	async function answer<Value>(ask: (library: Library) => Value): SourceResult<Value> {
 		if (loaded === null) {
-			loading ??= read().finally(() => {
-				loading = null;
-			});
-			let result = await loading;
+			let result = await shared();
 			if (isFailure(result)) return result;
 			loaded = result.data;
 		}
