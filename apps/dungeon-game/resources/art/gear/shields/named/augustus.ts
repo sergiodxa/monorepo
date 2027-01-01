@@ -1,6 +1,6 @@
 /**
- * The Clipeus of Augustus, in a hand and as an icon: a round plate of gold inside a wreath of laurel
- * whose leaves stand out of its edge, tied with a red ribbon.
+ * The Clipeus of Augustus, in a hand and as an icon: a broad round plate of gold with a thin
+ * wreath of laurel laid on it, whose two tips rise over the rim.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -24,39 +24,39 @@ const COLORS = {
 /** The Clipeus of Augustus as the character holds it, from the front. */
 export const AUGUSTUS_SHIELD = Bitmap.parse(
 	[
-		"....oo....",
-		".o.obyo.o.",
-		"ogobyyyogo",
-		"oGbyyyyaGo",
-		"ogbybyyago",
-		"oGgyyyagGo",
-		"ogGgaagGgo",
-		".ogGrrGgo.",
-		"..oorroo..",
-		"....oo....",
+		"..o.oo.o..",
+		".ogobyogo.",
+		"ogbyyyyago",
+		"oGbybyyaGo",
+		"obgybbygao",
+		"obgyyyygao",
+		"obGgyygGao",
+		".obyGGyao.",
+		"..oaaaao..",
+		"...oooo...",
 	],
 	{ palettes: { default: COLORS } },
 );
 
-/** The icon of the Clipeus of Augustus: gold in a wreath of laurel. */
+/** The icon of the Clipeus of Augustus: a gold plate under a thin wreath of laurel. */
 export const AUGUSTUS_SHIELD_ICON = Bitmap.parse(
 	[
-		"...oo......oo...",
-		"..oggo.oo.oggo..",
-		".oggoobbyyooggo.",
-		".oGobbyyyyyaoGo.",
-		"oggobyyyyyyaoggo",
-		"oGgbyyybbyyyagGo",
-		"ooobyybyyayyaooo",
-		"oggbyybyyayyaggo",
-		"oGgbyyyaayyyagGo",
-		"oooobyyyyyyaoooo",
-		".oggobyyyyaoggo.",
-		".oGggoaaaaoggGo.",
-		"..oGGggrrggGGo..",
-		"...oooGrrGooo...",
-		"......orro......",
-		".......oo.......",
+		"...oo.oooo.oo...",
+		"..oggobbyyoggo..",
+		".oGgobbyyyyogGo.",
+		".ogbbyyyyyyyago.",
+		"oggbyyyyyyyyyggo",
+		"obGgyyybbyyygGao",
+		"obgyyybyyayyygao",
+		"obggyybyyayyggao",
+		"obGgyyyaayyygGao",
+		"obygyyyyyyyygyao",
+		"obyGggyyyyggGyao",
+		".obyGggyyggGyao.",
+		".obyyyGrrGyyaao.",
+		"..oayyyyyyyaao..",
+		"...ooaaaaaaoo...",
+		".....oooooo.....",
 	],
 	{ palettes: { default: { ...COLORS, o: EDGE } } },
 );
