@@ -119,12 +119,13 @@ export interface Styles {
 /**
  * Keeps an address from the site's root, such as `/fonts/inter.woff2`, as the stylesheet wrote it:
  * it names a file of the public folder, which the stories server serves at that same address.
+ * Bun reports those `url()` references as `url-token` or as `internal`.
  */
 const KEEP_PUBLIC_ADDRESSES: BunPlugin = {
 	name: "keep-public-addresses",
 	setup(build) {
 		build.onResolve({ filter: /^\// }, ({ path, kind }) =>
-			kind === "url-token" ? { path, external: true } : undefined,
+			kind === "url-token" || kind === "internal" ? { path, external: true } : undefined,
 		);
 	},
 };
