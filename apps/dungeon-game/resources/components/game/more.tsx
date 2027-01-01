@@ -22,7 +22,10 @@ const SLACK = 8;
 export function More(handle: Handle) {
 	let isBelow = false;
 
-	/** Watches the end of what scrolls. */
+	/**
+	 * Watches the end of what scrolls. It looks again whenever that changes its size, as it does when its window
+	 * opens: an end that was out of sight while closed and still is would otherwise never be told.
+	 */
 	function watch(end: HTMLElement, signal: AbortSignal): void {
 		let observer = new IntersectionObserver(
 			([entry]) => {
@@ -34,8 +37,15 @@ export function More(handle: Handle) {
 			},
 			{ root: end.parentElement, rootMargin: `0px 0px ${SLACK}px 0px` },
 		);
-		observer.observe(end);
-		signal.addEventListener("abort", () => observer.disconnect());
+		let sizes = new ResizeObserver(() => {
+			observer.unobserve(end);
+			observer.observe(end);
+		});
+		if (end.parentElement !== null) sizes.observe(end.parentElement);
+		signal.addEventListener("abort", () => {
+			observer.disconnect();
+			sizes.disconnect();
+		});
 	}
 
 	return () => (

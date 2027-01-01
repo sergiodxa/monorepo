@@ -31,7 +31,8 @@ namespace GameDialog {
 
 /**
  * Shows the dialog in the middle of the page, on a whole pixel so no letter is blurred. One taller than
- * the page scrolls, with a sign over its edge while there is more below.
+ * the page scrolls, with a sign over its edge while there is more below. A screen of its own goes in the middle of
+ * what the phone leaves free, so as tall as it gets it stays clear of the notch and of the home bar.
  */
 export function GameDialog(handle: Handle<GameDialog.Props>) {
 	return () => {
@@ -41,12 +42,15 @@ export function GameDialog(handle: Handle<GameDialog.Props>) {
 				id={id}
 				aria-labelledby={labelledby}
 				aria-describedby={describedby}
-				style={{ "--behind": covers ? "#0b0a26" : "rgba(8, 6, 18, 0.72)" }}
+				style={{
+					"--behind": covers ? "#0b0a26" : "rgba(8, 6, 18, 0.72)",
+					"--middle": covers ? `50dvh + (${SAFE.top} - ${SAFE.bottom}) / 2` : "50dvh",
+				}}
 				mix={[
 					css({
 						position: "fixed",
 						inset: "auto",
-						insetBlockStart: "round(50dvh, 1px)",
+						insetBlockStart: "round(var(--middle), 1px)",
 						insetInlineStart: "round(50vw, 1px)",
 						translate: "round(-50%, 1px) round(-50%, 1px)",
 						inlineSize: "max-content",
