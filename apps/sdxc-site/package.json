@@ -9,7 +9,7 @@
 		"delta": "bun scripts/extract-delta.ts",
 		"dev": "bun scripts/extract-catalogue.ts && bun scripts/extract-delta.ts && bun scripts/extract-showcase.ts && vp dev",
 		"start": "vp preview",
-		"stories": "bun --bun sdxc-stories",
+		"stories": "bun scripts/extract-catalogue.ts && bun scripts/extract-delta.ts && bun scripts/extract-showcase.ts && bun --bun sdxc-stories",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
