@@ -38,13 +38,19 @@ export async function openPage(page: RemixNode, width: number): Promise<PageFram
 	iframe.style.cssText = `border: 0; max-inline-size: none; inline-size: ${width}px; block-size: 900px`;
 	let loaded = Promise.withResolvers<Event>();
 	iframe.addEventListener("load", loaded.resolve, { once: true });
-	iframe.srcdoc = html
-		.replaceAll(/<script[\s\S]*?<\/script>/g, "")
-		.replaceAll(/<link[^>]*>/g, "")
-		.replace("<head>", `<head>${pageStyles()}`);
+	iframe.srcdoc = withTestStyles(html);
 	document.body.appendChild(iframe);
 	await loaded.promise;
 	return { document: iframe.contentDocument!, close: () => iframe.remove() };
+}
+
+/** The page without its scripts and links, under the stylesheets the test imported. */
+function withTestStyles(html: string): string {
+	let page = new DOMParser().parseFromString(html, "text/html");
+	for (let element of page.querySelectorAll("script, link")) element.remove();
+	page.head.insertAdjacentHTML("afterbegin", pageStyles());
+	let doctype = page.doctype ? "<!doctype html>" : "";
+	return `${doctype}${page.documentElement.outerHTML}`;
 }
 
 /** The stylesheets the test imported, as markup for the start of another document's `<head>`. */
