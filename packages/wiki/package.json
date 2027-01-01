@@ -22,6 +22,7 @@
 		"@sdxc/http": "workspace:*",
 		"@sdxc/i18n": "workspace:*",
 		"@sdxc/liquid": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/markdown": "workspace:*",
 		"@sdxc/messageformat": "workspace:*",

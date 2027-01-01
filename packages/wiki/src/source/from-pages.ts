@@ -8,7 +8,8 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { loadOnce } from "@sdxc/load-once";
+import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type {
 	CategorySummary,
@@ -61,8 +62,7 @@ export function fromPages(
 	load: () => LoadedPages | Promise<LoadedPages>,
 	options: FromPagesOptions,
 ): WikiSource {
-	let loaded: Library | null = null;
-	let loading: Promise<Result<Library, WikiSourceError>> | null = null;
+	let loaded = loadOnce(read, { keep: isSuccess });
 
 	async function read(): Promise<Result<Library, WikiSourceError>> {
 		let result = await wrap(async () => load());
@@ -77,29 +77,11 @@ export function fromPages(
 		return createLibrary(pages, options.language);
 	}
 
-	/**
-	 * The load everyone waits for. Cloudflare Workers never settle a promise of a request that ended, and reject whoever
-	 * waits for it from another one, so a load left that way makes room for a new one.
-	 */
-	async function shared(): Promise<Result<Library, WikiSourceError>> {
-		let current = (loading ??= read().finally(() => {
-			loading = null;
-		}));
-		let waited = await wrap(() => current);
-		if (!isFailure(waited)) return waited.data;
-		if (loading === current) loading = null;
-		return await shared();
-	}
-
 	async function answer<Value>(ask: (library: Library) => Value): SourceResult<Value> {
-		if (loaded === null) {
-			let result = await shared();
-			if (isFailure(result)) return result;
-			loaded = result.data;
-		}
+		let library = await loaded();
+		if (isFailure(library)) return library;
 
-		let library = loaded;
-		let result = await wrap(async () => ask(library));
+		let result = await wrap(async () => ask(library.data));
 		return isFailure(result) ? failure(unreadable(result.error)) : result;
 	}
 

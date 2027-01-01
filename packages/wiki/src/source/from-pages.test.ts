@@ -51,22 +51,6 @@ describe("loading", () => {
 		expect(load).toHaveBeenCalledTimes(1);
 	});
 
-	test("loads again when the request that was loading ended halfway", async () => {
-		let load = vi.fn(async () => [page("caves")]);
-		let source = fromPages(load, { language: "en" });
-		let lost = Promise.reject(new Error("created by a request that has since ended"));
-		vi.spyOn(Promise.prototype, "finally").mockReturnValueOnce(lost);
-
-		let [found, listed] = await Promise.all([
-			source.pages.find("caves", "en"),
-			source.categories.list("en"),
-		]);
-
-		expect([isFailure(found), isFailure(listed)]).toEqual([false, false]);
-		expect(load).toHaveBeenCalledTimes(2);
-		vi.restoreAllMocks();
-	});
-
 	test.each([
 		["throws", () => Promise.reject(new Error("offline"))],
 		["answers a failure", () => failure(new WikiContentError("offline"))],
