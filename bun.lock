@@ -2840,6 +2840,9 @@
     "packages/pixel-art": {
       "name": "@sdxc/pixel-art",
       "version": "0.0.1",
+      "bin": {
+        "sdxc-pixel-art": "./src/cli.ts",
+      },
       "dependencies": {
         "@sdxc/color": "workspace:*",
         "@sdxc/crypto": "workspace:*",
@@ -2847,11 +2850,31 @@
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
+        "@remix-run/data-schema": "1.0.2",
+        "@sdxc/cli": "workspace:*",
+        "@sdxc/gif": "workspace:*",
+        "@sdxc/jpeg": "workspace:*",
         "@sdxc/png": "workspace:*",
         "@sdxc/raster": "workspace:*",
         "@sdxc/webp": "workspace:*",
         "ajv": "8.20.0",
       },
+      "peerDependencies": {
+        "@remix-run/data-schema": "^1.0.2",
+        "@sdxc/cli": "workspace:*",
+        "@sdxc/gif": "workspace:*",
+        "@sdxc/jpeg": "workspace:*",
+        "@sdxc/png": "workspace:*",
+        "@sdxc/webp": "workspace:*",
+      },
+      "optionalPeers": [
+        "@remix-run/data-schema",
+        "@sdxc/cli",
+        "@sdxc/gif",
+        "@sdxc/jpeg",
+        "@sdxc/png",
+        "@sdxc/webp",
+      ],
     },
     "packages/png": {
       "name": "@sdxc/png",

@@ -125,7 +125,7 @@ let text = font.write("HI HI", { maxWidth: 40 }); // a Bitmap of that size
 
 ## API
 
-`@sdxc/pixel-art` exports everything. Each part is also an entry point of its own: `@sdxc/pixel-art/bitmap`, `/sprite`, `/sheet`, `/autotile`, `/font` and `/ramp`.
+`@sdxc/pixel-art` exports everything but `pixelate`, which only its own entry point has. Each of the others is also an entry point of its own: `@sdxc/pixel-art/bitmap`, `/sprite`, `/sheet`, `/autotile`, `/font` and `/ramp`.
 
 ### `Bitmap`
 
@@ -335,6 +335,22 @@ import { ramp } from "@sdxc/pixel-art";
 let [outline, shadow, body, light, shine] = ramp("#3c5cc0");
 ```
 
+### `pixelate(image, { width?, height?, colors?, palettes?, dither?, anchor? }?)`
+
+Makes an image small and redraws it with few colors. It answers a promise of a `Result` with the `Bitmap`, and comes from `@sdxc/pixel-art/pixelate`. `image` is a decode from an [`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image) codec, or its pixels.
+
+- `width`, `height`: the new size. With one, the other keeps the proportion.
+- `colors`: the most colors to choose from the image, up to 256. Defaults to `16`.
+- `palettes`: your own colors instead, as `new Bitmap` takes them.
+- `dither`: mixes two colors in a pattern where the image has one between them.
+
+```typescript
+import { decode } from "@sdxc/jpeg/decode";
+import { pixelate } from "@sdxc/pixel-art/pixelate";
+
+let portrait = await pixelate(decode(bytes), { width: 64, colors: 12, dither: true });
+```
+
 ### `PixelArtError`
 
 What reading JSON or an image fails with. Its message says what is wrong.
@@ -356,6 +372,33 @@ The type of another palette over the same names, where each is optional.
 #### `Bitmap.Pixels`, `Bitmap.Piece`, `Bitmap.Area`, `Bitmap.JSON`, `Sprite.Animation`, `Sprite.JSON`, `Sheet.Region`, `Autotile.Shape`, `Font.Box`
 
 What the methods above take and return.
+
+## Command line
+
+```sh
+sdxc pkg pixel-art render slime.ts -o slime.png --scale 8
+```
+
+`sdxc pkg pixel-art` runs through [`@sdxc/kit`](https://www.npmjs.com/package/@sdxc/kit), which brings the codecs and `@sdxc/cli`. They are optional peers, so installing the library alone leaves them out.
+
+`render` draws a PNG, or a GIF when `--output` ends in `.gif`. It takes the JSON of a bitmap or a sprite, or a TypeScript or JavaScript file that exports a `Bitmap`, a `Sprite`, a `Sheet`, a `Font` or a function that makes one. It runs that file, so use it only on code you trust.
+
+```sh
+sdxc pkg pixel-art render slime.json -o red.png --palette red
+sdxc pkg pixel-art render slime.ts -o walk.gif --animation walk --scale 4
+sdxc pkg pixel-art render font.ts --text "Game over" -o title.png --watch
+```
+
+`--export` picks one export of several, `--frame` a frame of a sprite, `--max-width` breaks the lines of a text, and `--watch` draws again each time you save.
+
+`import` stores a PNG, JPEG or WebP as JSON. It keeps every pixel, unless `--width`, `--colors` or `--dither` turn it into pixel art first.
+
+```sh
+sdxc pkg pixel-art import slime.png -o slime.json
+sdxc pkg pixel-art import photo.jpg -o photo.json --width 64 --colors 16
+```
+
+Without `--output`, both write to stdout, and without a file they read stdin. They exit 2 when something cannot be read, drawn or written.
 
 ## Pattern: Keep Palettes Beside a Drawing
 
@@ -485,27 +528,6 @@ let hero = Bitmap.compose({ width: 16, height: 24 }, [
 	{ bitmap: body, ...feet },
 	{ bitmap: armor.recolor("gold"), ...feet },
 ]);
-```
-
-## Pattern: Turn a Photo Into Pixel Art
-
-[`@sdxc/image`](https://www.npmjs.com/package/@sdxc/image) makes the photo small and picks its colors. `Bitmap.from` draws it with them.
-
-```typescript
-import type { DecodedImage } from "@sdxc/image";
-
-import { resize } from "@sdxc/image/resize";
-import { quantize } from "@sdxc/image/transform";
-import { Bitmap } from "@sdxc/pixel-art";
-import { unwrap } from "@sdxc/result";
-
-export async function pixelate(photo: DecodedImage) {
-	let small = unwrap(await resize(photo, { width: 64 }).image());
-	let reduced = unwrap(await quantize(small, { colors: 16, dither: false }).image());
-	let { colors } = unwrap(Bitmap.from(reduced));
-
-	return unwrap(Bitmap.from(small, { palettes: { default: colors }, dither: true }));
-}
 ```
 
 ## Pattern: Read the Format in Another Language

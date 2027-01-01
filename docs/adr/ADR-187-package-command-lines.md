@@ -293,7 +293,7 @@ codes for CI and agents.
 - [x] Guides: "Use a package from the terminal" on sdxc.dev, and a terminal section in each
       package's guide
 - [x] `sdxc pkg`, with typo suggestions and request links
-- [x] `jsonc`
+- [x] `jsonc`, `pixel-art`
 - [ ] Format converters: `yaml`, `csv`, `jsonl`, `opml`, `feed`
 - [x] `sdxc pkg` installs optional peers into its cache
 - [x] Command-line dependencies as optional peers: `jwt`, `crypto`, `uuid`
