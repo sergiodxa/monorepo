@@ -66,3 +66,21 @@ test.each(['import.meta.glob("./*.md", { query: "?raw" })', 'import.meta.glob("/
 		expect(expandGlobs(code, MODULE_URL, toHref)).toBe(code);
 	},
 );
+
+test("accepts spaces and trailing commas around the options", () => {
+	let code = expandGlobs(
+		'import.meta.glob( "./c*/index.tsx" , {\n\teager : true ,\n\timport: "default",\n} , )',
+		MODULE_URL,
+		toHref,
+	);
+	expect(code).toBe(
+		'import * as __glob_0 from "./cairn/index.tsx"; ({ "./cairn/index.tsx": __glob_0["default"] })',
+	);
+});
+
+test("reads a long call with unfinished options in linear time", () => {
+	let code = `import.meta.glob("./a", {${'\teager:""'.repeat(28)} x`;
+	let start = performance.now();
+	expect(expandGlobs(code, MODULE_URL, toHref)).toBe(code);
+	expect(performance.now() - start).toBeLessThan(1000);
+});

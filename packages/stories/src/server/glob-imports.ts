@@ -12,9 +12,12 @@ import { fileURLToPath } from "node:url";
 
 import { stringLiteral } from "./style-imports.js";
 
-/** A call with a pattern, or a list of them, and the two options an import can carry. */
+/**
+ * A call with a pattern, or a list of them, and the two options an import can carry. Each run of
+ * spaces has one place to match, so a long call that ends up unmatched is read in linear time.
+ */
 const GLOB_CALL =
-	/\bimport\.meta\.glob\(\s*("[^"\n]*"|'[^'\n]*'|\[[^\]]*\])\s*(?:,\s*\{((?:\s*(?:import|eager)\s*:\s*(?:"[^"\n]*"|'[^'\n]*'|true|false)\s*,?)*)\s*\})?\s*,?\s*\)/g;
+	/\bimport\.meta\.glob\(\s*("[^"\n]*"|'[^'\n]*'|\[[^\]]*\])\s*(?:,\s*(?:\{\s*((?:(?:import|eager)\s*:\s*(?:"[^"\n]*"|'[^'\n]*'|true|false)\s*(?:,\s*)?)*)\}\s*(?:,\s*)?)?)?\)/g;
 
 /** Imports an address the asset server reads as unknown, so it compiles the file on request. */
 const IMPORT = "((href) => import(href))";
