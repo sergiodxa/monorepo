@@ -65,7 +65,7 @@ export class IssuerDirectory implements IssuerKeySource {
 	#timeout: DurationInput;
 	#defaultMaxAge: number;
 	#cached: { keys: readonly IssuerKey[]; expiresAt: number } | null = null;
-	#pending: Promise<Result<readonly IssuerKey[], PrivacyPassError>> | null = null;
+	#pending: Promise<Result<Result<readonly IssuerKey[], PrivacyPassError>, Error>> | null = null;
 
 	/** @param options - The issuer and how long to wait for and keep its directory */
 	constructor(options: IssuerDirectory.Options) {
@@ -90,10 +90,21 @@ export class IssuerDirectory implements IssuerKeySource {
 		if (this.#cached !== null && this.#cached.expiresAt > Date.now()) {
 			return success(this.#cached.keys);
 		}
-		this.#pending ??= this.#fetch().finally(() => {
-			this.#pending = null;
-		});
-		return this.#pending;
+		return await this.#shared();
+	}
+
+	/**
+	 * The load every caller waits for. Cloudflare Workers never settle a promise of a request
+	 * that ended, and reject whoever waits for it from another one, so a load left that way
+	 * makes room for a new one.
+	 */
+	async #shared(): Promise<Result<readonly IssuerKey[], PrivacyPassError>> {
+		let current = (this.#pending ??= wrap(() => this.#fetch()));
+		let waited = await wrap(() => current);
+		if (this.#pending === current) this.#pending = null;
+		if (isFailure(waited)) return await this.#shared();
+		if (isFailure(waited.data)) throw waited.data.error;
+		return waited.data.data;
 	}
 
 	/** Drops the cached keys, so the next {@link IssuerDirectory.keys} call fetches again. */
