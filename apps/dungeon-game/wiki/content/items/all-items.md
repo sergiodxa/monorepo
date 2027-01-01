@@ -71,12 +71,18 @@ There are others, even harder to find.
 
 <spoiler title="Mythic pieces">
 
-| Item        | What it is                       |
-| ----------- | -------------------------------- |
-| [[Mjolnir]] | A hammer whose hits explode      |
-| [[Gungnir]] | A spear no shield stops          |
-| [[Aegis]]   | A shield that stuns a whole room |
-| [[Talaria]] | Boots that make rolling free     |
+| Item                   | What it is                                  |
+| ---------------------- | ------------------------------------------- |
+| [[Mjolnir]]            | A hammer whose hits explode                 |
+| [[Gungnir]]            | A spear no shield stops                     |
+| [[Aegis]]              | A shield that stuns a whole room            |
+| [[Talaria]]            | Boots that make rolling free                |
+| [[Ancile]]             | A shield that leaves copies around you      |
+| [[Mirror of Perseus]]  | A shield that turns enemies to stone        |
+| [[World of Achilles]]  | A shield that learns an element             |
+| [[Prophecy of Aeneas]] | A shield that slows the attacks against you |
+| [[Charge of Hercules]] | A shield that knocks enemies down           |
+| [[Targe of Chiron]]    | A shield that closes a wound                |
 
 </spoiler>
 

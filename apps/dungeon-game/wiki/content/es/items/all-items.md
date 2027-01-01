@@ -71,12 +71,18 @@ Hay otras, todavía más difíciles de encontrar.
 
 <spoiler title="Piezas míticas">
 
-| Objeto      | Qué es                               |
-| ----------- | ------------------------------------ |
-| [[Mjolnir]] | Un martillo cuyos golpes explotan    |
-| [[Gungnir]] | Una lanza que ningún escudo frena    |
-| [[Égida]]   | Un escudo que aturde a toda una sala |
-| [[Talaria]] | Botas con las que rodar es gratis    |
+| Objeto                 | Qué es                                     |
+| ---------------------- | ------------------------------------------ |
+| [[Mjolnir]]            | Un martillo cuyos golpes explotan          |
+| [[Gungnir]]            | Una lanza que ningún escudo frena          |
+| [[Égida]]              | Un escudo que aturde a toda una sala       |
+| [[Talaria]]            | Botas con las que rodar es gratis          |
+| [[Ancile]]             | Un escudo que deja copias a tu alrededor   |
+| [[Espejo de Perseo]]   | Un escudo que convierte en piedra          |
+| [[Mundo de Aquiles]]   | Un escudo que aprende un elemento          |
+| [[Profecía de Eneas]]  | Un escudo que frena los ataques contra vos |
+| [[Embate de Hércules]] | Un escudo que tira al piso a los enemigos  |
+| [[Rodela de Quirón]]   | Un escudo que cierra una herida            |
 
 </spoiler>
 
