@@ -13,6 +13,7 @@ import type { Result } from "@sdxc/result";
 import * as s from "@remix-run/data-schema";
 import { minLength, url } from "@remix-run/data-schema/checks";
 import { JWK } from "@sdxc/jwt";
+import { loadOnce } from "@sdxc/load-once";
 import { isFailure, wrap } from "@sdxc/result";
 import { wellKnownUrl } from "@sdxc/well-known";
 import { NAME as OAUTH_AUTHORIZATION_SERVER } from "@sdxc/well-known/oauth-authorization-server";
@@ -21,7 +22,6 @@ import { NAME as OPENID_CONFIGURATION } from "@sdxc/well-known/openid-configurat
 import { AuthError, AuthErrorCode } from "./auth-error.js";
 import { nonJsonMediaType } from "./content-type.js";
 import { IdToken } from "./id-token.js";
-import { InFlight } from "./in-flight.js";
 
 /**
  * How long a discovery document and a key set stay in the shared cache, which bounds
@@ -222,9 +222,10 @@ export class Issuer {
 	#expected: string;
 	#discovery: Issuer.Discovery;
 	#ttl: DurationInput;
-	#metadata = new InFlight<Issuer.Metadata>();
-	#keys = new InFlight<JWK.KeyResolver>();
-	#refreshing = new InFlight<JWK.KeyResolver>();
+	#metadata = loadOnce(() => this.#discover());
+	#keys = loadOnce(() => this.#importKeys());
+	/** The reload callers meeting one rotation share; the set it reads goes to `#keys`. */
+	#refreshing = loadOnce(() => this.#reload(), { keep: () => false });
 
 	/**
 	 * Answers with the key a token names, refetching the set once when the set in hand
@@ -282,7 +283,7 @@ export class Issuer {
 	 *   `IssuerMismatch` when it names another issuer.
 	 */
 	async metadata(): Promise<Issuer.Metadata> {
-		return await this.#metadata.run(() => this.#discover());
+		return await this.#metadata();
 	}
 
 	/**
@@ -499,7 +500,7 @@ export class Issuer {
 	 * read, so an outage during one read leaves the next one free to succeed.
 	 */
 	async #current(): Promise<JWK.KeyResolver> {
-		return await this.#keys.run(() => this.#importKeys());
+		return await this.#keys();
 	}
 
 	/**
@@ -515,11 +516,7 @@ export class Issuer {
 
 		if (current !== stale) return current;
 
-		try {
-			return await this.#refreshing.run(() => this.#reload());
-		} finally {
-			this.#refreshing.clear();
-		}
+		return await this.#refreshing();
 	}
 
 	/**

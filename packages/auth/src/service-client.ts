@@ -8,12 +8,14 @@
  */
 
 import type { DurationInput } from "@sdxc/duration";
+import type { LoadOnce } from "@sdxc/load-once";
 import type { Adapter } from "@sdxc/rate-limit";
 
 import * as s from "@remix-run/data-schema";
 import { Base64 } from "@sdxc/crypto";
 import { toSeconds } from "@sdxc/duration";
 import { JWT } from "@sdxc/jwt";
+import { loadOnce } from "@sdxc/load-once";
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { DPoP } from "./dpop.js";
@@ -22,7 +24,6 @@ import type { Issuer } from "./issuer.js";
 import { AuthError, AuthErrorCode } from "./auth-error.js";
 import { nonJsonMediaType } from "./content-type.js";
 import { accessTokenExpiry, spent } from "./expiry.js";
-import { InFlight } from "./in-flight.js";
 
 /**
  * How much of a token's life is kept in reserve. A token handed out is valid for
@@ -187,7 +188,7 @@ export class ServiceClient {
 	#dpop: DPoP | null;
 	/** The reserve in seconds, so it compares directly against a token's `exp`. */
 	#margin: number;
-	#grants = new Map<string, InFlight<Grant>>();
+	#grants = new Map<string, LoadOnce<Grant>>();
 
 	/**
 	 * Configures a client against an issuer.
@@ -242,18 +243,17 @@ export class ServiceClient {
 	 */
 	async token(options: ServiceClient.TokenOptions = {}): Promise<string> {
 		let key = this.#key(options);
-		let request = () => this.#grant(key, options);
 		let memoized = this.#grants.get(key);
 
 		if (memoized) {
-			let grant = await memoized.run(request);
+			let grant = await memoized();
 			if (this.#usable(grant)) return grant.accessToken;
 		}
 
-		let pending = new InFlight<Grant>();
+		let pending = loadOnce(() => this.#grant(key, options));
 		this.#grants.set(key, pending);
 
-		let grant = await pending.run(request);
+		let grant = await pending();
 		return grant.accessToken;
 	}
 

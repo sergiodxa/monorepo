@@ -31,6 +31,7 @@
 		"@sdxc/idempotency": "workspace:*",
 		"@sdxc/jwt": "workspace:*",
 		"@sdxc/link-header": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/location": "workspace:*",
 		"@sdxc/merge-patch": "workspace:*",
 		"@sdxc/problem": "workspace:*",
