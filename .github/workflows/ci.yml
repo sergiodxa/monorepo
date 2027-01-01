@@ -138,9 +138,9 @@ jobs:
 
   # What the run covers, for every job after it. The script's Tests matrix holds one entry per
   # workspace with a test file, plus `root` for the repo-level suites, which every run keeps; the
-  # stories one holds each workspace with a story. So a new workspace gets its own jobs without
-  # editing this file. It runs while the gate waits for a signoff, so the jobs start as soon as
-  # the gate clears.
+  # stories one holds each workspace with a story that loads a changed file. So a new workspace
+  # gets its own jobs without editing this file. It runs while the gate waits for a signoff, so
+  # the jobs start as soon as the gate clears.
   scope:
     name: Find what changed
     if: github.event.action != 'closed'

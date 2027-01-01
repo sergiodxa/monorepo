@@ -19,6 +19,8 @@ import { isFailure, wrap } from "@sdxc/result";
 import { scopedWorkspaces } from "../.config/sdxc/ci.js";
 import { BUN_LOCKFILE, lockfileSlice, parseBunLockfile } from "../packages/ci/src/lockfile.js";
 
+import { storiesReachedBy } from "./ci-stories.js";
+
 /** Repo root, resolved from this file so the script works from any cwd. */
 const ROOT = join(import.meta.dirname, "..");
 
@@ -126,12 +128,14 @@ async function main(base: string): Promise<number> {
 		return 1;
 	}
 	let scope: ChangeScope = { changed: null, everythingBecause: null };
+	let files: readonly string[] = [];
+	let lockfile: string[] | null = null;
 	if (base !== "") {
 		let since = await scopeSince(ROOT, base);
 		if (isFailure(since)) process.stderr.write(`${since.error.message}\n`);
 		else {
-			let { files } = since.data;
-			let lockfile = files.includes(BUN_LOCKFILE) ? lockfileChange(base, workspaces.data) : null;
+			files = since.data.files;
+			lockfile = files.includes(BUN_LOCKFILE) ? lockfileChange(base, workspaces.data) : null;
 			scope = scopeOfFiles(files, workspaces.data, lockfile);
 		}
 	}
@@ -142,8 +146,17 @@ async function main(base: string): Promise<number> {
 			? `Covering every workspace: ${reason}\n`
 			: `Changed: ${scope.changed.join(", ") || "none"}\nCovering: ${covered.map((ws) => ws.path).join(", ") || "none"}\n`,
 	);
-	let stories = covered.filter((ws) => ws.has("**/*.stories.tsx")).map((ws) => ws.path);
-	process.stdout.write(`flags=${scopeFlags(scope.changed)}\nstories=${JSON.stringify(stories)}\n`);
+	let stories = covered.filter((ws) => ws.has("**/*.stories.tsx"));
+	if (scope.changed !== null) {
+		let reasons = await storiesReachedBy(ROOT, files, stories);
+		for (let path of lockfile ?? []) reasons.set(path, BUN_LOCKFILE);
+		stories = stories.filter((ws) => reasons.has(ws.path));
+		for (let { path } of stories)
+			process.stderr.write(`Stories of ${path}: ${reasons.get(path)}\n`);
+	}
+	process.stdout.write(
+		`flags=${scopeFlags(scope.changed)}\nstories=${JSON.stringify(stories.map((ws) => ws.path))}\n`,
+	);
 	return 0;
 }
 

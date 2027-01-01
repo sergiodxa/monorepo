@@ -24,6 +24,11 @@ A `scope` job in `ci.yml` runs `scripts/ci-scope.ts` once, and every later job w
 | `bun.lock`                                               | The workspaces whose installed packages changed, and their dependents; every one when the root tooling, an override or a patch did |
 | Anything else (root config, `docs/vendor/**`)            | Every workspace                                                                                                                    |
 
+- **Stories follow imports instead.** Most apps depend on `@sdxc/ui`, so dependents would compare
+  every story for a change to one component. `scripts/ci-stories.ts` follows what each
+  `*.stories.tsx` loads, and a covered workspace is compared only when that includes a changed file.
+  One whose imports cannot all be followed, such as `sdxc-site` with the files its build writes, is
+  compared whenever it is covered.
 - **The `root` suites always run.** They check conventions across every workspace.
 - **Static checks cover dependents too**, locally as well: a package's change can break the types of
   an app that imports it.
