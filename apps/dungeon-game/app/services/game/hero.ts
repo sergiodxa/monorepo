@@ -54,8 +54,8 @@ import {
 } from "./named/feats";
 import { stepRam } from "./named/mythic-shields";
 import { happen, powerOfPiece } from "./named/named";
-import { powerWith as powerInUse } from "./named/using";
 import { bashWith } from "./named/retorts";
+import { powerWith as powerInUse } from "./named/using";
 import { HOUNDED } from "./sets/balance";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
