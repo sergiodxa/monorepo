@@ -103,7 +103,7 @@ ones say how the game does it today, which playtesting may still change.
   in the `craft.ts` of its style; what two share is a kind of move in `foes/moves.ts`.
 - A piece with a name is its id at the end of `UNIQUES` (`types.ts`), its line in `UNIQUE_PIECES`, its power in `NAMED` (`named/powers.ts`, numbers in
   `UNIQUE`), its name, its text and a wiki page in both languages, its icon in a file of `art/pieces/icons/` and what it looks like held in one of `art/pieces/held/`, each listed in the module of the same name, or worn
-  (`art/attire/`). A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
+  (`art/attire/`). A shield has both drawings in a file of `art/gear/shields/named/`, listed once in its `index.ts`. A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
 - The character's luck is `luck.ts`: whatever makes a piece they find spreads `chanceIn(game)` into its `Making`, and what must not depend on luck (shops,
   trophies, sets, gifts) leaves `fortune` out. It reads the same draw again, so a seed gives a better rarity or the very same piece. `powersFor` has the
   effects of a fight and `effectsFor` adds luck to them. `bun app/test/luck.ts` measures how many legendary and mythic pieces come out.

@@ -16,7 +16,10 @@ import { writtenOf } from "~/app/test/pixel-art";
 import type { Drawing } from "./item";
 
 import { armorIcon, fistIcon, ICONS, SHIELDS, SWORDS } from "./gear";
+import { NAMED_SHIELDS } from "./gear/shields/named";
 import { heroFrames, heroPalette } from "./hero";
+import { HELD_PIECES } from "./pieces/held";
+import { PIECE_ICONS } from "./pieces/icons";
 
 /** What armor is made of, from the lightest. */
 type ArmorMaterial = GearMaterials["armor"];
@@ -39,6 +42,16 @@ function colorsOf(armor: ArmorMaterial, paint: (typeof DYES)[number] | null): st
 		Array.from(frame!.join(""), (key) => palette[key] ?? ""),
 	);
 }
+
+test.each(Object.entries(NAMED_SHIELDS))(
+	"the shield %s is seen as itself in a hand and in the menus",
+	(id, shield) => {
+		expect([shield.held.width, shield.held.height]).toEqual([10, 10]);
+		expect([shield.icon.width, shield.icon.height]).toEqual([16, 16]);
+		expect(Object.entries(HELD_PIECES)).toContainEqual([id, shield.held]);
+		expect(Object.entries(PIECE_ICONS)).toContainEqual([id, { bitmap: shield.icon }]);
+	},
+);
 
 test.each(Object.entries({ ...SWORDS, ...SHIELDS }))("the %s piece is whole", (_, bitmap) => {
 	expectWhole(writtenOf({ bitmap }));

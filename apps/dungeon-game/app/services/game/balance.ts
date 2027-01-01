@@ -494,6 +494,12 @@ export const RARITY: Readonly<
 };
 
 /**
+ * How often luck picks the name of a shield for each time it picks any other of its rarity. There are many more shields
+ * with a name than pieces of any other kind, and this keeps the others from getting much rarer.
+ */
+export const SHIELD_NAMES = 0.6;
+
+/**
  * How much of each effect a property made for floor 1 has: seconds for burn, poison, stun and area; the
  * share of a hit that reaches those around for explode; the share of speed lost for slow; the extra push,
  * as a share; the share of armor ignored for pierce; how many more for bounce and multiply; radians per

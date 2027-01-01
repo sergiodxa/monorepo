@@ -519,4 +519,32 @@ export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	puss: { doubleRoll: UNIQUE.puss },
 	aladdin: { keepsPotion: true },
 	freya: { freeFirst: true },
+	/** The mythic shields. */
+	ancile: {},
+	mirror: {},
+	world: {},
+	prophecy: {},
+	charge: {},
+	chiron: {},
+	/** The legendary shields that give something back. */
+	augustus: {},
+	lake: {},
+	panacea: {},
+	hebe: {},
+	/** The legendary shields that strike back. */
+	ochain: {},
+	brynhild: {},
+	leonidas: {},
+	atlas: {},
+	stymphalus: {},
+	hippolyta: {},
+	hydra: {},
+	/** The legendary shields that resist an element. */
+	salamander: {},
+	snowflake: {},
+	brontes: {},
+	nereus: {},
+	aeolus: {},
+	troy: {},
+	duban: {},
 };

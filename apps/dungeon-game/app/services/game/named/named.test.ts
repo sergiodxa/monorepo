@@ -52,7 +52,7 @@ test("every piece with a name does something of its own", () => {
 	}
 });
 
-test("each kind of equipment has one mythic piece and three legendary ones that luck finds", () => {
+test("each kind of equipment has one mythic piece and three legendary ones that luck finds, and shields many more", () => {
 	let kinds = new Map<string, { legendary: number; mythic: number }>();
 	for (let { rarity, ...piece } of Object.values(UNIQUE_PIECES)) {
 		if (rarity === "trophy" || rarity === "set") continue;
@@ -63,6 +63,8 @@ test("each kind of equipment has one mythic piece and three legendary ones that 
 		kinds.set(kind, counts);
 	}
 	expect(kinds.size).toBe(25);
+	expect(kinds.get("shield")).toEqual({ legendary: 21, mythic: 7 });
+	kinds.delete("shield");
 	for (let [kind, counts] of kinds) expect(counts, kind).toEqual({ legendary: 3, mythic: 1 });
 });
 

@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { shieldDrawings } from "../gear/shields/named";
 import { platesOf } from "../plates";
 
 import { ALADDIN_ICON } from "./icons/aladdin";
@@ -61,4 +62,5 @@ export const PIECE_ICONS = platesOf({
 	freya: FREYA_ICON,
 	robin: ROBIN_ICON,
 	oberon: OBERON_ICON,
+	...shieldDrawings("icon"),
 });

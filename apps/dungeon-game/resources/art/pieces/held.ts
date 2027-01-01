@@ -11,6 +11,8 @@ import type { Sprite } from "@sdxc/pixel-art/sprite";
 
 import type { Pull } from "../weapons/pulls";
 
+import { shieldDrawings } from "../gear/shields/named";
+
 import { ARTHUR } from "./held/arthur";
 import { AYAR } from "./held/ayar";
 import { CRYSTAL_SKULL } from "./held/crystal";
@@ -52,6 +54,7 @@ export const HELD_PIECES = {
 	oberon: OBERON,
 	rosetta: ROSETTA,
 	ironmask: IRON_MASK,
+	...shieldDrawings("held"),
 } as const satisfies Readonly<Record<string, Bitmap<any, any>>>;
 
 /** What is thin enough to look like something else by its rim, which is how it is seen from the side at rest. */

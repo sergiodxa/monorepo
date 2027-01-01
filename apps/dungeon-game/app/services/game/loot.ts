@@ -27,7 +27,16 @@ import type {
 	WeaponKind,
 } from "./types";
 
-import { DROPS, EFFECT_AMOUNTS, FOUND, GEMS, LEVEL_POWER, LOOT, RARITY } from "./balance";
+import {
+	DROPS,
+	EFFECT_AMOUNTS,
+	FOUND,
+	GEMS,
+	LEVEL_POWER,
+	LOOT,
+	RARITY,
+	SHIELD_NAMES,
+} from "./balance";
 import {
 	isLasting,
 	ARMOR_MATERIALS,
@@ -315,11 +324,20 @@ function rarityFor(draw: number, making: Making): Rarity {
 	return isNamed(rarity) && namesLeft(rarity, making).length === 0 ? "epic" : rarity;
 }
 
-/** A name for a piece of a rarity, or null when it has none or every one is taken. */
+/**
+ * A name for a piece of a rarity, or null when it has none or every one is taken. Names of a kind already given are all
+ * as likely; among every kind, those of shields are less.
+ */
 function rollUnique(random: SeededRandom, rarity: Rarity, making: Making): UniqueId | null {
 	if (!isNamed(rarity)) return null;
 	let names = namesLeft(rarity, making);
-	return names.length === 0 ? null : random.pick(names);
+	if (names.length === 0) return null;
+	if (making.shape !== undefined) return random.pick(names);
+	let weightOf = (name: UniqueId) => (UNIQUE_PIECES[name].type === "shield" ? SHIELD_NAMES : 1);
+	return weighted(
+		random.next(),
+		names.map((name) => [name, weightOf(name)] as const),
+	);
 }
 
 /**

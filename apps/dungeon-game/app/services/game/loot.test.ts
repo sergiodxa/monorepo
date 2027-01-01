@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest";
 import { goDown, growthAt, readyProgress } from "../../test/game";
 import { pieceNamed } from "../../test/named";
 
+import type { Making } from "./loot";
 import type {
 	Controls,
 	DroppedBag,
@@ -33,6 +34,7 @@ import {
 	FIXED_STEP,
 	LOOT,
 	RARITY,
+	SHIELD_NAMES,
 	STANDINGS,
 	STOCK,
 	WOUNDS,
@@ -50,6 +52,7 @@ import {
 	materialsOf,
 	powerOf,
 	SHIELD_MATERIALS,
+	UNIQUE_PIECES,
 	WEAPON_MATERIALS,
 } from "./items";
 import { makeEquipment, materialWeights, pickWeapon, rarityWeights } from "./loot";
@@ -134,6 +137,44 @@ describe("making equipment", () => {
 			expect(counts.get(kind)! / share, kind).toBeGreaterThan(0.85);
 			expect(counts.get(kind)! / share, kind).toBeLessThan(1.15);
 		}
+	});
+
+	describe("with a name", () => {
+		/** How many pieces each count makes. */
+		let pieces = 5000;
+		/** How often each name comes out, by making many pieces from the same streams. */
+		let namesOf = (making: Omit<Making, "level">) => {
+			let counts = new Map<UniqueId, number>();
+			let random = createRandom(7).derive("names");
+			for (let index = 0; index < pieces; index++) {
+				let { unique } = makeEquipment(random, "named", { level: 60, ...making });
+				if (unique !== null) counts.set(unique, (counts.get(unique) ?? 0) + 1);
+			}
+			return counts;
+		};
+		/** How many times each name of shields, or of the rest, came out on average. */
+		let average = (counts: Map<UniqueId, number>, isShield: boolean) => {
+			let some = [...counts].filter(([name]) => {
+				return (UNIQUE_PIECES[name].type === "shield") === isShield;
+			});
+			return some.reduce((sum, [, count]) => sum + count, 0) / some.length;
+		};
+
+		test.each(["legendary", "mythic"] as const)(
+			"a %s shield is less likely than another piece when any kind can come out",
+			(rarity) => {
+				let counts = namesOf({ least: rarity, most: rarity });
+				expect(average(counts, true) / average(counts, false)).toBeCloseTo(SHIELD_NAMES, 1);
+			},
+		);
+
+		test("every shield is as likely as the others when a shield was asked for", () => {
+			let counts = namesOf({ least: "mythic", most: "mythic", shape: { type: "shield" } });
+			expect(counts.size).toBe(7);
+			for (let [name, count] of counts) {
+				expect(Math.abs((count * 7) / pieces - 1), name).toBeLessThan(0.15);
+			}
+		});
 	});
 
 	test("a bow has the effects only its arrows can carry", () => {

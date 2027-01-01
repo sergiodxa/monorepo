@@ -206,6 +206,34 @@ export const UNIQUE_PIECES: Readonly<
 	puss: { rarity: "legendary", type: "armor", slot: "feet" },
 	aladdin: { rarity: "legendary", type: "accessory", shape: "ring" },
 	freya: { rarity: "legendary", type: "accessory", shape: "amulet" },
+	/** The mythic shields. */
+	ancile: { rarity: "mythic", type: "shield" },
+	mirror: { rarity: "mythic", type: "shield" },
+	world: { rarity: "mythic", type: "shield" },
+	prophecy: { rarity: "mythic", type: "shield" },
+	charge: { rarity: "mythic", type: "shield" },
+	chiron: { rarity: "mythic", type: "shield" },
+	/** The legendary shields that give something back. */
+	augustus: { rarity: "legendary", type: "shield" },
+	lake: { rarity: "legendary", type: "shield" },
+	panacea: { rarity: "legendary", type: "shield" },
+	hebe: { rarity: "legendary", type: "shield" },
+	/** The legendary shields that strike back. */
+	ochain: { rarity: "legendary", type: "shield" },
+	brynhild: { rarity: "legendary", type: "shield" },
+	leonidas: { rarity: "legendary", type: "shield" },
+	atlas: { rarity: "legendary", type: "shield" },
+	stymphalus: { rarity: "legendary", type: "shield" },
+	hippolyta: { rarity: "legendary", type: "shield" },
+	hydra: { rarity: "legendary", type: "shield" },
+	/** The legendary shields that resist an element. */
+	salamander: { rarity: "legendary", type: "shield" },
+	snowflake: { rarity: "legendary", type: "shield" },
+	brontes: { rarity: "legendary", type: "shield" },
+	nereus: { rarity: "legendary", type: "shield" },
+	aeolus: { rarity: "legendary", type: "shield" },
+	troy: { rarity: "legendary", type: "shield" },
+	duban: { rarity: "legendary", type: "shield" },
 	...setShapes(),
 };
 

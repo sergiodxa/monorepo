@@ -2220,7 +2220,10 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
   from the crystals monsters leave, and improving a piece never fails.
 - Each of the 22 kinds of equipment (13 weapons, the shield, 3 pieces of armor, 3 objects for spells, the
-  ring and the amulet), and of the 3 objects made for a branch of magic, has one mythic piece and two or three legendary ones, each with a power of its own.
+  ring and the amulet), and of the 3 objects made for a branch of magic, has one mythic piece and two or three legendary ones, each with a power of its own. The shield has
+  many more: 7 mythic and 21 legendary.
+- When luck picks a name among every kind, each shield is 0.6 times as likely as any other piece, so the rest do not get
+  much rarer. When the kind is already a shield, all its names are as likely.
 - Each one comes out once in a playthrough: while the character has it, luck never makes another.
 - Mythic pieces cannot be sold. No shop, bank or trade-in takes one, and the counter says why.
 - A legendary piece can come out again once it was sold.
