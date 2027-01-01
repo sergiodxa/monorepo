@@ -15,7 +15,7 @@ El juego se guarda solo, y además podés guardar cuando quieras desde el menú 
 Cada partida tiene su propio personaje, su mazmorra, su [[guides/modes|modo de juego]] y sus [[Trucos|trucos]]. Lo que pasa en una deja a las otras como estaban, así que podés cuidar tu partida principal y probar otra forma de jugar al lado. Las opciones y las ayudas de los botones son las mismas para todas.
 
 - **{{name title.continue}}** sigue con la última partida que jugaste.
-- **{{name title.games}}** las muestra todas, con la cara de cada personaje, el dios, el nivel, el día y el piso máximo. Los íconos de la esquina dicen más: un reloj para la última que jugaste, una calavera si tiene una sola vida y un joystick si usó trucos. La última que jugaste está primera, y las demás siguen por su número. Elegí una partida para jugarla.
+- **{{name title.games}}** las muestra todas, con la cara de cada personaje, el dios, el nivel, el día y el piso máximo. Los íconos de la esquina dicen más: un triángulo de reproducir para la última que jugaste, un corazón con un 1 si tiene una sola vida y un joystick si usó trucos. La última que jugaste está primera, y las demás siguen por su número. Elegí una partida para jugarla.
 - **{{name title.new}}** empieza otra, y las demás quedan como están. Está en el título y arriba de la lista.
 - El tacho al lado de una partida la borra. Antes te pregunta, y una partida borrada no vuelve. Las demás conservan su número.
 

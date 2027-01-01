@@ -7,18 +7,19 @@
 
 import { Bitmap } from "@sdxc/pixel-art/bitmap";
 
-/** A skull, as light as bone. */
+/** A heart with a one in it, in the red of the hearts of the character. */
 export const ONE_LIFE = Bitmap.parse(
 	[
-		".wwwwwww.",
-		"wwwwwwwww",
-		"wwwwwwwww",
-		"w..www..w",
-		"w..www..w",
-		"wwww.wwww",
-		".wwwwwww.",
-		".w.w.w.w.",
-		".w.w.w.w.",
+		"..rr...rr..",
+		".rrrr.rrrr.",
+		"rrrrrwrrrrr",
+		"rrrrwwrrrrr",
+		"rrrrrwrrrrr",
+		".rrrrwrrrr.",
+		"..rrwwwrr..",
+		"...rrrrr...",
+		"....rrr....",
+		".....r.....",
 	],
-	{ palettes: { default: { w: "#f0ecff" } } },
+	{ palettes: { default: { r: "#e84838", w: "#ffffff" } } },
 );
