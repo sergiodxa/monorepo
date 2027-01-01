@@ -1,5 +1,5 @@
 /**
- * The Scales of the Hydra: green scales that lie one over another, over two fangs.
+ * The Scales of the Hydra: green scales that lie one over another, with the two eyes of a snake watching from among them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,27 +11,30 @@ import { EDGE } from "../../../icon-lines";
 
 /** The colors it has both in a hand and in its icon. */
 const COLORS = {
-	l: "#b8f070",
-	g: "#58b848",
+	l: "#90dc58",
+	g: "#4cac44",
 	G: "#2c7c40",
 	K: "#14442c",
-	w: "#ffffff",
-	W: "#c8ccb0",
+	r: "#d8f098",
+	R: "#6c9c48",
+	y: "#ffe040",
+	e: "#ff9828",
+	p: "#180c1c",
 };
 
 /** The shield as the character holds it, from the front, with the outline of everything held in a hand. */
 export const HYDRA_SHIELD = Bitmap.parse(
 	[
-		".oo.oo.oo.",
-		"olgoKloGKo",
-		"olgGKlgGKo",
-		"oKGKlKGKlo",
-		"oGKlgGKlgo",
-		"oGKlgGKlgo",
-		"oKlKGKlKGo",
-		".owGKlgwo.",
-		".owoooowo.",
-		"..o....o..",
+		".oooooooo.",
+		"orrrrrrRRo",
+		"orKlKGKlRo",
+		"orKKGKKKRo",
+		"orypKKpyRo",
+		"orKyKKyGRo",
+		".orKlgGRo.",
+		"..oRlgRo..",
+		"...oRRo...",
+		"....oo....",
 	],
 	{ palettes: { default: { ...COLORS, o: "#1d1626" } } },
 );
@@ -39,22 +42,22 @@ export const HYDRA_SHIELD = Bitmap.parse(
 /** The icon of the shield. */
 export const HYDRA_SHIELD_ICON = Bitmap.parse(
 	[
-		"..o.ooo.ooo.oo..",
-		".oGolgGolgGolgo.",
-		"ogGKlgGKlgGKlgGo",
-		"oGKlKGKlKGKlKGKo",
-		"oKlgGKlgGKlgGKlo",
-		"oKlgGKlgGKlgGKlo",
-		"olKGKlKGKlKGKlKo",
-		"ogGKlgGKlgGKlgGo",
-		".oGKlgGKlgGKlgo.",
-		".oKlKGKlKGKlKGo.",
-		"..ogGKlgGKlgGo..",
-		"..owWKlgGKlwWo..",
-		"..owWoooooowWo..",
-		"...owo....owo...",
-		"...owo....owo...",
-		"....o......o....",
+		"......oooo......",
+		".ooooorrrrooooo.",
+		"orrrrrKlKGrrrRRo",
+		"orlgGKlgGKlgGKRo",
+		"orlgGKlgGKlgGKRo",
+		"orKKKlKGKlKKKKRo",
+		"oryyKKKKlKKKyyRo",
+		"oryypyKKlKypyyRo",
+		"orKypeKlKKepyKRo",
+		".orKKKlgGKKKKRo.",
+		".orgGKlgGKlgGRo.",
+		"..orKlKGKlKGRo..",
+		"...oRgGKlgGRo...",
+		"....oRRKlRRo....",
+		".....ooRRoo.....",
+		".......oo.......",
 	],
 	{ palettes: { default: { ...COLORS, o: EDGE } } },
 );
