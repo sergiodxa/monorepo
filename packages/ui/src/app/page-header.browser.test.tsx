@@ -582,7 +582,7 @@ describe("PageHeader right to left", () => {
 
 describe("PageHeader status on a narrow pane", () => {
 	/** A badge that says a whole sentence on one line. */
-	const SENTENCE = (
+	let sentence = (
 		<span style="white-space: nowrap; display: inline-block">Failing since Tuesday morning</span>
 	);
 
@@ -603,7 +603,7 @@ describe("PageHeader status on a narrow pane", () => {
 			mountHeader(width, { ...options, status: undefined });
 			let alone = document.querySelector("h1")!.getBoundingClientRect().width;
 			mounted?.cleanup();
-			mountHeader(width, { ...options, status: SENTENCE });
+			mountHeader(width, { ...options, status: sentence });
 			let { title, status } = row();
 
 			expect(title.width).toBeCloseTo(alone, 0);
