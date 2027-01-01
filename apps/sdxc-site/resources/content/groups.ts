@@ -146,6 +146,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"database-middleware",
 			"cache",
 			"workers-cache",
+			"load-once",
 			"search",
 			"facets",
 			"session-storage-kv",

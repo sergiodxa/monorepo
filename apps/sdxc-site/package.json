@@ -42,6 +42,7 @@
 		"@sdxc/json-schema": "workspace:*",
 		"@sdxc/kit": "workspace:*",
 		"@sdxc/lazy-route": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/mail": "workspace:*",
 		"@sdxc/markdown": "workspace:*",

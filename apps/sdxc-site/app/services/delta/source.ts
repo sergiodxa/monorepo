@@ -9,9 +9,11 @@
 
 import type { FilePatch, Hunk } from "@sdxc/diff";
 import type { Line } from "@sdxc/highlight";
+import type { LoadOnce } from "@sdxc/load-once";
 
 import { parseHunks, parsePatch } from "@sdxc/diff";
 import { tokenizeLines } from "@sdxc/highlight";
+import { loadOnce } from "@sdxc/load-once";
 
 import { unapplyHunks } from "./hunks";
 
@@ -163,7 +165,7 @@ const DOCUMENTS: Record<string, () => Promise<unknown>> =
 		: {};
 
 /** Each document once loaded, per isolate. */
-let loaded = new Map<string, Promise<unknown>>();
+let loaded = new Map<string, LoadOnce<unknown>>();
 
 /**
  * Loads one generated document. A missing document, as before the extractor first runs,
@@ -173,15 +175,14 @@ function load<Name extends keyof DeltaDocuments>(
 	name: Name,
 	fallback: DeltaDocuments[Name],
 ): Promise<DeltaDocuments[Name]> {
-	let cached = loaded.get(name);
-	if (cached !== undefined) return cached as Promise<DeltaDocuments[Name]>;
-	let importer = DOCUMENTS[`../../../resources/generated/delta/${name}.json`];
-	let promise =
-		importer === undefined
-			? Promise.resolve(fallback)
-			: (importer() as Promise<DeltaDocuments[Name]>);
-	loaded.set(name, promise);
-	return promise;
+	let document = loaded.get(name);
+	if (document === undefined) {
+		document = loadOnce(
+			DOCUMENTS[`../../../resources/generated/delta/${name}.json`] ?? (() => fallback),
+		);
+		loaded.set(name, document);
+	}
+	return document() as Promise<DeltaDocuments[Name]>;
 }
 
 /** The pinned tree; empty before the extractor has run. */
@@ -265,17 +266,16 @@ export function isFullCommit(commit: DeltaCommit | DeltaCommitMeta): commit is D
 }
 
 /** Every commit by sha: the history and the cited ones, built once per isolate. */
-let commitIndex: Promise<Map<string, DeltaCommit | DeltaCommitMeta>> | undefined;
+const commitIndex = loadOnce(async () => {
+	let history = await readHistory();
+	return new Map<string, DeltaCommit | DeltaCommitMeta>(
+		[...history.cited, ...history.commits].map((commit) => [commit.sha, commit]),
+	);
+});
 
 /** Every commit Delta knows by its full sha, for blame and file rows to name. */
 export function commitsBySha(): Promise<Map<string, DeltaCommit | DeltaCommitMeta>> {
-	commitIndex ??= readHistory().then(
-		(history) =>
-			new Map<string, DeltaCommit | DeltaCommitMeta>(
-				[...history.cited, ...history.commits].map((commit) => [commit.sha, commit]),
-			),
-	);
-	return commitIndex;
+	return commitIndex();
 }
 
 /** The highlight grammar a path's extension names; an unknown extension draws plain. */
@@ -376,7 +376,7 @@ export async function fileHunks(sha: string, path: string): Promise<Hunk[] | und
 }
 
 /** Files as they were after a commit, keyed by `sha:path`. */
-let filesAt = new Map<string, Promise<string[] | undefined>>();
+let filesAt = new Map<string, LoadOnce<string[] | undefined>>();
 
 /**
  * A file's lines as they stood right after a commit in the history, rebuilt from the pinned
@@ -390,11 +390,12 @@ let filesAt = new Map<string, Promise<string[] | undefined>>();
  */
 export function fileLinesAt(sha: string, path: string): Promise<string[] | undefined> {
 	let key = `${sha}:${path}`;
-	let cached = filesAt.get(key);
-	if (cached !== undefined) return cached;
-	let promise = walkBack(sha, path);
-	filesAt.set(key, promise);
-	return promise;
+	let lines = filesAt.get(key);
+	if (lines === undefined) {
+		lines = loadOnce(() => walkBack(sha, path));
+		filesAt.set(key, lines);
+	}
+	return lines();
 }
 
 /** Walks a file back from the pinned commit to `sha`, as {@link fileLinesAt} answers. */

@@ -5,11 +5,11 @@ section:
     title: Data & billing
     order: 7
 order: 1
-lastUpdated: 2026-10-25
+lastUpdated: 2026-12-31
 outcomes:
     - "How to read through a Workers KV cache and keep a stale copy for outages"
     - "How to store whole responses at the edge with `@sdxc/workers-cache` and purge them by tag"
-    - "How to test both cache layers without a platform"
+    - "How to load a value once per instance and share it between requests"
 ---
 
 A Worker has two caches worth using, and they answer different questions. Workers KV holds
@@ -213,6 +213,35 @@ export default createAction(routes.publishRelease, async (ctx) => {
 
 `saveRelease` stands for your own write, answering the version it stored. When nobody is about to
 look, `ctx.cache.purgeLater(...tags)` runs the purge after the response instead.
+
+## Keep a value in memory
+
+Some values never change while the Worker runs: a parsed file, a module, a secret read from a
+store. Hold those in the instance's memory with [`@sdxc/load-once`](/pkg/load-once), and no request
+after the first pays for them:
+
+```bash
+npm add @sdxc/load-once
+```
+
+```typescript {% title="app/services/price-list.ts" %}
+import { loadOnce } from "@sdxc/load-once";
+
+export const priceList = loadOnce(async () => {
+	let { default: rows } = await import("./price-list.json");
+	return new Map(rows.map((row) => [row.sku, row.cents]));
+});
+```
+
+Call `await priceList()` wherever you need it. Requests arriving together share one load, and a load
+that fails is tried again by the next call.
+
+Use it instead of keeping the promise in a variable. On Cloudflare, a promise belongs to the request
+that created it. If that visitor leaves before it finishes, every later request waiting for it fails
+with "This promise was created by a request that has since ended". `loadOnce` starts another load
+instead.
+
+Each instance has its own memory, so keep values that must change everywhere at once in KV.
 
 ## Test both layers without a platform
 
