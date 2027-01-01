@@ -15,6 +15,8 @@ import { UNIQUE } from "../balance";
 import { usableIn } from "../gear";
 import { SPELLBOOK } from "../magic/spells";
 
+import type { Flown } from "./retorts";
+
 import { powerOfPiece, powerWith } from "./using";
 
 /** What the powers in use remember. */
@@ -62,6 +64,14 @@ export interface Feats {
 	copies: { left: number; time: number } | null;
 	/** The last element the character blocked, for the shield that holds it. */
 	element: MagicDamageType | null;
+	/** Seconds left to strike with the shield after a block. */
+	bash: number;
+	/** The force of the blows a shield keeps, in blows of a common foe. */
+	stored: number;
+	/** Seconds the ring of fire has been up. */
+	ringed: number;
+	/** The shield while it is out of the arm. */
+	flown: Flown | null;
 }
 
 /** What the powers remember of the character, which begins empty. */
@@ -89,6 +99,10 @@ export function featsOf(hero: Hero): Feats {
 		heads: null,
 		copies: null,
 		element: null,
+		bash: 0,
+		stored: 0,
+		ringed: 0,
+		flown: null,
 	};
 	return hero.feats;
 }

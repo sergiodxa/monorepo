@@ -1436,6 +1436,15 @@ export interface GameEvent extends Vector {
 		| "absorbed"
 		| "soothed"
 		| "poured"
+		/** What the shields that strike back do: one screams, one lights its ring, one strikes, one keeps a blow or lets them all go, one poisons, one shoots feathers and one leaves the arm. */
+		| "screamed"
+		| "kindled"
+		| "bashed"
+		| "stored"
+		| "unleashed"
+		| "envenomed"
+		| "feathered"
+		| "shield-thrown"
 		| "coins"
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
 		| "bound"

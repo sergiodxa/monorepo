@@ -1093,6 +1093,36 @@ export const UNIQUE = {
 	midas: { lasts: 1.6, coins: { from: 3, each: 0.4 } },
 	/** The power of the first swing after a well-timed block with the shield of Arthur, and the seconds there are for it. */
 	arthur: { power: 2, time: 4 },
+	/** How far Ochain hears a foe behind, in pixels, the share of its signal it lets pass, the power of the scream, the seconds it stuns for and those until the next one. */
+	ochain: { radius: 100, signal: 0.55, power: 1, stun: 1.1, rests: 6 },
+	/** Seconds the shield of Brynhild is up before its ring burns, how far it reaches, in pixels, and the seconds it burns for. */
+	brynhild: { waits: 0.15, radius: 40, burn: 1.2 },
+	/** The blow with the shield of Leonidas: seconds after a block there are for it, its power, its stamina, how far and how wide it reaches, and how it leaves whoever takes it. */
+	leonidas: { time: 1, power: 2, cost: 10, reach: 36, arc: 1.1, stun: 0.6, push: 1 },
+	/** The blows the shield of Atlas keeps, what a strong one counts for, and the wave that lets them go: its size, in pixels, and the power of each one kept. */
+	atlas: {
+		kind: "stones",
+		lasts: 0.5,
+		radius: 84,
+		share: 0.6,
+		stun: 0.5,
+		damage: "earth",
+		most: 5,
+		strong: 2,
+	},
+	/** The feathers each block with the wings of Stymphalus shoots: how long and how fast they fly, how wide, in pixels, and their share of a hit. */
+	stymphalus: {
+		kind: "feathers",
+		lasts: 0.45,
+		radius: 15,
+		speed: 300,
+		share: 0.7,
+		damage: "pierce",
+	},
+	/** The foes the pelta of Hippolyta goes for, how far from the character and how fast, in pixels, its share of a hit and the seconds it stuns for. */
+	hippolyta: { foes: 3, reach: 130, speed: 280, share: 0.9, stun: 0.3 },
+	/** Seconds the scales of the Hydra poison for, what each blow more of the same foe adds, the most, and how close the foe has to be, in pixels. */
+	hydra: { from: 2, each: 1, most: 7, reach: 46 },
 	/** The stamina each point of mana a spell lacks costs with the book of the nights. */
 	nights: 2.5,
 	/** How many foes more a bolt goes through with the orb of Morgana. */

@@ -215,13 +215,15 @@ export default {
 		panacea: "Every third well-timed block closes part of a wound.",
 		hebe: "You can drink potions behind it, twice as fast.",
 		/** The legendary shields that strike back. */
-		ochain: "Its power is still asleep.",
-		brynhild: "Its power is still asleep.",
-		leonidas: "Its power is still asleep.",
-		atlas: "Its power is still asleep.",
-		stymphalus: "Its power is still asleep.",
-		hippolyta: "Its power is still asleep.",
-		hydra: "Its power is still asleep.",
+		ochain: "Screams at a foe about to strike your back, stopping and hurting it.",
+		brynhild: "While it is up, a ring of fire burns whoever comes close.",
+		leonidas: "Right after a block, your attack button gives a strong blow with the shield.",
+		atlas:
+			"Keeps the force of the blows you block and lets it all go around you with a well-timed block.",
+		stymphalus: "Each block shoots bronze feathers ahead.",
+		hippolyta:
+			"A well-timed block sends the shield flying to three foes and back, and your guard stays up.",
+		hydra: "Poisons whoever hits it from up close, longer each time.",
 		/** The legendary shields that resist an element. */
 		salamander: "Its power is still asleep.",
 		snowflake: "Its power is still asleep.",

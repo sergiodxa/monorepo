@@ -55,6 +55,7 @@ import {
 import { stepRam } from "./named/mythic-shields";
 import { happen, powerOfPiece } from "./named/named";
 import { powerWith as powerInUse } from "./named/using";
+import { bashWith } from "./named/retorts";
 import { HOUNDED } from "./sets/balance";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
@@ -767,10 +768,18 @@ function beDragged({ hero, room }: Game, seconds: number): void {
 	if (hero.dragged.left <= 0 || hero.action.kind === "fallen") delete hero.dragged;
 }
 
+/** Spends the press of a weapon on a blow with the shield, when a block has just earned one. */
+function bash(game: Game, presses: Presses): void {
+	let guard = guardHand(game.progress.gear);
+	let hand = HANDS.find((one) => one !== guard && presses[one]);
+	if (guard !== null && hand !== undefined && bashWith(game, hand)) presses[hand] = false;
+}
+
 /** Advances the character by one step. */
 export function stepHero(game: Game, controls: Controls, presses: Presses, seconds: number): void {
 	let { hero } = game;
 	recover(game, seconds);
+	bash(game, presses);
 	remember(game, presses);
 	follow(game, controls, presses);
 	continueAction(game, controls, seconds);

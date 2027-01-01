@@ -186,7 +186,7 @@ export interface Answer {
 	/** Whether the character vanishes from sight, which shows and sounds around them. */
 	veils?: boolean;
 	/** What shows around the character. */
-	shows?: "absorbed";
+	shows?: "absorbed" | "feathered";
 	/** Whether whoever comes stands where the character is, as a copy they leave behind. */
 	isBehind?: boolean;
 	/** The foe that fell gets up on the side of the character, one of every few. */
@@ -326,12 +326,33 @@ export interface NamedPower {
 	foresees?: { foes: number; great: number; shots: number; radius: number };
 	/** The lunge that takes the place of the roll while the shield is up, which throws down whoever is in the way. */
 	rams?: { cost: number; time: number; speed: number; near: number; push: number; stun: number };
+	/** The blow with the shield the button of a weapon gives right after a block: seconds there are for it, its power, its stamina and whom it reaches. */
+	bash?: {
+		time: number;
+		power: number;
+		cost: number;
+		reach: number;
+		arc: number;
+		stun: number;
+		push: number;
+	};
+	/** Keeps the force of each blow blocked, more of a strong one and up to some, until a well-timed block lets it all go around. */
+	hoards?: Leaves & { most: number; strong: number };
+	/** Seconds whoever strikes the shield from up close is poisoned for, and what each blow more of the same foe adds. */
+	venom?: { from: number; each: number; most: number; reach: number };
+	/** The ring of fire around a raised shield: the seconds until it burns, how far it reaches and how long it burns for. */
+	ring?: { waits: number; radius: number; burn: number };
+	/** How a well-timed block sends the shield to some foes, one after another, and back. */
+	flies?: { foes: number; reach: number; speed: number; share: number; stun: number };
+	/** How the shield screams at a foe behind the character: from what share of its signal, how hard, and the seconds until it can again. */
+	screams?: { radius: number; signal: number; power: number; stun: number; rests: number };
 	/** What a throw gains by being held: the seconds it takes, and how much further and wider it goes by then. */
 	winds?: { seconds: number; range: number; wide: number };
 }
 
 const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
 const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
+const { stymphalus } = UNIQUE;
 const { dionysus, enkidu, etna, oberon, sigrdrifa, tathlum } = UNIQUE;
 
 /** A piece with a name that has a power by itself. */
@@ -550,13 +571,18 @@ export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	panacea: { on: { parry: { closes: UNIQUE.panacea } } },
 	hebe: { pours: UNIQUE.hebe },
 	/** The legendary shields that strike back. */
-	ochain: {},
-	brynhild: {},
-	leonidas: {},
-	atlas: {},
-	stymphalus: {},
-	hippolyta: {},
-	hydra: {},
+	ochain: { screams: UNIQUE.ochain },
+	brynhild: { ring: UNIQUE.brynhild },
+	leonidas: { bash: UNIQUE.leonidas },
+	atlas: { hoards: UNIQUE.atlas },
+	stymphalus: {
+		on: {
+			block: { leaves: stymphalus, shows: "feathered" },
+			parry: { leaves: stymphalus, shows: "feathered" },
+		},
+	},
+	hippolyta: { flies: UNIQUE.hippolyta },
+	hydra: { venom: UNIQUE.hydra },
 	/** The legendary shields that resist an element. */
 	salamander: {},
 	snowflake: {},

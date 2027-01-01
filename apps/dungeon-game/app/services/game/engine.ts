@@ -138,6 +138,7 @@ import { stepHeads } from "./named/heads";
 import { chillAround, withNamed } from "./named/named";
 import { purseOf } from "./named/purse";
 import { stepRavens } from "./named/ravens";
+import { stepRetorts } from "./named/retorts";
 import { stepThrown } from "./named/thrown";
 import { powerWith } from "./named/using";
 import { stepWorkings } from "./named/workings";
@@ -651,6 +652,7 @@ export class Game {
 		chillAround(this);
 		stepRavens(this, FIXED_STEP);
 		stepHeads(this, FIXED_STEP);
+		stepRetorts(this, FIXED_STEP);
 		if (this.hero.action.kind !== "fallen") {
 			stepAllies(this, FIXED_STEP);
 			for (let foe of this.room.foes) stepSign(this, foe);

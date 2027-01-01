@@ -8,7 +8,7 @@
 
 import type { Recipe } from "./recipe";
 
-import { chime, clang, noise, strike, thump } from "./recipe";
+import { chime, clang, cry, growl, noise, strike, thump } from "./recipe";
 
 /** Their recipes, each given the number of its variant to shift by. */
 export const everyday = {
@@ -87,6 +87,65 @@ export const everyday = {
 	immune: (v: number): Recipe => ({
 		blips: chime([65 + v, 59 + v], 0.08, 0.26, 0.55),
 		effects: [{ type: "reverb", size: 0.3, mix: 0.25 }],
+	}),
+	/** A shield that cries out: a throat of bronze that climbs and breaks, over everything else in the room. */
+	"shield-scream": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.02, decay: 0.5, gain: 0.7, from: -9, time: 0.16 }),
+				pitch: 84 + v,
+			},
+			{
+				instrument: growl({ attack: 0.02, decay: 0.42, gain: 0.45, from: -7, time: 0.14 }),
+				pitch: 60 + v,
+			},
+			{ instrument: clang(0.5, 0.35), pitch: 79 + v, at: 0.04 },
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
+	}),
+	"shield-ring": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: noise(0.06, 0.3, 0.7, {
+					type: "lowpass",
+					cutoff: 500 + v * 60,
+					envelope: 1900,
+				}),
+				pitch: 60,
+			},
+		],
+	}),
+	"shield-bash": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.16, 0.8, 9), pitch: 40 + v },
+			{ instrument: clang(0.24, 0.5), pitch: 67 + v },
+		],
+	}),
+	"shield-store": (v: number): Recipe => ({
+		blips: [{ instrument: thump(0.2, 0.5, 5), pitch: 45 + v }, ...chime([71 + v], 0, 0.3, 0.25)],
+	}),
+	"shield-release": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.5, 0.9, 12), pitch: 31 + v },
+			{ instrument: noise(0.002, 0.4, 0.8, { type: "lowpass", cutoff: 900 }), pitch: 60 },
+			...chime([71 + v, 76 + v, 83 + v], 0.05, 0.5, 0.25),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
+	}),
+	"shield-venom": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: noise(0.03, 0.24, 0.6, { type: "highpass", cutoff: 3200 + v * 200 }),
+				pitch: 60,
+			},
+		],
+	}),
+	"shield-feathers": (v: number): Recipe => ({
+		blips: [0, 0.035, 0.07].map((at, index) => ({
+			instrument: clang(0.07, 0.35),
+			pitch: 88 + v + index * 3,
+			at,
+		})),
 	}),
 	block: (v: number): Recipe => ({
 		blips: [

@@ -244,6 +244,31 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 9, paints: ["#b0f070", "#58c050", "#ffffff"], speed: 40, weight: -60 },
 	},
 	poured: { bits: { count: 9, paints: ["#ffa8c8", "#ffd048", "#fffbc8"], speed: 45, weight: -50 } },
+	screamed: {
+		bits: { count: 14, paints: ["#ffffff", "#ffdc50", "#c98a44"], speed: 150 },
+		ring: "#ffdc50",
+		shake: 2,
+	},
+	kindled: {
+		bits: { count: 10, paints: ["#ffe870", "#ff9030", "#e04828"], speed: 60, weight: -60 },
+	},
+	bashed: {
+		bits: { count: 14, paints: ["#ffffff", "#f4cf8c", "#d83840"], speed: 150 },
+		freeze: 0.06,
+		shake: 2,
+	},
+	stored: { bits: { count: 7, paints: ["#fff0a0", "#a8d8ff", "#4078d8"], speed: 40, weight: -50 } },
+	unleashed: {
+		bits: { count: 22, paints: ["#fff0a0", "#a8d8ff", "#98948c"], speed: 170 },
+		ring: "#a8d8ff",
+		freeze: 0.06,
+		shake: 3,
+	},
+	envenomed: {
+		bits: { count: 10, paints: ["#d8f098", "#90dc58", "#2c7c40"], speed: 60, weight: -30 },
+	},
+	feathered: { bits: { count: 6, paints: ["#ffe08c", "#f0b070", "#c07038"], speed: 90 } },
+	"shield-thrown": { bits: { count: 8, paints: ["#f4f0ff", "#a860d8", "#ffd850"], speed: 100 } },
 	dancing: { bits: { count: 8, paints: ["#ffe070", "#ff9cd0"], speed: 60, weight: -50 } },
 	bound: {
 		bits: { count: 9, paints: ["#c8f07c", "#5c9c3c", "#2c5428"], speed: 50 },

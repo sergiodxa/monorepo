@@ -77,6 +77,7 @@ import {
 	standsInView,
 } from "./places";
 import { drawGathered, drawRequestSigns } from "./requests";
+import { drawRetorts } from "./retorts";
 import { isApart, isWide, MARGIN } from "./scene";
 import { drawFury, drawGuard, drawLost, drawRavens } from "./set-signs";
 import { drawArrows, drawEffects } from "./spells";
@@ -310,6 +311,7 @@ export class Renderer {
 		drawInscribed(brush, scene);
 		drawPrimed(brush, scene);
 		drawReady(brush, scene);
+		drawRetorts(brush, scene);
 		drawWards(brush, scene);
 		drawGuard(brush, scene);
 		drawLost(brush, scene);

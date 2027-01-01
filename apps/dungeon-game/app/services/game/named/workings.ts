@@ -35,7 +35,10 @@ export type WorkingKind =
 	| "gust"
 	| "stones"
 	| "sparks"
-	| "gale";
+	| "gale"
+	| "feathers"
+	| "scream"
+	| "bash";
 
 /** The numbers of what a power leaves. */
 export interface Leaves {

@@ -150,6 +150,7 @@ import {
 	powerOfPiece,
 	stareAt,
 } from "./named/named";
+import { answerGuard } from "./named/retorts";
 import { powerWith as powerInUse } from "./named/using";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
@@ -319,12 +320,14 @@ function takeHit(game: Game, landed: Hit): Landed {
 			game.train("dexterity", 4);
 			hero.stamina = Math.min(effects.stamina, hero.stamina + effects.parryStamina);
 			noteStopped(game, hit, "parry");
+			answerGuard(game, hit, true);
 			game.emit("parried", hero);
 			return outcome.result;
 		case "blocked":
 			hero.breath = STAMINA.delay;
 			game.train("endurance", 6);
 			noteStopped(game, hit, "block");
+			answerGuard(game, hit, false);
 			game.emit("blocked", hero);
 			return outcome.result;
 	}

@@ -225,13 +225,15 @@ export default {
 		panacea: "Cada tercer bloqueo justo a tiempo te cierra una parte de una herida.",
 		hebe: "Podés tomar pociones detrás de ella, el doble de rápido.",
 		/** The legendary shields that strike back. */
-		ochain: "Su poder todavía duerme.",
-		brynhild: "Su poder todavía duerme.",
-		leonidas: "Su poder todavía duerme.",
-		atlas: "Su poder todavía duerme.",
-		stymphalus: "Su poder todavía duerme.",
-		hippolyta: "Su poder todavía duerme.",
-		hydra: "Su poder todavía duerme.",
+		ochain: "Le grita al enemigo que está por pegarte por la espalda: frena su golpe y lo lastima.",
+		brynhild: "Mientras está en alto, un anillo de fuego quema a quien se acerca.",
+		leonidas: "Justo después de bloquear, tu botón de ataque da un golpe fuerte con el escudo.",
+		atlas:
+			"Guarda la fuerza de los golpes que bloqueás y la suelta toda a tu alrededor con un bloqueo a tiempo.",
+		stymphalus: "Cada bloqueo dispara plumas de bronce hacia adelante.",
+		hippolyta:
+			"Un bloqueo a tiempo manda el escudo contra tres enemigos y vuelve, y tu guardia sigue en alto.",
+		hydra: "Envenena a quien lo golpea de cerca, cada vez por más tiempo.",
 		/** The legendary shields that resist an element. */
 		salamander: "Su poder todavía duerme.",
 		snowflake: "Su poder todavía duerme.",

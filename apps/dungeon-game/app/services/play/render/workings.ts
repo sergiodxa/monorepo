@@ -19,6 +19,7 @@ import { fillBitmap } from "../fill-bitmap";
 import type { Brush, Scene, Standing } from "./scene";
 
 import { drawRim, FLOOR } from "./marks";
+import { drawBash, drawFeathers, drawScream } from "./retorts";
 import { drawEffectAt } from "./studio";
 
 /** The seconds something on the floor takes to fade at its end. */
@@ -307,6 +308,12 @@ export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 				return { y, draw: () => drawWave(brush, working) };
 			case "gale":
 				return { y, draw: () => drawWave(brush, working, STEEL) };
+			case "feathers":
+				return { y, draw: () => drawFeathers(brush, working) };
+			case "scream":
+				return { y: y + 1, draw: () => drawScream(brush, working) };
+			case "bash":
+				return { y: y + 1, draw: () => drawBash(brush, working) };
 			case "blaze":
 				return { y: y + 1, draw: () => drawBlow(brush, "blow/burst", working) };
 			case "miasma":
@@ -369,8 +376,8 @@ export function drawNotes({ context }: Brush, { effects, game, time }: Scene): v
 
 /** Draws a glint that circles the character while a blow that is free or stronger waits to be used. */
 export function drawReady({ context }: Brush, { effects, game, time }: Scene): void {
-	let { countering, eased } = featsOf(game.hero);
-	let left = Math.max(eased, countering?.swing === undefined ? (countering?.left ?? 0) : 0);
+	let { bash, countering, eased } = featsOf(game.hero);
+	let left = Math.max(eased, bash, countering?.swing === undefined ? (countering?.left ?? 0) : 0);
 	if (left <= 0) return;
 	context.save();
 	context.globalAlpha = Math.min(1, left);

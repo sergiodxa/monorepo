@@ -34,7 +34,7 @@ export interface Wielded {
 interface Arming {
 	arms: Arms;
 	gear: Gear;
-	hero: Pick<Hero, "x" | "y" | "action" | "facing" | "guard" | "shield" | "mount">;
+	hero: Pick<Hero, "x" | "y" | "action" | "facing" | "guard" | "shield" | "mount" | "feats">;
 	stance: Stance;
 	/** Another look for the weapons, such as the light of an enchanted one. */
 	tone?: (picture: Picture) => Picture;
@@ -111,7 +111,8 @@ export function drawArms(
 ): void {
 	let hand = shieldHand(gear);
 	let shield = shieldPicture(arms, gear);
-	let at = hand === null || hero.shield <= 0 ? null : shieldPlace(hero, stance, hand);
+	let isOut = (hero.feats?.flown ?? null) !== null;
+	let at = hand === null || hero.shield <= 0 || isOut ? null : shieldPlace(hero, stance, hand);
 	if (shield !== null && at !== null && at.isFront === isFront) {
 		hold(brush, shield, {
 			x: hero.x + at.x,
