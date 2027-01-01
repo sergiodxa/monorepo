@@ -155,7 +155,7 @@ describe("Echo", () => {
 
 describe("Boom", () => {
 	/** The characters stands at 160, 165 in these fights. */
-	const HERO = { x: 160, y: 165 };
+	let HERO = { x: 160, y: 165 };
 
 	test("hurts and stuns every foe around, and nobody further", () => {
 		let at = [
@@ -207,7 +207,7 @@ describe("Boom", () => {
 });
 
 describe("Resonance", () => {
-	const TOGETHER = [
+	let TOGETHER = [
 		{ x: 140, y: 100 },
 		{ x: 160, y: 100 },
 		{ x: 180, y: 100 },
@@ -322,7 +322,7 @@ describe("Resonance", () => {
 });
 
 describe("the Celestial Llama", () => {
-	const { hooves } = ALLIES.llama;
+	let { hooves } = ALLIES.llama;
 
 	/** A llama that has risen, in front of a foe that stands still. */
 	function herd(level = 1): { ally: Ally; foe: Foe; game: Game } {

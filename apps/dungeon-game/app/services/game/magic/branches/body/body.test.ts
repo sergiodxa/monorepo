@@ -76,7 +76,7 @@ function suffer(game: Game, power: number, foe: Foe = firstFoe(game)) {
 
 describe("Far Fist", () => {
 	/** A foe across the room, further than any weapon but a bow reaches. */
-	const FAR = { x: 160, y: 60 };
+	let FAR = { x: 160, y: 60 };
 
 	test("reaches a foe across the room", () => {
 		let game = boxer("far-fist", { at: [FAR] });

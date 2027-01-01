@@ -131,7 +131,7 @@ describe("an order", () => {
 	}
 
 	/** A foe that has noticed nobody, across the room from the character. */
-	const FAR: Fighter = { species: "skeleton", at: { x: 60, y: 90 } };
+	let FAR: Fighter = { species: "skeleton", at: { x: 60, y: 90 } };
 
 	test.each(FIGHTERS)("takes the %s to a foe across the room", (kind) => {
 		let game = fight([kind], [FAR]);

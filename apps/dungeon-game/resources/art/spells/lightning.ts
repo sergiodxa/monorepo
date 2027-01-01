@@ -62,16 +62,16 @@ export function lightningBetween(from: Point, to: Point, step: number): Stroke[]
 }
 
 /** The spark: it flies, and it crackles on what it hits. */
-const spark = { flight, impact: crackle(10, 4, 22) };
+const SPARK = { flight, impact: crackle(10, 4, 22) };
 
 /** What the line of a chain leaves on each foe it reaches. The line itself is `lightningBetween`. */
-const chainLightning = { impact: crackle(15, 5, 20) };
+const CHAIN_LIGHTNING = { impact: crackle(15, 5, 20) };
 
 /** The storm: its clouds, the place a bolt will land on, the bolt, its burst and the charge it leaves. */
-const storm = { clouds, sign, flight: strike, impact: crackle(14, 4, 20), area: ground };
+const STORM = { clouds, sign, flight: strike, impact: crackle(14, 4, 20), area: ground };
 
 /** The being of thunder: bolts bring it, it crackles where it leaps from, and it goes out in sparks. */
-const thunderElemental = {
+const THUNDER_ELEMENTAL = {
 	rise: descends,
 	impact: crackle(12, 4, 22),
 	slam: crackle(28, 5, 20),
@@ -80,8 +80,8 @@ const thunderElemental = {
 
 /** What every spell of lightning shows. */
 export const LIGHTNING_ANIMATIONS = {
-	spark,
-	"chain-lightning": chainLightning,
-	storm,
-	"thunder-elemental": thunderElemental,
+	spark: SPARK,
+	"chain-lightning": CHAIN_LIGHTNING,
+	storm: STORM,
+	"thunder-elemental": THUNDER_ELEMENTAL,
 } as const;

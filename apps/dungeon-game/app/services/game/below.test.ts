@@ -242,7 +242,7 @@ describe("doors that shut", () => {
 
 describe("a shut door", () => {
 	/** The middle of the opening of each door, the way out through it, and the arrival from the room beyond it. */
-	const SIDES = [
+	let SIDES = [
 		["up", [160, 100], { x: 0, y: -1 }],
 		["down", [160, 140], { x: 0, y: 1 }],
 		["left", [50, 118], { x: -1, y: 0 }],

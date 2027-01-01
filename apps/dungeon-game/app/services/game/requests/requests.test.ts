@@ -548,7 +548,7 @@ describe("a save", () => {
 
 describe("whoever wants to be there for their own request", () => {
 	/** Ragnar, who asks about a foe and goes along to see it beaten. */
-	const OWN = requestOf(FOE, { from: "adventurer-1", floor: 2 });
+	let OWN = requestOf(FOE, { from: "adventurer-1", floor: 2 });
 
 	/** Somebody of the Guild with a contract for the next trip. */
 	function hired(who: GuildmateId): Contract {

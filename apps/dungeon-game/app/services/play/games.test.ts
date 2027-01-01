@@ -278,7 +278,7 @@ describe("a new game", () => {
 });
 
 describe("a game from a later version", () => {
-	const BUILD = Date.UTC(2026, 11, 27, 22, 0);
+	let BUILD = Date.UTC(2026, 11, 27, 22, 0);
 
 	/** A game saved by the version built that many minutes after the one of this page. */
 	function savedBy(minutes: number, seed: number): string {

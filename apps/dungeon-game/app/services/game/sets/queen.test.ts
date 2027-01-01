@@ -167,7 +167,7 @@ describe("her last head", () => {
 		);
 	}
 
-	const ORDER = [
+	let ORDER = [
 		"tiamat-red",
 		"tiamat-blue",
 		"tiamat-white",

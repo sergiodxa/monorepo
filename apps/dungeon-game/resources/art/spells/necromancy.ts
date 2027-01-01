@@ -16,13 +16,13 @@ import { rising } from "./necromancy/rising";
 import { SOUL } from "./necromancy/soul";
 
 /** The spell of the warrior. */
-const skeletonWarrior = { rise: rising(20), falls: BONES } as const;
+const SKELETON_WARRIOR = { rise: rising(20), falls: BONES } as const;
 
 /** The spell of the archer. */
-const skeletonArcher = { rise: rising(20), falls: BONES, impact: LANDING } as const;
+const SKELETON_ARCHER = { rise: rising(20), falls: BONES, impact: LANDING } as const;
 
 /** The spell of the mage. */
-const skeletonMage = {
+const SKELETON_MAGE = {
 	rise: rising(24),
 	falls: BONES,
 	flight: FLIGHT,
@@ -31,7 +31,7 @@ const skeletonMage = {
 } as const;
 
 /** The spell that raises a foe. */
-const raiseFallen = {
+const RAISE_FALLEN = {
 	rise: rising(26),
 	falls: LEAVING,
 	aura: SOUL,
@@ -41,8 +41,8 @@ const raiseFallen = {
 
 /** What every spell of necromancy shows. */
 export const NECROMANCY_ANIMATIONS = {
-	"skeleton-warrior": skeletonWarrior,
-	"skeleton-archer": skeletonArcher,
-	"skeleton-mage": skeletonMage,
-	"raise-fallen": raiseFallen,
+	"skeleton-warrior": SKELETON_WARRIOR,
+	"skeleton-archer": SKELETON_ARCHER,
+	"skeleton-mage": SKELETON_MAGE,
+	"raise-fallen": RAISE_FALLEN,
 } as const;
