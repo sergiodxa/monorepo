@@ -11,7 +11,7 @@ import type { Cache } from "@sdxc/cache";
 import type { Result } from "@sdxc/result";
 
 import * as s from "@remix-run/data-schema";
-import { failure, isFailure, isSuccess, success } from "@sdxc/result";
+import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type { RequestOptions } from "./request.js";
 
@@ -59,7 +59,7 @@ export interface BootstrapOptions {
 export class Bootstrap {
 	readonly #options: BootstrapOptions;
 	#table: BootstrapTable | undefined;
-	#loading: Promise<Result<BootstrapTable, RDAPError>> | undefined;
+	#loading: Promise<Result<Result<BootstrapTable, RDAPError>, Error>> | undefined;
 
 	/** @param options - The registry, its URL, the cache and the request bounds. */
 	constructor(options: BootstrapOptions) {
@@ -74,10 +74,21 @@ export class Bootstrap {
 	async table(): Promise<Result<BootstrapTable, RDAPError>> {
 		if (this.#table && this.#fresh(this.#table)) return success(this.#table);
 
-		this.#loading ??= this.#load().finally(() => {
-			this.#loading = undefined;
-		});
-		return this.#loading;
+		return await this.#shared();
+	}
+
+	/**
+	 * The load every caller waits for. Cloudflare Workers never settle a promise of a request
+	 * that ended, and reject whoever waits for it from another one, so a load left that way
+	 * makes room for a new one.
+	 */
+	async #shared(): Promise<Result<BootstrapTable, RDAPError>> {
+		let current = (this.#loading ??= wrap(() => this.#load()));
+		let waited = await wrap(() => current);
+		if (this.#loading === current) this.#loading = undefined;
+		if (isFailure(waited)) return await this.#shared();
+		if (isFailure(waited.data)) throw waited.data.error;
+		return waited.data.data;
 	}
 
 	get #key(): string {
