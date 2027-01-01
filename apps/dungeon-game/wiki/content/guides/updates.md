@@ -7,6 +7,13 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 1 January 2027, new shields
+
+**Added**
+
+- 24 shields with a name of their own: 6 mythic and 18 legendary, each with its own drawing, its power and its page in this wiki. Some strike back, some give you something for each block, some stand against an element, and the mythic ones do things no other shield does.
+- Shields come up more often among the pieces with a name: about one in seven of them is a shield now.
+
 ## 31 December 2026, no more black rooms
 
 **Fixed**

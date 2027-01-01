@@ -7,6 +7,13 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 1 de enero de 2027, escudos nuevos
+
+**Nuevo**
+
+- 24 escudos con nombre propio: 6 míticos y 18 legendarios, cada uno con su dibujo, su poder y su página en esta wiki. Unos devuelven los golpes, otros te dan algo por cada bloqueo, otros resisten un elemento, y los míticos hacen cosas que no hace ningún otro escudo.
+- Entre las piezas con nombre salen más escudos que antes: ahora más o menos una de cada siete es un escudo.
+
 ## 31 de diciembre de 2026, sin salas negras
 
 **Arreglado**
