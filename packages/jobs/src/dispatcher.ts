@@ -10,12 +10,13 @@
 
 import type { DurationInput } from "@sdxc/duration";
 import type { Logger } from "@sdxc/logger";
+import type { Result } from "@sdxc/result";
 import type { JSONValue } from "@sdxc/types";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 import { Schedule } from "@sdxc/cron";
 import { Log } from "@sdxc/logger";
-import { isFailure, unwrap } from "@sdxc/result";
+import { isFailure, isSuccess, unwrap, wrap } from "@sdxc/result";
 import { runWithTrace, startTrace, traceFields } from "@sdxc/trace-context";
 import { validate } from "@sdxc/validate";
 
@@ -213,7 +214,7 @@ export function createJobDispatcher<const Chain extends readonly AnyJobMiddlewar
 	 * its result, so a batch whose messages dispatch together shares one import instead
 	 * of racing several; a load that fails is dropped, leaving the next delivery to retry it.
 	 */
-	let resolved = new Map<string, Promise<RunnableJobHandler>>();
+	let resolved = new Map<string, Promise<Result<RunnableJobHandler, Error>>>();
 
 	/**
 	 * Opens the log one worker invocation is recorded in, carrying the worker's
@@ -241,18 +242,33 @@ export function createJobDispatcher<const Chain extends readonly AnyJobMiddlewar
 
 	/**
 	 * Loads a job's handler, once per isolate. The loader is awaited only after a
-	 * message has been matched and parsed, so nothing else pays for the module.
+	 * message has been matched and parsed, so nothing else pays for the module. A load whose
+	 * invocation ended halfway is started again: Cloudflare Workers reject whoever waits for it.
 	 * @param name The job whose handler is wanted.
 	 * @param load Its loader.
 	 */
-	function handlerFor(
+	async function handlerFor(
 		name: string,
 		load: LoadHandler | AnyJobHandler,
 	): Promise<RunnableJobHandler> {
-		let cached = resolved.get(name);
-		if (cached !== undefined) return cached;
+		let current = resolved.get(name) ?? loadHandler(load);
+		resolved.set(name, current);
 
-		let loading = (async () => {
+		let waited = await wrap(() => current);
+		if (isSuccess(waited) && isSuccess(waited.data)) return waited.data.data;
+		if (resolved.get(name) === current) resolved.delete(name);
+		if (isSuccess(waited) && isFailure(waited.data)) throw waited.data.error;
+		return await handlerFor(name, load);
+	}
+
+	/**
+	 * Imports a job's handler, reporting a failed import as a value.
+	 * @param load Its loader, or the handler itself.
+	 */
+	function loadHandler(
+		load: LoadHandler | AnyJobHandler,
+	): Promise<Result<RunnableJobHandler, Error>> {
+		return wrap(async () => {
 			let module = isHandler(load) ? load : await load();
 			let handler = isHandler(module) ? module : module.default;
 
@@ -262,14 +278,7 @@ export function createJobDispatcher<const Chain extends readonly AnyJobMiddlewar
 			 * every call below runs that chain first, which is what makes it so.
 			 */
 			return handler as unknown as RunnableJobHandler;
-		})().catch((error: unknown) => {
-			resolved.delete(name);
-			throw error;
 		});
-
-		resolved.set(name, loading);
-
-		return loading;
 	}
 
 	/**
