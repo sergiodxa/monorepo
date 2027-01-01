@@ -53,14 +53,21 @@ function invoke(argv: string[], cwd: string, options: InvokeOptions = {}) {
 	return invokeCLI(createSDXC(), ["scaffold", ...argv], { cwd, interactive: false, ...options });
 }
 
-/** Every file under `root`, relative to it, sorted, leaving out `node_modules`. */
+/**
+ * Every file under `root`, relative to it, sorted. `node_modules` is never entered: its links lead
+ * to workspace packages that link to each other, and Node follows them.
+ */
 async function files(root: string): Promise<string[]> {
-	let entries = await readdir(root, { recursive: true, withFileTypes: true });
-	return entries
-		.filter((entry) => entry.isFile())
-		.map((entry) => join(entry.parentPath, entry.name).slice(root.length + 1))
-		.filter((path) => !path.startsWith("node_modules/"))
-		.sort();
+	let entries = await readdir(root, { withFileTypes: true });
+	let found = await Promise.all(
+		entries.map(async (entry) => {
+			if (entry.name === "node_modules") return [];
+			if (!entry.isDirectory()) return [entry.name];
+			let inside = await files(join(root, entry.name));
+			return inside.map((path) => join(entry.name, path));
+		}),
+	);
+	return found.flat().sort();
 }
 
 describe("scaffold", () => {
