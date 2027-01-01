@@ -32,7 +32,7 @@ import type { PinnedRepo } from "../seed/repos";
 import { commitHref, href, repoHref, runHref, shortSha } from "../data";
 import { DeltaMark, InitialsTile } from "../glyphs";
 import { COPY } from "../labels";
-import { nameOf } from "../seed/people";
+import { findPerson, nameOf } from "../seed/people";
 
 import { StateIcon } from "./ci-parts";
 
@@ -272,13 +272,17 @@ function Activity(handle: Handle<{ items: readonly ActivityItem[]; now: number; 
 								)}
 								<span mix={[raw({ minInlineSize: 0, display: "grid", gap: "0.125rem" })]}>
 									<span mix={[fg("neutral.muted")]}>
-										<a
-											href={href(`u/${item.actor}`)}
-											data-rmx-prefetch="intent"
-											mix={[weight("medium"), fg("neutral.emphasis")]}
-										>
-											{item.actor}
-										</a>{" "}
+										{findPerson(item.actor) === undefined ? (
+											<span mix={[weight("medium"), fg("neutral.emphasis")]}>{item.actor}</span>
+										) : (
+											<a
+												href={href(`u/${item.actor}`)}
+												data-rmx-prefetch="intent"
+												mix={[weight("medium"), fg("neutral.emphasis")]}
+											>
+												{item.actor}
+											</a>
+										)}{" "}
 										{item.verb}
 									</span>
 									<a
