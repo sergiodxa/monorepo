@@ -9,6 +9,8 @@
 import { createLogger } from "@sdxc/logger";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import { DEMO_SHED_LIMIT, resetDemoShed, shedDemoRequest } from "~/app/http/middleware/demo-shed";
+
 /** The records the cron's logger wrote during the current test. */
 let records: Record<string, unknown>[] = [];
 
@@ -25,6 +27,7 @@ let { default: worker } = await import("./worker");
 beforeEach(() => {
 	records = [];
 	refreshSponsors.mockClear();
+	resetDemoShed();
 });
 
 describe("scheduled", () => {
@@ -45,5 +48,21 @@ describe("scheduled", () => {
 
 		expect(refreshSponsors).toHaveBeenCalledWith(expect.anything(), "token");
 		expect(records[0]).toMatchObject({ kind: "cron", current: 0, past: 0 });
+	});
+});
+
+describe("fetch", () => {
+	test("refuses a demo request with 503 once this isolate is shedding, and still serves the site", async () => {
+		let now = Date.now();
+		for (let index = 0; index <= DEMO_SHED_LIMIT; index += 1) {
+			shedDemoRequest(new Request("https://sdxc.dev/showcase/wayfern/demo"), now);
+		}
+
+		let refused = await worker.fetch(new Request("https://sdxc.dev/showcase/wayfern/demo"));
+		expect(refused.status).toBe(503);
+		expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+
+		let home = await worker.fetch(new Request("https://sdxc.dev/llms.txt"));
+		expect(home.status).toBe(200);
 	});
 });
