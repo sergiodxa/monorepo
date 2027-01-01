@@ -12,6 +12,7 @@ import type { Result } from "@sdxc/result";
 import * as s from "@remix-run/data-schema";
 import { Base64Url } from "@sdxc/crypto";
 import { toMs } from "@sdxc/duration";
+import { loadOnce } from "@sdxc/load-once";
 import { follow, readText, release } from "@sdxc/outbound";
 import { failure, isFailure, success, wrap } from "@sdxc/result";
 
@@ -65,7 +66,8 @@ export class IssuerDirectory implements IssuerKeySource {
 	#timeout: DurationInput;
 	#defaultMaxAge: number;
 	#cached: { keys: readonly IssuerKey[]; expiresAt: number } | null = null;
-	#pending: Promise<Result<Result<readonly IssuerKey[], PrivacyPassError>, Error>> | null = null;
+	/** The fetch concurrent callers share; its keys stay in `#cached`, for as long as they are fresh. */
+	#load = loadOnce(() => this.#fetch(), { keep: () => false });
 
 	/** @param options - The issuer and how long to wait for and keep its directory */
 	constructor(options: IssuerDirectory.Options) {
@@ -90,21 +92,7 @@ export class IssuerDirectory implements IssuerKeySource {
 		if (this.#cached !== null && this.#cached.expiresAt > Date.now()) {
 			return success(this.#cached.keys);
 		}
-		return await this.#shared();
-	}
-
-	/**
-	 * The load every caller waits for. Cloudflare Workers never settle a promise of a request
-	 * that ended, and reject whoever waits for it from another one, so a load left that way
-	 * makes room for a new one.
-	 */
-	async #shared(): Promise<Result<readonly IssuerKey[], PrivacyPassError>> {
-		let current = (this.#pending ??= wrap(() => this.#fetch()));
-		let waited = await wrap(() => current);
-		if (this.#pending === current) this.#pending = null;
-		if (isFailure(waited)) return await this.#shared();
-		if (isFailure(waited.data)) throw waited.data.error;
-		return waited.data.data;
+		return await this.#load();
 	}
 
 	/** Drops the cached keys, so the next {@link IssuerDirectory.keys} call fetches again. */
