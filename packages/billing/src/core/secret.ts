@@ -8,9 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Result } from "@sdxc/result";
-
-import { isFailure, isSuccess, wrap } from "@sdxc/result";
+import { loadOnce } from "@sdxc/load-once";
 
 /** A credential given either directly or as a function resolving it on first use. */
 export type Secret = string | (() => string | Promise<string>);
@@ -20,7 +18,7 @@ export type Secret = string | (() => string | Promise<string>);
  * function form is called once however many calls await it, and a rejection is
  * not remembered, so a store that was briefly unavailable is asked again and
  * the instance can still bill later. A read whose request ended halfway is
- * asked again too, since Cloudflare Workers reject whoever waits for it.
+ * asked again too.
  *
  * @param secret - The credential as the caller configured it.
  * @returns A reader answering the credential, which rejects when a resolver does.
@@ -32,18 +30,7 @@ export type Secret = string | (() => string | Promise<string>);
 export function secretReader(secret: Secret): () => Promise<string> {
 	if (typeof secret === "string") return async () => secret;
 
-	let pending: Promise<Result<string, Error>> | undefined;
-
-	return async function read(): Promise<string> {
-		let current = (pending ??= wrap(async () => await secret()));
-		let waited = await wrap(() => current);
-
-		if (isSuccess(waited) && isSuccess(waited.data)) return waited.data.data;
-		if (pending === current) pending = undefined;
-		if (isSuccess(waited) && isFailure(waited.data)) throw waited.data.error;
-
-		return await read();
-	};
+	return loadOnce(secret);
 }
 
 /**
