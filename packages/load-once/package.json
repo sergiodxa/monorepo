@@ -1,0 +1,13 @@
+{
+	"name": "@sdxc/load-once",
+	"version": "0.0.1",
+	"description": "Load a value once and share it between requests, even when the one that started ends early",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	}
+}

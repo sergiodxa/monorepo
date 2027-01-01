@@ -58,8 +58,9 @@ async function loadMiniflare(): Promise<MiniflareModule> {
 }
 
 /**
- * Bundles `source` and serves it. Its imports resolve from `directory`, and a dynamic `import()`
- * stays a module of its own, loaded by the request that reaches it.
+ * Bundles `source` and serves it. Its imports resolve from `directory`, with the aliases of the
+ * nearest tsconfig, and a dynamic `import()` stays a module of its own, loaded by the request that
+ * reaches it.
  *
  * @param directory Where relative imports resolve from, usually `import.meta.dirname`.
  * @param source An ES module whose default export has a `fetch` handler.
@@ -76,8 +77,11 @@ export async function runWorker(
 		configFile: false,
 		logLevel: "silent",
 		root: directory,
-		resolve: { conditions: ["workerd", "worker", "module", "import", "default"] },
-		ssr: { noExternal: true, target: "webworker" },
+		resolve: {
+			conditions: ["workerd", "worker", "module", "import", "default"],
+			tsconfigPaths: true,
+		},
+		ssr: { noExternal: true, target: "webworker", resolve: { mainFields: ["module", "main"] } },
 		plugins: [
 			{
 				name: ENTRY_ID,
@@ -93,7 +97,11 @@ export async function runWorker(
 			target: "esnext",
 			rolldownOptions: {
 				external: [/^cloudflare:/, /^node:/],
-				output: { entryFileNames: "index.js", chunkFileNames: "[name]-[hash].js" },
+				output: {
+					codeSplitting: true,
+					entryFileNames: "index.js",
+					chunkFileNames: "[name]-[hash].js",
+				},
 			},
 		},
 	});

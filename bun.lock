@@ -77,6 +77,7 @@
         "@sdxc/jwt": "workspace:*",
         "@sdxc/lazy-route": "workspace:*",
         "@sdxc/link-header": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/location": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/mail": "workspace:*",
@@ -579,6 +580,7 @@
         "@sdxc/json-schema": "workspace:*",
         "@sdxc/kit": "workspace:*",
         "@sdxc/lazy-route": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/mail": "workspace:*",
         "@sdxc/markdown": "workspace:*",
@@ -673,6 +675,7 @@
         "@sdxc/lazy-route": "workspace:*",
         "@sdxc/link-header": "workspace:*",
         "@sdxc/liquid": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/location": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/mail": "workspace:*",
@@ -816,6 +819,7 @@
         "@sdxc/idempotency": "workspace:*",
         "@sdxc/jwt": "workspace:*",
         "@sdxc/link-header": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/location": "workspace:*",
         "@sdxc/merge-patch": "workspace:*",
         "@sdxc/problem": "workspace:*",
@@ -923,6 +927,7 @@
         "@sdxc/crypto": "workspace:*",
         "@sdxc/dates": "workspace:*",
         "@sdxc/iife": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
@@ -1580,6 +1585,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@sdxc/iife": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/types": "workspace:*",
@@ -1989,6 +1995,7 @@
       "dependencies": {
         "@sdxc/cron": "workspace:*",
         "@sdxc/duration": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/trace-context": "workspace:*",
@@ -2325,6 +2332,9 @@
     "packages/lazy-route": {
       "name": "@sdxc/lazy-route",
       "version": "0.0.1",
+      "dependencies": {
+        "@sdxc/load-once": "workspace:*",
+      },
       "devDependencies": {
         "@remix-run/fetch-router": "1.1.1",
       },
@@ -2359,6 +2369,10 @@
         "@remix-run/component": "^1.5.0",
       },
     },
+    "packages/load-once": {
+      "name": "@sdxc/load-once",
+      "version": "0.0.1",
+    },
     "packages/location": {
       "name": "@sdxc/location",
       "version": "0.0.1",
@@ -2392,6 +2406,7 @@
         "@sdxc/crypto": "workspace:*",
         "@sdxc/highlight": "workspace:*",
         "@sdxc/iife": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/markdown": "workspace:*",
         "@sdxc/result": "workspace:*",
@@ -2482,6 +2497,7 @@
       },
       "dependencies": {
         "@sdxc/json-schema": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/uuid": "workspace:*",
@@ -2900,6 +2916,7 @@
       "dependencies": {
         "@sdxc/crypto": "workspace:*",
         "@sdxc/duration": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
@@ -3030,6 +3047,7 @@
         "@sdxc/duration": "workspace:*",
         "@sdxc/http": "workspace:*",
         "@sdxc/jscontact": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
@@ -3383,6 +3401,7 @@
       "name": "@sdxc/threads",
       "version": "0.0.1",
       "dependencies": {
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/result": "workspace:*",
       },
       "devDependencies": {
@@ -3715,6 +3734,7 @@
         "@sdxc/http": "workspace:*",
         "@sdxc/i18n": "workspace:*",
         "@sdxc/liquid": "workspace:*",
+        "@sdxc/load-once": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/markdown": "workspace:*",
         "@sdxc/messageformat": "workspace:*",
@@ -4884,6 +4904,8 @@
     "@sdxc/link-header": ["@sdxc/link-header@workspace:packages/link-header"],
 
     "@sdxc/liquid": ["@sdxc/liquid@workspace:packages/liquid"],
+
+    "@sdxc/load-once": ["@sdxc/load-once@workspace:packages/load-once"],
 
     "@sdxc/location": ["@sdxc/location@workspace:packages/location"],
 

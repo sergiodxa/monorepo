@@ -355,6 +355,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/bytes](packages/bytes)                             | Typed byte size strings like "10 MB" or "10 MiB" converted to bytes                                            |
 | [@sdxc/natural-dates](packages/natural-dates)             | Find English date, time, duration and repeat phrases in text, resolved against a clock and a time zone         |
 | [@sdxc/iife](packages/iife)                               | Immediately invoke a callback where an expression is needed                                                    |
+| [@sdxc/load-once](packages/load-once)                     | Load a value once and share it between requests, even when the one that started ends early                     |
 | [@sdxc/money](packages/money)                             | Money in integer minor units: parse typed amounts, split, convert and format with Intl                         |
 | [@sdxc/random](packages/random)                           | Seeded and system random streams with integer, float, pick and shuffle draws, and resumable state              |
 | [@sdxc/bench](packages/bench)                             | Bundle-weight and HTTP latency budgets, and benchmarks against rival packages                                  |
