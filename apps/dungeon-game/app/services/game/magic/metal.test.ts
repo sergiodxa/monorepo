@@ -214,7 +214,7 @@ describe("a chain", () => {
 
 describe("a magnet", () => {
 	/** Foes around the place a magnet opens at. */
-	const AROUND: ReadonlyArray<Vector> = [
+	let AROUND: ReadonlyArray<Vector> = [
 		{ x: 160, y: 105 },
 		{ x: 200, y: 115 },
 		{ x: 125, y: 112 },

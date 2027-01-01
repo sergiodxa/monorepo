@@ -752,7 +752,7 @@ describe("a trained basic spell beside a new advanced one", () => {
 	] as const satisfies [SpellId, SpellId][];
 
 	/** The magic of somebody early in their first level, and of somebody in their second. */
-	const POINTS = { early: 200, later: 1200 } as const;
+	let POINTS = { early: 200, later: 1200 } as const;
 
 	/** Casts as somebody in a fight does, who keeps the button of a spell that goes on with it for a while. */
 	function use(arena: Arena, spell: SpellId): void {
@@ -806,10 +806,10 @@ describe("a trained basic spell beside a new advanced one", () => {
 	});
 
 	/** Healing is worth the wound it treats and chains catch one foe, so they hurt a group less than their rank. */
-	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing" && advanced !== "chains");
+	let FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing" && advanced !== "chains");
 
 	/** Those whose first cast already reaches a group. */
-	const WIDE = PAIRS.filter(([, advanced]) => advanced !== "chains");
+	let WIDE = PAIRS.filter(([, advanced]) => advanced !== "chains");
 
 	/** The life one cast takes from everyone, once it is over. */
 	function burst(spell: SpellId, level: number, foes: Foe[]): number {

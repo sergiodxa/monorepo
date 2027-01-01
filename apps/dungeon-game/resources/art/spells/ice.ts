@@ -18,13 +18,13 @@ import { rise } from "./ice/rise";
 import { shatter } from "./ice/shatter";
 
 /** The splinter: it flies, and it breaks on what it hits. */
-const shard = { flight, impact: shatter(12, 4, 18) };
+const SHARD = { flight, impact: shatter(12, 4, 18) };
 
 /** The storm of snow, at the size it starts with and at the one it grows to. */
-const blizzard = { area: blizzardOf(36), wide: blizzardOf(50) };
+const BLIZZARD = { area: blizzardOf(36), wide: blizzardOf(50) };
 
 /** The crystals: they rise, hold, crack just before the end and break, and may leave the floor frozen. */
-const icePrison = {
+const ICE_PRISON = {
 	rise,
 	hold,
 	cracks,
@@ -34,7 +34,7 @@ const icePrison = {
 };
 
 /** The being of ice: it rises between crystals, chills the floor around it and breaks. */
-const iceElemental = {
+const ICE_ELEMENTAL = {
 	rise: freezes,
 	aura: frost,
 	impact: shatter(16, 5, 18),
@@ -44,8 +44,8 @@ const iceElemental = {
 
 /** What every spell of ice shows. */
 export const ICE_ANIMATIONS = {
-	shard,
-	blizzard,
-	"ice-prison": icePrison,
-	"ice-elemental": iceElemental,
+	shard: SHARD,
+	blizzard: BLIZZARD,
+	"ice-prison": ICE_PRISON,
+	"ice-elemental": ICE_ELEMENTAL,
 } as const;

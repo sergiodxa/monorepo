@@ -74,7 +74,7 @@ describe("the turns", () => {
 	});
 
 	/** The first three turns of some playthroughs, as they were when there were only three wanderers. */
-	const BEFORE = {
+	let BEFORE = {
 		1: ["lantern-moth", "quarry-ram", "bellringer"],
 		5: ["lantern-moth", "bellringer", "quarry-ram"],
 		42: ["lantern-moth", "bellringer", "quarry-ram"],

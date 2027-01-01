@@ -107,7 +107,7 @@ describe("the orb of energy", () => {
 
 describe("the beam of energy", () => {
 	/** Foes one behind another in front of the character. */
-	const LINE: ReadonlyArray<Vector> = [
+	let LINE: ReadonlyArray<Vector> = [
 		{ x: 160, y: 130 },
 		{ x: 160, y: 100 },
 		{ x: 160, y: 70 },
@@ -279,7 +279,7 @@ describe("an overflow", () => {
 
 describe("the being of energy", () => {
 	/** A foe it can shoot for as long as a test needs. */
-	const TARGET: Vector = { x: 160, y: 90 };
+	let TARGET: Vector = { x: 160, y: 90 };
 
 	test("shoots on its own, and gives mana back only up to its limit", () => {
 		let game = mage("energy-spirit", [TARGET]);

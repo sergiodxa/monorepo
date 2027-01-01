@@ -58,7 +58,7 @@ test("every being is ancestral, takes a chant and is the only one of its kind", 
 });
 
 describe("the being of fire", () => {
-	const TRAIL = ALLIES["fire-elemental"].trail!;
+	let TRAIL = ALLIES["fire-elemental"].trail!;
 
 	test("leaves embers as it walks, which go out after a while", () => {
 		let game = createFight([]);
@@ -105,7 +105,7 @@ describe("the being of fire", () => {
 });
 
 describe("the being of ice", () => {
-	const CHILL = ALLIES["ice-elemental"].chill!;
+	let CHILL = ALLIES["ice-elemental"].chill!;
 
 	/** Whether a foe this far from it ends up slowed. */
 	function isSlowedAt(far: number, level = 1): boolean {
@@ -136,7 +136,7 @@ describe("the being of ice", () => {
 });
 
 describe("the being of thunder", () => {
-	const LEAPS = ALLIES["thunder-elemental"].leaps!;
+	let LEAPS = ALLIES["thunder-elemental"].leaps!;
 
 	/** How many leaps follow its first blow in a crowd that never falls, and the foes it hits. */
 	function crowd(level: number): { leaps: number; struck: number } {
@@ -173,7 +173,7 @@ describe("the being of thunder", () => {
 });
 
 describe("the being of air", () => {
-	const AIR = ALLIES["air-elemental"];
+	let AIR = ALLIES["air-elemental"];
 
 	/** A shot of a foe that flies down a column of the room. */
 	function shootDown(game: Game, x: number): Arrow {
@@ -233,7 +233,7 @@ describe("the being of air", () => {
 });
 
 describe("the being of light", () => {
-	const LIGHT = ALLIES["light-elemental"];
+	let LIGHT = ALLIES["light-elemental"];
 
 	/** The foe after a single flash of a being this far from it. */
 	function dazzled(level = 1): { lost: number; stunned: boolean } {
@@ -303,7 +303,7 @@ describe("the being of light", () => {
 });
 
 describe("the shadow", () => {
-	const STALKS = ALLIES.shadow.stalks!;
+	let STALKS = ALLIES.shadow.stalks!;
 
 	/** A fight with foes that stand still, a shadow on the other side of them, and nobody hurt yet. */
 	function ambush(xs: number[], level = 1): { ally: Ally; game: Game } {

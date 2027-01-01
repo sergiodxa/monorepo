@@ -633,8 +633,8 @@ describe("the group of Odin", () => {
 });
 
 describe("the way down of Loki", () => {
-	const START: Happening = { kind: "ventured" };
-	const THERE: Happening = { kind: "achieved" };
+	let START: Happening = { kind: "ventured" };
+	let THERE: Happening = { kind: "achieved" };
 
 	test("is won at the stairs with enough foes left behind, in one room or in several", () => {
 		let slips: Happening[] = [

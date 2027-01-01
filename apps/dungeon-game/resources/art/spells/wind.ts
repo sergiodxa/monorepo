@@ -17,16 +17,16 @@ import { impact } from "./wind/impact";
 import { whirl } from "./wind/whirl";
 
 /** The blade of wind: it flies, and it breaks into curls. */
-const gust = { flight, impact };
+const GUST = { flight, impact };
 
 /** The whirlwind, at the size it starts with and at the one it grows to. */
-const whirlwind = { area: whirl(42), wide: whirl(58) };
+const WHIRLWIND = { area: whirl(42), wide: whirl(58) };
 
 /** The hurricane around the character, and each of the gales that leave it. */
-const hurricane = { area: around46, gale };
+const HURRICANE = { area: around46, gale };
 
 /** The being of air: it comes down in a funnel, gathers foes, blows them away and scatters. */
-const airElemental = {
+const AIR_ELEMENTAL = {
 	rise: alights,
 	aura: gathering,
 	impact,
@@ -36,8 +36,8 @@ const airElemental = {
 
 /** What every spell of wind shows. */
 export const WIND_ANIMATIONS = {
-	gust,
-	whirlwind,
-	hurricane,
-	"air-elemental": airElemental,
+	gust: GUST,
+	whirlwind: WHIRLWIND,
+	hurricane: HURRICANE,
+	"air-elemental": AIR_ELEMENTAL,
 } as const;

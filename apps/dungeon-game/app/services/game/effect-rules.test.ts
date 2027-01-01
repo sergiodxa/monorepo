@@ -127,7 +127,7 @@ describe("a ring or an amulet", () => {
 
 describe("armor and shields", () => {
 	/** The body armor and the shield, each with an effect. */
-	const GUARDED = {
+	let GUARDED = {
 		body: { ...plainArmor("vest", "leather", "body"), ...having({ poison: 4, stamina: 5 }) },
 		left: { ...plainShield("shield", "wood"), ...having({ slow: 0.5 }) },
 	};

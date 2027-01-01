@@ -91,7 +91,7 @@ function drag({ room }: SpellWorld, zone: SpellZone, seconds: number): void {
 }
 
 /** Wind that pushes whoever it touches away from its middle. */
-const blowsAway: ZoneRules = { push: directionTo };
+const BLOWS_AWAY: ZoneRules = { push: directionTo };
 
 /** What the branch of wind does. */
 export const WIND: Crafts<"wind"> = {
@@ -104,12 +104,12 @@ export const WIND: Crafts<"wind"> = {
 	zones: {
 		whirlwind: { tend: drag },
 		hurricane: {
-			...blowsAway,
+			...BLOWS_AWAY,
 			stuns: true,
 			/** Goes with the character. */
 			tend: ({ hero }, zone) => void Object.assign(zone, { x: hero.x, y: hero.y }),
 		},
-		gale: blowsAway,
+		gale: BLOWS_AWAY,
 	},
 	falls: {},
 };

@@ -14,21 +14,21 @@ import { lit } from "./light/lit";
 import { mended } from "./light/mended";
 
 /** The ray: it flies, and it flashes where it lands. */
-const rayOfLight = { flight, impact };
+const RAY_OF_LIGHT = { flight, impact };
 
 /** The circle of the sanctuary, at the size it starts with and at the one it grows to. */
-const sanctuary = { area: lit(46), wide: lit(60) };
+const SANCTUARY = { area: lit(46), wide: lit(60) };
 
 /** The light that heals: how it opens, at its two sizes, and the sign of a wound it closed. */
-const healing = { impact: dawn(50, 7, 14), explosion: dawn(68, 7, 14), mended };
+const HEALING = { impact: dawn(50, 7, 14), explosion: dawn(68, 7, 14), mended };
 
 /** The being of light: a column brings it, its flash fills the room around it, and it goes out as a star. */
-const lightElemental = { rise: descent, impact, flash: dawn(58, 7, 16), falls: dawn(22, 6, 14) };
+const LIGHT_ELEMENTAL = { rise: descent, impact, flash: dawn(58, 7, 16), falls: dawn(22, 6, 14) };
 
 /** What every spell of light shows. */
 export const LIGHT_ANIMATIONS = {
-	"ray-of-light": rayOfLight,
-	sanctuary,
-	healing,
-	"light-elemental": lightElemental,
+	"ray-of-light": RAY_OF_LIGHT,
+	sanctuary: SANCTUARY,
+	healing: HEALING,
+	"light-elemental": LIGHT_ELEMENTAL,
 } as const;

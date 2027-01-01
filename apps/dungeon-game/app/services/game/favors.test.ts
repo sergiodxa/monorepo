@@ -271,7 +271,7 @@ describe("Odin", () => {
 
 describe("Loki", () => {
 	/** The ways a foe can have its mind on anybody but the character, or not. */
-	const WAYS = {
+	let WAYS = {
 		watching: () => undefined,
 		decoyed: (game: Game, foe: Foe) => {
 			let decoy = createAlly("decoy", { x: foe.x + 30, y: foe.y }, { life: 5 });

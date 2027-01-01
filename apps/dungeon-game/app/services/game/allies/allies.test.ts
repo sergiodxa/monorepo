@@ -165,7 +165,7 @@ describe("calling", () => {
 
 	describe("several elementals", () => {
 		/** The elementals of three spells. */
-		const THREE = ["golem", "fire-elemental", "ice-elemental"] as const;
+		let THREE = ["golem", "fire-elemental", "ice-elemental"] as const;
 
 		test("one comes beside another, and everybody stays", () => {
 			let game = withSpell("fire-elemental");

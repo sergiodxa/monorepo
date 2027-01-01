@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { EARTHQUAKE } from "~/app/services/game/magic/branches/earth/balance";
+import { EARTHQUAKE as QUAKE } from "~/app/services/game/magic/branches/earth/balance";
 
 import { broken } from "./earth/broken";
 import { cracked } from "./earth/cracked";
@@ -18,13 +18,13 @@ import { sign } from "./earth/sign";
 import { stones } from "./earth/stones";
 
 /** The stone: it flies, breaks, and later on bursts into splinters. */
-const rock = { flight, impact: broken(12, 5, 18), explosion: broken(28, 6, 16) };
+const ROCK = { flight, impact: broken(12, 5, 18), explosion: broken(28, 6, 16) };
 
 /** The spikes: the floor opens, and they rise and crumble. */
-const spikes = { sign, impact: rises };
+const SPIKES = { sign, impact: rises };
 
 /** The spell of the golem. */
-const golem = {
+const GOLEM = {
 	rise: EARTH_RISES,
 	falls: stones(26, 14),
 	slam: stones(40, 16),
@@ -32,16 +32,16 @@ const golem = {
 } as const;
 
 /** The earthquake: the ground that shakes at its two sizes, and what it leaves open. */
-const earthquake = {
-	area: shaking(EARTHQUAKE.radius),
-	wide: shaking(EARTHQUAKE.wider),
+const EARTHQUAKE = {
+	area: shaking(QUAKE.radius),
+	wide: shaking(QUAKE.wider),
 	cracks: cracked,
 };
 
 /** What every spell of earth shows. */
 export const EARTH_ANIMATIONS = {
-	rock,
-	spikes,
-	earthquake,
-	golem,
+	rock: ROCK,
+	spikes: SPIKES,
+	earthquake: EARTHQUAKE,
+	golem: GOLEM,
 } as const;

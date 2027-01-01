@@ -12,16 +12,21 @@ import { leaving } from "./nature/leaving";
 import { slam } from "./nature/slam";
 
 /** The spell of the wolf. */
-const wolf = { rise: coming(20), falls: leaving(18) } as const;
+const WOLF = { rise: coming(20), falls: leaving(18) } as const;
 
 /** The spell of the hawk. */
-const hawk = { rise: coming(17), falls: leaving(15) } as const;
+const HAWK = { rise: coming(17), falls: leaving(15) } as const;
 
 /** The spell of the bear. */
-const bear = { rise: coming(26), falls: leaving(26), slam: slam(38) } as const;
+const BEAR = { rise: coming(26), falls: leaving(26), slam: slam(38) } as const;
 
 /** The spell of the white stag, whose light on the others lasts for as long as it is near them. */
-const stag = { rise: coming(26), falls: leaving(26), gift: GIFT } as const;
+const STAG = { rise: coming(26), falls: leaving(26), gift: GIFT } as const;
 
 /** What every spell of nature shows. */
-export const NATURE_ANIMATIONS = { wolf, hawk, bear, "white-stag": stag } as const;
+export const NATURE_ANIMATIONS = {
+	wolf: WOLF,
+	hawk: HAWK,
+	bear: BEAR,
+	"white-stag": STAG,
+} as const;
