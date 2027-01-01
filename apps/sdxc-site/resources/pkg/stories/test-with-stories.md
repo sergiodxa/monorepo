@@ -8,7 +8,7 @@ order: 4
 lastUpdated: 2026-12-31
 outcomes:
     - "How to fail CI when a story stops rendering"
-    - "How to take pictures of a story from the command line"
+    - "How to take pictures of a story, and see every one a change reaches"
     - "How to assert on a story in a browser test"
 ---
 
@@ -59,25 +59,49 @@ the pictures it prints.
 
 An error or a warning the page logged is printed under its picture.
 
+## See what a change reaches
+
+```bash
+sdxc pkg stories diff main
+```
+
+This draws the stories of your working copy and of the commit your branch started from, and writes a
+page with each one that looks different, before and after. Use it after changing a shared component
+or a color, to see every view that moved. Pass the path of a view or a folder to compare only its
+stories.
+
+Both versions are drawn on your machine, with the clock stopped, so there are no pictures to commit.
+It is a report to read: it exits with `1` only when a story does not render.
+
+A story that looks different every time, such as one with random data, is left out by name:
+
+```tsx {% title="resources/components/invoice-list.stories.tsx" %}
+import type { SkipDiff } from "@sdxc/stories";
+
+export const skipDiff = ["random"] satisfies SkipDiff;
+```
+
 ## Assert on one story
 
 A story file is a plain module, so a test imports it. In a
 [browser test](https://vitest.dev/guide/browser/), mount the story and check what the reader sees:
 
 ```tsx {% title="resources/components/invoice-list.browser.test.tsx" %}
-import { render } from "remix/component/test";
-import { expect, onTestFinished, test } from "vitest";
+import { mountStory } from "@sdxc/stories/test";
+import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import stories from "~/resources/components/invoice-list.stories";
 
 test("marks an overdue invoice", async () => {
-	let { cleanup } = render(stories.overdue());
-	onTestFinished(cleanup);
+	mountStory(stories.overdue(), 390);
 
 	await expect.element(page.getByText("Overdue")).toBeVisible();
 });
 ```
+
+The second argument is the width of the box the story is in, and the box leaves the page when the
+test ends. A test does not read `.config/stories.tsx`, so import the stylesheets it needs.
 
 A misspelled story name is a type error, because `satisfies Stories` keeps the names you wrote.
 
@@ -87,6 +111,7 @@ A misspelled story name is a type error, because `satisfies Stories` keeps the n
 | ---------------------------------------- | ----------------------------------- |
 | That every story still renders           | `sdxc pkg stories check`            |
 | What a change looks like                 | `sdxc pkg stories screenshot`       |
+| Every view a change reaches              | `sdxc pkg stories diff main`        |
 | A component's behavior or layout         | its story, mounted in a browser     |
 | What the app saves, refuses or redirects | a test that goes through the router |
 
