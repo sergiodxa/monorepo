@@ -18,6 +18,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - **{{name title.new}}** always begins another game, and never asks you to lose one. When there is no room left, it tells you before you make your character.
 
+**Fixed**
+
+- In **{{name aids.title}}**, inside **{{name title.options}}**, the arrows and the gamepad move through the choices again, and going back takes you to the options.
+
 ## 1 January 2027, new shields
 
 **Added**

@@ -18,6 +18,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - **{{name title.new}}** siempre empieza otra partida y nunca te pide perder una. Si no queda lugar, te avisa antes de que crees tu personaje.
 
+**Arreglado**
+
+- En **{{name aids.title}}**, dentro de **{{name title.options}}**, las flechas y el mando vuelven a moverse por lo que podés elegir, y al volver quedás en las opciones.
+
 ## 1 de enero de 2027, escudos nuevos
 
 **Nuevo**

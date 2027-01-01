@@ -77,7 +77,6 @@ import { TouchControls } from "./touch-controls";
 /** Every screen, in the order they can cover each other: one that opens over another goes after it. */
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
-	AIDS_SCREEN,
 	STYLES_SCREEN,
 	PAUSE_SCREEN,
 	CHEATS_SCREEN,
@@ -89,6 +88,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	SETS_SCREEN,
 	MAP_SCREEN,
 	OPTIONS_SCREEN,
+	AIDS_SCREEN,
 	FILES_SCREEN,
 	GAMES_SCREEN,
 	SPELLS_SCREEN,
