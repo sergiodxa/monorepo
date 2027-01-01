@@ -7,7 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
+
 import { raw } from "@sdxc/u/general";
+
+import type { CSSStyles } from "../../utils/css-styles.js";
 
 /** Property an item states its own gap in; a row resets it so an outer item's gap stops there. */
 const INNER_GAP = "--ui-blog-inner-gap";
@@ -17,12 +21,12 @@ const INNER_GAP = "--ui-blog-inner-gap";
  *
  * @param gap A CSS length; an `em` resolves against the item's own font size.
  */
-export function innerGap(gap: string) {
+export function innerGap(gap: string): MixinDescriptor<Element, [styles: CSSStyles], ElementProps> {
 	return raw({ columnGap: gap, [INNER_GAP]: gap });
 }
 
 /** Starts a separated row, whose items have no gap of their own until they state one. */
-export function resetInnerGap() {
+export function resetInnerGap(): MixinDescriptor<Element, [styles: CSSStyles], ElementProps> {
 	return raw({ [INNER_GAP]: "0px" });
 }
 

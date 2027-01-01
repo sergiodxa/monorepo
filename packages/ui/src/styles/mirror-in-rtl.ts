@@ -7,8 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ElementProps, MixinDescriptor } from "@remix-run/component";
+
 import { raw } from "@sdxc/u/general";
 import { when } from "@sdxc/u/state";
+
+import type { CSSStyles } from "../utils/css-styles.js";
 
 /**
  * Flips its host left to right under `:dir(rtl)` through the standalone `scale` property. A
@@ -18,6 +22,10 @@ import { when } from "@sdxc/u/state";
  * @returns A `css()` mixin ready for the glyph's `mix` prop.
  * @example <ChevronRightIcon mix={[mirrorInRtl()]} />
  */
-export function mirrorInRtl<Node extends Element = Element>() {
+export function mirrorInRtl<Node extends Element = Element>(): MixinDescriptor<
+	Node,
+	[styles: CSSStyles],
+	ElementProps
+> {
 	return when<Node>("&:dir(rtl)", raw<Node>({ scale: "-1 1" }));
 }
