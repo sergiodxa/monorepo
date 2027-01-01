@@ -212,8 +212,9 @@ describe("Sidebar beside a page", () => {
 		let content = separator.parentElement!.getBoundingClientRect();
 		let line = separator.getBoundingClientRect();
 
+		let viewport = separator.parentElement!;
 		expect(line.left - content.left).toBe(16);
-		expect(content.right - line.right).toBe(16);
+		expect(content.left + viewport.clientWidth - line.right).toBe(16);
 	});
 });
 
