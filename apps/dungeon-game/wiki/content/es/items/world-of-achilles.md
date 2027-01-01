@@ -24,6 +24,8 @@ El Mundo de Aquiles es un [[Escudo|escudo]] que aprende un elemento. Guarda el �
 
 Volver a bloquear ese elemento no cuesta [[Aguante|aguante]]. Si uno de esos golpes te alcanza, te hiere como siempre, pero no te deja ningún efecto. Bloquear otro elemento reemplaza al primero.
 
+El elemento es aquello de lo que está hecho el golpe, aunque no te deje nada: un rayo, una ráfaga o un haz de luz también cuentan. Las telarañas y las sogas te hacen más lento, pero no son hielo. Cuatro elementos te pueden dejar algo:
+
 | Lo que deja el golpe | El elemento que guarda |
 | -------------------- | ---------------------- |
 | [[Fuego]]            | Fuego                  |

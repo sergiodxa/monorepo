@@ -24,6 +24,8 @@ The World of Achilles is a [[Shield]] that learns an element. It holds the last 
 
 Blocking that element again costs no [[Stamina]]. If one of those hits reaches you, it wounds as always, but it leaves nothing on you. Blocking another element takes the place of the first.
 
+The element is what the blow is made of, even when it leaves nothing: a bolt, a gust or a ray of light count too. Webs and ropes slow you, but they are not ice. Four elements can leave something on you:
+
 | What the hit leaves | The element it holds |
 | ------------------- | -------------------- |
 | [[Fire]]            | Fire                 |
