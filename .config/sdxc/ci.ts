@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { access } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { PackageManifest, Runner, Workspace } from "@sdxc/ci";
@@ -162,7 +162,19 @@ export function appDoctorCommand(root: string): string[] {
  * What a scoped run checks outside any workspace: the code, which imports packages and so can
  * break with any of them, and the documents, whose formatting no workspace's check reads.
  */
-const ROOT_CHECK_PATHS = ["test", "scripts", ".config", "docs", ".claude", "*.md"];
+const ROOT_CHECK_PATHS = ["test", "scripts", ".config", "docs", ".claude"];
+
+/**
+ * Root Markdown files, named one by one. `vp check` receives an argument list, so a `*.md`
+ * pattern reaches it as a literal path and the lint step finds nothing to read.
+ *
+ * @param root - The checkout root.
+ * @returns The Markdown file names in that folder.
+ */
+export async function rootMarkdown(root: string): Promise<string[]> {
+	let names = await readdir(root);
+	return names.filter((name) => name.endsWith(".md")).sort();
+}
 
 /**
  * The workspaces a run's static checks cover: every one, or the scoped ones with their
@@ -252,7 +264,14 @@ export default defineCI(async (ci) => {
 				return ci.step("Check", "bun run check", { cache: true });
 			}
 			let paths = scoped.map((ws) => ws.path);
-			return ci.step("Check", ["vp", "check", ...ROOT_CHECK_PATHS, ...paths], { cache: true });
+			return ci.step(
+				"Check",
+				async (step) => {
+					let markdown = await rootMarkdown(ci.root);
+					return await step.run(["vp", "check", ...ROOT_CHECK_PATHS, ...markdown, ...paths]);
+				},
+				{ cache: true },
+			);
 		},
 		() =>
 			ci.step(
