@@ -2421,6 +2421,7 @@
         "@remix-run/fetch-router": "1.1.1",
         "@sdxc/cli": "workspace:*",
         "@sdxc/jobs": "workspace:*",
+        "@sdxc/stories": "workspace:*",
       },
       "peerDependencies": {
         "@remix-run/component": "^1.5.0",

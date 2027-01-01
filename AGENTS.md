@@ -111,7 +111,7 @@ sdxc run db migrate --remote    # Apply migrations to production
 sdxc run db console             # SQL prompt over the local database
 sdxc run typegen                # Generate TypeScript types for Cloudflare Workers bindings
 sdxc run about                  # Print the app's name and the versions it runs on
-sdxc pkg stories                # Browse the workspace's *.stories.tsx (packages/ui and every app with views)
+sdxc pkg stories                # Browse the workspace's *.stories.tsx (packages/ui, packages/mail and every app with views)
 sdxc pkg stories screenshot <view.tsx> -w xs,1280 -s both
                                 # Write a picture of each story of a view, story, folder or the
                                 # whole workspace and print its path, to look at a change without

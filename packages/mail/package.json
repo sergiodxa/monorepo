@@ -17,6 +17,7 @@
 		"./unsubscribe": "./src/unsubscribe.ts"
 	},
 	"scripts": {
+		"stories": "bun --bun sdxc-stories",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -37,7 +38,8 @@
 		"@remix-run/data-schema": "1.0.2",
 		"@remix-run/fetch-router": "1.1.1",
 		"@sdxc/cli": "workspace:*",
-		"@sdxc/jobs": "workspace:*"
+		"@sdxc/jobs": "workspace:*",
+		"@sdxc/stories": "workspace:*"
 	},
 	"peerDependencies": {
 		"@remix-run/component": "^1.5.0",
