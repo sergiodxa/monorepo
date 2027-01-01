@@ -257,8 +257,9 @@ export default defineCI(async (ci) => {
 		},
 		() => {
 			/**
-			 * `vp check <paths>` formats, lints and type-checks only those paths, which is safe for a
-			 * scoped run; a full run keeps `bun check` so the whole tree stays one step.
+			 * `bunx vp check <paths>` formats, lints and type-checks only those paths, which is safe
+			 * for a scoped run. `bunx` finds the binary when CI has not put `node_modules/.bin` on
+			 * PATH. A full run keeps `bun check` so the whole tree stays one step.
 			 */
 			if (ci.scope === null) {
 				return ci.step("Check", "bun run check", { cache: true });
@@ -268,7 +269,14 @@ export default defineCI(async (ci) => {
 				"Check",
 				async (step) => {
 					let markdown = await rootMarkdown(ci.root);
-					return await step.run(["vp", "check", ...ROOT_CHECK_PATHS, ...markdown, ...paths]);
+					return await step.run([
+						"bunx",
+						"vp",
+						"check",
+						...ROOT_CHECK_PATHS,
+						...markdown,
+						...paths,
+					]);
 				},
 				{ cache: true },
 			);
