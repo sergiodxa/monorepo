@@ -31,10 +31,13 @@ machine, and reports the ones that look different.
 - **Only what can differ is drawn.** Each story is summed up as its HTML and every file its page can
   load. Two equal sums are one picture, so a browser opens for the rest alone.
 - **What moves by itself is held.** The clock stops at one moment on the server and in the page,
-  animations, videos and text cursors rest at their start, and a difference under 1% of a picture is
-  drawn again up to three times, since Chrome does not draw every pixel the same twice.
+  animations, videos and text cursors rest at their start, and a doubtful difference is drawn again:
+  every one when there are few, and up to three times one under 1% of its picture, since Chrome does
+  not draw every pixel the same twice.
 - **A file leaves stories out** with `export const skipDiff`.
 - **It is a report.** It exits `0` whatever changed, and `1` only when a story does not render.
+- **CI runs it for each workspace with stories**, in a job of its own, against the pull request's
+  base or the commit `main` was at. The page and its pictures are an artifact of the job.
 - **Tests stay in test files.** A story holds no assertions; `mountStory` from `@sdxc/stories/test`
   mounts one in a browser test.
 
@@ -50,7 +53,8 @@ machine, and reports the ones that look different.
 
 - A change to the theme or to the config's CSS draws every story twice.
 - The first comparison with a version whose packages are not in Bun's cache has to download them.
-- A story whose file answers frames is drawn every time.
+- A story is drawn every time when its file has a frame that reads its address, as an island can ask
+  for any address.
 
 ### Neutral
 

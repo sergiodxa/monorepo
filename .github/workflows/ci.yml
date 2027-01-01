@@ -9,7 +9,7 @@ permissions:
   statuses: read
 
 env:
-  BUN_VERSION: 1.4.2
+  BUN_VERSION: 1.5.0
 
 defaults:
   run:
@@ -206,3 +206,73 @@ jobs:
         env:
           ENTRY: ${{ matrix.entry }}
         run: bun packages/kit/src/bin.ts ci --runner remote --only "Example secrets" --only "Tests/$ENTRY"
+
+  # One entry per workspace with a story, so a new one gets its own job without editing this file.
+  story-workspaces:
+    name: List workspaces with stories
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      workspaces: ${{ steps.list.outputs.workspaces }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: List them
+        id: list
+        run: echo "workspaces=$(git ls-files -- '*.stories.tsx' | cut -d/ -f1-2 | sort -u | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  # Draws the stories of this commit and of the one it is compared with, and reports the ones that
+  # look different (ADR-246). A change is never a failure; only a story that does not render is. The
+  # local script has no such step, so a signed-off commit gets its report too.
+  stories:
+    name: Stories diff (${{ matrix.workspace }})
+    needs: story-workspaces
+    if: github.event.action != 'closed' && needs.story-workspaces.outputs.workspaces != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: ${{ fromJSON(needs.story-workspaces.outputs.workspaces) }}
+
+    steps:
+      - *checkout
+      - *setup-bun
+      - *setup-socket-firewall
+
+      # The other version's packages are installed by the command itself, so the firewall wraps it
+      # too. The runner's own Chrome draws the pictures.
+      - *install-dependencies
+
+      - name: Compare stories
+        working-directory: ${{ matrix.workspace }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=origin/main
+          fi
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          sfw bun run stories diff "$BASE" --width xs,1280 --out stories-diff | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Name the report
+        if: always()
+        id: report
+        env:
+          WORKSPACE: ${{ matrix.workspace }}
+        run: echo "name=stories-diff-${WORKSPACE//\//-}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.report.outputs.name }}
+          path: ${{ matrix.workspace }}/stories-diff
+          if-no-files-found: ignore
+          retention-days: 14
