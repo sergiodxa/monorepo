@@ -28,6 +28,9 @@ interface Resolved {
 	handler: RequestHandler<AnyContext>;
 }
 
+/** How loading the module went, as a value, so a wait that rejects can only mean a lost load. */
+type Settled = { ok: true; value: unknown } | { ok: false; error: unknown };
+
 /**
  * Defers importing a route's module until the first request matches it, and reuses it
  * from then on. Pass the result wherever an action or a controller goes: it keeps the
@@ -42,11 +45,31 @@ export function lazy<module extends Loadable | { default: Loadable }>(
 	load: () => Promise<module>,
 	middleware: readonly FrontMiddleware[] = [],
 ): Loaded<module> {
-	let pending: Promise<unknown> | undefined;
+	let pending: Promise<Settled> | undefined;
 
-	function loaded(): Promise<unknown> {
-		pending ??= (async () => unwrap(await load()))();
-		return pending;
+	/** Runs the loader and reports how it went. */
+	async function settle(): Promise<Settled> {
+		try {
+			return { ok: true, value: unwrap(await load()) };
+		} catch (error) {
+			return { ok: false, error };
+		}
+	}
+
+	/**
+	 * The module every request waits for. Cloudflare Workers never settle a promise of a request
+	 * that ended, and reject whoever waits for it from another one, so a load left that way makes
+	 * room for a new one.
+	 */
+	async function loaded(): Promise<unknown> {
+		let current = (pending ??= settle());
+		let settled = await current.catch(() => null);
+		if (settled === null) {
+			if (pending === current) pending = undefined;
+			return await loaded();
+		}
+		if (!settled.ok) throw settled.error;
+		return settled.value;
 	}
 
 	let handlers = new Map<string, RequestHandler<AnyContext>>();
