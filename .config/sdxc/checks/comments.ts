@@ -32,8 +32,20 @@ interface Finding {
 	message: string;
 }
 
+/**
+ * Source that cannot cite an ADR, and cannot name or import an app, needs no parse. Skipping
+ * those modules keeps the monorepo scan inside the check's time limit.
+ */
+function mayFlag(file: string, source: string): boolean {
+	if (ADR.test(source)) return true;
+	let inPackage = file.startsWith("packages/") && !file.startsWith("packages/kit/templates/");
+	if (!inPackage) return false;
+	return APP_PATH.test(source) || source.includes("~/");
+}
+
 /** Each comment of `source` citing an ADR and, for a package, naming an app or importing one. */
 export function inspect(file: string, source: string): Finding[] {
+	if (!mayFlag(file, source)) return [];
 	let parsed = parseModule(file, source);
 	if (parsed === null) return [];
 	let inPackage = file.startsWith("packages/") && !file.startsWith("packages/kit/templates/");

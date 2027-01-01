@@ -21,6 +21,11 @@ describe("inspect", () => {
 		expect(inspect("apps/web/app/x.ts", 'export let TITLE = "ADR-012";\n')).toEqual([]);
 	});
 
+	test("leaves a module that cannot cite an ADR or name an app", () => {
+		expect(inspect("apps/web/app/x.ts", "export let RETRIES = 2;\n")).toEqual([]);
+		expect(inspect("packages/feed/src/a.ts", "export let RETRIES = 2;\n")).toEqual([]);
+	});
+
 	test("finds a package comment naming an app and an import from one", () => {
 		let source = [
 			"/** Lifted from apps/blog. */",
