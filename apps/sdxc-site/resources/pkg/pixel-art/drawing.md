@@ -5,7 +5,7 @@ section:
     title: Pixel art
     order: 1
 order: 1
-lastUpdated: 2026-12-31
+lastUpdated: 2027-01-01
 outcomes:
     - "How to draw with shapes, single pixels and rows of text"
     - "How to change the colors of a drawing with a palette"
@@ -100,6 +100,19 @@ export const HEART = Bitmap.parse(
 	},
 );
 ```
+
+## See it while you draw
+
+`render` draws what a file exports, whether it is a drawing or a function that makes one. With
+`--watch` it draws again each time you save, so keep the picture open beside your code:
+
+```bash
+sdxc pkg pixel-art render app/services/art/slime.ts -o slime.png --scale 16 --watch
+```
+
+Add `--palette red` to see it in other colors. A sprite can go to a `.gif`, and a font writes what you
+pass in `--text`. It needs [the sdxc command](/docs/getting-started/the-sdxc-command), and
+[Bun](https://bun.sh) when your files use import aliases such as `~/app`.
 
 ## Serve it as a PNG
 

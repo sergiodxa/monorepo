@@ -5,16 +5,15 @@ section:
     title: Pixel art
     order: 1
 order: 4
-lastUpdated: 2026-12-31
+lastUpdated: 2027-01-01
 outcomes:
     - "How to choose the colors of a photo, or use a palette of your own"
     - "When to mix two colors in a pattern, and when not to"
     - "How to answer the result as a PNG"
 ---
 
-Pixel art has few pixels and few colors. To turn a photo into it, you reduce both.
-[`@sdxc/image`](/pkg/image) makes the photo small and picks its colors, and
-[`@sdxc/pixel-art`](/pkg/pixel-art) redraws it as a `Bitmap` you can edit like any other.
+Pixel art has few pixels and few colors. `pixelate`, from [`@sdxc/pixel-art`](/pkg/pixel-art), reduces
+both in a photo, and answers a `Bitmap` you can edit like any other.
 
 ## Install the packages
 
@@ -24,40 +23,20 @@ npm add @sdxc/http @sdxc/image @sdxc/jpeg @sdxc/pixel-art @sdxc/png @sdxc/result
 
 ## Redraw it with its own colors
 
-`quantize` leaves the sixteen colors that suit the photo best. `Bitmap.from` without palettes keeps
-them all, and its `colors` is the list of them. The second call redraws the photo with that list:
+`pixelate` makes the photo small, chooses the colors that suit it best and redraws it with them:
 
-```typescript {% title="app/services/art/pixelate.ts" %}
-import type { DecodedImage, ImageError } from "@sdxc/image";
-import type { PixelArtError } from "@sdxc/pixel-art";
-import type { Result } from "@sdxc/result";
+```typescript {% title="app/services/art/portrait.ts" %}
+import type { DecodedImage } from "@sdxc/image";
 
-import { resize } from "@sdxc/image/resize";
-import { orient, quantize } from "@sdxc/image/transform";
-import { Bitmap } from "@sdxc/pixel-art";
-import { isFailure } from "@sdxc/result";
+import { pixelate } from "@sdxc/pixel-art/pixelate";
 
-export async function pixelate(
-	photo: DecodedImage,
-	{ colors = 16, width = 96 } = {},
-): Promise<Result<Bitmap, ImageError | PixelArtError>> {
-	let small = await resize(orient(photo), { width }).image();
-	if (isFailure(small)) return small;
-
-	let reduced = await quantize(small.data, { colors, dither: false }).image();
-	if (isFailure(reduced)) return reduced;
-	let palette = Bitmap.from(reduced.data);
-	if (isFailure(palette)) return palette;
-
-	return Bitmap.from(small.data, {
-		palettes: { default: palette.data.colors },
-		dither: true,
-	});
+export function portrait(photo: DecodedImage) {
+	return pixelate(photo, { width: 96, colors: 16, dither: true });
 }
 ```
 
-`orient` turns a phone photo the way it was taken. Each color is named by its hex, such as `"#86b43c"`,
-since nobody chose names for them.
+A phone photo comes out the way it was taken. Each color is named by its hex, such as `"#86b43c"`, since
+nobody chose names for them.
 
 ## Choose how it looks
 
@@ -68,12 +47,12 @@ since nobody chose names for them.
 
 ## Use a palette of your own
 
-With your own colors, skip `quantize`. Give them names, and TypeScript knows them afterwards:
+Pass `palettes` instead of `colors`. Give your colors names, and TypeScript knows them afterwards:
 
 ```typescript {% title="app/services/art/handheld.ts" %}
-import type { Image } from "@sdxc/image";
+import type { DecodedImage } from "@sdxc/image";
 
-import { Bitmap } from "@sdxc/pixel-art";
+import { pixelate } from "@sdxc/pixel-art/pixelate";
 
 const PALETTES = {
 	default: {
@@ -90,8 +69,8 @@ const PALETTES = {
 	},
 };
 
-export function handheld(small: Image) {
-	return Bitmap.from(small, { palettes: PALETTES, dither: true });
+export function handheld(photo: DecodedImage) {
+	return pixelate(photo, { width: 96, palettes: PALETTES, dither: true });
 }
 ```
 
@@ -114,7 +93,7 @@ import { isFailure } from "@sdxc/result";
 import { webp } from "@sdxc/webp";
 import { createAction } from "remix/router";
 
-import { pixelate } from "~/app/services/art/pixelate";
+import { portrait } from "~/app/services/art/portrait";
 import routes from "~/routes/web";
 
 const PHOTOS = new Images([jpeg, png, webp]);
@@ -124,7 +103,7 @@ export default createAction(routes.pixelate, async (ctx) => {
 	let upload = ctx.formData.get("photo");
 	if (!(upload instanceof File)) return unprocessableEntity("Choose a photo.");
 
-	let art = await pixelate(PHOTOS.decode(upload, { maxPixels: MAX_PIXELS }));
+	let art = await portrait(PHOTOS.decode(upload, { maxPixels: MAX_PIXELS }));
 	if (isFailure(art)) return unprocessableEntity(art.error.message);
 
 	return new Response(png.encode(art.data.scale(8).toImage()).stream(), {
@@ -135,32 +114,36 @@ export default createAction(routes.pixelate, async (ctx) => {
 
 A file that is no photo, or one over `maxPixels`, comes back as a failure with a message.
 
+## Try it from the terminal
+
+`import` turns a photo into the JSON of a bitmap, and `render` draws it, so you can compare sizes and
+colors before you write any code:
+
+```bash
+sdxc pkg pixel-art import photo.jpg -o photo.json --width 64 --colors 16 --dither
+sdxc pkg pixel-art render photo.json -o photo.png --scale 8
+```
+
 ## Test it
 
-A picture of two flat colors should come out with exactly those:
+A picture of black and white should come out with the two ends of the palette:
 
-```typescript {% title="app/services/art/pixelate.test.ts" %}
+```typescript {% title="app/services/art/handheld.test.ts" %}
 import { decoded } from "@sdxc/image";
 import { unwrap } from "@sdxc/result";
 import { expect, test } from "vitest";
 
-import { pixelate } from "~/app/services/art/pixelate";
+import { handheld } from "~/app/services/art/handheld";
 
-test("a flag keeps its two colors", async () => {
-	let data = new Uint8ClampedArray(200 * 100 * 4);
-	for (let at = 0; at < data.length; at += 4)
-		data.set(
-			at < data.length / 2 ? [200, 30, 40, 255] : [250, 250, 250, 255],
-			at,
-		);
+test("black and white take the ends of the palette", async () => {
+	let data = new Uint8ClampedArray(192 * 96 * 4).fill(255);
+	for (let at = 0; at < data.length / 2; at += 4) data.fill(0, at, at + 3);
 
-	let art = unwrap(
-		await pixelate(decoded({ width: 200, height: 100, data }), { width: 20 }),
-	);
+	let art = unwrap(await handheld(decoded({ width: 192, height: 96, data })));
 
-	expect([art.width, art.height]).toEqual([20, 10]);
-	expect(art.get(3, 1)).toBe("#c81e28");
-	expect(art.get(3, 8)).toBe("#fafafa");
+	expect([art.width, art.height]).toEqual([96, 48]);
+	expect(art.get(3, 1)).toBe("darkest");
+	expect(art.get(3, 46)).toBe("lightest");
 });
 ```
 

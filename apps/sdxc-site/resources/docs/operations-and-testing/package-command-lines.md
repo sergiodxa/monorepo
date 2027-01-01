@@ -5,7 +5,7 @@ section:
     title: Command lines
     order: 9.3
 order: 3
-lastUpdated: 2026-11-09
+lastUpdated: 2027-01-01
 outcomes:
     - "How to run any package's command line with `sdxc pkg`, without installing the package"
     - "How every package command line reads input, prints reports and exits, so scripts and CI can rely on it"
@@ -108,6 +108,7 @@ The step fails when a policy is missing, and the JSON report is there to read.
 | [`@sdxc/merge-patch`](/pkg/merge-patch)           | `sdxc pkg merge-patch`      | Apply and diff JSON Merge Patch documents                               |
 | [`@sdxc/openapi`](/pkg/openapi)                   | `sdxc pkg openapi`          | Check an OpenAPI document                                               |
 | [`@sdxc/openpgp`](/pkg/openpgp)                   | `sdxc pkg openpgp`          | Generate keys, sign, verify, inspect a key                              |
+| [`@sdxc/pixel-art`](/pkg/pixel-art)               | `sdxc pkg pixel-art`        | Draw pixel art from JSON or code, or turn an image into it              |
 | [`@sdxc/qr`](/pkg/qr)                             | `sdxc pkg qr`               | Encode text as a QR code, to SVG or PNG                                 |
 | [`@sdxc/rdap`](/pkg/rdap)                         | `sdxc pkg rdap`             | Look up a domain's registration, fail when it expires soon              |
 | [`@sdxc/robots`](/pkg/robots)                     | `sdxc pkg robots`           | Check a URL against robots.txt, parse a robots.txt                      |
