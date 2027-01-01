@@ -116,6 +116,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"lazy-route",
 	"link-header",
 	"liquid",
+	"load-once",
 	"location",
 	"logger",
 	"mail",
