@@ -338,4 +338,22 @@ describe("Diff markup", () => {
 			"<details open",
 		);
 	});
+
+	test("draws body in place of the hunk table", async () => {
+		let html = await body(
+			<Diff.File
+				path="a.ts"
+				status="modified"
+				additions={1}
+				deletions={1}
+				hunks={[change]}
+				body={<pre>plain patch</pre>}
+				labels={FILE_LABELS}
+			/>,
+		);
+
+		expect(html).toContain("<pre>plain patch</pre>");
+		expect(html).not.toContain('data-slot="diff-hunks"');
+		expect(html).not.toContain("let b = ");
+	});
 });

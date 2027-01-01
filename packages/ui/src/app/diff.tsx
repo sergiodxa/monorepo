@@ -252,6 +252,11 @@ export namespace Diff {
 		 * given, a file past `largeThreshold` renders collapsed and draws no row.
 		 */
 		load?: RemixNode;
+		/**
+		 * Markup drawn in the card's body in place of the hunk table, so a page can ship a
+		 * plain fallback and paint the lines in the browser.
+		 */
+		body?: RemixNode;
 		/** Changed lines past which the file counts as large. @default DEFAULT_LARGE_THRESHOLD */
 		largeThreshold?: number;
 		/** The card's strings, so it reads in any language. */
@@ -409,6 +414,7 @@ Diff.File = function DiffFile<T>(handle: Handle<Diff.FileProps<T>>) {
 		let {
 			additions,
 			binary,
+			body,
 			children,
 			chunkSize,
 			collapsed,
@@ -621,27 +627,28 @@ Diff.File = function DiffFile<T>(handle: Handle<Diff.FileProps<T>>) {
 						data-slot="diff-file-body"
 						mix={[borderEdge("block-start", { color: "neutral.border", width: 1, style: "solid" })]}
 					>
-						{fileBody({
-							additions,
-							binary,
-							chunkSize,
-							commentHref,
-							deletions,
-							expandHref,
-							fileId,
-							hunks,
-							labels,
-							language,
-							large,
-							lineHref,
-							load,
-							path,
-							renderThread,
-							threadAt,
-							threads,
-							tooLarge,
-							view,
-						})}
+						{body ??
+							fileBody({
+								additions,
+								binary,
+								chunkSize,
+								commentHref,
+								deletions,
+								expandHref,
+								fileId,
+								hunks,
+								labels,
+								language,
+								large,
+								lineHref,
+								load,
+								path,
+								renderThread,
+								threadAt,
+								threads,
+								tooLarge,
+								view,
+							})}
 					</div>
 				</details>
 			</section>
