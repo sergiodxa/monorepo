@@ -629,6 +629,9 @@ and the limits declared in `cloudflare.config.ts` must stay in step with the ada
 answer is logged and the request is allowed through: a limiter outage must not stop token
 issuance.
 
+A browser opening a page or sending a form asks for HTML, and reads a page that says to wait
+under the same status and `Retry-After`.
+
 ## KV Key Layout
 
 A deploy reads what the previous one wrote, so the keys and the stored JSON stay
