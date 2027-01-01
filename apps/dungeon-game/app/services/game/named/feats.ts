@@ -232,10 +232,5 @@ export function repay(game: Game): void {
 	game.emit("repaid", hero);
 }
 
-/** How many times faster the character drinks behind a raised shield, or null when they have to lower it. */
-export function pouring({ progress }: Game): number | null {
-	return powerWith(progress.gear, "pours");
-}
-
 /** The seconds a blow has to answer a well-timed block. */
 export const COUNTER_TIME = UNIQUE.arthur.time;

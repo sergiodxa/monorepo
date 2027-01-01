@@ -14,9 +14,9 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} a common one"
 ---
 
-This legendary piece is a [[Shield|shield]]. You can drink potions behind it, twice as fast.
+This legendary piece is a [[Shield|shield]]. You drink potions twice as fast.
 
-Hold it up while you drink and it goes on stopping hits, while the potion goes down {{fight.UNIQUE.hebe}} times as fast. It works with every potion. With any other shield you have to lower it to drink.
+It works with every potion for as long as you carry the shield. You still have to lower it to drink, so look for a safe moment.
 
 ## Its story
 

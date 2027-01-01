@@ -1148,8 +1148,8 @@ export const UNIQUE = {
 	 * that part is, and the most blocks that count of each foe.
 	 */
 	panacea: { every: 3, share: 1 / 3, each: 3 },
-	/** How many times faster a potion is drunk behind the Targe of Hebe. */
-	hebe: 2,
+	/** The share of its time a potion takes to drink with the Targe of Hebe. */
+	hebe: 0.5,
 	/** The mana each bolt of lightning blocked with the eye of Brontes gives. */
 	brontes: { mana: 4 },
 	/** The condition every piece in use recovers with each blow of earth blocked with the fragment of Troy. */

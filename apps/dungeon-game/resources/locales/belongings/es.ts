@@ -223,7 +223,7 @@ export default {
 		augustus: "Al bajarlo te devuelve aguante por cada golpe que paró.",
 		lake: "Bloquear el hechizo de un enemigo te da maná.",
 		panacea: "Cada tercer bloqueo justo a tiempo te cierra una parte de una herida.",
-		hebe: "Podés tomar pociones detrás de ella, el doble de rápido.",
+		hebe: "Tomás las pociones el doble de rápido.",
 		/** The legendary shields that strike back. */
 		ochain: "Le grita al enemigo que está por pegarte por la espalda: frena su golpe y lo lastima.",
 		brynhild: "Mientras está en alto, un anillo de fuego quema a quien se acerca.",

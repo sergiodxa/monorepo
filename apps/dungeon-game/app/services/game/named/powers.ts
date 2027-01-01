@@ -186,7 +186,7 @@ export interface Answer {
 	/** Whether the character vanishes from sight, which shows and sounds around them. */
 	veils?: boolean;
 	/** What shows around the character. */
-	shows?: "absorbed" | "feathered";
+	shows?: "absorbed" | "feathered" | "poured";
 	/** Whether whoever comes stands where the character is, as a copy they leave behind. */
 	isBehind?: boolean;
 	/** The foe that fell gets up on the side of the character, one of every few. */
@@ -216,6 +216,8 @@ export type Moment =
 	| "block"
 	/** A spell of a foe was stopped, just in time or not. */
 	| "spell-stopped"
+	/** The character began to drink a potion. */
+	| "drink"
 	| "evade"
 	/** A roll began with a foe awake close by. */
 	| "roll"
@@ -325,8 +327,6 @@ export interface NamedPower {
 	keepsPotion?: boolean;
 	/** What the shield gives back once lowered: the stamina for each blow it stopped, up to some of them. */
 	repays?: { each: number; most: number };
-	/** How many times faster a potion is drunk with the shield up, which stays up meanwhile. */
-	pours?: number;
 	/** Seconds whoever wounds the character owes it for. */
 	avenges?: number;
 	/** Whether blocking the last element blocked costs nothing, and what it leaves on the character does not hold. */
@@ -578,7 +578,7 @@ export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	augustus: { repays: UNIQUE.augustus },
 	lake: { on: { "spell-stopped": { mana: UNIQUE.lake, shows: "absorbed" } } },
 	panacea: { on: { parry: { closes: UNIQUE.panacea } } },
-	hebe: { pours: UNIQUE.hebe },
+	hebe: { effects: { drink: UNIQUE.hebe }, on: { drink: { shows: "poured" } } },
 	/** The legendary shields that strike back. */
 	ochain: { screams: UNIQUE.ochain },
 	brynhild: { ring: UNIQUE.brynhild },

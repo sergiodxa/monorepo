@@ -14,9 +14,9 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un [[Escudo|escudo]]. Podés tomar pociones detrás de ella, el doble de rápido.
+Esta pieza legendaria es un [[Escudo|escudo]]. Tomás las pociones el doble de rápido.
 
-Si la mantenés en alto mientras tomás, sigue parando golpes y la poción baja {{fight.UNIQUE.hebe}} veces más rápido. Funciona con todas las pociones. Con cualquier otro escudo tenés que bajarlo para tomar.
+Funciona con todas las pociones mientras lleves el escudo. Igual tenés que bajarlo para tomar, así que buscá un momento seguro.
 
 ## Su historia
 

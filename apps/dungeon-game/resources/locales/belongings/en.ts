@@ -213,7 +213,7 @@ export default {
 		augustus: "Lowering it gives you back stamina for each hit it stopped.",
 		lake: "Blocking a foe's spell gives you mana.",
 		panacea: "Every third well-timed block closes part of a wound.",
-		hebe: "You can drink potions behind it, twice as fast.",
+		hebe: "You drink potions twice as fast.",
 		/** The legendary shields that strike back. */
 		ochain: "Screams at a foe about to strike your back, stopping and hurting it.",
 		brynhild: "While it is up, a ring of fire burns whoever comes close.",

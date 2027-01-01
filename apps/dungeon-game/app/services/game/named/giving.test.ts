@@ -9,12 +9,12 @@
 import { describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
-import type { ArrowLook, Equipment, Foe, UniqueId } from "../types";
+import type { ArrowLook, Equipment, Foe, PotionKind, UniqueId } from "../types";
 
 import { run } from "../../../test/foes";
 import { pieceNamed, unnamed } from "../../../test/named";
 import { fight, guard, HERO } from "../../../test/named-fights";
-import { DRINK_TIME, UNIQUE } from "../balance";
+import { FIXED_STEP, UNIQUE } from "../balance";
 import { markPath } from "../foes/marks";
 import { blowOf } from "../last-blow";
 
@@ -188,45 +188,29 @@ describe("the Buckler of Panacea", () => {
 });
 
 describe("the Targe of Hebe", () => {
-	/** The seconds a potion takes, with the shield up or down. */
-	function drinking(piece: Equipment, left: boolean): { seconds: number; isUp: boolean } {
+	/** Drinks a potion with the button of the shield held all along. */
+	function drinking(piece: Equipment, selected: PotionKind) {
 		let { game } = fight(piece);
 		game.hero.wounds = 2;
-		game.progress.belt.potions = 2;
+		game.magic.mana = 0;
+		Object.assign(game.progress.belt, { potions: 2, mana: 2, stamina: 2, selected });
 		raise(game);
-		run(game, 0.02, { controls: { left, item: true } });
+		let happened = run(game, 0.02, { controls: { left: true, item: true } });
 		let isUp = game.hero.guard !== null;
 		let seconds = 0;
-		while (game.hero.wounds === 2 && seconds < 5) {
-			run(game, 0.05, { controls: { left } });
-			seconds += 0.05;
+		while (!happened.includes("drank") && seconds < 5) {
+			happened.push(...run(game, FIXED_STEP / 2, { controls: { left: true } }));
+			seconds += FIXED_STEP;
 		}
-		return { seconds, isUp };
+		return { isUp, seconds, shows: happened.includes("poured") };
 	}
 
-	test("a potion is drunk twice as fast behind it, which stays up", () => {
-		let [named, plain] = both("hebe", (piece) => drinking(piece, true));
-		expect(named.isUp).toBe(true);
-		expect(plain.isUp).toBe(false);
-		expect(named.seconds).toBeCloseTo(DRINK_TIME.potion / UNIQUE.hebe, 0.5);
-		expect(plain.seconds / named.seconds).toBeCloseTo(UNIQUE.hebe, 0);
-	});
-
-	test("changes nothing while it is down", () => {
-		let [named, plain] = both("hebe", (piece) => drinking(piece, false));
-		expect(named).toEqual(plain);
-	});
-
-	test("a blow it stops does not take the potion away", () => {
-		let { foe, game } = fight(pieceNamed("hebe"));
-		game.hero.wounds = 2;
-		game.progress.belt.potions = 2;
-		raise(game);
-		run(game, 0.2, { controls: { left: true, item: true } });
-		expect(game.hero.action.kind).toBe("drink");
-		blow(game, foe);
-		run(game, 1, { controls: { left: true } });
-		expect(game.hero.wounds).toBe(1);
-		expect(game.progress.belt.potions).toBe(1);
+	test("every potion is drunk in half the time, with the shield down as with any other", () => {
+		for (let potion of ["potion", "mana", "stamina"] as const) {
+			let [named, plain] = both("hebe", (piece) => drinking(piece, potion));
+			expect(named.seconds / plain.seconds, potion).toBeCloseTo(UNIQUE.hebe, 1);
+			expect([named.isUp, plain.isUp], potion).toEqual([false, false]);
+			expect([named.shows, plain.shows], potion).toEqual([true, false]);
+		}
 	});
 });
