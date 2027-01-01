@@ -19,6 +19,7 @@ import { powerOf } from "../../foes/state";
 import { blowOf } from "../../last-blow";
 import { move } from "../../movement";
 import { eased } from "../../named/named";
+import { resistanceTo } from "../../named/resists";
 import { groundAt } from "../../world/conditions";
 import { leave } from "../../world/leavings";
 
@@ -29,7 +30,9 @@ import { GLOOM } from "./wild-shadow";
 import { WAKE } from "./wild-water";
 
 /** Draws the character toward an elemental of air as it breathes in. */
-function breatheIn({ hero, room }: Game, foe: Foe, seconds: number): void {
+function breatheIn(game: Game, foe: Foe, seconds: number): void {
+	if (resistanceTo(game, "wind") !== null) return;
+	let { hero, room } = game;
 	let { action } = foe;
 	if (action.kind !== "windup" || action.move !== "gale") return;
 	let far = Math.hypot(foe.x - hero.x, foe.y - hero.y);
@@ -75,7 +78,7 @@ export const ELEMENTALS_CRAFT: StyleCraft = {
 			step(game, foe) {
 				let { hero } = game;
 				let isNear = Math.hypot(hero.x - foe.x, hero.y - foe.y) < COLD.reach;
-				if (isNear) sicken(hero, eased(game, { slow: COLD.slow }));
+				if (isNear) sicken(hero, eased(game, { slow: COLD.slow }, "ice"));
 				return false;
 			},
 		},

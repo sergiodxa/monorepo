@@ -225,13 +225,17 @@ export default {
 			"A well-timed block sends the shield flying to three foes and back, and your guard stays up.",
 		hydra: "Poisons whoever hits it from up close, longer each time.",
 		/** The legendary shields that resist an element. */
-		salamander: "Its power is still asleep.",
-		snowflake: "Its power is still asleep.",
-		brontes: "Its power is still asleep.",
-		nereus: "Its power is still asleep.",
-		aeolus: "Its power is still asleep.",
-		troy: "Its power is still asleep.",
-		duban: "Its power is still asleep.",
+		salamander: "Blocking fire costs you nothing and does not wear the shield. You never burn.",
+		snowflake:
+			"Blocking ice costs you nothing and does not wear the shield. The cold never slows you.",
+		brontes: "Blocking lightning costs you nothing, does not wear the shield and gives you mana.",
+		nereus:
+			"Blocking water costs you nothing and does not wear it. Water neither drags you nor slows you.",
+		aeolus:
+			"Blocking wind costs you nothing and does not wear the shield. Nothing pushes you away.",
+		troy: "Blocking earth costs you nothing, does not wear the shield and repairs a little everything you wear.",
+		duban:
+			"Blocking darkness or poison costs you nothing and does not wear it. Poison never takes hold of you.",
 	},
 	equip: "Equip",
 	/** The choice of a hand, and what is in each. */

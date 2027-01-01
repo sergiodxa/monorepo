@@ -182,6 +182,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	envenomed: ["shield-venom", 0.45],
 	feathered: ["shield-feathers", 0.5],
 	"shield-thrown": ["swing-chakram", 0.6],
+	withstood: ["ready", 0.3],
 	dancing: ["parry-short", 0.35],
 	coins: ["crystal", 0.5],
 	primed: ["ready", 0.35],

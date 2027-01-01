@@ -7,6 +7,7 @@
  */
 
 import type { DamageType } from "./damage";
+import type { BlowLook } from "./elements";
 import type { LastBlow } from "./last-blow";
 import type { Facing, Hand, Protection, Vector } from "./types";
 import type { HitEffects } from "./weapons/effects";
@@ -46,12 +47,14 @@ export interface Hit {
 	hand?: Hand;
 	/** The type of damage it does; without one it hurts every foe the same. */
 	damage?: DamageType;
+	/** What it looks like when it flies or opens on the floor, which tells the element of one on the character. */
+	look?: BlowLook;
 	/** What goes with it besides its power. */
 	effects?: HitEffects;
 	/** Whether a strong foe or a boss landed it, which costs more to block. */
 	strong?: boolean;
-	/** Whether it is a spell of a foe, for the shield that drinks them. */
-	isSpell?: boolean;
+	/** Whether it is what goes on hurting where a mark landed, which is the floor and no longer a spell. */
+	lingers?: boolean;
 	/** Who or what landed it on the character. */
 	by?: LastBlow;
 	/** Seconds its full charge was held standing still. */

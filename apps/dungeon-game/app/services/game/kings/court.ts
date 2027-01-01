@@ -221,7 +221,7 @@ const CHILLING_CRAFT: MonsterCraft = {
 	step(game, foe) {
 		let { hero } = game;
 		let isNear = Math.hypot(hero.x - foe.x, hero.y - foe.y) < CHILL.reach;
-		if (isNear) sicken(hero, eased(game, { slow: CHILL.slow }));
+		if (isNear) sicken(hero, eased(game, { slow: CHILL.slow }, "ice"));
 		return false;
 	},
 };

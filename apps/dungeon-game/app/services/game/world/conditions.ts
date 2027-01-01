@@ -75,7 +75,7 @@ export function changeAt(room: MaybeWorld, at: Vector): Change {
 export function conditionsAt(
 	room: MaybeWorld,
 	at: Vector,
-	{ isHeavy = false }: { isHeavy?: boolean } = {},
+	{ isHeavy = false, isDry = false }: { isHeavy?: boolean; isDry?: boolean } = {},
 ): Conditions {
 	let { world } = room;
 	if (world === undefined) return PLAIN;
@@ -86,7 +86,7 @@ export function conditionsAt(
 		sight:
 			(applies(world, "caves") ? 1 - RULES.dark * harshness : 1) *
 			(isIn(room, "shade", at) ? LEAVINGS.shade : 1),
-		speed: wade(room, at),
+		speed: wade(room, at, isDry),
 		cost: cost * (isHeavy && applies(world, "forge") ? 1 + RULES.heat * harshness : 1),
 		recovery: recovery * (applies(world, "frozen") ? 1 - RULES.cold * harshness : 1),
 		noise,
@@ -95,13 +95,15 @@ export function conditionsAt(
 	};
 }
 
-/** The share of its speed that a figure on foot keeps where it stands; what flies ignores it. */
-export function wade(room: MaybeWorld, at: Vector): number {
+/** The share of its speed that a figure on foot keeps where it stands; what flies ignores it, and so does the water for one that `isDry`. */
+export function wade(room: MaybeWorld, at: Vector, isDry = false): number {
 	if (room.world === undefined) return 1;
 	let { speed: walks = 1 } = changeAt(room, at);
 	let grabs = (kind: "ink" | "sprouts") => (isIn(room, kind, at) ? LEAVINGS[kind] : 1);
 	let speed = walks * grabs("sprouts") * grabs("ink");
-	return groundAt(room, at) === "~" ? speed * (1 - RULES.water.slow * room.world.harshness) : speed;
+	return groundAt(room, at) === "~" && !isDry
+		? speed * (1 - RULES.water.slow * room.world.harshness)
+		: speed;
 }
 
 /** The stamina a poisoned character loses each second in a room. */

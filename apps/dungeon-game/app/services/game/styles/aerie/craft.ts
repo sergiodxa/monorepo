@@ -14,6 +14,7 @@ import { directionTo, facingOf } from "../../combat";
 import { mindOf } from "../../foes/mind";
 import { statsOf } from "../../foes/state";
 import { move } from "../../movement";
+import { resistanceTo } from "../../named/resists";
 
 import type { Lane } from "./gusts";
 
@@ -31,7 +32,8 @@ export const AERIE_CRAFT: StyleCraft<Lane> = {
 		let way = wayOf(laid);
 		let by: Vector = { x: way.x * GUSTS.speed * seconds, y: way.y * GUSTS.speed * seconds };
 		let { allies, hero, room } = game;
-		if (isInLane(laid, hero) && hero.action.kind !== "fallen") move(room, hero, by);
+		let isHeld = hero.action.kind === "fallen" || resistanceTo(game, "wind") !== null;
+		if (isInLane(laid, hero) && !isHeld) move(room, hero, by);
 		for (let ally of allies) if (isInLane(laid, ally)) move(room, ally, by);
 		for (let foe of room.foes) {
 			if (mindOf(foe).hidden || statsOf(foe.species).speed === 0 || !isInLane(laid, foe)) continue;

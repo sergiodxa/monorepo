@@ -235,13 +235,15 @@ export default {
 			"Un bloqueo a tiempo manda el escudo contra tres enemigos y vuelve, y tu guardia sigue en alto.",
 		hydra: "Envenena a quien lo golpea de cerca, cada vez por más tiempo.",
 		/** The legendary shields that resist an element. */
-		salamander: "Su poder todavía duerme.",
-		snowflake: "Su poder todavía duerme.",
-		brontes: "Su poder todavía duerme.",
-		nereus: "Su poder todavía duerme.",
-		aeolus: "Su poder todavía duerme.",
-		troy: "Su poder todavía duerme.",
-		duban: "Su poder todavía duerme.",
+		salamander: "Bloquear el fuego no te cuesta nada ni gasta el escudo. Nunca te prendés fuego.",
+		snowflake: "Bloquear el hielo no te cuesta nada ni gasta el escudo. El frío nunca te frena.",
+		brontes: "Bloquear un rayo no te cuesta nada, no gasta el escudo y te da maná.",
+		nereus:
+			"Bloquear el agua no te cuesta nada ni gasta el escudo. El agua no te arrastra ni te frena.",
+		aeolus: "Bloquear el viento no te cuesta nada ni gasta el escudo. Nada te empuja.",
+		troy: "Bloquear la tierra no te cuesta nada, no gasta el escudo y repara un poco todo lo que llevás puesto.",
+		duban:
+			"Bloquear la oscuridad o el veneno no te cuesta nada ni lo gasta. El veneno nunca te hace efecto.",
 	},
 	equip: "Equipar",
 	/** The choice of a hand, and what is in each. */

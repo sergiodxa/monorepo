@@ -13,6 +13,7 @@ import { flies } from "../../foes/flight";
 import { mindOf } from "../../foes/mind";
 import { isAwake } from "../../foes/state";
 import { eased } from "../../named/named";
+import { resistanceTo } from "../../named/resists";
 
 import type { Pools } from "./pools";
 
@@ -28,7 +29,11 @@ export const REEF_CRAFT: StyleCraft<Pools> = {
 	/** Poisons whoever is in a pool for as long as they are and a moment more; one who waits asleep is let be. */
 	step(game, { laid }) {
 		let { hero, room } = game;
-		if (isPoisoned(laid, hero) && hero.action.kind !== "fallen") {
+		if (
+			isPoisoned(laid, hero) &&
+			hero.action.kind !== "fallen" &&
+			resistanceTo(game, "darkness") === null
+		) {
 			if (hero.poisoned <= 0) game.emit("spores", hero);
 			sicken(hero, eased(game, { poison: POOLS.poison }));
 		}

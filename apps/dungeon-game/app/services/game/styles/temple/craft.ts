@@ -50,6 +50,7 @@ export const TEMPLE_CRAFT: StyleCraft<Basin> = {
 			game,
 			{
 				damage: "blunt",
+				look: "wave",
 				direction: { x: 0, y: 1 },
 				power: FLOOD.power,
 				strong: false,

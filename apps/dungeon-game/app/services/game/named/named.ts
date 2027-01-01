@@ -7,7 +7,7 @@
  */
 
 import type { Ally } from "../allies/state";
-import type { DamageType } from "../damage";
+import type { DamageType, MagicDamageType } from "../damage";
 import type { Game } from "../engine";
 import type { GrowthEffects } from "../growth/effects";
 import type { Harm } from "../growth/types";
@@ -42,13 +42,23 @@ import { powerWith as mightWith } from "../weapons/hands";
 import { SAFE_GROUND } from "../world/groups";
 import { isLitRoom } from "../world/lit";
 
-import type { Answer, Around, Condition, FallenAs, Moment, NamedEdge, Scope } from "./powers";
+import type {
+	Answer,
+	Around,
+	Condition,
+	FallenAs,
+	Moment,
+	NamedEdge,
+	Resistance,
+	Scope,
+} from "./powers";
 import type { Leaves } from "./workings";
 
 import { closeWound, COUNTER_TIME, featsOf, isSecondArrow } from "./feats";
 import { petrifyAhead } from "./mythic-shields";
 import { noteCast } from "./purse";
 import { mark } from "./ravens";
+import { withstood } from "./resists";
 import { fling } from "./thrown";
 import { inUse, powerWith } from "./using";
 import { bind, leaveWorking } from "./workings";
@@ -685,9 +695,24 @@ export function guardReady({ hero, progress }: Game): number | null {
 	return powerWith(progress.gear, "guards");
 }
 
-/** What ails the character from a hit or a place, with the seconds the pieces in use leave of it. */
-export function eased({ progress }: Game, effects: HitEffects): HitEffects {
-	let share = inUse(progress.gear).reduce((left, { power }) => left * (power.ailing ?? 1), 1);
+/** Tells that a piece resisted a blow the character has blocked, and gives what it gives for it. */
+export function resisted(game: Game, { element, gives }: Resistance): void {
+	game.emit("withstood", game.hero, { damage: element });
+	if (gives?.mana !== undefined) game.magic.restore(gives.mana);
+	if (gives?.mends !== undefined) mendGear(game.progress.gear, gives.mends);
+}
+
+/**
+ * What ails the character from a hit or a place, with the seconds the pieces in use leave of it. Cold and water tell
+ * their `element`, since others slow and drag too.
+ */
+export function eased(
+	game: Game,
+	brought: HitEffects,
+	element: MagicDamageType | null = null,
+): HitEffects {
+	let effects = withstood(game, brought, element);
+	let share = inUse(game.progress.gear).reduce((left, { power }) => left * (power.ailing ?? 1), 1);
 	if (share === 1) return effects;
 	let { burn = 0, poison = 0, slow = 0 } = effects;
 	return { ...effects, burn: burn * share, poison: poison * share, slow: slow * share };

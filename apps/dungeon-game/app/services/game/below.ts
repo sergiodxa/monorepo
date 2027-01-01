@@ -45,6 +45,7 @@ import { getOff } from "./mounts/riding";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
 import { eased } from "./named/named";
+import { resistanceTo } from "./named/resists";
 import { eat, seatsOf } from "./neighborhood/feast";
 import { answerKeepsake, keepsakesIn, takeKeepsake } from "./neighborhood/keepsakes";
 import { dine, isHouse, visitPlace } from "./neighborhood/places";
@@ -95,7 +96,10 @@ export function clockOf(room: Room): number {
 
 /** What the place where the character stands changes for them. */
 export function conditionsOf({ hero, progress, room }: Game): Conditions {
-	return conditionsAt(room, hero, { isHeavy: isBurdened(progress.gear) });
+	return conditionsAt(room, hero, {
+		isHeavy: isBurdened(progress.gear),
+		isDry: resistanceTo({ hero, progress }, "water") !== null,
+	});
 }
 
 /** The people and places of the world that can be used here, besides the fixtures of the room. */
@@ -151,7 +155,7 @@ export function stepPlace(game: Game): void {
 	let to = from + FIXED_STEP;
 	CLOCKS.set(room, to);
 	let { poison } = conditionsOf(game);
-	if (poison > 0) {
+	if (poison > 0 && resistanceTo(game, "darkness") === null) {
 		if (hero.poisoned <= 0) game.emit("spores", hero);
 		sicken(hero, eased(game, { poison }), poisonDrain(room));
 	}

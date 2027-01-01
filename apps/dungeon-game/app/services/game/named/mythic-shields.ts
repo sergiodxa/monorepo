@@ -9,12 +9,10 @@
 import type { MagicDamageType } from "../damage";
 import type { Game } from "../engine";
 import type { Foe, HeroAction, Vector } from "../types";
-import type { HitEffects } from "../weapons/effects";
 
 import { quarryOf } from "../allies/state";
 import { PUSH } from "../balance";
 import { inArc } from "../combat";
-import { MAGIC_DAMAGE_TYPES } from "../damage";
 import { mindOf } from "../foes/mind";
 import { bulkOf, isBeaten, isUnseen } from "../foes/state";
 import { mirror } from "../foes/stone";
@@ -27,55 +25,15 @@ import { push, stun } from "../weapons/effects";
 import type { Answer } from "./powers";
 
 import { featsOf } from "./feats";
+import { heldElement } from "./resists";
 import { powerWith } from "./using";
 
-/** The element behind each thing a hit leaves on the character. The poison of the dungeon is of the dark. */
-const LEFT_BY = { burn: "fire", slow: "ice", soak: "water", poison: "darkness" } as const;
-
-/** What can stay on the character after a hit. */
-type Lasting = keyof typeof LEFT_BY;
-
-/** The part of a hit that tells its element. */
-interface Elemental {
-	damage?: string;
-	effects?: HitEffects;
-}
-
-/** The elements of a hit, by what it hurts with and by what it leaves; a plain blow has none. */
-function elementsOf({ damage, effects = {} }: Elemental): MagicDamageType[] {
-	let own = MAGIC_DAMAGE_TYPES.filter((type) => type === damage);
-	let left = (Object.keys(LEFT_BY) as Lasting[]).filter((name) => (effects[name] ?? 0) > 0);
-	return [...own, ...left.map((name) => LEFT_BY[name])];
-}
-
-/** The element the shield in use holds, or null while it holds none. */
-export function heldElement({ hero, progress }: Pick<Game, "hero" | "progress">) {
-	return powerWith(progress.gear, "holdsElement") === null ? null : featsOf(hero).element;
-}
-
-/** Whether a hit is of the element the shield holds. */
-export function isElementHeld(game: Game, hit: Elemental): boolean {
-	let held = heldElement(game);
-	return held !== null && elementsOf(hit).includes(held);
-}
-
 /** Has the shield take the element of a hit just blocked, in the place of the one it held. */
-export function holdElement(game: Game, hit: Elemental): void {
-	if (powerWith(game.progress.gear, "holdsElement") === null || isElementHeld(game, hit)) return;
-	let [element] = elementsOf(hit);
-	if (element === undefined) return;
+export function holdElement(game: Game, element: MagicDamageType | null): void {
+	if (element === null || powerWith(game.progress.gear, "holdsElement") === null) return;
+	if (heldElement(game) === element) return;
 	featsOf(game.hero).element = element;
 	game.emit("warded", game.hero);
-}
-
-/** What a hit leaves on the character without what comes from the element the shield holds. */
-export function withoutElement(game: Game, effects: HitEffects = {}): HitEffects {
-	let held = heldElement(game);
-	let kept = { ...effects };
-	for (let name of Object.keys(LEFT_BY) as Lasting[]) {
-		if (LEFT_BY[name] === held) delete kept[name];
-	}
-	return kept;
 }
 
 /** Has one of the copies of the shield stop a hit, which spends it, and answers whether there was one. */

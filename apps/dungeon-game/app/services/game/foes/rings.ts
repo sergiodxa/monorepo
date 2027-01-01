@@ -16,7 +16,7 @@ import { isInSight } from "../floor";
 
 import type { Mark, MarkKind } from "./mind";
 
-import { SPELL_MARKS, strike } from "./marks";
+import { strike } from "./marks";
 import { mindOf } from "./mind";
 import { powerOf } from "./state";
 import { strayBlow } from "./stray";
@@ -80,12 +80,8 @@ function spread(game: Game, foe: Foe, mark: Mark): void {
 		foe,
 	);
 	if (!covers(hero)) return;
-	let hit = {
-		power: mark.power,
-		direction: directionTo(mark, hero),
-		effects: mark.effects,
-		isSpell: SPELL_MARKS.has(mark.kind),
-	};
+	let { effects, kind: look, power } = mark;
+	let hit = { power, direction: directionTo(mark, hero), effects, look };
 	if (strike(game, foe, hit)) reached.add(hero);
 }
 

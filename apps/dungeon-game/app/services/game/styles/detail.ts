@@ -37,7 +37,10 @@ export function figuresOn({ allies, hero, room }: Game): Figure[] {
 }
 
 /** What a detail lands on whoever it reaches. */
-export interface DetailHit extends Pick<Hit, "damage" | "direction" | "effects" | "strong"> {
+export interface DetailHit extends Pick<
+	Hit,
+	"damage" | "direction" | "effects" | "look" | "strong"
+> {
 	/** Its power on the first floor; it grows as that of the traps does. */
 	power: number;
 }

@@ -7,6 +7,7 @@
  */
 
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
+import type { MagicDamageType } from "~/app/services/game/damage";
 import type { Game } from "~/app/services/game/engine";
 import type { FoeSpecies, GameEvent, GodId, PartKind } from "~/app/services/game/types";
 import type { Verdict } from "~/app/services/game/weaknesses";
@@ -269,6 +270,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	feathered: { bits: { count: 6, paints: ["#ffe08c", "#f0b070", "#c07038"], speed: 90 } },
 	"shield-thrown": { bits: { count: 8, paints: ["#f4f0ff", "#a860d8", "#ffd850"], speed: 100 } },
+	withstood: { bits: { count: 14, paints: ["#ffffff"], speed: 90, weight: -30 } },
 	dancing: { bits: { count: 8, paints: ["#ffe070", "#ff9cd0"], speed: 60, weight: -50 } },
 	bound: {
 		bits: { count: 9, paints: ["#c8f07c", "#5c9c3c", "#2c5428"], speed: 50 },
@@ -379,6 +381,24 @@ function colorOf({ color }: GameEvent): ReadonlyArray<string> | null {
 	return color === undefined ? null : TONES[color]!.slice(0, 2);
 }
 
+/** The light and the color of each element when a piece resists it. */
+const ELEMENT_PAINTS: Readonly<Record<MagicDamageType, readonly [string, string]>> = {
+	fire: ["#ffb030", "#f06818"],
+	ice: ["#ffffff", "#98e0ff"],
+	lightning: ["#ffe848", "#a8a4ff"],
+	wind: ["#f8fff4", "#40b890"],
+	earth: ["#f0d8a0", "#c89c60"],
+	light: ["#fffff0", "#ffe07c"],
+	darkness: ["#c890ff", "#78e858"],
+	water: ["#b8f0d0", "#28b8b0"],
+	energy: ["#ffffff", "#ff9cd0"],
+};
+
+/** What flies off the character as a piece resists an element: the colors of that element. */
+function resistedOf({ damage, kind }: GameEvent): ReadonlyArray<string> | null {
+	return kind !== "withstood" || damage === undefined ? null : ELEMENT_PAINTS[damage];
+}
+
 /** Whether an event is the everyday doing of a companion, which moves nothing but its own sparks. */
 function isOfCompanion({ kind, who }: GameEvent): boolean {
 	return who !== undefined && kind !== "team-blow";
@@ -436,7 +456,7 @@ export class Effects {
 			let own =
 				event.kind === "ally-hit" && event.ally
 					? bitsOf(event.ally)
-					: (sipOf(event) ?? colorOf(event));
+					: (sipOf(event) ?? colorOf(event) ?? resistedOf(event));
 			for (let index = 0; index < count; index++) {
 				let angle = Math.random() * Math.PI * 2;
 				let pace = speed * (0.3 + Math.random() * 0.7);

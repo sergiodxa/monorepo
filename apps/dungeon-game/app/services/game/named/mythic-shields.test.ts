@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { BlowLook } from "../elements";
 import type { Game } from "../engine";
 import type { Equipment, UniqueId } from "../types";
 import type { HitEffects } from "../weapons/effects";
@@ -20,7 +21,7 @@ import { mindOf } from "../foes/mind";
 import { isStone } from "../foes/stone";
 
 import { featsOf } from "./feats";
-import { heldElement } from "./mythic-shields";
+import { heldElement } from "./resists";
 
 /** The same fight with the shield and without its name. */
 function both<T>(unique: UniqueId, act: (piece: Equipment) => T): [T, T] {
@@ -34,11 +35,20 @@ const BACK = { power: 999, direction: { x: 0, y: -1 } } as const;
 const UP = { left: true } as const;
 
 /** Takes a hit with the shield already up, and answers the stamina and the condition it cost. */
-function blocked(game: Game, effects: HitEffects): { stamina: number; worn: number } {
+function blocked(
+	game: Game,
+	effects: HitEffects,
+	look?: BlowLook,
+): { stamina: number; worn: number } {
 	run(game, 0.6, { controls: UP });
 	game.hero.stamina = 60;
 	let condition = game.hero.shield;
-	game.strikeHero({ power: 1, direction: { x: 0, y: 1 }, effects });
+	game.strikeHero({
+		power: 1,
+		direction: { x: 0, y: 1 },
+		effects,
+		...(look === undefined ? {} : { look }),
+	});
 	return { stamina: 60 - game.hero.stamina, worn: condition - game.hero.shield };
 }
 
@@ -110,7 +120,12 @@ describe("the World of Achilles", () => {
 	test("blocking again the last element blocked costs nothing, until another one is blocked", () => {
 		let [named, plain] = both("world", (piece) => {
 			let { game } = fight(piece);
-			return [{ burn: 2 }, { burn: 2 }, { slow: 2 }, { burn: 2 }].map((one) => blocked(game, one));
+			return [
+				blocked(game, { burn: 2 }),
+				blocked(game, { burn: 2 }),
+				blocked(game, { slow: 2 }, "ice"),
+				blocked(game, { burn: 2 }),
+			];
 		});
 		expect(named[0]!.stamina).toBeGreaterThan(0);
 		expect(named[1]).toEqual({ stamina: 0, worn: 0 });
@@ -124,6 +139,28 @@ describe("the World of Achilles", () => {
 		blocked(game, { burn: 2 });
 		expect(blocked(game, {}).stamina).toBeGreaterThan(0);
 		expect(heldElement(game)).toBe("fire");
+	});
+
+	test("it holds what a shot is made of even when it leaves nothing", () => {
+		let { game } = fight(pieceNamed("world"));
+		blocked(game, {}, "energy");
+		expect(heldElement(game)).toBe("energy");
+		expect(blocked(game, {}, "energy")).toEqual({ stamina: 0, worn: 0 });
+	});
+
+	test("webs and ropes slow without being ice, so it takes nothing from them nor resists them", () => {
+		for (let look of ["web", "snare"] as const) {
+			let { game } = fight(pieceNamed("world"));
+			blocked(game, { slow: 2 }, look);
+			expect(heldElement(game), look).toBeNull();
+			blocked(game, { slow: 2 }, "ice");
+			expect(heldElement(game), look).toBe("ice");
+			expect(blocked(game, { slow: 2 }, look).stamina, look).toBeGreaterThan(0);
+			run(game, 0.1);
+			game.hero.safe = 0;
+			game.strikeHero({ ...BACK, effects: { slow: 2 }, look });
+			expect(game.hero.slowed, look).toBeGreaterThan(0);
+		}
 	});
 
 	test("what the element held leaves does not hold, and the rest does", () => {

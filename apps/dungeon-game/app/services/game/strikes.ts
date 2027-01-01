@@ -61,6 +61,7 @@ import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { learnFrom, leftToHero, noteTeamBlow, teamPower } from "./companions/blows";
 import { WEAPON_DAMAGE } from "./damage";
+import { elementOf, isSpell } from "./elements";
 import { dawn, ebb, harvest, isAnimal, plightOf, readMark, takeRoot, temper } from "./favors";
 import {
 	biteOf,
@@ -134,7 +135,7 @@ import { PRICK, TRAITS as MOUNT_TRAITS } from "./mounts/balance";
 import { riddenBy, scareMount } from "./mounts/riding";
 import { featsOf, isCounter } from "./named/feats";
 import { takeColor } from "./named/heads";
-import { holdElement, isCopied, isElementHeld, withoutElement } from "./named/mythic-shields";
+import { holdElement, isCopied } from "./named/mythic-shields";
 import {
 	alternates,
 	eased,
@@ -148,8 +149,10 @@ import {
 	payGold,
 	isCarved,
 	powerOfPiece,
+	resisted,
 	stareAt,
 } from "./named/named";
+import { resistanceTo } from "./named/resists";
 import { answerGuard } from "./named/retorts";
 import { powerWith as powerInUse } from "./named/using";
 import { fall, leaveItem } from "./pack";
@@ -247,12 +250,13 @@ export function strikeHero(game: Game, sent: Hit): Landed {
 }
 
 /** Tells the pieces in use that the guard stopped a hit, of whom, and whether it was a spell. */
-function noteStopped(game: Game, { by, isSpell }: Hit, how: "block" | "parry"): void {
+function noteStopped(game: Game, hit: Hit, how: "block" | "parry"): void {
+	let { by } = hit;
 	let foe = by?.by === "foe" ? game.room.foes.find(({ id }) => id === by.id) : undefined;
 	let about = { at: game.hero, ...(foe === undefined ? {} : { foe }) };
 	featsOf(game.hero).stopped++;
 	happen(game, how, about);
-	if (isSpell === true) happen(game, "spell-stopped", about);
+	if (isSpell(hit)) happen(game, "spell-stopped", about);
 }
 
 /** Lands on the character what is left of an attack. */
@@ -269,22 +273,21 @@ function takeHit(game: Game, landed: Hit): Landed {
 	let { armor, stamina } = hero;
 	let ward = wardOf(game.progress, hero);
 	let toughness = powerInUse(game.progress.gear, "toughens") ?? 1;
-	let isHeld = isElementHeld(game, hit);
-	let free = isHeld ? 0 : 1;
-	let cost =
-		free * effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
+	let element = elementOf(hit);
+	let resistance = resistanceTo(game, element);
+	let cost = effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
 	let outcome = resolveHit(
 		{
 			dodging,
 			guard,
 			stamina,
-			cost: cost * (ward?.guard ?? 1),
+			cost: resistance === null ? cost * (ward?.guard ?? 1) : 0,
 			armor: { ...armor, protection: armor.protection * (ward?.armor ?? 1) * toughness },
 		},
 		hit,
 	);
-	if (guard !== null) {
-		wearDown(game, guard.kept, (guard.condition - outcome.shield) * effects.armorWear * free);
+	if (guard !== null && resistance === null) {
+		wearDown(game, guard.kept, (guard.condition - outcome.shield) * effects.armorWear);
 	}
 	hero.stamina = outcome.stamina;
 	let isReached = outcome.result === "stopped" || outcome.result === "wounded";
@@ -307,7 +310,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 	}
 	if (outcome.result === "blocked" || outcome.result === "parried") {
 		takeRoot(game);
-		holdElement(game, hit);
+		holdElement(game, element);
 	}
 	let isSaved = outcome.result === "dodged" || outcome.result === "parried";
 	if (isSaved && hero.combo.hits > 0) hero.combo.time = COMBO.window;
@@ -329,11 +332,13 @@ function takeHit(game: Game, landed: Hit): Landed {
 			noteStopped(game, hit, "block");
 			answerGuard(game, hit, false);
 			game.emit("blocked", hero);
+			if (resistance !== null) resisted(game, resistance);
 			return outcome.result;
 	}
 
-	sicken(hero, eased(game, isHeld ? withoutElement(game, hit.effects) : (hit.effects ?? {})));
-	drag(hero, hit);
+	let felt = eased(game, hit.effects ?? {}, element);
+	sicken(hero, felt);
+	drag(hero, { ...hit, effects: felt });
 	reek(game);
 	scareMount(game);
 	hero.safe = HURT.safe;

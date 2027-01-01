@@ -9,7 +9,7 @@
 import type { MagicDamageType } from "~/app/services/game/damage";
 
 import { featsOf } from "~/app/services/game/named/feats";
-import { heldElement } from "~/app/services/game/named/mythic-shields";
+import { heldElement } from "~/app/services/game/named/resists";
 import { powerWith } from "~/app/services/game/named/using";
 import { ANCILE_SHIELD } from "~/resources/art/gear/shields/named/ancile";
 import { snap } from "~/resources/art/sprite";

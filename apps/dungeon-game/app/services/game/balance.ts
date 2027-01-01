@@ -1150,6 +1150,10 @@ export const UNIQUE = {
 	panacea: { every: 3, share: 1 / 3, each: 3 },
 	/** How many times faster a potion is drunk behind the Targe of Hebe. */
 	hebe: 2,
+	/** The mana each bolt of lightning blocked with the eye of Brontes gives. */
+	brontes: { mana: 4 },
+	/** The condition every piece in use recovers with each blow of earth blocked with the fragment of Troy. */
+	troy: { mends: 0.02 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

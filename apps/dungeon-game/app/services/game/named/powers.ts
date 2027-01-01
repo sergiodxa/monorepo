@@ -7,7 +7,7 @@
  */
 
 import type { AllyKind } from "../allies/kinds/index";
-import type { DamageType } from "../damage";
+import type { DamageType, MagicDamageType } from "../damage";
 import type { GrowthEffects } from "../growth/effects";
 import type { SetPieceId } from "../sets/kinds";
 import type { FoeSpecies, UniqueId } from "../types";
@@ -229,6 +229,13 @@ export type Moment =
 	/** A piece stopped a wound. */
 	| "guarded";
 
+/** An element whose blows cost nothing to block, neither stamina nor wear, and whose lasting effect never holds. */
+export interface Resistance {
+	element: MagicDamageType;
+	/** What blocking one of its blows gives, for an element that leaves nothing lasting to resist. */
+	gives?: Pick<Answer, "mana" | "mends">;
+}
+
 /** Everything a piece with a name does. */
 export interface NamedPower {
 	/** What it changes of the character's effects while it is in use: `echo` adds, and the rest multiply. */
@@ -310,6 +317,8 @@ export interface NamedPower {
 	fooling?: number;
 	/** Whether an ally comes with a shield that stops the first blow. */
 	wards?: boolean;
+	/** The element it resists, with poison as part of darkness. */
+	resists?: Resistance;
 	/** Seconds after a roll during which the next one costs nothing. */
 	doubleRoll?: number;
 	/** Whether the first potion on each floor stays on the belt. */
@@ -584,11 +593,11 @@ export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	hippolyta: { flies: UNIQUE.hippolyta },
 	hydra: { venom: UNIQUE.hydra },
 	/** The legendary shields that resist an element. */
-	salamander: {},
-	snowflake: {},
-	brontes: {},
-	nereus: {},
-	aeolus: {},
-	troy: {},
-	duban: {},
+	salamander: { resists: { element: "fire" } },
+	snowflake: { resists: { element: "ice" } },
+	brontes: { resists: { element: "lightning", gives: UNIQUE.brontes } },
+	nereus: { resists: { element: "water" } },
+	aeolus: { resists: { element: "wind" } },
+	troy: { resists: { element: "earth", gives: UNIQUE.troy } },
+	duban: { resists: { element: "darkness" } },
 };

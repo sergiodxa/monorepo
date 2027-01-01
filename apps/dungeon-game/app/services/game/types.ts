@@ -13,6 +13,7 @@ import type { Telling } from "./bestiary/state";
 import type { CheatProgress } from "./cheats/state";
 import type { CompanyProgress, TrustStep } from "./companions/state";
 import type { SpokenMoment } from "./companions/voice";
+import type { MagicDamageType } from "./damage";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind, Stray } from "./foes/mind";
@@ -1445,6 +1446,8 @@ export interface GameEvent extends Vector {
 		| "envenomed"
 		| "feathered"
 		| "shield-thrown"
+		/** A blow of the element a piece resists, blocked with it. */
+		| "withstood"
 		| "coins"
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
 		| "bound"
@@ -1563,6 +1566,8 @@ export interface GameEvent extends Vector {
 	isSaid?: boolean;
 	/** The element of the heads of Tiamat it is of, from the first to the fifth. */
 	color?: number;
+	/** The element a piece has resisted, for `withstood`. */
+	damage?: MagicDamageType;
 	/** The species of a foe that falls, notices the character or yields. */
 	species?: FoeSpecies;
 	/** What was drunk; missing for whoever drinks to heal without a belt. */
