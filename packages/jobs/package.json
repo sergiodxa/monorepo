@@ -21,6 +21,7 @@
 	"dependencies": {
 		"@sdxc/cron": "workspace:*",
 		"@sdxc/duration": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/trace-context": "workspace:*",

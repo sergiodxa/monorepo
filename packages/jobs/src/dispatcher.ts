@@ -9,14 +9,15 @@
  */
 
 import type { DurationInput } from "@sdxc/duration";
+import type { LoadOnce } from "@sdxc/load-once";
 import type { Logger } from "@sdxc/logger";
-import type { Result } from "@sdxc/result";
 import type { JSONValue } from "@sdxc/types";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 import { Schedule } from "@sdxc/cron";
+import { loadOnce } from "@sdxc/load-once";
 import { Log } from "@sdxc/logger";
-import { isFailure, isSuccess, unwrap, wrap } from "@sdxc/result";
+import { isFailure, unwrap } from "@sdxc/result";
 import { runWithTrace, startTrace, traceFields } from "@sdxc/trace-context";
 import { validate } from "@sdxc/validate";
 
@@ -200,6 +201,22 @@ function bodyField(body: unknown): string | undefined {
 }
 
 /**
+ * Imports a job's handler.
+ * @param load Its loader, or the handler itself.
+ */
+async function loadHandler(load: LoadHandler | AnyJobHandler): Promise<RunnableJobHandler> {
+	let module = isHandler(load) ? load : await load();
+	let handler = isHandler(module) ? module : module.default;
+
+	/**
+	 * The one place an app's handler becomes something this package calls. Its
+	 * declared parameter is the context that app says its middleware installs;
+	 * every call runs that chain first, which is what makes it so.
+	 */
+	return handler as unknown as RunnableJobHandler;
+}
+
+/**
  * Builds the dispatcher both worker handlers delegate to.
  *
  * @param options The middleware, timeout, and queues this app's jobs run with.
@@ -208,14 +225,11 @@ function bodyField(body: unknown): string | undefined {
 export function createJobDispatcher<const Chain extends readonly AnyJobMiddleware[] = []>(
 	options: JobDispatcherOptions<Chain> = {},
 ): JobDispatcher<Chain> {
-	let mapped = new Map<string, { job: AnyJobDefinition; load: LoadHandler | AnyJobHandler }>();
 	/**
-	 * Loads in flight or already done, keyed by job. The promise is cached rather than
-	 * its result, so a batch whose messages dispatch together shares one import instead
-	 * of racing several; a load that fails is dropped, leaving the next delivery to retry it.
+	 * Each job with its handler, loaded on the first delivery that needs it. A batch whose messages
+	 * dispatch together shares one import, and a load that fails is retried by the next delivery.
 	 */
-	let resolved = new Map<string, Promise<Result<RunnableJobHandler, Error>>>();
-
+	let mapped = new Map<string, { job: AnyJobDefinition; handler: LoadOnce<RunnableJobHandler> }>();
 	/**
 	 * Opens the log one worker invocation is recorded in, carrying the worker's
 	 * configuration when the dispatcher was given one.
@@ -238,47 +252,6 @@ export function createJobDispatcher<const Chain extends readonly AnyJobMiddlewar
 		let trace = startTrace();
 		let log = open(kind, { ...fields, ...traceFields(trace) });
 		return runWithTrace(trace, () => log.run(work));
-	}
-
-	/**
-	 * Loads a job's handler, once per isolate. The loader is awaited only after a
-	 * message has been matched and parsed, so nothing else pays for the module. A load whose
-	 * invocation ended halfway is started again: Cloudflare Workers reject whoever waits for it.
-	 * @param name The job whose handler is wanted.
-	 * @param load Its loader.
-	 */
-	async function handlerFor(
-		name: string,
-		load: LoadHandler | AnyJobHandler,
-	): Promise<RunnableJobHandler> {
-		let current = resolved.get(name) ?? loadHandler(load);
-		resolved.set(name, current);
-
-		let waited = await wrap(() => current);
-		if (isSuccess(waited) && isSuccess(waited.data)) return waited.data.data;
-		if (resolved.get(name) === current) resolved.delete(name);
-		if (isSuccess(waited) && isFailure(waited.data)) throw waited.data.error;
-		return await handlerFor(name, load);
-	}
-
-	/**
-	 * Imports a job's handler, reporting a failed import as a value.
-	 * @param load Its loader, or the handler itself.
-	 */
-	function loadHandler(
-		load: LoadHandler | AnyJobHandler,
-	): Promise<Result<RunnableJobHandler, Error>> {
-		return wrap(async () => {
-			let module = isHandler(load) ? load : await load();
-			let handler = isHandler(module) ? module : module.default;
-
-			/**
-			 * The one place an app's handler becomes something this package calls. Its
-			 * declared parameter is the context that app says its middleware installs;
-			 * every call below runs that chain first, which is what makes it so.
-			 */
-			return handler as unknown as RunnableJobHandler;
-		});
 	}
 
 	/**
@@ -359,7 +332,7 @@ export function createJobDispatcher<const Chain extends readonly AnyJobMiddlewar
 
 		return await runJob({
 			job: entry.job,
-			handler: () => handlerFor(entry.job.name, entry.load),
+			handler: entry.handler,
 			delivery,
 			input,
 			batchSize,
@@ -422,7 +395,10 @@ export function createJobDispatcher<const Chain extends readonly AnyJobMiddlewar
 
 		map(job, load) {
 			if (mapped.has(job.name)) throw new Error(`Job "${job.name}" is already mapped`);
-			mapped.set(job.name, { job, load: load as LoadHandler | AnyJobHandler });
+			mapped.set(job.name, {
+				job,
+				handler: loadOnce(() => loadHandler(load as LoadHandler | AnyJobHandler)),
+			});
 		},
 
 		get mapped() {
