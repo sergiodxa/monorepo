@@ -8,18 +8,23 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-El juego se guarda solo, y además podés guardar cuando quieras desde el menú de pausa. Hay lugar para tres partidas, una al lado de la otra.
+El juego se guarda solo, y además podés guardar cuando quieras desde el menú de pausa. Podés tener todas las partidas que quieras, una al lado de la otra.
 
-## Tres partidas
+## Tus partidas
 
 Cada partida tiene su propio personaje, su mazmorra, su [[guides/modes|modo de juego]] y sus [[Trucos|trucos]]. Lo que pasa en una deja a las otras como estaban, así que podés cuidar tu partida principal y probar otra forma de jugar al lado. Las opciones y las ayudas de los botones son las mismas para todas.
 
 - **{{name title.continue}}** sigue con la última partida que jugaste.
-- **{{name title.games}}** muestra los tres lugares, con el dios, el nivel, el día y el piso máximo de cada partida, y si tiene una sola vida o usó trucos. Elegí una partida para jugarla, o un lugar libre para empezar una ahí.
-- **{{name title.new}}** usa el primer lugar libre. Cuando los tres están ocupados, elegís qué partida reemplazar. Esa partida queda hasta que empieza tu nuevo personaje.
-- El tacho al lado de una partida la borra. Antes te pregunta, y una partida borrada no vuelve.
+- **{{name title.games}}** las muestra todas, con la cara de cada personaje, el dios, el nivel, el día y el piso máximo, y si tiene una sola vida o usó trucos. La última que jugaste está primera, y las demás siguen por su número. Elegí una partida para jugarla.
+- **{{name title.new}}** empieza otra, y las demás quedan como están. Está en el título y arriba de la lista.
+- El tacho al lado de una partida la borra. Antes te pregunta, y una partida borrada no vuelve. Las demás conservan su número.
 
-Si ya jugabas cuando había lugar para una sola, tu partida es la número 1.
+## Cuando no queda lugar
+
+Tu navegador le da al juego un espacio limitado, en general de unos 5 MB. Entran cientos de partidas que recién empiezan, o unas 40 de las más largas.
+
+- Si no queda lugar para otra partida, te avisa cuando elegís **{{name title.new}}**, antes de crear el personaje. Borrá una partida que ya no juegues, y si querés guardá antes una copia.
+- Si la partida que estás jugando crece y ya no entra, te avisa mientras jugás. Lo último que se guardó queda entero, y se vuelve a guardar cuando hacés lugar.
 
 ## Guardar cuando quieras
 
@@ -27,7 +32,7 @@ Poné pausa y elegí **{{name menu.save}}**. También sirve en medio de un viaje
 
 - Abajo no se puede guardar mientras un enemigo de la sala te persigue. Terminá primero la pelea.
 - Los enemigos que quedaron con vida vuelven a su lugar, sin heridas.
-- Con una sola vida, una [[Caer|caída]] borra esa partida igual que siempre. Las otras dos quedan.
+- Con una sola vida, una [[Caer|caída]] borra esa partida igual que siempre. Las otras quedan.
 
 ## Cuándo se guarda solo
 
@@ -56,7 +61,7 @@ Un archivo con tu partida sobrevive a lo que le pase al navegador, y sirve para 
 
 1. En el título, abrí **{{name title.options}}**, entrá en **{{name games.files}}** y elegí **{{name games.copy}}**. Una computadora deja el archivo con tus descargas. Un teléfono te pregunta dónde guardarlo.
 2. En el otro dispositivo, entrá en el mismo lugar, elegí **{{name games.bring}}** y buscá el archivo.
-3. Elegí un lugar. Si ahí hay una partida, el juego te pregunta antes de reemplazarla.
+3. Queda al lado de tus otras partidas. Si la misma partida ya está ahí, te pregunta antes de que la del archivo ocupe su lugar.
 
 El archivo tiene una sola partida, como estaba la última vez que se guardó. Tus opciones, las tumbas y el memorial quedan en el navegador. Si el archivo está dañado o es de otra cosa, el juego te lo dice y no cambia nada.
 

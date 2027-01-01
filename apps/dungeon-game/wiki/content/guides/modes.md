@@ -39,4 +39,4 @@ All of them, the ones without a grave too, are remembered on the memorial of [[T
 
 ## Starting over
 
-There is room for three games, so you can play one in each way. When all three are taken, a new one replaces the game you choose, only when the new character begins, so until then you can go back. See [[Saving and versions]].
+You can keep as many games as you want, so you can play one in each way. A new one never takes the place of another. See [[Saving and versions]].

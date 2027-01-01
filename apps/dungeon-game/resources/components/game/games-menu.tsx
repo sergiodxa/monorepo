@@ -1,6 +1,6 @@
 /**
- * The list of the games of this browser, each with enough to tell it from the others: the character, the
- * god, how far they got, and whether they have one life or used cheats. A free place offers a new game.
+ * The games of this browser on a screen of their own: a list that scrolls, with the face of each character
+ * and enough to tell the game from the others, under the way to begin another one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,75 +12,96 @@ import type { Handle, RemixNode } from "remix/component";
 import { css, ref } from "remix/component";
 
 import type { Place, Purpose } from "~/app/services/play/games";
-import type { KeptGame, Slot } from "~/app/services/play/slots";
-import type { Picture } from "~/resources/art/sprite";
+import type { KeptGame } from "~/app/services/play/slots";
+import type { Plate } from "~/resources/art/bitmap";
 
 import { levelOf } from "~/app/services/game/growth/layers";
-import { atMost, NARROW } from "~/app/services/play/page";
+import { outfitOf } from "~/app/services/play/outfit";
+import { atMost, SAFE } from "~/app/services/play/page";
 import { isOpenable } from "~/app/services/play/slots";
-import { KEEPER } from "~/resources/art/keeper";
+import { FACE_SIZE, ownFace } from "~/resources/art/faces";
 import { BIN } from "~/resources/art/menus/bin";
 
+import { Face } from "./face";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer } from "./menu";
+import { More } from "./more";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 
-/** The part of a character's drawing that shows, from the hair to the chest, in its own pixels. */
-const BUST = { width: 28, height: 26, x: 2, y: 4 } as const;
+/** How many times larger than its drawing a face is. */
+const SCALE = 3;
 
-/** The size of a figure without what stands around its head, in pixels of its drawing. */
-const FIGURE = { width: 32, height: 48 } as const;
+/** The side of the box of a face, with the line around it. */
+const FACE_BOX = FACE_SIZE * SCALE + 2;
 
-namespace Bust {
+/** What the window leaves around its content over and under it: its frame, its line and its padding. */
+const AROUND = 22;
+
+/** The narrowest a row can be before the list goes in fewer columns. */
+const COLUMN = 188;
+
+/** How far from the list a row begins to be drawn, so its face is there by the time it scrolls into sight. */
+const AHEAD = "50% 0px";
+
+namespace Portrait {
 	export interface Props {
-		/** The character from the front, or null while they are drawn and for a place without one. */
-		picture: Picture | null;
+		game: KeptGame;
 	}
 }
 
-/** The character of a game, in a place sunk into the window that keeps its size while it is empty. */
-function Bust(handle: Handle<Bust.Props>) {
-	let canvas: HTMLCanvasElement | null = null;
+/**
+ * The face of the character of a game, drawn once its row comes near the screen. It keeps its place until then,
+ * so the list has its whole height from the start.
+ */
+function Portrait(handle: Handle<Portrait.Props>) {
+	let isNear = false;
+	let drawn: { from: string; face: Plate } | null = null;
 
-	/** Copies the drawing as it is now. */
-	function paint(): void {
-		let context = canvas?.getContext("2d");
-		if (context === undefined || context === null) return;
-		context.clearRect(0, 0, BUST.width, BUST.height);
-		let { picture } = handle.props;
-		if (picture === null) return;
-		let [left, top] = [(picture.width - FIGURE.width) / 2, picture.height - FIGURE.height];
-		context.drawImage(picture, -BUST.x - left, -BUST.y - top);
+	/** Waits for the row to come near the part of the list in sight. */
+	function watch(node: HTMLElement, signal: AbortSignal): void {
+		let observer = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+				observer.disconnect();
+				isNear = true;
+				void handle.update();
+			},
+			{ root: node.closest("[data-games]"), rootMargin: AHEAD },
+		);
+		observer.observe(node);
+		signal.addEventListener("abort", () => observer.disconnect());
 	}
 
-	return () => {
-		handle.queueTask(paint);
-		return (
-			<canvas
-				width={BUST.width}
-				height={BUST.height}
-				aria-hidden="true"
-				mix={[
-					css({
-						display: "block",
-						flex: "none",
-						inlineSize: px(BUST.width),
-						blockSize: px(BUST.height),
-						marginInlineEnd: px(6),
-						background: INK.well,
-						outline: `${px(1)} solid ${INK.seam}`,
-						imageRendering: "pixelated",
-					}),
-					ref((node: HTMLCanvasElement) => {
-						canvas = node;
-						KEEPER.view(node, paint);
-						paint();
-					}),
-				]}
-			/>
-		);
-	};
+	/** The face as the character looks now, which is drawn again only when that changes. */
+	function draw(): Plate {
+		let { look, progress } = handle.props.game;
+		let outfit = outfitOf(progress.gear);
+		let from = JSON.stringify([look, outfit]);
+		if (drawn?.from !== from) drawn = { from, face: ownFace(look, outfit) };
+		return drawn.face;
+	}
+
+	return () => (
+		<span mix={[css({ display: "block", blockSize: "100%" }), ref(watch)]}>
+			{isNear ? <Face of={draw()} scale={SCALE} /> : null}
+		</span>
+	);
+}
+
+namespace Line {
+	export interface Props {
+		children: RemixNode;
+	}
+}
+
+/** Short facts side by side, which go on below when the row is narrow. */
+function Line(handle: Handle<Line.Props>) {
+	return () => (
+		<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(6) })}>
+			{handle.props.children}
+		</span>
+	);
 }
 
 namespace Summary {
@@ -98,60 +119,47 @@ function Summary(handle: Handle<Summary.Props>) {
 		return (
 			<>
 				<Line>
-					<span>{god === null ? t("games.godless") : t(`gods.${god}.name`)}</span>
+					<span mix={css({ color: "#ffffff" })}>
+						{t("growth.level", { level: levelOf(growth) })}
+					</span>
+					<span mix={css({ color: "#ffffff" })}>
+						{god === null ? t("games.godless") : t(`gods.${god}.name`)}
+					</span>
+				</Line>
+				<Line>
+					<span>{t("games.day", { day })}</span>
+					<span>{t("games.deepest", { floor: deepest })}</span>
+				</Line>
+				<Line>
 					{world?.hardcore === true ? (
 						<span mix={css({ color: INK.gold })}>{t("story.hardcore.hardcore")}</span>
 					) : null}
 					{cheats.used ? <span mix={css({ color: "#ffa878" })}>{t("cheats.mark")}</span> : null}
-				</Line>
-				<Line>
-					<span>{t("growth.level", { level: levelOf(growth) })}</span>
-					<span>{t("games.day", { day })}</span>
-					<span>{t("games.deepest", { floor: deepest })}</span>
 				</Line>
 			</>
 		);
 	};
 }
 
-namespace Line {
-	export interface Props {
-		children: RemixNode;
-	}
-}
-
-/** Short facts side by side, which go on below when the page is narrow. */
-function Line(handle: Handle<Line.Props>) {
-	return () => (
-		<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(10) })}>
-			{handle.props.children}
-		</span>
-	);
-}
-
-namespace PlaceRow {
+namespace GameRow {
 	export interface Props {
 		t: I18n["t"];
 		place: Place;
-		picture: Picture | null;
+		/** Whether it is the game the title continues. */
+		isLast: boolean;
 		/** Whether it can be deleted from here. */
 		isDeletable: boolean;
-		/** Whether a free one begins a game, instead of taking the one of a file. */
-		isStart: boolean;
 		autofocus: boolean;
 	}
 }
 
-/**
- * One place, with the button that deletes its game beside it. The gap under it keeps a step to the side
- * in its own row.
- */
-function PlaceRow(handle: Handle<PlaceRow.Props>) {
+/** One game, with the button that deletes it beside it. */
+function GameRow(handle: Handle<GameRow.Props>) {
 	return () => {
-		let { autofocus, isDeletable, isStart, picture, place, t } = handle.props;
+		let { autofocus, isDeletable, isLast, place, t } = handle.props;
 		let { kept, slot } = place;
 		return (
-			<div mix={css({ display: "flex", marginBlockEnd: px(1) })}>
+			<div mix={css({ display: "flex", background: INK.well })}>
 				<button
 					type="button"
 					name="intent"
@@ -164,33 +172,46 @@ function PlaceRow(handle: Handle<PlaceRow.Props>) {
 						flex: "1",
 						minInlineSize: "0",
 						margin: "0",
-						padding: `${px(3)} ${px(4)}`,
+						padding: `${px(3)} ${px(3)}`,
 						border: "0",
 						background: "none",
 						color: INK.quiet,
 						textAlign: "start",
 						cursor: "pointer",
-						"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
+						"&:focus": { outline: "none", background: INK.row },
 						"&:focus > [data-pointer]": { visibility: "visible" },
 					})}
 				>
 					<Pointer />
-					<Bust picture={kept === null ? null : picture} />
-					<span mix={css({ flex: "none", inlineSize: px(12) })}>{slot}</span>
+					<span
+						mix={css({
+							flex: "none",
+							inlineSize: px(FACE_BOX),
+							blockSize: px(FACE_BOX),
+							marginInlineEnd: px(5),
+							background: INK.window,
+						})}
+					>
+						{isOpenable(kept) ? <Portrait game={kept} /> : null}
+					</span>
 					<span mix={css({ flex: "1", minInlineSize: "0" })}>
+						<Line>
+							<span>{t("games.number", { number: slot })}</span>
+							{isLast ? <span mix={css({ color: INK.gold })}>{t("games.last")}</span> : null}
+						</Line>
 						{isOpenable(kept) ? (
 							<Summary t={t} game={kept} />
 						) : (
 							<>
-								<Line>{t(`games.${kept ?? "empty"}`)}</Line>
-								{kept === null && !isStart ? null : (
-									<Line>{t(`games.${kept ?? "empty"}Note`)}</Line>
-								)}
+								<Line>
+									<span mix={css({ color: "#ffa878" })}>{t(`games.${kept}`)}</span>
+								</Line>
+								<Line>{t(`games.${kept}Note`)}</Line>
 							</>
 						)}
 					</span>
 				</button>
-				{isDeletable && kept !== null ? (
+				{isDeletable ? (
 					<button
 						type="button"
 						name="intent"
@@ -201,7 +222,7 @@ function PlaceRow(handle: Handle<PlaceRow.Props>) {
 							display: "grid",
 							placeContent: "center",
 							flex: "none",
-							minInlineSize: `max(var(--finger, 0px), ${px(21)})`,
+							minInlineSize: `max(var(--finger, 0px), ${px(18)})`,
 							margin: "0",
 							padding: "0",
 							border: "0",
@@ -223,64 +244,97 @@ namespace GamesMenu {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
+		/** What there is in the browser, in the order to show it. */
 		places: ReadonlyArray<Place>;
-		/** The character of a place from the front, or null until they are drawn. */
-		portraitOf: (slot: Slot) => Picture | null;
-		/** What choosing a place does. */
+		/** The place of the game the title continues, or null for none. */
+		last: number | null;
+		/** What choosing a game does. */
 		purpose: Purpose;
+		/** Whether the player asked for another game and the browser has no room for it. */
+		isFull: boolean;
 	}
 }
 
-/** The heading of the list for each thing a place is chosen for. */
-const TITLES = {
-	play: "games.title",
-	replace: "title.new",
-	copy: "games.copy",
-	place: "games.place",
-} as const satisfies Record<Purpose, string>;
-
-/** What the list asks for when choosing a place does something else than playing. */
-const NOTES = {
-	replace: "games.full",
-	copy: "games.copyNote",
-	place: "games.placeNote",
-} as const;
-
-/** Shows the list. The page answers its bubbling `click` events with the place each button names. */
+/**
+ * Shows the screen. Its heading and its choices stay over the list while it scrolls. The page answers its
+ * bubbling `click` events with the place each button names.
+ */
 export function GamesMenu(handle: Handle<GamesMenu.Props>) {
 	return () => {
-		let { id, places, portraitOf, purpose, t } = handle.props;
-		let games = places.filter(({ kept }) => isOpenable(kept));
-		let shown = purpose === "copy" ? games : places;
+		let { id, isFull, last, places, purpose, t } = handle.props;
+		let isCopy = purpose === "copy";
+		let shown = isCopy ? places.filter(({ kept }) => isOpenable(kept)) : places;
 		return (
-			<GameDialog
-				id={id}
-				labelledby={`${id}-title`}
-				describedby={purpose === "play" ? undefined : `${id}-note`}
-			>
+			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`} covers>
 				<Panel>
-					<div mix={css({ inlineSize: atMost(284), [NARROW]: { inlineSize: atMost(206) } })}>
-						<Heading id={`${id}-title`}>{t(TITLES[purpose])}</Heading>
-						{purpose === "play" ? null : (
-							<p id={`${id}-note`} mix={css({ margin: `${px(3)} 0 0` })}>
-								{t(NOTES[purpose])}
+					<div
+						data-grid
+						mix={css({
+							display: "grid",
+							gridTemplateRows: "auto minmax(0, 1fr)",
+							gap: px(4),
+							inlineSize: atMost(9999),
+							blockSize: `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)})`,
+						})}
+					>
+						<div>
+							<div
+								mix={css({
+									display: "flex",
+									flexWrap: "wrap",
+									alignItems: "center",
+									justifyContent: "space-between",
+									columnGap: px(12),
+								})}
+							>
+								<Heading id={`${id}-title`}>{t(isCopy ? "games.copy" : "games.title")}</Heading>
+								<div style={{ "--columns": "auto auto" }}>
+									<Menu>
+										{isCopy ? null : <Choice intent="new">{t("title.new")}</Choice>}
+										<Choice intent="back">{t("options.back")}</Choice>
+									</Menu>
+								</div>
+							</div>
+							<p
+								id={`${id}-note`}
+								role="status"
+								style={{ color: isFull ? "#ffa878" : INK.text }}
+								mix={css({ margin: "0", "&:not(:empty)": { marginBlockStart: px(3) } })}
+							>
+								{isFull ? t("games.full") : null}
+								{isCopy ? t("games.copyNote") : null}
 							</p>
-						)}
-						<div data-grid mix={css({ marginBlockStart: px(5) })}>
-							<Menu>
-								{shown.map((place, index) => (
-									<PlaceRow
-										key={place.slot}
-										t={t}
-										place={place}
-										picture={portraitOf(place.slot)}
-										isDeletable={purpose === "play"}
-										isStart={purpose !== "place"}
-										autofocus={index === 0}
-									/>
-								))}
-								<Choice intent="back">{t("title.cancel")}</Choice>
-							</Menu>
+						</div>
+						<div
+							data-games
+							mix={css({
+								position: "relative",
+								overflowY: "auto",
+								overscrollBehavior: "contain",
+								touchAction: "pan-y",
+								scrollbarColor: `${INK.row} ${INK.window}`,
+							})}
+						>
+							<div
+								style={{
+									"--columns": `repeat(auto-fill, minmax(min(100%, ${px(COLUMN)}), 1fr))`,
+								}}
+								mix={css({ "& > *": { gap: px(3) } })}
+							>
+								<Menu>
+									{shown.map((place, index) => (
+										<GameRow
+											key={place.slot}
+											t={t}
+											place={place}
+											isLast={place.slot === last}
+											isDeletable={!isCopy}
+											autofocus={index === 0}
+										/>
+									))}
+								</Menu>
+							</div>
+							<More />
 						</div>
 					</div>
 				</Panel>

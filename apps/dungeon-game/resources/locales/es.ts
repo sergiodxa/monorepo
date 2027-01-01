@@ -88,21 +88,18 @@ export default {
 	/** The list of the games, and what is asked before one is lost. */
 	games: {
 		title: "Partidas",
-		full: "Los tres lugares están ocupados. Elegí qué partida reemplazar.",
+		full: "En tu navegador no queda lugar para otra partida. Borrá una que ya no juegues. Antes podés guardar una copia, desde las opciones.",
+		last: "La última",
+		number: "Partida {$number}",
 		godless: "Sin dios todavía",
 		day: "Día {$day}",
 		deepest: "Piso máximo {$floor}",
-		empty: "Lugar libre",
-		emptyNote: "Empezar una partida",
 		newer: "De una versión más nueva",
 		newerNote: "Elegila con conexión para actualizar.",
 		broken: "No se puede leer",
 		brokenNote: "Está dañada, o es de otra versión del juego.",
 		delete: "Borrar la partida {$number}",
 		replaceTitle: "¿Reemplazar la partida {$number}?",
-		replaceNote:
-			"Se borra cuando empieza tu nuevo personaje. Hasta ese momento podés volver a ella.",
-		replaceConfirm: "Seguir",
 		deleteTitle: "¿Borrar la partida {$number}?",
 		deleteNote: "Se borra para siempre, con su personaje.",
 		deleteConfirm: "Borrar",
@@ -110,14 +107,13 @@ export default {
 		copy: "Guardar una copia",
 		copyNote: "Elegí la partida que querés copiar.",
 		bring: "Traer una copia",
-		place: "Traer una partida",
-		placeNote: "El archivo está bien. Elegí dónde va la partida.",
-		replacedNote: "La partida que hay ahí se borra para siempre, y la del archivo ocupa su lugar.",
+		replaceNote:
+			"Es la misma partida que la del archivo. Lo que tenés ahora se borra para siempre, y la del archivo ocupa su lugar.",
 		placeConfirm: "Reemplazarla",
 		/** What the list tells about the files. */
 		news: {
 			copied: "La copia está lista.",
-			placed: "Tu partida está en su lugar.",
+			placed: "Tu partida está en la lista.",
 			broken: "En este archivo no hay una partida. No cambió nada.",
 			newer:
 				"Este archivo es de una versión más nueva del juego. Actualizá el juego y probá otra vez.",
@@ -210,6 +206,8 @@ export default {
 		barber: "Sentarse a que te corten el pelo",
 	},
 	notices: {
+		unkept:
+			"Tu navegador no tiene lugar para guardar. Hasta que borres una partida que ya no juegues, lo que hagas ahora no se guarda.",
 		update: "Hay una versión nueva del juego. Podés actualizar desde la pantalla de título.",
 		slept: "Dormiste. Día {$day}.",
 		unmoved: "{$god} no tiene nada nuevo para escribir. Peleá y volvé.",

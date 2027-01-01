@@ -22,7 +22,7 @@ import type { Play } from "./play";
 import { isAlive, keepGraveyard, keepsakeOf, remainsOf, visitGraveyard } from "./graveyard";
 import { visitMemorial } from "./memorial";
 import { pickRun, readNumber, Run } from "./run";
-import { eraseSlot, SLOTS } from "./slots";
+import { eraseSlot, takenSlots } from "./slots";
 
 /** A browser that remembers while the test lasts. */
 function memory(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
@@ -237,7 +237,7 @@ describe("the memorial", () => {
 
 	test("stays when every game of the browser is erased", async () => {
 		await fall("first");
-		for (let slot of SLOTS) eraseSlot(slot);
+		for (let slot of takenSlots()) eraseSlot(slot);
 		expect(await visitMemorial()).toHaveLength(1);
 	});
 });

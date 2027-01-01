@@ -3036,7 +3036,7 @@ The mode is chosen when a playthrough starts.
 
 - Each one shows their looks, god, level, the floor they reached, the days they lived and what defeated them.
 - It outlives the playthrough: replacing or deleting a game leaves it as it is, and it can be read from any
-  of the three games.
+  of the games.
 
 ## Story
 

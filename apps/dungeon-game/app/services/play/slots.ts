@@ -1,6 +1,6 @@
 /**
- * The places the browser has for games, one beside the other: reading, erasing and writing each one, and
- * which was played last. The first keeps the name it had when it was the only one, so its game goes on.
+ * The places the browser has for games, as many as fit in it: finding which are taken, reading, erasing and
+ * writing each one, and which was played last. The first keeps the name it had when it was the only one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,21 +16,57 @@ import { readSave } from "~/app/services/game/save";
 import { isAlive } from "./graveyard";
 import { isLater } from "./version";
 
-/** The places, in the order the player sees them. */
-export const SLOTS = [1, 2, 3] as const;
+/** One of the places, by the number the player reads, from 1 on. */
+export type Slot = number;
 
-/** One of the places, by the number the player reads. */
-export type Slot = (typeof SLOTS)[number];
+/** The first place, whose name has no number. */
+const FIRST: Slot = 1;
 
-/** Where the browser keeps the game of each place. */
-const KEYS: Readonly<Record<Slot, string>> = {
-	1: "dungeon-game:save",
-	2: "dungeon-game:save-2",
-	3: "dungeon-game:save-3",
-};
+/** The name of the first place, which the others go on from: `dungeon-game:save-2`, `dungeon-game:save-3`. */
+const KEY = "dungeon-game:save";
+
+/** What the name of every place looks like, with the number of each one after the first. */
+const NUMBERED = /^dungeon-game:save-([1-9]\d*)$/;
+
+/** Where the browser tries whether another game fits, which is never one. */
+const TRIAL_KEY = "dungeon-game:room";
+
+/**
+ * The room a game may end up taking, in characters: about what one weighs with every floor walked, every page of
+ * the bestiary and the largest home full, in the middle of a trip. A new one weighs 4,000.
+ */
+const GROWN = 200_000;
 
 /** Where the browser keeps the number of the place played last. */
 const LAST_KEY = "dungeon-game:slot";
+
+/** The name of a place in the browser. */
+function keyOf(slot: Slot): string {
+	return slot === FIRST ? KEY : `${KEY}-${slot}`;
+}
+
+/** The number of the place with a name, or null for the name of anything else. */
+function slotNamed(key: string | null): Slot | null {
+	if (key === KEY) return FIRST;
+	let slot = Number(NUMBERED.exec(key ?? "")?.[1] ?? FIRST);
+	return slot === FIRST ? null : slot;
+}
+
+/** The places with something written in them, in order. Nothing is read from them. */
+export function takenSlots(): Slot[] {
+	let names = wrap(() =>
+		Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)),
+	);
+	if (isFailure(names)) return [];
+	return names.data.flatMap((name) => slotNamed(name) ?? []).sort((a, b) => a - b);
+}
+
+/** Whether the browser has room for one more game, however much it grows. Nothing stays written. */
+export function hasRoom(): boolean {
+	let fits = isSuccess(wrap(() => localStorage.setItem(TRIAL_KEY, "0".repeat(GROWN))));
+	wrap(() => localStorage.removeItem(TRIAL_KEY));
+	return fits;
+}
 
 /** A game as a place holds it, or as the page has it while the browser keeps nothing. */
 export interface KeptGame extends Pick<Save, "seed" | "look" | "trip"> {
@@ -39,7 +75,7 @@ export interface KeptGame extends Pick<Save, "seed" | "look" | "trip"> {
 
 /**
  * What a place holds: a game, nothing, one from a later version of the game, or something nobody can read,
- * which stays until the player agrees to lose it. A game whose only life ended leaves its place free.
+ * which stays until the player deletes it. A game whose only life ended leaves its place free.
  */
 export type Kept = KeptGame | "newer" | "broken" | null;
 
@@ -56,7 +92,7 @@ function isFromLater(stored: string): boolean {
 
 /** Reads what a place holds now. */
 export async function readSlot(slot: Slot): Promise<Kept> {
-	let kept = wrap(() => localStorage.getItem(KEYS[slot]));
+	let kept = wrap(() => localStorage.getItem(keyOf(slot)));
 	if (isFailure(kept) || kept.data === null) return null;
 	if (isFromLater(kept.data)) return "newer";
 	let saved = await readSave(kept.data);
@@ -66,23 +102,23 @@ export async function readSlot(slot: Slot): Promise<Kept> {
 
 /** Writes a game in a place, answering whether the browser kept it. */
 export function writeSlot(slot: Slot, game: string): boolean {
-	return isSuccess(wrap(() => localStorage.setItem(KEYS[slot], game)));
+	return isSuccess(wrap(() => localStorage.setItem(keyOf(slot), game)));
 }
 
 /** Leaves a place free. */
 export function eraseSlot(slot: Slot): void {
-	wrap(() => localStorage.removeItem(KEYS[slot]));
+	wrap(() => localStorage.removeItem(keyOf(slot)));
 }
 
 /** The place as a number the page wrote, or null for anything else. */
 export function slotOf(text: string | null | undefined): Slot | null {
-	return SLOTS.find((slot) => String(slot) === text) ?? null;
+	return /^[1-9]\d*$/.test(text ?? "") ? Number(text) : null;
 }
 
 /** The place played last on this browser, which is the first one until another is played. */
 export function lastSlot(): Slot {
 	let kept = wrap(() => localStorage.getItem(LAST_KEY));
-	return slotOf(isSuccess(kept) ? kept.data : null) ?? SLOTS[0];
+	return slotOf(isSuccess(kept) ? kept.data : null) ?? FIRST;
 }
 
 /** Remembers the place being played, which is the one the title continues. */

@@ -39,4 +39,4 @@ A todos, también a los que ya no tienen tumba, los recuerda el memorial de [[La
 
 ## Empezar de nuevo
 
-Hay lugar para tres partidas, así que podés jugar una de cada forma. Cuando los tres lugares están ocupados, una nueva reemplaza la que elijas recién cuando empieza el nuevo personaje, así que hasta ese momento podés volver atrás. Mirá [[Guardado y versiones]].
+Podés tener todas las partidas que quieras, así que podés jugar una de cada forma. Una nueva nunca ocupa el lugar de otra. Mirá [[Guardado y versiones]].

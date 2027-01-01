@@ -89,21 +89,18 @@ export default {
 	/** The list of the games, and what is asked before one is lost. */
 	games: {
 		title: "Games",
-		full: "All three places are taken. Choose which game to replace.",
+		full: "There is no room left in your browser for another game. Delete one you no longer play. You can save a copy of it first, in the options.",
+		last: "Last played",
+		number: "Game {$number}",
 		godless: "No god yet",
 		day: "Day {$day}",
 		deepest: "Best floor {$floor}",
-		empty: "Free place",
-		emptyNote: "Start a game",
 		newer: "From a newer version",
 		newerNote: "Choose it while online to update.",
 		broken: "Cannot be read",
 		brokenNote: "It is damaged, or from another version of the game.",
 		delete: "Delete game {$number}",
 		replaceTitle: "Replace game {$number}?",
-		replaceNote:
-			"It is deleted when your new character begins. Until then, you can come back to it.",
-		replaceConfirm: "Go on",
 		deleteTitle: "Delete game {$number}?",
 		deleteNote: "It is deleted for good, with its character.",
 		deleteConfirm: "Delete",
@@ -111,15 +108,13 @@ export default {
 		copy: "Save a copy",
 		copyNote: "Choose the game to copy.",
 		bring: "Bring a copy",
-		place: "Bring a game",
-		placeNote: "The file is fine. Choose where the game goes.",
-		replacedNote:
-			"The game there now is deleted for good, and the one in the file takes its place.",
+		replaceNote:
+			"It is the same game as the one in the file. What you have now is deleted for good, and the file takes its place.",
 		placeConfirm: "Replace it",
 		/** What the list tells about the files. */
 		news: {
 			copied: "The copy is ready.",
-			placed: "Your game is in its place.",
+			placed: "Your game is in the list.",
 			broken: "This file has no game in it. Nothing changed.",
 			newer: "This file is from a newer version of the game. Update the game and try again.",
 			ended: "This character had one life and already lost it here. The game stays over.",
@@ -211,6 +206,8 @@ export default {
 		barber: "Sit down for a haircut",
 	},
 	notices: {
+		unkept:
+			"Your browser has no room to save. Until you delete a game you no longer play, what you do now is not kept.",
 		update: "There is a new version of the game. You can update from the title screen.",
 		slept: "You slept. Day {$day}.",
 		unmoved: "{$god} has nothing new to write. Fight, then come back.",

@@ -175,6 +175,8 @@ export class Play {
 	#late = 0;
 	/** Whether the player is still to be told of a new version, which waits until they are out of danger. */
 	#hasUpdate = false;
+	/** Whether the player already knows that the browser refuses to save. */
+	#knowsRefusal = false;
 	/** Whether the button that closed a menu may still be down, which must not reach the game. */
 	#settling = false;
 
@@ -300,6 +302,7 @@ export class Play {
 			this.screens.openPressed(pressed);
 			this.#advance(controls, seconds);
 			this.screens.openCalled();
+			this.#tellRefused();
 			this.#tellSettled();
 			this.#tellUpdate();
 			this.effects.step(this.engine, seconds);
@@ -320,6 +323,14 @@ export class Play {
 		if (!this.#hasUpdate || this.engine.place === "floor" || this.notices.current !== null) return;
 		this.#hasUpdate = false;
 		this.notices.say(() => this.t("notices.update"));
+	}
+
+	/** Tells that the browser does not keep what is played, each time it begins to refuse it. */
+	#tellRefused(): void {
+		let { isRefused } = this.playthrough;
+		if (isRefused === this.#knowsRefusal || (isRefused && this.notices.current !== null)) return;
+		this.#knowsRefusal = isRefused;
+		if (isRefused) this.notices.say(() => this.t("notices.unkept"));
 	}
 
 	/** Tells once what an older save had that the game no longer does, and what was given for it. */

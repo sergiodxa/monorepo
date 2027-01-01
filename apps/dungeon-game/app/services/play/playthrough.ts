@@ -43,6 +43,8 @@ export class Playthrough {
 	hasSave = false;
 	/** Whether the last save was made in the middle of a trip, which leaving the game goes back to. */
 	hasTrip = false;
+	/** Whether the browser refused the last save, so what is played since the one before it is not kept. */
+	isRefused = false;
 	/** What the character was last drawn wearing. */
 	#worn = "";
 	#page: Page;
@@ -125,6 +127,7 @@ export class Playthrough {
 		let stored = JSON.stringify({ version: SAVE_VERSION, build, seed, look, progress, trip });
 		let isKept = writeSlot(this.slot, stored);
 		this.hasSave = true;
+		this.isRefused = !isKept;
 		if (isKept) this.hasTrip = trip !== null;
 		return isKept;
 	}

@@ -31,8 +31,11 @@ namespace Face {
 	export interface Props {
 		/** The face, as `faceOf` cuts it. */
 		of: Plate;
-		/** How many times larger than its drawing it is. A counter, with no room to spare, shows it as drawn. */
-		scale?: 1 | 2;
+		/**
+		 * How many times larger than its drawing it is. A counter, with no room to spare, shows it as drawn, and the
+		 * list of the games as large as its rows are tall.
+		 */
+		scale?: 1 | 2 | 3;
 		/** The side of the window it is on. */
 		side?: "start" | "end";
 	}

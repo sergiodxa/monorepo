@@ -27,7 +27,7 @@ import { LESSONS } from "./lessons";
 import { isSameLook, pickLook } from "./look-parts";
 import { randomLook } from "./random-look";
 import { STYLES_ID, TITLE_ID } from "./screen";
-import { isOpenable, lastSlot, rememberSlot } from "./slots";
+import { isOpenable, rememberSlot } from "./slots";
 
 /** The dialog that asks how to begin a new game. */
 export const START_ID = "new-game";
@@ -250,8 +250,8 @@ export class Entrance {
 	}
 
 	/**
-	 * Begins with the character just created, in the place chosen for them. When other tabs filled every
-	 * place meanwhile, it asks which game to replace.
+	 * Begins with the character just created, beside the other games. When the browser ran out of room
+	 * meanwhile, it goes to the list, which says so.
 	 */
 	async begin(): Promise<void> {
 		if (this.draft === null) return;
@@ -293,8 +293,8 @@ export class Entrance {
 	}
 
 	/**
-	 * Begins the quick game with a god, at the entrance of the dungeon, in the place chosen for it. When other
-	 * tabs filled every place meanwhile, it asks which game to replace.
+	 * Begins the quick game with a god, at the entrance of the dungeon, beside the other games. When the browser ran
+	 * out of room meanwhile, it goes to the list, which says so.
 	 */
 	async setOut(god: GodId): Promise<void> {
 		let { games, playthrough, screens, settings } = this.#play;
@@ -336,7 +336,7 @@ export class Entrance {
 	async reload(): Promise<void> {
 		let { games, playthrough } = this.#play;
 		await games.refresh();
-		let next = games.nextFrom(playthrough.hasSave ? playthrough.slot : lastSlot());
+		let { next } = games;
 		if (next === null) playthrough.hasSave = false;
 		else this.#open(next);
 	}

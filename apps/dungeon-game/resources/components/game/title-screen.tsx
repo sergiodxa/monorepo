@@ -273,7 +273,7 @@ namespace TitleScreen {
 		hasSave: boolean;
 		/** The id of the options, which open over this screen. */
 		optionsId: string;
-		/** Whether any place for games is taken, which gives the menu their list. */
+		/** Whether the browser keeps any game, which gives the menu their list. */
 		hasGames: boolean;
 		/** How to turn the sound on while the browser keeps it off, or null once it is on. */
 		silent: string | null;

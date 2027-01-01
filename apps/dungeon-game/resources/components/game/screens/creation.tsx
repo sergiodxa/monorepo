@@ -1,6 +1,6 @@
 /**
- * The screen where a new character is made. Nothing is lost by leaving it: a game it replaces goes
- * only when the player begins.
+ * The screen where a new character is made. Nothing is kept of it until the player begins, and leaving it
+ * changes no game.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

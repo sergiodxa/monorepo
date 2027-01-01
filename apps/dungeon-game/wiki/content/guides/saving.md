@@ -8,18 +8,23 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-The game saves by itself, and you can save whenever you want from the pause menu. There is room for three games, one beside the other.
+The game saves by itself, and you can save whenever you want from the pause menu. You can keep as many games as you want, one beside the other.
 
-## Three games
+## Your games
 
 Each game has its own character, dungeon and [[guides/modes|way to play]], and its own [[Cheats|cheats]]. What happens in one leaves the others as they were, so you can keep your main game and try another way to play beside it. The options and the lessons about the controls are the same for all of them.
 
 - **{{name title.continue}}** goes on with the last game you played.
-- **{{name title.games}}** shows the three places, with the god, the level, the day and the deepest floor of each game, and whether it has one life or used cheats. Choose a game to play it, or a free place to start one there.
-- **{{name title.new}}** uses the first free place. When all three are taken, you choose which game to replace. That game stays until your new character begins.
-- The bin beside a game deletes it. It asks you first, and a deleted game is gone for good.
+- **{{name title.games}}** shows all of them, with the face of each character, the god, the level, the day and the deepest floor, and whether it has one life or used cheats. The last one you played is the first, and the rest follow by their number. Choose a game to play it.
+- **{{name title.new}}** starts another one, and the others stay as they are. It is on the title and over the list.
+- The bin beside a game deletes it. It asks you first, and a deleted game is gone for good. The others keep their numbers.
 
-If you played before there was room for three, your game is number 1.
+## When there is no room left
+
+Your browser gives the game a limited space, usually about 5 MB. Hundreds of games that are just beginning fit in it, or about 40 of the longest ones.
+
+- If there is no room for another game, you are told when you choose **{{name title.new}}**, before you make a character. Delete a game you no longer play, and keep a copy of it first if you want.
+- If a game you are playing grows and no longer fits, you are told as you play. Its last save stays whole, and the next ones work again once you make room.
 
 ## Save it yourself
 
@@ -27,7 +32,7 @@ Pause and choose **{{name menu.save}}**. It works in the middle of a trip too: w
 
 - You cannot save below while an enemy in the room is after you. Finish the fight first.
 - The enemies you left alive are healed and back in their places.
-- With an only life, a [[Falling|fall]] still erases that game. The other two stay.
+- With an only life, a [[Falling|fall]] still erases that game. The others stay.
 
 ## When it saves by itself
 
@@ -56,7 +61,7 @@ A file with your game survives whatever happens to the browser, and takes the ga
 
 1. On the title, open **{{name title.options}}**, go to **{{name games.files}}** and choose **{{name games.copy}}**. A computer leaves the file with your downloads. A phone asks where to keep it.
 2. On the other device, go to the same place, choose **{{name games.bring}}** and pick the file.
-3. Choose a place for it. If there is a game there, you are asked before it is replaced.
+3. It goes beside your other games. If the same game is already there, you are asked before the one in the file takes its place.
 
 The file has one game, as it was the last time it was saved. Your options, the graves and the memorial stay in the browser. If the file is damaged or is about something else, the game says so and nothing changes.
 
