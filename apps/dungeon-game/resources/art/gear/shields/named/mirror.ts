@@ -1,6 +1,6 @@
 /**
- * The Mirror of Perseus, a disc of silver polished until it reflects: four snakes chase
- * each other around its rim, and a band of light crosses the glass.
+ * The Mirror of Perseus, a disc of silver polished until it reflects: three snakes look
+ * out over its rim, and a band of light crosses the glass.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,44 +20,45 @@ const COLORS = {
 	g: "#58c070",
 	G: "#2c7c50",
 	y: "#ffe058",
+	r: "#f06078",
 };
 
-/** The Mirror of Perseus, with a snake on each side. */
+/** The Mirror of Perseus, with its three snakes. */
 export const MIRROR_SHIELD = Bitmap.parse(
 	[
-		".o.oooo.o.",
-		"ogobbGgogo",
-		".oGbwbaGo.",
-		"ogbwbabaao",
-		"oGwbabaaco",
-		"owbabaacGo",
-		"obabaaccgo",
-		".oGaaccGo.",
-		"ogogGccogo",
-		".o.oooo.o.",
+		".o...o..o.",
+		"ogooogoogo",
+		".oGbbwwGo.",
+		".obbwwabo.",
+		"obbwwabaao",
+		"obwwabaaco",
+		"owwabaacco",
+		".oabaacco.",
+		"..oaacco..",
+		"...oooo...",
 	],
 	{ palettes: { default: COLORS } },
 );
 
-/** The Mirror of Perseus, with the eyes of its snakes open. */
+/** The Mirror of Perseus, with the eyes and the tongues of its snakes. */
 export const MIRROR_SHIELD_ICON = Bitmap.parse(
 	[
-		"............oo..",
-		".oo..oooooooygo.",
-		"oggoobgGgGgoggo.",
-		"oyggbbwwbbaGgo..",
-		".ooGbwwbbaabao..",
-		".ogbwwbbaabaaao.",
-		".oGwwbbaabaaago.",
-		".ogwbbaabaaacGo.",
-		".oGbbaabaaaccgo.",
-		".ogbaabaaacccGo.",
-		".obaabaaaccccgo.",
-		"..oabaaaccccGoo.",
-		"..ogGaacccccggyo",
-		".oggogGgGgcooggo",
-		".ogyooooooo..oo.",
-		"..oo............",
+		".......oo.......",
+		"..oo..ogyo..oo..",
+		".oygo.oGgroogyo.",
+		"orggoobbbbooggro",
+		".ooGbbaawwbcGoo.",
+		"..obaaawwaawco..",
+		"..obaawwaawaco..",
+		".obaawwaawaaaco.",
+		".obawwaawaaacco.",
+		".obwwaawaaaccco.",
+		".obwaawaaacccco.",
+		"..obawaaacccco..",
+		"..ocwaaaccccco..",
+		"...occaccccco...",
+		"....ooccccoo....",
+		"......oooo......",
 	],
 	{ palettes: { default: { ...COLORS, o: EDGE } } },
 );
