@@ -8,9 +8,10 @@
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -166,14 +167,17 @@ test("restarts on save, which closes the socket open pages listen on", async () 
 	expect((await get("/stories/views/throws/bad")).body).toContain("Fixed now");
 });
 
+/** The system starts to watch a folder some time after the server asks, so the file is made again. */
 test("tells open pages about a new story file", async () => {
 	let socket = new WebSocket(`${origin.replace("http", "ws")}/reload`);
 	await once(socket, "open");
 	let told = once(socket, "message");
-	writeFileSync(
-		join(root, "views/late.stories.tsx"),
-		`export default { late: () => <p>Late</p> };`,
-	);
-	await told;
+	let path = join(root, "views/late.stories.tsx");
+	let isTold = false;
+	while (!isTold) {
+		rmSync(path, { force: true });
+		writeFileSync(path, `export default { late: () => <p>Late</p> };`);
+		isTold = await Promise.race([told.then(() => true), setTimeout(500, false)]);
+	}
 	expect((await get("/stories/views/late/late")).body).toContain("Late");
 });
