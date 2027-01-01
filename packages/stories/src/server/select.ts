@@ -64,6 +64,18 @@ export function selectStories(
 	return { files: selected, unknown };
 }
 
+/** Says a path names no story, with the ones it may have meant. */
+export function describeUnknown({
+	path,
+	suggestions,
+}: {
+	path: string;
+	suggestions: string[];
+}): string {
+	let hint = suggestions.map((id) => `\n  ${id}`).join("");
+	return `No story at "${path}".${hint && ` Did you mean one of these?${hint}`}`;
+}
+
 /** A path as ids are written: from the app's root, with `/` and without its extension. */
 function toId(root: string, path: string): string {
 	let fromRoot = relative(root, resolve(root, path)).split(sep).join("/");

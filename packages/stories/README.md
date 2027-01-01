@@ -56,6 +56,14 @@ sdxc pkg stories screenshot app/invoice-list.tsx --width xs,1280 --scheme both
 
 It writes a picture of each story of that view and prints where each one is, so a coding agent can look at its change without opening a browser. It uses the Chrome, Chromium or Edge already installed, and needs no server running.
 
+### See what a change reaches
+
+```sh
+sdxc pkg stories diff main
+```
+
+It draws the stories of your working copy and of the commit your branch started from, and opens a browser only for those whose HTML, scripts or styles are not the same. The page it writes shows each one that looks different, before and after.
+
 ### Load the app's styles
 
 An optional `.config/stories.tsx` imports the app's CSS and exports the layout around each story.
@@ -92,6 +100,10 @@ The type of a story file's default export: a record of names to functions that r
 ### `StoryFrames`
 
 The type of the `frames` a story file may export: functions that return a view, by the path of a `<Frame>`'s `src`.
+
+### `SkipDiff`
+
+The type of the `skipDiff` a story file may export, for stories that look different every time: `true` for all of them, or a list of their names.
 
 ### `StoriesConfig`
 
@@ -134,6 +146,14 @@ Writes a PNG of each story and prints its path. A story is named by its path, as
 - `--json`: prints the report as JSON.
 
 A picture holds the whole page, with reduced motion, once its islands, images and fonts are ready. With a modal open it ends with the window, as the page behind it is out of reach. The command exits `0` when every story has its picture, `1` when one fails and `2` when a path names no story or there is no browser. Set `BUN_CHROME_PATH` to use another browser.
+
+### `sdxc-stories diff <ref> [stories...]`
+
+Compares the stories with those of a branch, a tag or a commit, from where the current work split from it. It takes the options of `screenshot`, and writes `index.html` and the pictures that changed to `node_modules/.cache/sdxc-stories/diff`.
+
+Both versions are drawn on this machine with the clock stopped and every animation still, so no picture is kept in the repository. The other version is checked out in a temporary folder, and its packages are installed there with Bun.
+
+It exits `0` when every story renders, whatever changed, `1` when one fails and `2` when there is nothing to compare, such as a name Git does not know.
 
 ## Pattern: Show a whole page
 

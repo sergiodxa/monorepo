@@ -9,7 +9,9 @@
 import { createCommand, exit, success } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";
 
+import type { Conditions } from "./conditions.js";
 import type { ScreenshotOptions, ScreenshotReport } from "./server/screenshot.js";
+import type { Direction, Scheme } from "./ui/view.js";
 
 import { bunCommand, hasBun, NEEDS_BUN } from "./bun.js";
 import { describeFailure } from "./cli-check.js";
@@ -24,18 +26,31 @@ function describe({ screenshots, failures }: ScreenshotReport): string {
 	return `${[...lines, ...failures.map(describeFailure)].join("\n")}\n`;
 }
 
-export default createCommand(STORIES_COMMANDS.screenshot, async (ctx) => {
-	if (!(await hasBun(ctx))) return exit(2, NEEDS_BUN);
+/** The flags that say how stories are drawn and where their pictures go. */
+interface DrawingFlags extends Conditions {
+	width: string[];
+	scheme: Scheme | "both";
+	dir?: Direction | "both";
+	out: string;
+}
 
-	let { width, scheme, dir, out, json, ...conditions } = ctx.flags;
-	let options: ScreenshotOptions = {
-		paths: ctx.arguments.stories,
+/** What the flags every drawing command shares ask for. */
+export function readDrawing(flags: DrawingFlags): Omit<ScreenshotOptions, "paths"> {
+	let { width, scheme, dir, out, ...conditions } = flags;
+	return {
 		widths: width.length > 0 ? width : ["1280"],
 		schemes: scheme === "both" ? ["light", "dark"] : [scheme],
 		dirs: dir === "both" ? ["ltr", "rtl"] : [dir].filter((one) => one !== undefined),
 		conditions,
 		out,
 	};
+}
+
+export default createCommand(STORIES_COMMANDS.screenshot, async (ctx) => {
+	if (!(await hasBun(ctx))) return exit(2, NEEDS_BUN);
+
+	let { json, ...flags } = ctx.flags;
+	let options: ScreenshotOptions = { paths: ctx.arguments.stories, ...readDrawing(flags) };
 	let taken = await ctx.exec(bunCommand([], ["screenshot", JSON.stringify(options)]), {
 		stdio: "collect",
 	});

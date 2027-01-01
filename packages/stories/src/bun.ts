@@ -29,7 +29,7 @@ export async function hasBun(ctx: Pick<ChainContext, "exec">): Promise<boolean> 
  * The command that runs this package's own process under Bun.
  *
  * @param flags - Bun's own flags.
- * @param args - What to do: `["serve", port]`, `["check"]` or `["screenshot", options]`.
+ * @param args - What to do: `["serve", port]`, `["check"]`, `["screenshot", options]` or `["diff", options]`.
  */
 export function bunCommand(flags: string[], args: string[]): string[] {
 	let source = join(import.meta.dirname, "process.ts");

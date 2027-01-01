@@ -15,7 +15,7 @@ import { selectStories } from "./select.js";
 /** A story file with stories of the given names. */
 function file(id: string, ...names: string[]): StoryFile {
 	let stories = names.map((name) => ({ id: `${id}/${name}`, name, render: () => null }));
-	return { id, path: `${id}.stories.tsx`, stories, frames: {} };
+	return { id, path: `${id}.stories.tsx`, stories, frames: {}, skipDiff: [] };
 }
 
 const FILES = [

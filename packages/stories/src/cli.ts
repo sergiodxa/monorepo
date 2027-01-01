@@ -27,6 +27,11 @@ cli.map(
 	lazy(() => import("./cli-screenshot.js")),
 );
 
+cli.map(
+	STORIES_COMMANDS.diff,
+	lazy(() => import("./cli-diff.js")),
+);
+
 if (import.meta.main) {
 	process.exit(await cli.run(process.argv.slice(2)));
 }

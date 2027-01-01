@@ -1,6 +1,6 @@
 /**
  * What runs under Bun on behalf of the command line, which may itself run on Node: `serve`
- * starts the stories server, and `check` and `screenshot` print a report as JSON. The working
+ * starts the stories server, and `check`, `screenshot` and `diff` print a report as JSON. The working
  * directory is the app's folder.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -10,6 +10,8 @@
 import { watch } from "node:fs";
 
 import { checkStories } from "./server/check.js";
+import { diffStories } from "./server/diff.js";
+import { fingerprintStories } from "./server/fingerprint.js";
 import { listen } from "./server/listen.js";
 import { takeScreenshots } from "./server/screenshot.js";
 
@@ -33,6 +35,10 @@ let [mode, option = ""] = process.argv.slice(2);
 
 if (mode === "check") {
 	await printReport(() => checkStories(process.cwd()));
+} else if (mode === "fingerprint") {
+	await printReport(() => fingerprintStories(process.cwd(), JSON.parse(option)));
+} else if (mode === "diff") {
+	await printReport(() => diffStories(process.cwd(), JSON.parse(option)));
 } else if (mode === "screenshot") {
 	await printReport(() => takeScreenshots(process.cwd(), JSON.parse(option)));
 } else {

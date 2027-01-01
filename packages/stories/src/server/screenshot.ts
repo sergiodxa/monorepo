@@ -25,9 +25,10 @@ import { storyHref } from "../ui/view.js";
 
 import type { CheckFailure } from "./check.js";
 
+import { stopClock, stopClockScript } from "./clock.js";
 import { listen } from "./listen.js";
 import { CONFIG_FILE, Project, toError } from "./project.js";
-import { findStories } from "./select.js";
+import { describeUnknown, findStories } from "./select.js";
 
 /** The size browsers set text at when the reader asks for no other. */
 const TEXT_PX = 16;
@@ -40,6 +41,9 @@ const LOAD_TIMEOUT_MS = 20_000;
 
 /** How long a loaded page may take to hydrate and to load its images. */
 const SETTLE_TIMEOUT_MS = 5000;
+
+/** How many times a page's animations are ended, since the end of one may start another. */
+const MAX_ROUNDS = 10;
 
 /** Pages open at once; more of them only wait for the processor. */
 const MAX_PAGES = 6;
@@ -56,6 +60,13 @@ export interface ScreenshotOptions {
 	conditions: Conditions;
 	/** The folder to write to, from the app's root. */
 	out: string;
+	/** What a comparison of two versions asks for; absent when the pictures are to be looked at. */
+	comparison?: {
+		/** The present every story sees, in milliseconds since 1970. */
+		now: number;
+		/** Takes `paths` that name nothing as no stories, for a version that may not have them yet. */
+		allowUnknown: boolean;
+	};
 }
 
 /** One picture on disk. */
@@ -77,6 +88,8 @@ export interface ScreenshotReport {
 	screenshots: Screenshot[];
 	/** Stories without a picture because they do not render. */
 	failures: CheckFailure[];
+	/** Ids of the stories left out of a comparison; empty otherwise. */
+	skipped: string[];
 	/** Why no picture could be taken. */
 	fatal?: string;
 }
@@ -103,14 +116,16 @@ export async function takeScreenshots(
 	root: string,
 	options: ScreenshotOptions,
 ): Promise<ScreenshotReport> {
-	let report: ScreenshotReport = { screenshots: [], failures: [] };
+	let report: ScreenshotReport = { screenshots: [], failures: [], skipped: [] };
+	let { comparison } = options;
+	if (comparison) stopClock(comparison.now);
 	let project = new Project(root);
 	let config = await project.config();
 	if (isFailure(config)) return { ...report, fatal: `${CONFIG_FILE}: ${config.error.message}` };
 	let widths = readWidths(options.widths, config.data.viewports);
 	if (isFailure(widths)) return { ...report, fatal: widths.error.message };
 	let selection = await findStories(project, options.paths);
-	if (selection.unknown.length > 0) {
+	if (selection.unknown.length > 0 && !comparison?.allowUnknown) {
 		return { ...report, fatal: selection.unknown.map(describeUnknown).join("\n") };
 	}
 
@@ -120,6 +135,10 @@ export async function takeScreenshots(
 	for (let file of selection.files) {
 		if (file.error) report.failures.push({ file: file.path, message: file.error.message });
 		for (let story of file.stories) {
+			if (comparison && file.skipDiff.includes(story.id)) {
+				report.skipped.push(story.id);
+				continue;
+			}
 			for (let width of widths.data) {
 				for (let scheme of options.schemes) {
 					for (let dir of dirs) {
@@ -134,13 +153,14 @@ export async function takeScreenshots(
 	}
 	if (shots.length === 0) return report;
 
-	let server = listen(root, 0);
+	let server = listen(root, 0, true);
 	try {
-		let taken = await takeAll(root, server.origin, shots, options.conditions);
+		let taken = await takeAll(root, server.origin, shots, options);
 		if (isFailure(taken)) return { ...report, fatal: taken.error.message };
 		return {
 			screenshots: taken.data.screenshots,
 			failures: [...report.failures, ...taken.data.failures],
+			skipped: report.skipped,
 		};
 	} finally {
 		Bun.WebView.closeAll();
@@ -149,7 +169,7 @@ export async function takeScreenshots(
 }
 
 /** The widths in pixels, from names of viewports and numbers. */
-function readWidths(
+export function readWidths(
 	widths: readonly string[],
 	viewports: Readonly<Record<string, number>>,
 ): Result<number[], Error> {
@@ -165,20 +185,15 @@ function readWidths(
 	return success([...pixels]);
 }
 
-/** Says a path names no story, with the ones it may have meant. */
-function describeUnknown({ path, suggestions }: { path: string; suggestions: string[] }): string {
-	let hint = suggestions.map((id) => `\n  ${id}`).join("");
-	return `No story at "${path}".${hint && ` Did you mean one of these?${hint}`}`;
-}
-
 /** Shares the shots among a few pages, and keeps the results in the order of the shots. */
 async function takeAll(
 	root: string,
 	origin: string,
 	shots: readonly Shot[],
-	conditions: Conditions,
-): Promise<Result<Omit<ScreenshotReport, "fatal">, Error>> {
-	let first = await StoryPage.open(origin, conditions);
+	{ conditions, comparison }: ScreenshotOptions,
+): Promise<Result<Pick<ScreenshotReport, "screenshots" | "failures">, Error>> {
+	let now = comparison?.now;
+	let first = await StoryPage.open(origin, conditions, now);
 	if (isFailure(first)) return first;
 
 	let results: Result<Screenshot, Error>[] = [];
@@ -193,7 +208,7 @@ async function takeAll(
 	await Promise.all([
 		work(first.data),
 		...Array.from({ length: pages - 1 }, async () => {
-			let page = await StoryPage.open(origin, conditions);
+			let page = await StoryPage.open(origin, conditions, now);
 			if (!isFailure(page)) await work(page.data);
 		}),
 	]);
@@ -212,22 +227,28 @@ async function takeAll(
 class StoryPage {
 	#origin: string;
 	#conditions: Conditions;
+	#now: number | undefined;
 	#view: Bun.WebView;
 	#console: string[] = [];
 
-	private constructor(origin: string, conditions: Conditions) {
+	private constructor(origin: string, conditions: Conditions, now: number | undefined) {
 		this.#origin = origin;
+		this.#now = now;
 		this.#conditions = conditions;
 		this.#view = this.#createView();
 	}
 
 	/** Opens a tab, starting the browser with the first one, or answers why there is none. */
-	static async open(origin: string, conditions: Conditions): Promise<Result<StoryPage, Error>> {
+	static async open(
+		origin: string,
+		conditions: Conditions,
+		now: number | undefined,
+	): Promise<Result<StoryPage, Error>> {
 		if (Bun.WebView === undefined) {
 			return failure(new Error("Screenshots need a newer Bun. Run `bun upgrade`, then try again."));
 		}
 		try {
-			let page = new StoryPage(origin, conditions);
+			let page = new StoryPage(origin, conditions, now);
 			await page.#prepare();
 			return success(page);
 		} catch (thrown) {
@@ -250,6 +271,8 @@ class StoryPage {
 			await within(LOAD_TIMEOUT_MS, this.#view.navigate(href));
 			let { height, error } = await within(LOAD_TIMEOUT_MS, this.#view.evaluate<Settled>(SETTLE));
 			if (error !== undefined) return failure(new Error(error));
+
+			if (this.#now !== undefined) await this.#view.evaluate(HOLD_STILL);
 
 			let { grid } = this.#conditions;
 			if (grid !== undefined) await this.#view.evaluate(drawGrid(grid, height));
@@ -294,6 +317,12 @@ class StoryPage {
 			this.#console.push(exception?.description ?? text);
 		});
 		await this.#view.cdp("Runtime.enable");
+		if (this.#now !== undefined) {
+			await this.#view.cdp("Page.enable");
+			await this.#view.cdp("Page.addScriptToEvaluateOnNewDocument", {
+				source: stopClockScript(this.#now),
+			});
+		}
 		let { textSize, touch } = this.#conditions;
 		await this.#view.cdp("Page.setFontSizes", {
 			fontSizes: { standard: Math.round((TEXT_PX * textSize) / 100) },
@@ -388,6 +417,27 @@ async function within<T>(ms: number, promise: Promise<T>): Promise<T> {
 }
 
 /**
+ * Stops what moves forever, such as a spinner, a video or a text cursor, at its start, so two
+ * pictures of one story catch it at the same point.
+ */
+const HOLD_STILL = `(async () => {
+	document.documentElement.style.setProperty("caret-color", "transparent", "important");
+	for (let animation of document.getAnimations()) {
+		if (animation.playState !== "running" || animation.timeline !== document.timeline) continue;
+		animation.pause();
+		animation.currentTime = 0;
+	}
+	await Promise.all([...document.querySelectorAll("video")].map(async (video) => {
+		video.pause();
+		if (video.currentTime === 0) return;
+		let sought = new Promise((resolve) => video.addEventListener("seeked", resolve, { once: true }));
+		video.currentTime = 0;
+		await Promise.race([sought, new Promise((resolve) => setTimeout(resolve, 1000))]);
+	}));
+	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+})()`;
+
+/**
  * Runs in the story's page: waits for its islands and marked presses, its images (the ones below
  * the window too) and its fonts, then takes every animation that ends to its end and drops those
  * that follow an element into view, as nobody scrolls. A modal or a popover over the whole window
@@ -412,12 +462,19 @@ const SETTLE = `(async () => {
 		return image.decode().catch(() => {});
 	});
 	await Promise.race([Promise.all([...images, document.fonts.ready]), sleep(${SETTLE_TIMEOUT_MS})]);
-	for (let animation of document.getAnimations()) {
-		let isEnding = Number.isFinite(animation.effect?.getComputedTiming().endTime);
-		if (isEnding && animation.timeline === document.timeline) animation.finish();
-		if (animation.timeline instanceof ViewTimeline) animation.cancel();
+	for (let round = 0; round < ${MAX_ROUNDS}; round++) {
+		let isStill = true;
+		for (let animation of document.getAnimations()) {
+			let isEnding = Number.isFinite(animation.effect?.getComputedTiming().endTime);
+			if (isEnding && animation.timeline === document.timeline) {
+				isStill &&= animation.playState === "finished";
+				animation.finish();
+			}
+			if (animation.timeline instanceof ViewTimeline) animation.cancel();
+		}
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		if (isStill) break;
 	}
-	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 	let isCovered = [...document.querySelectorAll(":modal, :popover-open")].some((element) => {
 		let { width, height } = element.getBoundingClientRect();
 		return element.matches(":modal") || (width >= innerWidth && height >= innerHeight);

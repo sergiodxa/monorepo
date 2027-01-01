@@ -16,6 +16,7 @@
 	},
 	"dependencies": {
 		"@remix-run/assets": "1.0.5",
+		"@sdxc/png": "workspace:*",
 		"@sdxc/result": "workspace:*"
 	},
 	"devDependencies": {

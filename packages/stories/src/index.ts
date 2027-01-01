@@ -26,6 +26,14 @@ export type Stories = Readonly<Record<string, () => RemixNode>>;
  */
 export type StoryFrames = Readonly<Record<string, (url: URL) => RemixNode>>;
 
+/**
+ * What a `*.stories.tsx` file may export as `skipDiff`: `true` for all of its stories, or the names
+ * of those that draw something else every time, which `sdxc-stories diff` leaves out.
+ *
+ * @example export const skipDiff = ["liveMap"] satisfies SkipDiff;
+ */
+export type SkipDiff = true | readonly string[];
+
 /** What `.config/stories.tsx` may export as `config`. */
 export interface StoriesConfig {
 	/**

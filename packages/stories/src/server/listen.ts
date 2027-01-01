@@ -27,17 +27,22 @@ export interface Listening {
  *
  * @param root - Absolute path of the app's folder.
  * @param port - The port to take; 0 picks a free one.
+ * @param keepsFiles - Lets the browser keep every script and stylesheet, for a server that closes
+ * before anyone edits one.
  * @throws When the port is taken, with the code `EADDRINUSE`.
  */
-export function listen(root: string, port: number): Listening {
+export function listen(root: string, port: number, keepsFiles = false): Listening {
 	let stories = new StoriesServer(root);
 	let server = Bun.serve({
 		hostname: "127.0.0.1",
 		port,
 		idleTimeout: 0,
-		fetch(request, bun) {
+		async fetch(request, bun) {
 			if (new URL(request.url).pathname === RELOAD_PATH && bun.upgrade(request)) return undefined;
-			return stories.fetch(request);
+			let response = await stories.fetch(request);
+			let isFile = response.ok && !response.headers.get("content-type")?.startsWith("text/html");
+			if (keepsFiles && isFile) response.headers.set("cache-control", "max-age=3600");
+			return response;
 		},
 		websocket: {
 			open(socket) {

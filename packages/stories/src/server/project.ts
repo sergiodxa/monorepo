@@ -46,6 +46,8 @@ export interface StoryFile {
 	stories: Story[];
 	/** What the file's stories show in their frames, by path. */
 	frames: StoryFrames;
+	/** Ids of the stories a comparison of pictures leaves out. */
+	skipDiff: string[];
 	/** Why the file could not be used. */
 	error?: Error;
 }
@@ -162,15 +164,20 @@ async function storyPaths(root: string, folder: string): Promise<string[]> {
 /** Imports one story file and names each function it default-exports. */
 async function loadStoryFile(root: string, path: string): Promise<StoryFile> {
 	let id = path.slice(0, -STORY_SUFFIX.length);
+	let empty = { id, path, stories: [], frames: {}, skipDiff: [] };
 	try {
-		let module: { default?: unknown; frames?: unknown } = await import(join(root, path));
+		let module: { default?: unknown; frames?: unknown; skipDiff?: unknown } = await import(
+			join(root, path)
+		);
 		let stories = readStories(id, module.default);
-		if (isFailure(stories)) return { id, path, stories: [], frames: {}, error: stories.error };
+		if (isFailure(stories)) return { ...empty, error: stories.error };
 		let frames = readFrames(module.frames);
-		if (isFailure(frames)) return { id, path, stories: [], frames: {}, error: frames.error };
-		return { id, path, stories: stories.data, frames: frames.data };
+		if (isFailure(frames)) return { ...empty, error: frames.error };
+		let skipDiff = readSkipDiff(stories.data, module.skipDiff);
+		if (isFailure(skipDiff)) return { ...empty, error: skipDiff.error };
+		return { id, path, stories: stories.data, frames: frames.data, skipDiff: skipDiff.data };
 	} catch (thrown) {
-		return { id, path, stories: [], frames: {}, error: toError(thrown) };
+		return { ...empty, error: toError(thrown) };
 	}
 }
 
@@ -187,6 +194,22 @@ function readStories(id: string, exported: unknown): Result<Story[], Error> {
 		stories.push({ id: `${id}/${name}`, name, render });
 	}
 	return success(stories);
+}
+
+/** The stories a file's `skipDiff` export names, each of which has to be one of its own. */
+function readSkipDiff(stories: readonly Story[], exported: unknown): Result<string[], Error> {
+	if (exported === undefined) return success([]);
+	if (exported === true) return success(stories.map((story) => story.id));
+	if (!Array.isArray(exported)) {
+		return failure(new Error("`skipDiff` has to be `true` or a list of names of stories"));
+	}
+	let ids: string[] = [];
+	for (let name of exported) {
+		let story = stories.find((candidate) => candidate.name === name);
+		if (!story) return failure(new Error(`\`skipDiff\` names "${name}", which is not a story`));
+		ids.push(story.id);
+	}
+	return success(ids);
 }
 
 /** Checks a story file's `frames` export, which most files leave out. */
