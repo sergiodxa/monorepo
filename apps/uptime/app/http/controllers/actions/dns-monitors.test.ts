@@ -1347,7 +1347,7 @@ async function pasteAndReview(
 
 describe("the review page after a zone file is pasted", () => {
 	/** One line of a type no monitor tracks, and one that repeats the record above it. */
-	const ZONE = [
+	let ZONE = [
 		"www\t1\tIN\tA\t5.6.7.8",
 		"www\t1\tIN\tA\t5.6.7.8",
 		"_sip._tcp\t1\tIN\tSRV\t1 1 5060 sip.example.com.",
