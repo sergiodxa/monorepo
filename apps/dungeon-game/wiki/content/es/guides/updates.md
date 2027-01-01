@@ -7,6 +7,17 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 1 de enero de 2027, todas las partidas que quieras
+
+**Nuevo**
+
+- Podés tener todas las partidas que entren en tu navegador, en vez de tres. Las tuyas siguen donde estaban.
+- **{{name title.games}}** ocupa toda la pantalla: una lista con la cara de cada personaje, su nivel, su dios, el día y el piso máximo. La última que jugaste va primera.
+
+**Cambios**
+
+- **{{name title.new}}** siempre empieza otra partida y nunca te pide perder una. Si no queda lugar, te avisa antes de que crees tu personaje.
+
 ## 1 de enero de 2027, escudos nuevos
 
 **Nuevo**

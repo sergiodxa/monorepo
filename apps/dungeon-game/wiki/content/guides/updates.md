@@ -7,6 +7,17 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 1 January 2027, all the games you want
+
+**Added**
+
+- You can keep as many games as your browser has room for, instead of three. Yours stay where they were.
+- **{{name title.games}}** takes the full screen: a list with the face of each character, their level, god, day and deepest floor. The one you played last comes first.
+
+**Changed**
+
+- **{{name title.new}}** always begins another game, and never asks you to lose one. When there is no room left, it tells you before you make your character.
+
 ## 1 January 2027, new shields
 
 **Added**
