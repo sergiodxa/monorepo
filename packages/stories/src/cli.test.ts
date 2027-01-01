@@ -17,13 +17,20 @@ import { describe, expect, test } from "vitest";
 import { APP_FILES, BROKEN_FILES, writeApp } from "./app.cases.js";
 import { cli } from "./cli.js";
 
-/** The browser the tests already have, so they need no other installed. */
-const CHROME = chromium.executablePath();
+/**
+ * Playwright's Chromium when that file is installed. CI installs the headless shell, and
+ * naming a missing path stops Bun from finding the Chrome already on the machine.
+ */
+function chromePath(): string | undefined {
+	let path = chromium.executablePath();
+	return existsSync(path) ? path : undefined;
+}
 
 /** Runs the program in `cwd`, as its own process because Bun loads the stories. */
 function run(cwd: string, ...args: string[]) {
 	let entry = join(import.meta.dirname, "cli.ts");
-	let env = { ...process.env, BUN_CHROME_PATH: CHROME };
+	let chrome = chromePath();
+	let env = chrome === undefined ? { ...process.env } : { ...process.env, BUN_CHROME_PATH: chrome };
 	let { status, stdout, stderr } = spawnSync("bun", [entry, ...args], {
 		cwd,
 		env,

@@ -33,9 +33,19 @@ const VERSIONED_FILES = {
 	"views/old.stories.tsx": `export default { gone: () => <p>Gone</p> };`,
 };
 
+/**
+ * Playwright's Chromium when that file is installed. CI installs the headless shell, and
+ * naming a missing path stops Bun from finding the Chrome already on the machine.
+ */
+function chromePath(): string | undefined {
+	let path = chromium.executablePath();
+	return existsSync(path) ? path : undefined;
+}
+
 /** Runs a program in `cwd` to its end. */
 function run(cwd: string, command: string, ...args: string[]) {
-	let env = { ...process.env, BUN_CHROME_PATH: chromium.executablePath() };
+	let chrome = chromePath();
+	let env = chrome === undefined ? { ...process.env } : { ...process.env, BUN_CHROME_PATH: chrome };
 	let { status, stdout, stderr } = spawnSync(command, args, { cwd, env, encoding: "utf8" });
 	return { code: status, stdout, stderr };
 }

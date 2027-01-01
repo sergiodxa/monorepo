@@ -18,6 +18,8 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Stories, StoriesConfig, StoryFrames } from "../index.js";
 
+import "./file-imports.js";
+
 import type { Dirent } from "node:fs";
 
 /** The one optional file an app writes, from its root. */
