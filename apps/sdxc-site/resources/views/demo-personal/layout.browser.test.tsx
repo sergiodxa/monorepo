@@ -94,8 +94,14 @@ describe("Hesper Vane", () => {
 		expect(filters).toHaveLength(2);
 		for (let list of filters) {
 			let edges = list.getBoundingClientRect();
-			let last = list.lastElementChild!.getBoundingClientRect();
-			expect(last.left - edges.left).toBeCloseTo(edges.right - last.right, 0);
+			let items = [...list.children].map((child) => child.getBoundingClientRect());
+			let lastTop = Math.round(items[items.length - 1]!.top);
+			let lastRow = items.filter((item) => Math.round(item.top) === lastTop);
+
+			expect(lastRow[0]!.left - edges.left).toBeCloseTo(
+				edges.right - lastRow[lastRow.length - 1]!.right,
+				0,
+			);
 		}
 	});
 });
