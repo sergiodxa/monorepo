@@ -22,6 +22,7 @@ import type { Issuer } from "./issuer.js";
 import { AuthError, AuthErrorCode } from "./auth-error.js";
 import { nonJsonMediaType } from "./content-type.js";
 import { accessTokenExpiry, spent } from "./expiry.js";
+import { InFlight } from "./in-flight.js";
 
 /**
  * How much of a token's life is kept in reserve. A token handed out is valid for
@@ -186,7 +187,7 @@ export class ServiceClient {
 	#dpop: DPoP | null;
 	/** The reserve in seconds, so it compares directly against a token's `exp`. */
 	#margin: number;
-	#grants = new Map<string, Promise<Grant>>();
+	#grants = new Map<string, InFlight<Grant>>();
 
 	/**
 	 * Configures a client against an issuer.
@@ -241,24 +242,19 @@ export class ServiceClient {
 	 */
 	async token(options: ServiceClient.TokenOptions = {}): Promise<string> {
 		let key = this.#key(options);
+		let request = () => this.#grant(key, options);
 		let memoized = this.#grants.get(key);
 
 		if (memoized) {
-			let grant = await memoized;
+			let grant = await memoized.run(request);
 			if (this.#usable(grant)) return grant.accessToken;
-			this.#grants.delete(key);
 		}
 
-		let pending = this.#grant(key, options);
+		let pending = new InFlight<Grant>();
 		this.#grants.set(key, pending);
 
-		try {
-			let grant = await pending;
-			return grant.accessToken;
-		} catch (cause) {
-			this.#grants.delete(key);
-			throw cause;
-		}
+		let grant = await pending.run(request);
+		return grant.accessToken;
 	}
 
 	/**

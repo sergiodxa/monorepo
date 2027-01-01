@@ -21,6 +21,7 @@ import { NAME as OPENID_CONFIGURATION } from "@sdxc/well-known/openid-configurat
 import { AuthError, AuthErrorCode } from "./auth-error.js";
 import { nonJsonMediaType } from "./content-type.js";
 import { IdToken } from "./id-token.js";
+import { InFlight } from "./in-flight.js";
 
 /**
  * How long a discovery document and a key set stay in the shared cache, which bounds
@@ -221,9 +222,9 @@ export class Issuer {
 	#expected: string;
 	#discovery: Issuer.Discovery;
 	#ttl: DurationInput;
-	#metadata: Promise<Issuer.Metadata> | null = null;
-	#keys: Promise<JWK.KeyResolver> | null = null;
-	#refreshing: Promise<JWK.KeyResolver> | null = null;
+	#metadata = new InFlight<Issuer.Metadata>();
+	#keys = new InFlight<JWK.KeyResolver>();
+	#refreshing = new InFlight<JWK.KeyResolver>();
 
 	/**
 	 * Answers with the key a token names, refetching the set once when the set in hand
@@ -281,14 +282,7 @@ export class Issuer {
 	 *   `IssuerMismatch` when it names another issuer.
 	 */
 	async metadata(): Promise<Issuer.Metadata> {
-		this.#metadata ??= this.#discover();
-
-		try {
-			return await this.#metadata;
-		} catch (cause) {
-			this.#metadata = null;
-			throw cause;
-		}
+		return await this.#metadata.run(() => this.#discover());
 	}
 
 	/**
@@ -505,14 +499,7 @@ export class Issuer {
 	 * read, so an outage during one read leaves the next one free to succeed.
 	 */
 	async #current(): Promise<JWK.KeyResolver> {
-		this.#keys ??= this.#importKeys();
-
-		try {
-			return await this.#keys;
-		} catch (cause) {
-			this.#keys = null;
-			throw cause;
-		}
+		return await this.#keys.run(() => this.#importKeys());
 	}
 
 	/**
@@ -528,12 +515,10 @@ export class Issuer {
 
 		if (current !== stale) return current;
 
-		this.#refreshing ??= this.#reload();
-
 		try {
-			return await this.#refreshing;
+			return await this.#refreshing.run(() => this.#reload());
 		} finally {
-			this.#refreshing = null;
+			this.#refreshing.clear();
 		}
 	}
 
@@ -548,7 +533,7 @@ export class Issuer {
 		let body = await this.#text(endpoint, AuthErrorCode.JwksFailed);
 		let resolver = await this.#readKeys(endpoint, body);
 
-		this.#keys = Promise.resolve(resolver);
+		this.#keys.set(resolver);
 		await this.#store(jwksCacheKey(this.url), body);
 
 		return resolver;
