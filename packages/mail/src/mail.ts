@@ -13,7 +13,7 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 import { createElement } from "@remix-run/component";
 import * as s from "@remix-run/data-schema";
-import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { failure, isFailure, isSuccess, success, wrap } from "@sdxc/result";
 
 import type { AnyEmailDeclaration, EmailPropsInput, EmailPropsOutput } from "./emails.js";
 import type { Lazy } from "./lazy.js";
@@ -310,7 +310,8 @@ export function createMail(options: MailOptions = {}): Mail {
 
 /**
  * A function resolving a binding to its template, importing a lazy one at most once per
- * isolate. A failed import is dropped, so the next send retries it.
+ * isolate. A failed import is dropped, so the next send retries it, and so is one whose request
+ * ended halfway: Cloudflare Workers reject whoever waits for it, and the waiter imports again.
  */
 function resolver(
 	email: AnyEmailDeclaration,
@@ -321,16 +322,14 @@ function resolver(
 		return () => Promise.resolve(template);
 	}
 
-	let loading: Promise<AnyEmailTemplate> | undefined;
-	return () => {
-		loading ??= template.load().then(
-			(module) => check(email, module.default),
-			(error: unknown) => {
-				loading = undefined;
-				throw error;
-			},
-		);
-		return loading;
+	let loading: Promise<Result<AnyEmailTemplate, Error>> | undefined;
+	return async function resolve(): Promise<AnyEmailTemplate> {
+		let current = (loading ??= wrap(async () => (await template.load()).default));
+		let waited = await wrap(() => current);
+		if (isSuccess(waited) && isSuccess(waited.data)) return check(email, waited.data.data);
+		if (loading === current) loading = undefined;
+		if (isSuccess(waited) && isFailure(waited.data)) throw waited.data.error;
+		return await resolve();
 	};
 }
 
