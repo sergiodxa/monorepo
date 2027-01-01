@@ -410,8 +410,8 @@ export namespace Button {
 
 /**
  * Renders a call-to-action as a link inside a single-cell table so the fill
- * survives in clients that drop CSS backgrounds on anchors, with the padding
- * on the cell since Word supports neither inline-block nor padding on an anchor.
+ * survives in clients that drop CSS backgrounds on anchors. The link carries the
+ * padding so the whole fill is clickable; Word reads the cell's `mso-padding-alt`.
  *
  * @example <Email.Button href={url}>Accept invite</Email.Button>
  */
@@ -428,12 +428,12 @@ export function Button(handle: Handle<Button.Props>) {
 						<td
 							align="center"
 							class={fillClass}
-							style={`padding:12px 20px;background-color:${background ?? ACTION_COLOR};border-radius:${radius}px;`}
+							style={`padding:0;mso-padding-alt:12px 20px;background-color:${background ?? ACTION_COLOR};border-radius:${radius}px;`}
 						>
 							<a
 								href={href}
 								class={labelClass}
-								style={`display:inline-block;font-family:inherit;font-size:16px;line-height:1.2;font-weight:600;color:${color ?? ACTION_LABEL_COLOR};text-decoration:none;`}
+								style={`display:block;padding:12px 20px;mso-padding-alt:0;font-family:inherit;font-size:16px;line-height:1.2;font-weight:600;color:${color ?? ACTION_LABEL_COLOR};text-decoration:none;`}
 							>
 								{children}
 							</a>

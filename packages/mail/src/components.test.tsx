@@ -152,6 +152,15 @@ describe("Email.Button", () => {
 		expect(html).toContain("text-decoration:none");
 		expect(text).toBe("Accept invite (https://example.com/accept)");
 	});
+
+	test("puts the padding on the link so the whole fill is clickable", async () => {
+		let { html } = await render(
+			<Email.Button href="https://example.com/accept">Accept invite</Email.Button>,
+		);
+
+		expect(html).toMatch(/<a [^>]*style="display:block;padding:12px 20px;/);
+		expect(html).toMatch(/<td [^>]*style="padding:0;mso-padding-alt:12px 20px;/);
+	});
 });
 
 describe("Email.Footer", () => {
