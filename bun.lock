@@ -3322,10 +3322,12 @@
         "@remix-run/component": "^1.5.0",
         "@remix-run/data-schema": "^1.0.2",
         "@sdxc/cli": "workspace:*",
+        "vitest": "^4.1.11 || ^5.1.0",
       },
       "optionalPeers": [
         "@remix-run/data-schema",
         "@sdxc/cli",
+        "vitest",
       ],
     },
     "packages/strings": {

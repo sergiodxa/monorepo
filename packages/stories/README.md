@@ -83,7 +83,7 @@ An island may also import a stylesheet of its own, with `import "./map.css"` or 
 
 ## API
 
-The package exports types only, so nothing of it reaches the app.
+The main entry point exports types only, so nothing of it reaches the app.
 
 ### `Stories`
 
@@ -99,6 +99,10 @@ The type of the `config` that `.config/stories.tsx` may export. Every field is o
 
 - `viewports`: widths in CSS pixels by name. Defaults to `{ xs: 390, sm: 640, md: 768, lg: 1024, xl: 1280 }`.
 - `public`: the folder of static files, from the app's root. Defaults to `"./public"`.
+
+### `mountStory(story, width?)`
+
+From `@sdxc/stories/test`, for Vitest browser tests. Renders what a story returns in a box of `width` CSS pixels and returns the box. Needs `vitest`.
 
 ### `sdxc-stories`
 
@@ -198,20 +202,23 @@ A story file is a plain module, so a [Vitest browser test](https://vitest.dev/gu
 
 ```tsx
 // invoice-list.browser.test.tsx
-import { render } from "remix/component/test";
-import { expect, onTestFinished, test } from "vitest";
+import { mountStory } from "@sdxc/stories/test";
+import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import stories from "./invoice-list.stories";
 
+import "../app/styles.css";
+
 test("marks an overdue invoice", async () => {
-	let { cleanup } = render(stories.overdue());
-	onTestFinished(cleanup);
+	mountStory(stories.overdue(), 390);
 
 	await expect.element(page.getByText("INV-1")).toBeVisible();
 	await expect.element(page.getByText("Overdue")).toBeVisible();
 });
 ```
+
+The width is optional, and the story leaves the page when the test ends. Import the stylesheets your `.config/stories.tsx` does, since a test does not read it.
 
 ## Pattern: Answer a component's requests
 
