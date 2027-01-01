@@ -9,7 +9,8 @@
 
 import type { Result } from "@sdxc/result";
 
-import { failure, isFailure, success, wrap } from "@sdxc/result";
+import { loadOnce } from "@sdxc/load-once";
+import { failure, success } from "@sdxc/result";
 
 import type { EvaluationContext } from "../core/context.js";
 import type { ProviderEvent, ProviderEventDetails, ProviderStatus } from "../core/status.js";
@@ -45,7 +46,9 @@ export class Binding {
 	#factory: () => Provider;
 	#announce: Announce;
 	#instance: Provider | undefined;
-	#initialization: Promise<Result<Result<void, ProviderError>, Error>> | undefined;
+	/** What the provider is initialized with, as the latest caller gave it. */
+	#context: EvaluationContext = {};
+	#initialization = loadOnce(() => this.#start(this.#context));
 
 	constructor(factory: () => Provider, announce: Announce, placeholder = false) {
 		this.#factory = factory;
@@ -82,23 +85,17 @@ export class Binding {
 	/**
 	 * Runs `initialize` once and hands every later caller the same answer, which
 	 * is what makes a provider bound to several domains initialize a single time. One
-	 * whose request ended halfway starts again: Cloudflare Workers reject whoever waits for it.
+	 * whose request ended halfway starts again.
 	 */
 	async initialize(context: EvaluationContext): Promise<Result<void, ProviderError>> {
-		let current = (this.#initialization ??= wrap(() => this.#start(context)));
-		let waited = await wrap(() => current);
-		if (isFailure(waited)) {
-			if (this.#initialization === current) this.#initialization = undefined;
-			return await this.initialize(context);
-		}
-		if (isFailure(waited.data)) throw waited.data.error;
-		return waited.data.data;
+		this.#context = context;
+		return await this.#initialization();
 	}
 
 	/** Releases the provider and returns the binding to where it started. */
 	async shutdown(): Promise<Result<void, ProviderError>> {
 		this.status = "NOT_READY";
-		this.#initialization = undefined;
+		this.#initialization.clear();
 
 		if (!this.started) return success(undefined);
 

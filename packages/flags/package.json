@@ -21,6 +21,7 @@
 	},
 	"dependencies": {
 		"@sdxc/iife": "workspace:*",
+		"@sdxc/load-once": "workspace:*",
 		"@sdxc/logger": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/types": "workspace:*",
