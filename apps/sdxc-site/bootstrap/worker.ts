@@ -8,6 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { shedDemoRequest } from "~/app/http/middleware/demo-shed";
 import { siteCache } from "~/app/initializers/cache";
 import { logger } from "~/app/initializers/logger";
 import { createWebRouter } from "~/app/initializers/router";
@@ -50,8 +51,14 @@ async function refreshDaily(token: string | undefined) {
 }
 
 export default {
-	/** Handles an incoming request by building the web router and forwarding it. */
+	/**
+	 * Handles an incoming request. A demo burst is refused here, before the router is built,
+	 * so the 503 costs a path check. Every other request builds the web router and is forwarded.
+	 */
 	async fetch(request: Request) {
+		let shed = shedDemoRequest(request);
+		if (shed !== null) return shed;
+
 		let router = createWebRouter();
 		return await router.fetch(request);
 	},

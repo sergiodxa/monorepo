@@ -71,6 +71,10 @@ Observability is enabled, with traces head-sampled at 10%.
   same manifests, so a sentence about the collection cannot drift from it.
 - **Code blocks are highlighted server-side** by the `@sdxc/highlight` walk visitor,
   which returns tokens rather than markup.
+- **A demo burst is shed.** When one isolate sees more than 40 demo requests in 10 seconds,
+  those demo addresses answer `503` for five minutes, before the router renders. The showcase
+  pages and the rest of the site keep serving. See
+  [ADR-009](../../docs/adr/sdxc-site/ADR-009-shed-demo-bursts.md).
 - **Almost no first-party JavaScript.** Pages are server-rendered HTML; the tab strip is
   CSS-only and the sidebar collapses through a checkbox, so the islands are the copy button,
   which needs script to reach the clipboard, the search box, which reloads the search dialog's
