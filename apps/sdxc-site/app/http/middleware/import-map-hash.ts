@@ -14,6 +14,7 @@ import { Base64, sha256 } from "@sdxc/crypto";
 import { isFailure } from "@sdxc/result";
 import { patchCsp } from "@sdxc/security-headers/csp-patch";
 
+import { PACKAGE_MANAGER_SCRIPT } from "~/config/package-manager-script";
 import { CONTENT_SECURITY_POLICY } from "~/config/security-policy";
 
 /**
@@ -34,12 +35,14 @@ export function serializeImportMap(importMap: ScriptEntry["importMap"]): string 
 export default function importMapHash(): Middleware {
 	return async (ctx, next) => {
 		let digest = await sha256(serializeImportMap(ctx.assets.script.importMap));
-		if (isFailure(digest)) return next();
+		let scriptDigest = await sha256(PACKAGE_MANAGER_SCRIPT);
+		if (isFailure(digest) || isFailure(scriptDigest)) return next();
 
 		let source = `sha256-${Base64.encode(digest.data)}` as const;
+		let scriptSource = `sha256-${Base64.encode(scriptDigest.data)}` as const;
 		patchCsp(ctx, {
 			reportOnlyPolicy: {
-				scriptSrc: [...(CONTENT_SECURITY_POLICY.scriptSrc ?? []), source],
+				scriptSrc: [...(CONTENT_SECURITY_POLICY.scriptSrc ?? []), source, scriptSource],
 			},
 		});
 

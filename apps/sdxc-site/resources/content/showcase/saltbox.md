@@ -132,7 +132,7 @@ The not-found page is the classic "That page can't be found", but useful: it pri
 
 ## Where to start reading
 
-- [`resources/views/demo-blogs/saltbox/frame.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/frame.tsx) — the masthead, the CSS header band, the nav bar, the two columns and the footer.
-- [`resources/views/demo-blogs/saltbox/parts.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/parts.tsx) — a post as the loop draws it, shaped per kind.
-- [`resources/views/demo-blogs/saltbox/widgets.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/widgets.tsx) — the sidebar widgets.
-- [`resources/views/demo-blogs/saltbox/comments.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-blogs/saltbox/comments.tsx) — the threaded comments and the reply form, read from the invented record in `community.ts`.
+- [`resources/views/demo-blogs/saltbox/frame.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-blogs/saltbox/frame.tsx) — the masthead, the CSS header band, the nav bar, the two columns and the footer.
+- [`resources/views/demo-blogs/saltbox/parts.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-blogs/saltbox/parts.tsx) — a post as the loop draws it, shaped per kind.
+- [`resources/views/demo-blogs/saltbox/widgets.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-blogs/saltbox/widgets.tsx) — the sidebar widgets.
+- [`resources/views/demo-blogs/saltbox/comments.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-blogs/saltbox/comments.tsx) — the threaded comments and the reply form, read from the invented record in `community.ts`.

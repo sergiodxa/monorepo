@@ -125,6 +125,6 @@ On a phone the sidebar becomes a sheet behind a menu button, the filter bar fold
 
 ## Where to start reading
 
-- [`pulse/frames.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pulse/frames.tsx) — every part that streams in after the shell, each reading its state from its own path.
-- [`pulse/services-table.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pulse/services-table.tsx) — the keyboard-driven table island.
-- [`pulse/overview.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pulse/overview.tsx) — stat cards, range picker and the annotated chart.
+- [`pulse/frames.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pulse/frames.tsx) — every part that streams in after the shell, each reading its state from its own path.
+- [`pulse/services-table.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pulse/services-table.tsx) — the keyboard-driven table island.
+- [`pulse/overview.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pulse/overview.tsx) — stat cards, range picker and the annotated chart.

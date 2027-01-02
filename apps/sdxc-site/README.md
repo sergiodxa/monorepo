@@ -78,10 +78,16 @@ Observability is enabled, with traces head-sampled at 10%.
   without it), and the option-group sync, which records a switch and carries it to the other strips on the
   page.
 - **A tab strip can name the choice it offers.** Every strip naming the same group — the
-  install commands all name `package-manager` — shares one selection, kept in a single cookie
-  and read while the page renders, so the manager a reader picked is the one the server draws
-  and nothing changes under them after hydration. A strip that names no group is remembered
-  nowhere, because two sets of samples are rarely the same question asked twice.
+  install commands all name `package-manager` — shares one selection, kept in `localStorage`.
+  A stored page is rendered for the default manager, and an inline script checks the matching
+  radio before the first paint. A leftover cookie is copied into `localStorage` once. A strip
+  that names no group is remembered nowhere, because two sets of samples are rarely the same
+  question asked twice.
+- **Bundle pages are files of the deploy.** After `vp build`, `scripts/prerender.ts` writes
+  every stored GET page, its Markdown twin, and `404.html` into the deploy's asset directory. Cloudflare
+  serves those files without invoking the Worker. `/stats`, `/search`, contact, feedback,
+  `/mcp`, `/health`, the icons gallery, social-card `.png` files, and the KV frames stay on the Worker. Home,
+  philosophy, sponsors and the changelog keep their KV regions in lazy frames.
 - **Guides are markdown with validated frontmatter.** `resources/docs/**/*.md` carry a
   `title`, `description`, `section` and `order`, which is what the `/docs` sidebar and the
   hub are built from — no page lists another page by hand.
@@ -93,23 +99,13 @@ Observability is enabled, with traces head-sampled at 10%.
   client whose copy is current gets a `304`.
 - **The showcase holds every demo.** `/showcase` lists the applications and product landings
   in production (`resources/content/apps.ts`) and every demo, `?kind=` narrowing it;
-  `/showcase/<slug>` is a case study written as `resources/content/showcase/<slug>.md`, and
-  `/showcase/<slug>/demo` is the demo itself. `bun scripts/capture-showcase.ts [slug…]`
-  (needs `cwebp`) re-shoots a case study's screenshots in light and dark from a running
-  `vp preview` on port 4317 (`SHOWCASE_ORIGIN` points elsewhere, `--scheme=dark` takes one
-  scheme), and every old `/demo` address answers a `308` to its new one. It also writes each
-  item's `card.png`, the cover its social card draws (`--cards` rewrites only those).
-- **A blog demo is a folder of Markdown posts.** `resources/views/demo-blogs/<slug>/index.tsx`
-  declares the blog (author, theme, kinds, page size) and draws its pages; its posts are
-  `posts/*.md` with front matter. One controller serves every blog the same addresses: a
-  mixed feed at the root narrowed by `?type=`, `<kind>/<slug>`, `archive`, `tags`, `search`,
-  `about`, `subscribe` and `rss.xml`, so a new blog writes only its own design.
-- **Demo HTML is reused at the edge.** Landings, docs sites, blogs and app screens
-  use the existing build-keyed Workers Cache: a hit skips rendering the demo, while a miss
-  keeps the renderer's stream and frame fallbacks.
-  Docs query strings keep search and feedback states distinct; remembered package-manager
-  choices remain private to the reader. Missing pages keep their `404` responses, and the
-  dev server renders afresh on every request.
+  `/showcase/<slug>` is a case study written as `resources/content/showcase/<slug>.md`.
+  The demo itself runs at `https://demo.sdxc.dev/<slug>`. Old `/showcase/<slug>/demo` and
+  `/demo` addresses answer a `308` to that host. `bun scripts/capture-showcase.ts [slug…]`
+  (needs `cwebp`) re-shoots a case study's screenshots in light and dark (`--scheme=dark`
+  takes one scheme). Demo shots open the demo host (`DEMOS_ORIGIN`, or `http://localhost:3008`).
+  It also writes each item's `card.png`, the cover its social card draws (`--cards` rewrites
+  only those).
 - **Fingerprinted assets stay in the browser.** `public/_headers` gives Vite's hashed
   `/assets/*` files `Cache-Control: public, max-age=31536000, immutable`. A new build
   changes the URLs, so repeat visits reuse the files without conditional network requests;
@@ -139,14 +135,14 @@ The pager steps only through the sidebar of the page being read.
 
 ## Scripts
 
-| Script      | Description                                              |
-| ----------- | -------------------------------------------------------- |
-| `dev`       | Extract the catalogue, then start the development server |
-| `build`     | Extract the catalogue, then build for production         |
-| `catalogue` | Extract the catalogue alone                              |
-| `start`     | Preview the production build                             |
-| `cli`       | The app's command line, which `sdxc run` starts          |
-| `typecheck` | Type check the app with `tsc`                            |
+| Script      | Description                                                           |
+| ----------- | --------------------------------------------------------------------- |
+| `dev`       | Extract the catalogue and showcase, then start the development server |
+| `build`     | Extract, build, then write the stored pages as static files           |
+| `catalogue` | Extract the catalogue alone                                           |
+| `start`     | Preview the production build                                          |
+| `cli`       | The app's command line, which `sdxc run` starts                       |
+| `typecheck` | Type check the app with `tsc`                                         |
 
 ## Deployment
 

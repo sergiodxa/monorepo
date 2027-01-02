@@ -31,6 +31,9 @@ import { collectUsage, isShippedSource, readImports, readWebpSize } from "~/scri
 /** The app's own root, which every path below is resolved against. */
 const APP = dirname(dirname(fileURLToPath(import.meta.url)));
 
+/** The demo host, whose folders the showcase reads each demo's imports from. */
+const DEMOS = join(APP, "..", "sdxc-demos");
+
 /** Where the document is written, and where the site reads it from. */
 const OUTPUT = join(APP, "resources", "generated", "showcase-usage.json");
 
@@ -39,6 +42,12 @@ const SHOTS_OUTPUT = join(APP, "resources", "generated", "showcase-shots.json");
 
 /** Where each item's social-card facts are written, keyed by slug. */
 const CARDS_OUTPUT = join(APP, "resources", "generated", "showcase-cards.json");
+
+/** Where every demo slug is written, grouped by kind, so the site can redirect without the demo modules. */
+const SLUGS_OUTPUT = join(APP, "resources", "generated", "demo-slugs.json");
+
+/** Where the component pages' demo cards are written, grouped by kind. */
+const LINKS_OUTPUT = join(APP, "resources", "generated", "demo-links.json");
 
 /** The case studies, whose front matter names each card's title and tagline. */
 const CASE_STUDIES = join(APP, "resources", "content", "showcase");
@@ -66,18 +75,12 @@ const DEMO_ROOTS: Array<{ folder: string; shared: string[]; category: ShowcaseCa
 	},
 	{ folder: "demo-personal", shared: [], category: "personal" as const },
 ].map(({ category, folder, shared }) => {
-	let root = join(APP, "resources", "views", folder);
+	let root = join(DEMOS, "resources", "views", folder);
 	return { folder: root, shared: shared.map((file) => join(root, file)), category };
 });
 
 /** The folders of an application that hold the code it ships. */
 const APPLICATION_FOLDERS = ["app", "bootstrap", "config", "database", "resources", "routes"];
-
-/**
- * The site's own folders a demo's imports are followed into: the shared shells and parts a
- * demo is drawn with. Services and routes are the site's plumbing, so they are left out.
- */
-const FOLLOWED = ["resources/views", "resources/components"].map((path) => join(APP, path));
 
 /**
  * The folders of an application a production landing's imports are followed into: its views,
@@ -96,8 +99,12 @@ interface FollowScope {
 	skipped: string[];
 }
 
-/** The site's own scope, which a demo's imports are followed within. */
-const SITE_SCOPE: FollowScope = { root: APP, followed: FOLLOWED, skipped: [] };
+/** The demo host's scope, which a demo's imports are followed within. */
+const SITE_SCOPE: FollowScope = {
+	root: DEMOS,
+	followed: ["resources/views", "resources/components"].map((path) => join(DEMOS, path)),
+	skipped: [],
+};
 
 await main();
 
@@ -148,6 +155,52 @@ async function main(): Promise<void> {
 	);
 	let cards = await readCards(kinds);
 	writeFileSync(CARDS_OUTPUT, `${JSON.stringify({ cards }, null, "\t")}\n`);
+	writeDemoIndex(kinds);
+}
+
+/** One demo card a component page links. */
+interface DemoLink {
+	href: string;
+	title: string;
+	description: string;
+	eyebrow?: string;
+}
+
+/**
+ * Writes the slug list redirects use and the cards component pages link, both read from
+ * the demo folders and each demo's case study.
+ *
+ * @param kinds The kind facts the walk already collected.
+ */
+function writeDemoIndex(kinds: Record<string, KindFacts>): void {
+	let slugs: Record<string, string[]> = {
+		landing: [],
+		docs: [],
+		app: [],
+		blog: [],
+		personal: [],
+	};
+	let links: Record<string, DemoLink[]> = { landing: [], docs: [], app: [] };
+	for (let [slug, facts] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
+		if (facts.kind !== "demo") continue;
+		slugs[facts.category]?.push(slug);
+		if (facts.category !== "landing" && facts.category !== "docs" && facts.category !== "app") {
+			continue;
+		}
+		let study = join(CASE_STUDIES, `${slug}.md`);
+		if (!existsSync(study)) continue;
+		let parsed = Markdown.frontmatter(read(study), { frontmatter: CASE_STUDY_FRONTMATTER });
+		if (isFailure(parsed)) continue;
+		let { summary, title } = parsed.data.frontmatter;
+		links[facts.category]?.push({
+			href: `https://demo.sdxc.dev/${slug}`,
+			title,
+			description: summary,
+			eyebrow: facts.category === "landing" ? undefined : facts.category,
+		});
+	}
+	writeFileSync(SLUGS_OUTPUT, `${JSON.stringify(slugs, null, "\t")}\n`);
+	writeFileSync(LINKS_OUTPUT, `${JSON.stringify(links, null, "\t")}\n`);
 }
 
 /**

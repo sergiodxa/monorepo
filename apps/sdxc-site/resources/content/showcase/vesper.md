@@ -118,7 +118,7 @@ A thin ember bar shows at the top while a screen or post is loading, and only af
 
 ## Where to start reading
 
-- [`vesper/home.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/vesper/home.tsx) — the billboard and shelves for the current profile.
-- [`vesper/search-live.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/vesper/search-live.tsx) — results that reload in a frame as you type.
-- [`vesper/watch.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/vesper/watch.tsx) — the theater player, its chapters and captions.
-- [`vesper/data.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/vesper/data.ts) — the catalogue and `visibleTitles()`, the rule the Kids profile rests on.
+- [`vesper/home.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/vesper/home.tsx) — the billboard and shelves for the current profile.
+- [`vesper/search-live.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/vesper/search-live.tsx) — results that reload in a frame as you type.
+- [`vesper/watch.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/vesper/watch.tsx) — the theater player, its chapters and captions.
+- [`vesper/data.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/vesper/data.ts) — the catalogue and `visibleTitles()`, the rule the Kids profile rests on.

@@ -49,6 +49,8 @@ describe("GET /sponsors", () => {
 		expect(body).toContain('href="https://www.paypal.com/paypalme/sergiodxa/10USD"');
 		expect(body).toContain('href="https://ko-fi.com/sergiodxa"');
 		expect(body).not.toContain("<fine-print");
+		expect(body).toContain("/frames/sponsor-roster");
+		expect(body).toContain("/frames/past-sponsors");
 		expect(body).not.toContain("Current sponsors");
 		expect(body).not.toContain("Past sponsors");
 	});
@@ -56,9 +58,8 @@ describe("GET /sponsors", () => {
 	test("names current sponsors and lists past ones by picture", async () => {
 		await store({ current: [sponsor("ada"), sponsor("alan")], past: [sponsor("grace")] });
 
-		let body = await (await fetchApp("/sponsors")).text();
-		let current = body.slice(body.indexOf("Current sponsors"), body.indexOf("Past sponsors"));
-		let past = body.slice(body.indexOf("Past sponsors"));
+		let current = await (await fetchApp("/frames/sponsor-roster")).text();
+		let past = await (await fetchApp("/frames/past-sponsors")).text();
 
 		expect(current).toContain("ada the sponsor");
 		expect(current).toContain('href="https://github.com/alan"');
@@ -67,7 +68,7 @@ describe("GET /sponsors", () => {
 	});
 
 	test("says where a first sponsor will appear while nobody is listed", async () => {
-		let body = await (await fetchApp("/sponsors")).text();
+		let body = await (await fetchApp("/frames/sponsor-roster")).text();
 
 		expect(body).toContain("Public sponsorships are listed here as soon as someone makes one.");
 	});
@@ -75,11 +76,11 @@ describe("GET /sponsors", () => {
 	test("points from the current list to the past one, which closes with the ways to join", async () => {
 		await store({ current: [sponsor("ada")], past: [sponsor("grace"), sponsor("linus")] });
 
-		let body = await (await fetchApp("/sponsors")).text();
-		let past = body.slice(body.indexOf('id="past"'));
+		let current = await (await fetchApp("/frames/sponsor-roster")).text();
+		let past = await (await fetchApp("/frames/past-sponsors")).text();
 
-		expect(body).toContain("And 2 past sponsors, below");
-		expect(body).toContain('href="#past"');
+		expect(current).toContain("And 2 past sponsors, below");
+		expect(current).toContain('href="#past"');
 		expect(past).toContain("2 people and teams have funded this work before.");
 		expect(past).toContain('href="https://github.com/sponsors/sergiodxa"');
 		expect(past).toContain('href="https://ko-fi.com/sergiodxa"');
@@ -88,10 +89,11 @@ describe("GET /sponsors", () => {
 	test("leaves out the past list while every sponsor is current", async () => {
 		await store({ current: [sponsor("ada")], past: [] });
 
-		let body = await (await fetchApp("/sponsors")).text();
+		let current = await (await fetchApp("/frames/sponsor-roster")).text();
+		let past = await (await fetchApp("/frames/past-sponsors")).text();
 
-		expect(body).toContain("Current sponsors");
-		expect(body).not.toContain("Past sponsors");
+		expect(current).toContain("Current sponsors");
+		expect(past).not.toContain("Past sponsors");
 	});
 });
 
@@ -100,18 +102,20 @@ describe("GET /", () => {
 		await store({ current: [sponsor("ada")], past: [sponsor("grace")] });
 
 		let body = await (await fetchApp("/")).text();
-		let named = body.indexOf("ada the sponsor");
+		expect(body).toContain("/frames/sponsors");
+		expect(body).not.toContain("ada the sponsor");
 
-		expect(named).toBeGreaterThan(-1);
-		expect(named).toBeLessThan(body.indexOf('id="start"'));
-		expect(body).not.toContain("grace the sponsor");
+		let response = await fetchApp("/frames/sponsors");
+		let frame = await response.text();
+		expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+		expect(frame).toContain("ada the sponsor");
+		expect(frame).not.toContain("grace the sponsor");
 	});
 
 	test("closes up around the band while nobody sponsors the work", async () => {
-		let body = await (await fetchApp("/")).text();
+		let frame = await (await fetchApp("/frames/sponsors")).text();
 
-		expect(body).not.toContain("People who fund this work");
-		expect(body).not.toContain("current-sponsors");
+		expect(frame).not.toContain("People who fund this work");
 	});
 });
 
@@ -120,10 +124,12 @@ describe("GET /philosophy", () => {
 		await store({ current: [sponsor("ada")], past: [sponsor("grace")] });
 
 		let body = await (await fetchApp("/philosophy")).text();
+		let frame = await (await fetchApp("/frames/sponsors")).text();
 
-		expect(body).toContain("ada the sponsor");
-		expect(body).not.toContain("grace the sponsor");
-		expect(body).toContain('href="/sponsors"');
+		expect(body).toContain("/frames/sponsors");
+		expect(frame).toContain("ada the sponsor");
+		expect(frame).not.toContain("grace the sponsor");
+		expect(frame).toContain('href="/sponsors"');
 	});
 });
 

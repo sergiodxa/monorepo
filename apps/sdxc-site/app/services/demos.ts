@@ -1,17 +1,12 @@
 /**
- * Which kind of demo a showcase slug names. Landings, docs sites and apps share one address,
- * `/showcase/:slug/demo`, so the slug alone decides which renderer answers it, and a slug is
- * unique across every kind.
+ * Which kind of demo a showcase slug names. The demo itself runs on demo.sdxc.dev; this
+ * site only needs the slug list so a case study and an old address can name the right kind.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { listDemoAppSlugs } from "~/resources/views/demo-apps";
-import { listDemoBlogSlugs } from "~/resources/views/demo-blogs";
-import { listDemoDocsSlugs } from "~/resources/views/demo-docs";
-import { listDemoPersonalSlugs } from "~/resources/views/demo-personal";
-import { listDemoSlugs } from "~/resources/views/demos";
+import slugs from "~/resources/generated/demo-slugs.json";
 
 /** The shapes a demo comes in, each drawn by its own renderer. */
 export type DemoKind = "landing" | "docs" | "app" | "blog" | "personal";
@@ -34,19 +29,18 @@ export const LEGACY_LANDING_SLUGS: Readonly<Record<string, string>> = {
 	studio: "quoin",
 };
 
+/** The generated slug lists, one array per kind. */
+const DEMO_SLUGS = slugs as Record<DemoKind, string[]>;
+
 /**
- * Every demo slug with its kind, read from the folder names alone so no demo module loads.
+ * Every demo slug with its kind, read from the document the showcase extractor writes.
  *
  * @returns One entry per demo: landings, docs sites, apps, blogs, then personal sites.
  */
 export function listDemoKinds(): Array<{ slug: string; kind: DemoKind }> {
-	return [
-		...listDemoSlugs().map((slug) => ({ slug, kind: "landing" as const })),
-		...listDemoDocsSlugs().map((slug) => ({ slug, kind: "docs" as const })),
-		...listDemoAppSlugs().map((slug) => ({ slug, kind: "app" as const })),
-		...listDemoBlogSlugs().map((slug) => ({ slug, kind: "blog" as const })),
-		...listDemoPersonalSlugs().map((slug) => ({ slug, kind: "personal" as const })),
-	];
+	return (["landing", "docs", "app", "blog", "personal"] as const).flatMap((kind) =>
+		(DEMO_SLUGS[kind] ?? []).map((slug) => ({ slug, kind })),
+	);
 }
 
 /**

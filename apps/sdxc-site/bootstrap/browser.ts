@@ -85,9 +85,17 @@ async function fetchFrame(
 				)
 			: formData;
 
+	let framePath = new URL(src, "https://sdxc.dev").pathname;
+	let cached =
+		framePath === "/frames/latest-release" ||
+		framePath === "/frames/sponsors" ||
+		framePath === "/frames/sponsor-roster" ||
+		framePath === "/frames/past-sponsors" ||
+		framePath === "/frames/changelog";
+
 	return await fetch(src, {
 		credentials: "same-origin",
-		cache: "no-cache",
+		cache: cached ? "default" : "no-cache",
 		headers,
 		signal,
 		method,

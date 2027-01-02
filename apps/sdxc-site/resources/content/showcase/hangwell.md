@@ -174,9 +174,9 @@ native popover mega menu on wide screens and a drawer on phones.
 
 ## Where to start reading
 
-- [`catalog.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/hangwell/catalog.ts)
+- [`catalog.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/hangwell/catalog.ts)
   — every list as a pure function of the address.
-- [`product.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/hangwell/product.tsx)
+- [`product.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/hangwell/product.tsx)
   — variant pickers as links into the `buy` frame, and reviews in their own frame.
-- [`hangwell.test.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/hangwell/hangwell.test.tsx)
+- [`hangwell.test.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/hangwell/hangwell.test.tsx)
   — what a shopper relies on, from pricing to refunds.

@@ -7,11 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { conditional, etag, policy, vary } from "@sdxc/http/cache";
+import { conditional, etag, policy } from "@sdxc/http/cache";
 import { isSuccess } from "@sdxc/result";
 import { waitUntil } from "cloudflare:workers";
-
-import { rememberedTabsVariant } from "~/app/services/remembered-tabs";
 
 /**
  * How long a browser reuses its own copy before it asks again. The answer then
@@ -42,8 +40,8 @@ type Rendered = Response | (() => Response | Promise<Response>);
 
 /**
  * Gives a rendered page its cache policy and its validator, answers a repeat from the
- * colo's copy of this build, and stores a miss there. A reader who has picked a code
- * tab gets a private response rendered for them, never the shared copy.
+ * colo's copy of this build, and stores a miss there. The package-manager choice lives
+ * in the browser, so every reader of one build shares the same stored page.
  *
  * @param request - The incoming request, carrying the reader's validators.
  * @param source - The rendered page, or a function that renders it once this build misses.
@@ -80,13 +78,8 @@ async function cacheHeaders(
 ): Promise<Headers> {
 	let headers = new Headers(source);
 
-	/**
-	 * A page renders the code-tab choices the reader picked, so their picks stay in their
-	 * own browser. The shared copy is the page every reader gets before anyone has picked,
-	 * and only a successful one is worth keeping for the life of the build.
-	 */
-	let selections = rememberedTabsVariant(request.headers.get("Cookie"));
-	let shared = selections === "" && status === 200;
+	/** Only a successful page is worth keeping for the life of the build. */
+	let shared = status === 200;
 
 	/**
 	 * A stored copy is what a reader should get, and what an author editing the page
@@ -102,11 +95,10 @@ async function cacheHeaders(
 		: policy({ visibility: "public", noCache: true });
 
 	headers.set("Cache-Control", stored.toString());
-	vary(headers, "Cookie");
 
 	let build = buildId();
 	if (build !== null) {
-		let tag = await etag(`${build}:${new URL(request.url).pathname}:${selections}:${variant}`, {
+		let tag = await etag(`${build}:${new URL(request.url).pathname}:${variant}`, {
 			weak: true,
 		});
 		if (isSuccess(tag)) headers.set("ETag", tag.data);
@@ -166,11 +158,9 @@ export async function withStreamCache(
 
 /**
  * The colo's stored copy of this build, already carrying the reader's validator, or
- * nothing when this request has to render. A reader who picked a code tab never receives
- * the shared copy: their page is a different document.
+ * nothing when this request has to render.
  */
 async function readDeployCache(request: Request, variant: string): Promise<Response | null> {
-	if (rememberedTabsVariant(request.headers.get("Cookie")) !== "") return null;
 	let cache = edgeCache();
 	let key = deployCacheKey(request, variant);
 	if (cache === null || key === null) return null;

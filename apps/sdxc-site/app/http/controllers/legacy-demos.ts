@@ -13,6 +13,7 @@ import { createAction } from "remix/router";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
 import { LEGACY_LANDING_SLUGS } from "~/app/services/demos";
+import { DEMOS_ORIGIN, demoHref } from "~/config/constants";
 import routes from "~/routes/web";
 
 /** The params a demo's old address carries; `rest` is absent on its home. */
@@ -47,25 +48,25 @@ export const legacyApps = createAction(routes.legacyDemos.apps, (ctx) => demoGal
 /** Sends every address of a demo app, its frames, streams, files and posts included, to its new one. */
 export const legacyApp = createAction(routes.legacyDemos.app, (ctx) => {
 	let { rest, slug } = s.parse(DEMO_PARAMS, ctx.params);
-	return moved(routes.showcase.demo.href({ slug, page: rest }), ctx.url);
+	return moved(demoHref(slug, rest), ctx.url);
 });
 
 /** Sends every address of a docs demo, its Markdown twins and votes included, to its new one. */
 export const legacyDocs = createAction(routes.legacyDemos.docs, (ctx) => {
 	let { rest, slug } = s.parse(DEMO_PARAMS, ctx.params);
-	return moved(routes.showcase.demo.href({ slug, page: rest }), ctx.url);
+	return moved(demoHref(slug, rest), ctx.url);
 });
 
 /** Sends a docs demo's old fragment address to the frame under the demo's own path. */
 export const legacyDocsFrame = createAction(routes.legacyDemos.docsFrame, (ctx) => {
 	let { part, slug } = s.parse(s.object({ slug: s.string(), part: s.string() }), ctx.params);
-	return moved(routes.showcase.demoFrame.href({ slug, part }), ctx.url);
+	return moved(`${demoHref(slug)}/frames/${part}`, ctx.url);
 });
 
 /** Sends an old clip address to the clip's new one. */
 export const legacyMedia = createAction(routes.legacyDemos.media, (ctx) => {
 	let { file } = s.parse(s.object({ file: s.string() }), ctx.params);
-	return moved(routes.showcase.media.href({ file }), ctx.url);
+	return moved(`${DEMOS_ORIGIN}/media/${file}`, ctx.url);
 });
 
 /**
@@ -76,5 +77,5 @@ export const legacyLanding = createAction(routes.legacyDemos.landing, (ctx) => {
 	let { slug } = s.parse(s.object({ slug: s.string() }), ctx.params);
 	let next = Object.hasOwn(LEGACY_LANDING_SLUGS, slug) ? LEGACY_LANDING_SLUGS[slug] : undefined;
 	if (next === undefined) return defaultHandler(ctx);
-	return moved(routes.showcase.demo.href({ slug: next }), ctx.url);
+	return moved(demoHref(next), ctx.url);
 });

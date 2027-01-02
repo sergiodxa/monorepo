@@ -183,9 +183,9 @@ author into the row.
 
 ## Where to start reading
 
-- [`editor.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/inkwell/editor.tsx)
+- [`editor.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/inkwell/editor.tsx)
   — the sticky bar's quiet status and loud button, and the popover properties.
-- [`posts-query.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/inkwell/posts-query.ts)
+- [`posts-query.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/inkwell/posts-query.ts)
   — the posts list read from the address with `remix/data-schema`.
-- [`submit.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/inkwell/submit.tsx)
+- [`submit.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/inkwell/submit.tsx)
   — where each form sends the visitor, and how a refused form comes back as typed.

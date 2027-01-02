@@ -18,7 +18,6 @@ import { adsDayTag } from "~/app/services/ads";
 import { listIcons } from "~/app/services/icons";
 import { buildPackageSiteNav } from "~/app/services/navigation";
 import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
-import { PACKAGE_MANAGER_KEY, rememberedTab } from "~/app/services/remembered-tabs";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import DocsLayout from "~/resources/layouts/docs";
@@ -49,7 +48,7 @@ export default async function galleryPage(ctx: AppContext, site: PackageSite) {
 	let query = ctx.url.searchParams.get("q")?.trim() ?? "";
 	let style = readIconStyle(ctx.url.searchParams);
 	let icons = listIcons();
-	let manager = rememberedTab(ctx.request.headers.get("Cookie"), PACKAGE_MANAGER_KEY);
+	let manager = undefined;
 	let markdownHref = pkgMarkdownHref.list(PACKAGE, "gallery");
 	let activePath = pkgHref.list("icons", "gallery");
 	let canonical = seo.canonical(activePath);

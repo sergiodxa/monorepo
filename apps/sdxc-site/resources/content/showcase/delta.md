@@ -191,9 +191,9 @@ their names and dates.
 
 ## Where to start reading
 
-- [`README.md`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/delta/README.md)
+- [`README.md`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/delta/README.md)
   — how a Worker shows git history, and a tour of what to try.
-- [`scripts/extract-delta.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/scripts/extract-delta.ts)
+- [`scripts/extract-delta.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/scripts/extract-delta.ts)
   — the build step that reads files, commits, patches and blame from git.
-- [`ci.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/delta/ci.tsx)
+- [`ci.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/delta/ci.tsx)
   — the invented runs and the live job log stream.

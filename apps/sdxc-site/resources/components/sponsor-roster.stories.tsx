@@ -11,12 +11,11 @@ import type { Stories } from "@sdxc/stories";
 import type { SponsorRoster } from "~/app/services/sponsors";
 
 import { storySponsors } from "~/app/test/stories";
-import { PastSponsors, sponsorRosterTags } from "~/resources/components/sponsor-roster";
+import { CurrentSponsors, PastSponsors } from "~/resources/components/sponsor-roster";
 
 /** The window beside the pitch, as the page's Markdown places it. */
 function currentSponsors(roster: SponsorRoster) {
-	let { "current-sponsors": CurrentSponsors } = sponsorRosterTags(roster);
-	return CurrentSponsors ? <CurrentSponsors /> : null;
+	return <CurrentSponsors roster={roster} />;
 }
 
 export default {

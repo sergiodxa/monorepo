@@ -128,7 +128,7 @@ On a phone, the week becomes three days under a scrolling [DayStrip](/pkg/ui/com
 
 ## Where to start reading
 
-- [`sundial/views.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/sundial/views.tsx) — every view, the popover card on each block, and the drags the grids post.
-- [`sundial/model.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/sundial/model.ts) — events as JSCalendar: guests as participants, repeats as rules, single moves as overrides.
-- [`sundial/quick.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/sundial/quick.ts) — one line of English turned into an event.
-- [`sundial/ics.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/sundial/ics.ts) — the feeds, the import and the iTIP exchange.
+- [`sundial/views.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/sundial/views.tsx) — every view, the popover card on each block, and the drags the grids post.
+- [`sundial/model.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/sundial/model.ts) — events as JSCalendar: guests as participants, repeats as rules, single moves as overrides.
+- [`sundial/quick.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/sundial/quick.ts) — one line of English turned into an event.
+- [`sundial/ics.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/sundial/ics.ts) — the feeds, the import and the iTIP exchange.

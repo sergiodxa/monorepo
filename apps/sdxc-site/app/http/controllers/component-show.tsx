@@ -21,11 +21,9 @@ import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { findPreview, listExamples } from "~/resources/components/preview-registry.server";
+import demoLinks from "~/resources/generated/demo-links.json";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
-import { demoAppLinks } from "~/resources/views/demo-apps";
-import { demoDocsLinks } from "~/resources/views/demo-docs";
-import { demoLandingLinks } from "~/resources/views/demos";
 import ComponentView, { partAnchor } from "~/resources/views/reference/component";
 
 /** The heading over a namespace's demo links, where it is not "Demo landings". */
@@ -59,9 +57,9 @@ export default async function componentPage(ctx: AppContext, site: PackageSite, 
 	let hasExamples = liveExamples.length > 0 || examples.length > 0;
 
 	let demos: Array<{ href: string; title: string; description: string; eyebrow?: string }> = [];
-	if (reference.module === "docs") demos = await demoDocsLinks();
-	if (reference.module === "landing") demos = await demoLandingLinks();
-	if (reference.module === "app") demos = await demoAppLinks();
+	if (reference.module === "docs") demos = demoLinks.docs;
+	if (reference.module === "landing") demos = demoLinks.landing;
+	if (reference.module === "app") demos = demoLinks.app;
 	let demosTitle = DEMOS_TITLES[reference.module] ?? "Demo landings";
 
 	let anchors: Anchor[] = [

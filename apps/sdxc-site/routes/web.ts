@@ -123,6 +123,16 @@ export default route({
 		 * `@sdxc/raster` so a tile stays legible without mounting a live frame.
 		 */
 		face: get("/frames/faces/:component"),
+		/** The newest dated release, loaded by the landing page's lazy frame. */
+		latestRelease: get("/frames/latest-release"),
+		/** The sponsor wall on the landing page and the philosophy page. */
+		sponsors: get("/frames/sponsors"),
+		/** The current-sponsor window on the sponsors page. */
+		sponsorRoster: get("/frames/sponsor-roster"),
+		/** Past sponsors, loaded under the sponsors page. */
+		pastSponsors: get("/frames/past-sponsors"),
+		/** The changelog body, loaded by the stored changelog page. */
+		changelog: get("/frames/changelog"),
 	},
 
 	/**

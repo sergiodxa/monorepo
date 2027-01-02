@@ -103,19 +103,23 @@ describe("GET /", () => {
 		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
 	});
 
-	test("pins the newest release, linking to its changelog entry", async () => {
-		let page = await landing();
-		let pin = page.querySelector('a[href="/docs/releases/changelog#2026.10.30"]');
+	test("leaves the release pin to a lazy frame, and the frame names the newest release", async () => {
+		let body = await (await fetchApp("/")).text();
+		expect(body).toContain("/frames/latest-release");
+		expect(body).toContain("Latest release");
+		expect(body).toContain('"status":"lazy"');
+		expect(body).not.toContain("2026.10.30");
 
-		expect(pin?.textContent).toContain("Latest release");
-		expect(pin?.querySelector("time")?.textContent).toBe("2026.10.30");
+		let frame = await (await fetchApp("/frames/latest-release")).text();
+		expect(frame).toContain('href="/docs/releases/changelog#2026.10.30"');
+		expect(frame).toContain("2026.10.30");
 	});
 
-	test("leaves the pin out when no release can be read", async () => {
+	test("leaves the pin frame empty when no release can be read", async () => {
 		server.use(http.get(ENDPOINT, () => new HttpResponse(null, { status: 403 })));
-		let body = await (await fetchApp("/")).text();
+		let frame = await (await fetchApp("/frames/latest-release")).text();
 
-		expect(body).not.toContain("Latest release");
+		expect(frame).not.toContain("Latest release");
 	});
 
 	test("shows one handler on Workers, Bun, Deno and Node", async () => {

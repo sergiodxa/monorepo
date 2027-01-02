@@ -202,9 +202,9 @@ anything. A restaurant's hero card overlaps its art, and the category bar scroll
 
 ## Where to start reading
 
-- [`index.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/bocado/index.tsx)
+- [`index.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/bocado/index.tsx)
   — the screens, the form schemas each post is parsed with, and the toast every redirect names.
-- [`restaurant.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/bocado/restaurant.tsx)
+- [`restaurant.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/bocado/restaurant.tsx)
   — the category bar and the dish dialog with its one-kitchen rule.
-- [`tracking.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/bocado/tracking.ts)
+- [`tracking.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/bocado/tracking.ts)
   — the one clock the tracking page and its live stream both read.

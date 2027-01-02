@@ -193,15 +193,15 @@ export function createWebRouter() {
 	);
 	router.map(
 		routes.showcase.demoStream,
-		lazy(() => import("~/app/http/controllers/demo-apps/stream")),
+		lazy(() => import("~/app/http/controllers/showcase/demo").then((it) => it.demoStream)),
 	);
 	router.map(
 		routes.showcase.demoFile,
-		lazy(() => import("~/app/http/controllers/demo-apps/file")),
+		lazy(() => import("~/app/http/controllers/showcase/demo").then((it) => it.demoFile)),
 	);
 	router.map(
 		routes.showcase.media,
-		lazy(() => import("~/app/http/controllers/demo-media")),
+		lazy(() => import("~/app/http/controllers/showcase/demo").then((it) => it.demoMedia)),
 	);
 	router.map(
 		routes.security,
@@ -243,6 +243,26 @@ export function createWebRouter() {
 	router.map(
 		routes.frames.face,
 		lazy(() => import("~/app/http/controllers/frame-face")),
+	);
+	router.map(
+		routes.frames.latestRelease,
+		lazy(() => import("~/app/http/controllers/live-frames").then((it) => it.latestReleaseFrame)),
+	);
+	router.map(
+		routes.frames.sponsors,
+		lazy(() => import("~/app/http/controllers/live-frames").then((it) => it.sponsorsFrame)),
+	);
+	router.map(
+		routes.frames.sponsorRoster,
+		lazy(() => import("~/app/http/controllers/live-frames").then((it) => it.sponsorRosterFrame)),
+	);
+	router.map(
+		routes.frames.pastSponsors,
+		lazy(() => import("~/app/http/controllers/live-frames").then((it) => it.pastSponsorsFrame)),
+	);
+	router.map(
+		routes.frames.changelog,
+		lazy(() => import("~/app/http/controllers/live-frames").then((it) => it.changelogFrame)),
 	);
 	router.map(
 		routes.examples.visit,

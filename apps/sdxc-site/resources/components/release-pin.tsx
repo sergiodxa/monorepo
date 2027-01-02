@@ -19,6 +19,7 @@ import { motionSafe } from "@sdxc/u/responsive";
 import { p } from "@sdxc/u/size";
 import { when } from "@sdxc/u/state";
 import { font, text, weight } from "@sdxc/u/typography";
+import { Frame } from "remix/component";
 
 import type { Release } from "~/app/services/changelog";
 import type { MarkdownProps } from "~/resources/components/markdown-props";
@@ -69,16 +70,25 @@ export default function ReleasePin(handle: Handle<ReleasePin.Props>) {
 }
 
 /**
- * The `latest-release` tag for one request, bound to the newest release. With none read,
- * the tag renders nothing and the hero closes up around it.
+ * The `latest-release` tag: a lazy frame, so a stored page holds a link to the changelog
+ * and the browser loads the pin that names the newest release.
  *
- * @param release The newest dated release, or `undefined` when none could be read.
  * @returns The tag's component, to spread over the page's component map.
  */
-export function releaseTags(release: Release | undefined): NonNullable<RemixOptions["components"]> {
+export function releaseTags(): NonNullable<RemixOptions["components"]> {
 	return {
 		"latest-release": function LatestRelease(_handle: Handle<MarkdownProps>) {
-			return () => (release ? <ReleasePin release={release} /> : null);
+			return () => (
+				<Frame
+					src="/frames/latest-release"
+					loading="lazy"
+					fallback={
+						<p>
+							<a href={routes.docs.changelog.href()}>Latest release</a>
+						</p>
+					}
+				/>
+			);
 		},
 	};
 }

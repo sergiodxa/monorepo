@@ -11,7 +11,7 @@ import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import { storySponsors } from "~/app/test/stories";
-import { PastSponsors, sponsorRosterTags } from "~/resources/components/sponsor-roster";
+import { CurrentSponsors, PastSponsors } from "~/resources/components/sponsor-roster";
 
 /** The text a reader sees, with the comments the renderer sets between two texts removed. */
 async function textOf(node: RemixNode): Promise<string> {
@@ -21,12 +21,9 @@ async function textOf(node: RemixNode): Promise<string> {
 
 /** The link under the window of current sponsors. */
 function footer(past: number): Promise<string> {
-	let { "current-sponsors": CurrentSponsors } = sponsorRosterTags({
-		current: storySponsors(1),
-		past: storySponsors(past),
-	});
-	if (!CurrentSponsors) throw new Error("The current-sponsors tag is missing");
-	return textOf(<CurrentSponsors />);
+	return textOf(
+		<CurrentSponsors roster={{ current: storySponsors(1), past: storySponsors(past) }} />,
+	);
 }
 
 describe("sponsor counts", () => {

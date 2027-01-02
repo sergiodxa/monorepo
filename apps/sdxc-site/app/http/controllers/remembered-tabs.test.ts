@@ -28,18 +28,19 @@ function control(body: string, manager: string): string {
 }
 
 describe("the package manager choice", () => {
-	test("renders the reader's manager checked on the landing page", async () => {
+	test("renders the default manager, and leaves the reader's choice to the browser", async () => {
 		let body = await (await fetchApp("/", { headers: CHOSE_BUN })).text();
 
-		expect(control(body, "bun")).toContain("checked");
-		expect(control(body, "npm")).not.toContain("checked");
+		expect(control(body, "npm")).toContain("checked");
+		expect(control(body, "bun")).not.toContain("checked");
+		expect(body).toContain("ui-code-tabs.package-manager");
 	});
 
-	test("renders the reader's manager checked on a package page", async () => {
+	test("renders the default manager on a package page whatever cookie arrives", async () => {
 		let body = await (await fetchApp("/pkg/result", { headers: CHOSE_BUN })).text();
 
-		expect(control(body, "bun")).toContain("checked");
-		expect(control(body, "npm")).not.toContain("checked");
+		expect(control(body, "npm")).toContain("checked");
+		expect(control(body, "bun")).not.toContain("checked");
 	});
 
 	test("renders the first manager for a reader who has chosen nothing", async () => {
@@ -74,11 +75,10 @@ describe("the package manager choice", () => {
 });
 
 describe("caching a page the reader has chosen on", () => {
-	test("keeps a page rendered from a choice out of shared caches", async () => {
+	test("serves the same page whether or not a package-manager cookie arrives", async () => {
 		let response = await fetchApp("/pkg/result", { headers: CHOSE_BUN });
 		let plain = await fetchApp("/pkg/result");
 
-		expect(response.headers.get("Vary")?.toLowerCase()).toContain("cookie");
-		expect(response.headers.get("ETag")).not.toBe(plain.headers.get("ETag"));
+		expect(response.headers.get("ETag")).toBe(plain.headers.get("ETag"));
 	});
 });

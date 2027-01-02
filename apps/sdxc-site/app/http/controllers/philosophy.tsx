@@ -11,11 +11,9 @@ import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
-import { siteCache } from "~/app/initializers/cache";
 import { pageSchema, seo } from "~/app/initializers/seo";
 import { readContent } from "~/app/services/content";
 import { contentVariables } from "~/app/services/content-variables";
-import { readStoredSponsors, sponsorsTag } from "~/app/services/sponsors";
 import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import SiteHeader from "~/resources/components/site-header";
 import { sponsorTags } from "~/resources/components/sponsors";
@@ -37,36 +35,29 @@ export default createAction(routes.philosophy, async (ctx) => {
 		throw content.error;
 	}
 
-	let roster = await readStoredSponsors(siteCache());
 	let description = describe(contentVariables().packageCount ?? "");
 
-	return await withBundleCache(
-		ctx.request,
-		async () => {
-			let response = ctx.render(
-				<DocumentLayout
-					assets={ctx.assets}
-					title="Philosophy — sdxc"
-					description={description}
-					canonical={ctx.url.href}
-					schema={pageSchema({
-						name: "Philosophy",
-						description,
-						url: seo.canonical(ctx.url),
-						cardTitle: "Philosophy — sdxc",
-					})}
-				>
-					<SiteHeader activePath={routes.philosophy.href()} />
+	return await withBundleCache(ctx.request, async () => {
+		return ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title="Philosophy — sdxc"
+				description={description}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: "Philosophy",
+					description,
+					url: seo.canonical(ctx.url),
+					cardTitle: "Philosophy — sdxc",
+				})}
+			>
+				<SiteHeader activePath={routes.philosophy.href()} />
 
-					<MarketingView
-						document={content.data}
-						components={{ ...LANDING_COMPONENTS, ...sponsorTags(roster.current) }}
-					/>
-				</DocumentLayout>,
-			);
-
-			return response;
-		},
-		sponsorsTag(roster),
-	);
+				<MarketingView
+					document={content.data}
+					components={{ ...LANDING_COMPONENTS, ...sponsorTags() }}
+				/>
+			</DocumentLayout>,
+		);
+	});
 });

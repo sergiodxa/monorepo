@@ -112,6 +112,6 @@ On a phone a long signature wraps inside its box, the rail folds into a bar nami
 
 ## Where to start reading
 
-- [`resources/views/demo-docs/tempo/utility-docs.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/tempo/utility-docs.tsx) — the record every utility is written as, and the page built from it.
-- [`resources/views/demo-docs/tempo/visuals.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/tempo/visuals.tsx) — the hatching, swatches, layout boxes and type samples.
-- [`resources/views/demo-docs/tempo/reference.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/tempo/reference.tsx) — the five reference pages as lists of utilities.
+- [`resources/views/demo-docs/tempo/utility-docs.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/tempo/utility-docs.tsx) — the record every utility is written as, and the page built from it.
+- [`resources/views/demo-docs/tempo/visuals.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/tempo/visuals.tsx) — the hatching, swatches, layout boxes and type samples.
+- [`resources/views/demo-docs/tempo/reference.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/tempo/reference.tsx) — the five reference pages as lists of utilities.

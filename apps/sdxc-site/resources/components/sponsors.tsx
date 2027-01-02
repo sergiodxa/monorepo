@@ -14,6 +14,7 @@ import { raw } from "@sdxc/u/general";
 import { is } from "@sdxc/u/size";
 import { LinkButton } from "@sdxc/ui";
 import { SponsorWall } from "@sdxc/ui/landing";
+import { Frame } from "remix/component";
 
 import type { Sponsor } from "~/app/services/sponsors";
 import type { MarkdownProps } from "~/resources/components/markdown-props";
@@ -82,17 +83,21 @@ export default function Sponsors(handle: Handle<Sponsors.Props>) {
 }
 
 /**
- * The `current-sponsors` tag for one request, bound to the sponsors it names, so a content
- * file decides where on the page the band sits. The band draws nothing while the list is
- * empty, so the page closes up around it.
+ * The `current-sponsors` tag: a lazy frame, so a stored page holds the fallback and the
+ * browser loads the wall. The band the frame replaces draws nothing while the list is empty.
  *
- * @param sponsors The current sponsors, from the stored roster.
  * @returns The tag's component, to spread over the page's component map.
  */
-export function sponsorTags(sponsors: Sponsor[]): NonNullable<RemixOptions["components"]> {
+export function sponsorTags(): NonNullable<RemixOptions["components"]> {
 	return {
 		"current-sponsors": function CurrentSponsors(_handle: Handle<MarkdownProps>) {
-			return () => <Sponsors sponsors={sponsors} />;
+			return () => (
+				<Frame
+					src="/frames/sponsors"
+					loading="lazy"
+					fallback={<p>Loading the people who fund this work…</p>}
+				/>
+			);
 		},
 	};
 }
