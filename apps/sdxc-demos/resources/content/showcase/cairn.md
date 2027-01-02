@@ -178,9 +178,9 @@ checkboxes.
 
 ## Where to start reading
 
-- [`list.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/cairn/list.tsx)
+- [`list.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/cairn/list.tsx)
   — the grouped list, its address-driven filters and the nested view and issue frames.
-- [`board.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/cairn/board.tsx)
+- [`board.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/cairn/board.tsx)
   — drag, keyboard and no-script moves feeding one post.
-- [`state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/cairn/state.ts)
+- [`state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/cairn/state.ts)
   — a visitor's edits in per-issue cookies.

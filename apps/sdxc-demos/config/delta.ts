@@ -8,7 +8,13 @@
  */
 
 /** The repository path whose files Delta hosts, which every display path is relative to. */
-export const DELTA_ROOT = "apps/sdxc-site/resources/views/demo-apps/delta/";
+export const DELTA_ROOT = "apps/sdxc-demos/resources/views/demo-apps/delta/";
+
+/**
+ * Where Delta's folder lived before the demo host. History, blame and anchors still read it
+ * so commits from before the move stay in the snapshot.
+ */
+export const DELTA_ROOT_BEFORE_MOVE = "apps/sdxc-site/resources/views/demo-apps/delta/";
 
 /** The one branch Delta's history lives on. */
 export const DELTA_BRANCH = "main";

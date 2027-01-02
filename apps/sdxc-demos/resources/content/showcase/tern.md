@@ -110,6 +110,6 @@ On a phone the sidebar becomes a drawer, and the new-chat screen stacks its sugg
 
 ## Where to start reading
 
-- [`tern/conversation.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tern/conversation.tsx) — the thread, the composer and the streamed reply.
-- [`tern/thread.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tern/thread.ts) — the hidden field that carries a conversation's state through every form.
-- [`tern/activity.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tern/activity.tsx) — the thinking trace built on `Activity`.
+- [`tern/conversation.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tern/conversation.tsx) — the thread, the composer and the streamed reply.
+- [`tern/thread.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tern/thread.ts) — the hidden field that carries a conversation's state through every form.
+- [`tern/activity.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tern/activity.tsx) — the thinking trace built on `Activity`.

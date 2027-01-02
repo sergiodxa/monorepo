@@ -126,6 +126,6 @@ An address no page answers renders [DocsNotFound](/pkg/ui/components/docs-not-fo
 
 ## Where to start reading
 
-- [`resources/views/demo-docs/shell.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/shell.tsx) — the header, layout, article frame and footer every docs demo renders in.
-- [`resources/views/demo-docs/driftwood/index.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/driftwood/index.tsx) — the site record: theme tokens, tree, hub and pages.
-- [`app/services/demo-docs-search.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/app/services/demo-docs-search.ts) — search over titles, leads and headings.
+- [`resources/views/demo-docs/shell.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/shell.tsx) — the header, layout, article frame and footer every docs demo renders in.
+- [`resources/views/demo-docs/driftwood/index.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/driftwood/index.tsx) — the site record: theme tokens, tree, hub and pages.
+- [`app/services/demo-docs-search.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/app/services/demo-docs-search.ts) — search over titles, leads and headings.

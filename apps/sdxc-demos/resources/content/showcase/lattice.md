@@ -126,6 +126,6 @@ Everything outside the article comes from the shell every docs demo shares: [Doc
 
 ## Where to start reading
 
-- [`resources/views/demo-docs/lattice/preview.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/lattice/preview.tsx) — the Preview and Code example and its heading scope.
-- [`resources/views/demo-docs/lattice/components.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/lattice/components.tsx) — the four component pages in one shape.
-- [`resources/views/demo-docs/blocks.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/blocks.tsx) — the headings, code, install lines, asides and field tables every docs demo writes with.
+- [`resources/views/demo-docs/lattice/preview.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/lattice/preview.tsx) — the Preview and Code example and its heading scope.
+- [`resources/views/demo-docs/lattice/components.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/lattice/components.tsx) — the four component pages in one shape.
+- [`resources/views/demo-docs/blocks.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/blocks.tsx) — the headings, code, install lines, asides and field tables every docs demo writes with.

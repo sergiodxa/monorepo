@@ -124,7 +124,7 @@ On a phone, the home search keeps its tabs over the drawn landscape, a bottom ta
 
 ## Where to start reading
 
-- [`wayfern/travel-search.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/wayfern/travel-search.tsx) — four searches as plain GET forms sharing one date picker.
-- [`wayfern/stays-map.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/wayfern/stays-map.tsx) — the server-rendered map and its pins.
-- [`wayfern/query.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/wayfern/query.ts) — filters read from the address and counted with `@sdxc/facets`.
-- [`wayfern/trips.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/wayfern/trips.tsx) — the itinerary, boarding passes and the calendar export.
+- [`wayfern/travel-search.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/wayfern/travel-search.tsx) — four searches as plain GET forms sharing one date picker.
+- [`wayfern/stays-map.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/wayfern/stays-map.tsx) — the server-rendered map and its pins.
+- [`wayfern/query.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/wayfern/query.ts) — filters read from the address and counted with `@sdxc/facets`.
+- [`wayfern/trips.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/wayfern/trips.tsx) — the itinerary, boarding passes and the calendar export.

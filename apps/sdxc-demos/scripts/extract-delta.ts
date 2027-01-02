@@ -30,6 +30,7 @@ import {
 	DELTA_HISTORY_LIMIT,
 	DELTA_PATCH_FILE_LIMIT,
 	DELTA_ROOT,
+	DELTA_ROOT_BEFORE_MOVE,
 } from "~/config/delta";
 import { ANCHORS } from "~/resources/views/demo-apps/delta/anchors";
 import { RANGES } from "~/resources/views/demo-apps/delta/seed/ranges";
@@ -112,6 +113,24 @@ function git(args: string[], cwd: string): string {
 	return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
+/**
+ * Pathspecs that cover Delta's folder now and the folder it occupied before the move, so a
+ * log or a diff still sees the commits that touched the old path.
+ *
+ * @param path A path relative to Delta's root, or `""` for the folder itself.
+ */
+function deltaPathspecs(path = ""): string[] {
+	return [`${DELTA_ROOT}${path}`, `${DELTA_ROOT_BEFORE_MOVE}${path}`];
+}
+
+/**
+ * Rewrites the pre-move folder to the current one, so numstat and patches stay relative to
+ * {@link DELTA_ROOT} whichever path the commit used.
+ */
+function rewriteDeltaPaths(text: string): string {
+	return text.replaceAll(DELTA_ROOT_BEFORE_MOVE, DELTA_ROOT);
+}
+
 /** Every file under Delta's folder at `head`, read from the commit rather than the working tree. */
 function readFiles(top: string, head: string): DeltaFile[] {
 	let paths = git(["ls-tree", "-r", "--name-only", head, "--", DELTA_ROOT], top)
@@ -147,7 +166,7 @@ function readHistory(top: string, head: string): DeltaHistory {
 				`--format=${LOG_FORMAT}`,
 				head,
 				"--",
-				DELTA_ROOT,
+				...deltaPathspecs(),
 			],
 			top,
 		),
@@ -156,9 +175,20 @@ function readHistory(top: string, head: string): DeltaHistory {
 	let commits: DeltaCommit[] = logged.slice(0, DELTA_HISTORY_LIMIT).map((commit) => ({
 		...commit,
 		files: parseNumstat(
-			git(
-				["show", "--format=", "--no-color", "-M", "--numstat", commit.sha, "--", DELTA_ROOT],
-				top,
+			rewriteDeltaPaths(
+				git(
+					[
+						"show",
+						"--format=",
+						"--no-color",
+						"-M",
+						"--numstat",
+						commit.sha,
+						"--",
+						...deltaPathspecs(),
+					],
+					top,
+				),
 			),
 			DELTA_ROOT,
 		),
@@ -170,19 +200,21 @@ function readHistory(top: string, head: string): DeltaHistory {
 function readPatches(top: string, commits: DeltaCommit[]): Record<string, DeltaPatch> {
 	let patches: Record<string, DeltaPatch> = {};
 	for (let commit of commits) {
-		let output = git(
-			[
-				"show",
-				"--format=",
-				"--no-color",
-				"-M",
-				"--histogram",
-				"--patch",
-				commit.sha,
-				"--",
-				DELTA_ROOT,
-			],
-			top,
+		let output = rewriteDeltaPaths(
+			git(
+				[
+					"show",
+					"--format=",
+					"--no-color",
+					"-M",
+					"--histogram",
+					"--patch",
+					commit.sha,
+					"--",
+					...deltaPathspecs(),
+				],
+				top,
+			),
 		);
 		patches[commit.sha] = capPatch(output, DELTA_ROOT, DELTA_PATCH_FILE_LIMIT);
 	}
@@ -205,16 +237,20 @@ function readRanges(top: string, commits: DeltaCommit[]): Record<string, DeltaRa
 			ranges[seed.pull] = { pull: seed.pull, status: "missing" };
 			continue;
 		}
-		let listed = git(["rev-list", "--reverse", `${base}..${to.sha}`, "--", DELTA_ROOT], top)
+		let listed = git(
+			["rev-list", "--reverse", `${base}..${to.sha}`, "--", ...deltaPathspecs()],
+			top,
+		)
 			.split("\n")
 			.filter((sha) => commits.some((commit) => commit.sha === sha));
-		let numstat = git(
-			["diff", "--no-color", "-M", "--numstat", base, to.sha, "--", DELTA_ROOT],
-			top,
+		let numstat = rewriteDeltaPaths(
+			git(["diff", "--no-color", "-M", "--numstat", base, to.sha, "--", ...deltaPathspecs()], top),
 		);
-		let patch = git(
-			["diff", "--no-color", "-M", "--histogram", base, to.sha, "--", DELTA_ROOT],
-			top,
+		let patch = rewriteDeltaPaths(
+			git(
+				["diff", "--no-color", "-M", "--histogram", base, to.sha, "--", ...deltaPathspecs()],
+				top,
+			),
 		);
 		ranges[seed.pull] = {
 			pull: seed.pull,
@@ -244,7 +280,7 @@ function readLastCommits(
 	let last: Record<string, string> = {};
 	for (let path of paths) {
 		let line = git(
-			["log", "-1", `--format=${LAST_FORMAT}`, head, "--", `${DELTA_ROOT}${path}`],
+			["log", "-1", `--format=${LAST_FORMAT}`, head, "--", ...deltaPathspecs(path)],
 			top,
 		).trim();
 		let [sha = "", author = "", date = "", subject = ""] = line.split("\x1f");
@@ -303,13 +339,16 @@ function readAnchors(
 
 /** A Delta file as it was at `sha`, or `undefined` when the commit did not hold it. */
 function readAt(top: string, sha: string, path: string): string | undefined {
-	try {
-		return execFileSync("git", ["show", `${sha}:${DELTA_ROOT}${path}`], {
-			cwd: top,
-			encoding: "utf8",
-			stdio: ["ignore", "pipe", "ignore"],
-		});
-	} catch {
-		return undefined;
+	for (let root of [DELTA_ROOT, DELTA_ROOT_BEFORE_MOVE]) {
+		try {
+			return execFileSync("git", ["show", `${sha}:${root}${path}`], {
+				cwd: top,
+				encoding: "utf8",
+				stdio: ["ignore", "pipe", "ignore"],
+			});
+		} catch {
+			continue;
+		}
 	}
+	return undefined;
 }
