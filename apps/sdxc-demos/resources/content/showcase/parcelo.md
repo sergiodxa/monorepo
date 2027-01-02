@@ -118,6 +118,6 @@ Around the article sits the shell every docs demo shares: [DocsLayout](/pkg/ui/c
 
 ## Where to start reading
 
-- [`resources/views/demo-docs/parcelo/endpoint.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/parcelo/endpoint.tsx) — the method line, the three-language example and the errors table every endpoint shares.
-- [`resources/views/demo-docs/parcelo/shipments.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/parcelo/shipments.tsx) — the shipment object and its endpoints.
-- [`resources/views/demo-docs/parcelo/tracking.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-docs/parcelo/tracking.tsx) — tracking and webhook verification.
+- [`resources/views/demo-docs/parcelo/endpoint.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/parcelo/endpoint.tsx) — the method line, the three-language example and the errors table every endpoint shares.
+- [`resources/views/demo-docs/parcelo/shipments.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/parcelo/shipments.tsx) — the shipment object and its endpoints.
+- [`resources/views/demo-docs/parcelo/tracking.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-docs/parcelo/tracking.tsx) — tracking and webhook verification.

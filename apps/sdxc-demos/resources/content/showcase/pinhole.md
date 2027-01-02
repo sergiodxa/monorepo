@@ -111,7 +111,7 @@ Desktops get a left rail whose labels appear at 80rem and wider, and icons alone
 
 ## Where to start reading
 
-- [`pinhole/reels.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pinhole/reels.tsx) — the reels screen built on `ReelFeed`, with its comment sheet.
-- [`pinhole/stories.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pinhole/stories.tsx) — stories and highlights grouped into a `StoryViewer`.
-- [`pinhole/double-tap-like.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pinhole/double-tap-like.tsx) — the one island Pinhole writes itself.
-- [`pinhole/state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/pinhole/state.ts) — a cookie per toggle, read on the server.
+- [`pinhole/reels.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pinhole/reels.tsx) — the reels screen built on `ReelFeed`, with its comment sheet.
+- [`pinhole/stories.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pinhole/stories.tsx) — stories and highlights grouped into a `StoryViewer`.
+- [`pinhole/double-tap-like.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pinhole/double-tap-like.tsx) — the one island Pinhole writes itself.
+- [`pinhole/state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/pinhole/state.ts) — a cookie per toggle, read on the server.

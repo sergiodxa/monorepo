@@ -181,10 +181,10 @@ up to the list, and a thread becomes its own stacked screen.
 
 ## Where to start reading
 
-- [`live-stream.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/parley/live-stream.tsx)
-  and [`live.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/parley/live.tsx)
+- [`live-stream.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/parley/live-stream.tsx)
+  and [`live.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/parley/live.tsx)
   — the server's stream of JSON lines and the island that follows it.
-- [`model.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/parley/model.ts)
+- [`model.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/parley/model.ts)
   — the workspace's history with one visitor's cookies folded in.
-- [`emoji-panel.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/parley/emoji-panel.tsx)
+- [`emoji-panel.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/parley/emoji-panel.tsx)
   — one picker for the composer and every message, with instant reactions.
