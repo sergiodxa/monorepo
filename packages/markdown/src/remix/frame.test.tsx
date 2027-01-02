@@ -59,4 +59,20 @@ describe("FrameTag", () => {
 
 		expect(html).toContain("Loading the <strong>demo</strong>");
 	});
+
+	test("leaves a lazy frame unresolved, with only its fallback in the HTML", async () => {
+		let requested: string[] = [];
+		let html = await render(
+			'<frame src="/frames/demo" loading="lazy">\nLoading the demo\n</frame>',
+			(src) => {
+				requested.push(src);
+				return "<p>From the server</p>";
+			},
+		);
+
+		expect(requested).toEqual([]);
+		expect(html).toContain("Loading the demo");
+		expect(html).not.toContain("From the server");
+		expect(html).toContain('"status":"lazy"');
+	});
 });

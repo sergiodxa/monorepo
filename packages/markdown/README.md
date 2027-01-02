@@ -394,7 +394,9 @@ Built-in providers; `options.name` renames the tag.
 #### `FRAME_TAG`
 
 The `frame` tag definition for `options.tags`. It takes `src`, which must be a path on the page's
-own origin, and an optional `name` a client entry finds it by; its children are block markdown.
+own origin, an optional `name` a client entry finds it by, and an optional `loading` of `eager`
+or `lazy`; its children are block markdown. `loading="lazy"` writes the fallback and leaves the
+region for the browser to fetch.
 
 ### `@sdxc/markdown/plugin/lint`
 

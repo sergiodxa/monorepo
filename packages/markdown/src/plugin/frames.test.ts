@@ -53,4 +53,17 @@ describe("FRAME_TAG", () => {
 	test("refuses a frame with no src", () => {
 		expect(firstBlock("<frame />")).toBe("Invalid attributes for <frame>");
 	});
+
+	test("parses loading lazy, which leaves the region for the browser", () => {
+		expect(firstBlock('<frame src="/frames/demo" loading="lazy" />')).toMatchObject({
+			type: "tag",
+			attributes: { src: "/frames/demo", loading: "lazy" },
+		});
+	});
+
+	test("refuses a loading value the frame cannot use", () => {
+		expect(firstBlock('<frame src="/frames/demo" loading="later" />')).toBe(
+			"Invalid attributes for <frame>",
+		);
+	});
 });
