@@ -33,6 +33,7 @@ import { createRouter } from "remix/router";
 import canonicalHost from "~/app/http/middleware/canonical-host";
 import frameTransforms from "~/app/http/middleware/frame-transforms";
 import importMapHash from "~/app/http/middleware/import-map-hash";
+import remixStyles from "~/app/http/middleware/remix-styles";
 import socialCards from "~/app/http/middleware/social-cards";
 import { assetResolver } from "~/app/initializers/assets";
 import { honeypot as contactHoneypot } from "~/app/initializers/honeypot";
@@ -73,6 +74,7 @@ export function createWebRouter() {
 			canonicalHost(),
 			trailingSlash(),
 			frameTransforms(),
+			remixStyles(),
 			socialCards((request): Promise<Response> => router.fetch(request)),
 			userAgent(),
 			bodyLimit({ maxBytes: MAX_BODY_BYTES }),
