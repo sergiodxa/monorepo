@@ -51,8 +51,10 @@ describe("GET /sponsors", () => {
 		expect(body).not.toContain("<fine-print");
 		expect(body).toContain("/frames/sponsor-roster");
 		expect(body).toContain("/frames/past-sponsors");
-		expect(body).not.toContain("Current sponsors");
-		expect(body).not.toContain("Past sponsors");
+		expect(body).toContain("Current sponsors");
+		expect(body).toContain("Past sponsors");
+		expect(body).not.toContain("Loading the current sponsors");
+		expect(body).not.toContain("Loading past sponsors");
 	});
 
 	test("names current sponsors and lists past ones by picture", async () => {
@@ -103,6 +105,8 @@ describe("GET /", () => {
 
 		let body = await (await fetchApp("/")).text();
 		expect(body).toContain("/frames/sponsors");
+		expect(body).toContain("People who fund this work");
+		expect(body).not.toContain("Loading the people who fund this work");
 		expect(body).not.toContain("ada the sponsor");
 
 		let response = await fetchApp("/frames/sponsors");

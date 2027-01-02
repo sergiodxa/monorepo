@@ -11,7 +11,12 @@ import type { Stories } from "@sdxc/stories";
 import type { SponsorRoster } from "~/app/services/sponsors";
 
 import { storySponsors } from "~/app/test/stories";
-import { CurrentSponsors, PastSponsors } from "~/resources/components/sponsor-roster";
+import {
+	CurrentSponsors,
+	CurrentSponsorsFallback,
+	PastSponsors,
+	PastSponsorsFallback,
+} from "~/resources/components/sponsor-roster";
 
 /** The window beside the pitch, as the page's Markdown places it. */
 function currentSponsors(roster: SponsorRoster) {
@@ -19,6 +24,8 @@ function currentSponsors(roster: SponsorRoster) {
 }
 
 export default {
+	currentFallback: () => <CurrentSponsorsFallback />,
+	pastFallback: () => <PastSponsorsFallback />,
 	nobodyNow: () => currentSponsors({ current: [], past: [] }),
 	oneNow: () => currentSponsors({ current: storySponsors(1), past: storySponsors(1) }),
 	manyNow: () => currentSponsors({ current: storySponsors(9), past: storySponsors(40) }),

@@ -29,6 +29,13 @@ const SPONSOR_PROFILE_HREF = `https://github.com/sponsors/${SPONSORED_LOGIN}`;
 /** What the block is titled, everywhere it appears. */
 const HEADING = "People who fund this work";
 
+/** Circles the landing wall reserves, matching the public roster the frame fills in. */
+const WALL_SEATS = 6;
+
+/** The sentence under the heading, shared by the loaded wall and its fallback. */
+const LEAD =
+	"The collection is written and maintained in the open, funded through GitHub Sponsors by the people and teams below.";
+
 namespace Sponsors {
 	export interface Props {
 		sponsors: Sponsor[];
@@ -47,10 +54,7 @@ export default function Sponsors(handle: Handle<Sponsors.Props>) {
 
 		return (
 			<SectionBlock id="sponsors" eyebrow="Sponsors" title={HEADING} align="center">
-				<p>
-					The collection is written and maintained in the open, funded through GitHub Sponsors by
-					the people and teams below.
-				</p>
+				<p>{LEAD}</p>
 
 				<SponsorWall mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}>
 					<SponsorWall.Individuals>
@@ -67,15 +71,7 @@ export default function Sponsors(handle: Handle<Sponsors.Props>) {
 							))}
 						</SponsorWall.People>
 					</SponsorWall.Individuals>
-					<SponsorWall.Actions>
-						<LinkButton href={routes.sponsors.href()} color="brand">
-							<HeartIcon size={16} aria-hidden="true" />
-							Sponsor this work
-						</LinkButton>
-						<LinkButton href={SPONSOR_PROFILE_HREF} variant="outline" color="neutral">
-							GitHub Sponsors
-						</LinkButton>
-					</SponsorWall.Actions>
+					<SponsorActions />
 				</SponsorWall>
 			</SectionBlock>
 		);
@@ -83,21 +79,87 @@ export default function Sponsors(handle: Handle<Sponsors.Props>) {
 }
 
 /**
- * The `current-sponsors` tag: a lazy frame, so a stored page holds the fallback and the
- * browser loads the wall. The band the frame replaces draws nothing while the list is empty.
+ * The two ways to join the wall, kept on the fallback so the band's actions are already
+ * there when the pictures arrive.
+ */
+function SponsorActions(_handle: Handle) {
+	return () => (
+		<SponsorWall.Actions>
+			<LinkButton href={routes.sponsors.href()} color="brand">
+				<HeartIcon size={16} aria-hidden="true" />
+				Sponsor this work
+			</LinkButton>
+			<LinkButton href={SPONSOR_PROFILE_HREF} variant="outline" color="neutral">
+				GitHub Sponsors
+			</LinkButton>
+		</SponsorWall.Actions>
+	);
+}
+
+namespace SponsorSeat {
+	export interface Props {
+		/** Circle diameter, matching {@link SponsorWall.Person}: `lg` on the landing, `sm` on the past wall. */
+		size: "lg" | "sm";
+	}
+}
+
+/**
+ * One unnamed circle in a sponsor wall. The fallback draws these in place of pictures, so
+ * the wall keeps its row while the frame is still on its way.
+ */
+export function SponsorSeat(handle: Handle<SponsorSeat.Props>) {
+	return () => {
+		let diameter = handle.props.size === "lg" ? "3.5rem" : "2rem";
+
+		return (
+			<li
+				aria-hidden="true"
+				mix={[
+					raw({
+						inlineSize: diameter,
+						blockSize: diameter,
+						borderRadius: "9999px",
+						backgroundColor: "color-mix(in oklch, CanvasText 10%, transparent)",
+					}),
+				]}
+			/>
+		);
+	};
+}
+
+/**
+ * The landing band a stored page shows before the frame names anyone. It keeps the heading,
+ * the sentence, the wall and the actions, and leaves the pictures out.
+ */
+export function SponsorsFallback(_handle: Handle) {
+	return () => (
+		<SectionBlock id="sponsors" eyebrow="Sponsors" title={HEADING} align="center">
+			<p>{LEAD}</p>
+
+			<SponsorWall mix={[is("100%"), raw({ marginBlockStart: "1rem" })]}>
+				<SponsorWall.Individuals>
+					<SponsorWall.People>
+						{Array.from({ length: WALL_SEATS }, (_, index) => (
+							<SponsorSeat key={index} size="lg" />
+						))}
+					</SponsorWall.People>
+				</SponsorWall.Individuals>
+				<SponsorActions />
+			</SponsorWall>
+		</SectionBlock>
+	);
+}
+
+/**
+ * The `current-sponsors` tag: a lazy frame, so a stored page holds the band and the
+ * browser loads the pictures. The band the frame replaces draws nothing while the list is empty.
  *
  * @returns The tag's component, to spread over the page's component map.
  */
 export function sponsorTags(): NonNullable<RemixOptions["components"]> {
 	return {
 		"current-sponsors": function CurrentSponsors(_handle: Handle<MarkdownProps>) {
-			return () => (
-				<Frame
-					src="/frames/sponsors"
-					loading="lazy"
-					fallback={<p>Loading the people who fund this work…</p>}
-				/>
-			);
+			return () => <Frame src="/frames/sponsors" loading="lazy" fallback={<SponsorsFallback />} />;
 		},
 	};
 }

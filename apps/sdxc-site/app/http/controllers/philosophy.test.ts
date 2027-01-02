@@ -68,13 +68,22 @@ describe("GET /philosophy", () => {
 });
 
 describe("the sponsors block", () => {
-	test("draws nothing at all while the list cannot be read", async () => {
-		for (let path of ["/philosophy", "/showcase", "/"]) {
+	test("holds the band on the stored page, and names nobody while the list cannot be read", async () => {
+		for (let path of ["/philosophy", "/"]) {
 			let body = await (await fetchApp(path)).text();
 
-			expect(body).not.toContain("People who fund this work");
-			expect(body).not.toContain("Sponsor this work");
+			expect(body).toContain("People who fund this work");
+			expect(body).toContain("Sponsor this work");
+			expect(body).toContain("/frames/sponsors");
+			expect(body).not.toContain("Loading the people who fund this work");
 		}
+
+		let showcase = await (await fetchApp("/showcase")).text();
+		expect(showcase).not.toContain("People who fund this work");
+		expect(showcase).not.toContain("Sponsor this work");
+
+		let frame = await (await fetchApp("/frames/sponsors")).text();
+		expect(frame).not.toContain("People who fund this work");
 	});
 });
 
