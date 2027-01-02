@@ -57,4 +57,21 @@ export default {
 			/>
 		</StoryBlock>
 	),
+	deprecated: () => (
+		<StoryBlock>
+			<LandingHero
+				{...LINKS}
+				name="@sdxc/lazy-frame"
+				description="A frame that loads its page once the reader reaches it."
+				packages={["@sdxc/lazy-frame"]}
+				deprecated={{
+					reason: "Remix loads frames lazily by itself.",
+					replacement: '<Frame loading="lazy">',
+					migration: { title: "Move to Remix's lazy frames", id: "move" },
+				}}
+				start={{ title: "Move to Remix's lazy frames", href: "#move" }}
+				facts={[]}
+			/>
+		</StoryBlock>
+	),
 } satisfies Stories;

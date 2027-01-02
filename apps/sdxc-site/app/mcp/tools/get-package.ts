@@ -31,6 +31,9 @@ export default createTool(toolset.getPackage, async (ctx) => {
 	return {
 		name: entry.name,
 		description: entry.description,
+		deprecated: entry.deprecated
+			? { reason: entry.deprecated.reason, useInstead: entry.deprecated.replacement }
+			: null,
 		install: ["npm add", entry.name, ...entry.peers].join(" "),
 		subpaths: entry.subpaths.map((subpath) =>
 			subpath === "." ? entry.name : `${entry.name}${subpath.slice(1)}`,

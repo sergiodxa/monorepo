@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
 import { Markdown } from "@sdxc/markdown";
 import { toRemix } from "@sdxc/markdown/remix";
 import { mf } from "@sdxc/microformats/ui";
@@ -185,11 +186,15 @@ async function renderEntry(ctx: AppContext, site: PackageSite) {
 								markdownHref={markdownHref}
 								markdownUrl={absoluteUrl(markdownHref)}
 								sourceUrl={`${SOURCE_BASE}${name}`}
-								start={
-									first
-										? { title: first.frontmatter.title, href: guideHref(first) }
-										: { title: "Read the guides", href: pkgHref.list(name, "guides") }
-								}
+								start={iife(() => {
+									if (entry.deprecated) {
+										let { id, title } = entry.deprecated.migration;
+										return { title, href: `#${id}` };
+									}
+									if (first) return { title: first.frontmatter.title, href: guideHref(first) };
+									return { title: "Read the guides", href: pkgHref.list(name, "guides") };
+								})}
+								deprecated={entry.deprecated ?? undefined}
 								apiHref={pkgHref.api(name)}
 								facts={facts}
 							/>

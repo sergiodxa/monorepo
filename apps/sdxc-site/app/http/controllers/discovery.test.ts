@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 
 import { listCataloguePages } from "~/app/services/catalogue-pages";
 import { guideMarkdownHref, listEveryGuide } from "~/app/services/docs";
-import { listPackages } from "~/app/services/packages";
+import { listCurrentPackages, listPackages } from "~/app/services/packages";
 import { fetchApp, ORIGIN } from "~/app/test/router";
 
 /**
@@ -160,7 +160,7 @@ describe("GET /llms.txt", () => {
 
 		expect(response.headers.get("content-type")).toContain("text/plain");
 
-		for (let entry of listPackages()) {
+		for (let entry of listCurrentPackages()) {
 			expect(body).toContain(`https://sdxc.dev/pkg/${entry.directory}.md`);
 		}
 
@@ -205,7 +205,7 @@ describe("GET /search.json", () => {
 		let body = (await response.json()) as { documents: Array<{ href: string }> };
 
 		expect(response.headers.get("content-type")).toContain("application/json");
-		expect(body.documents.length).toBeGreaterThan(listPackages().length);
+		expect(body.documents.length).toBeGreaterThan(listCurrentPackages().length);
 		expect(body.documents.some((entry) => entry.href.includes("#"))).toBe(true);
 	});
 
@@ -231,7 +231,7 @@ describe("GET /sitemap.xml", () => {
 		expect(body).toContain("<urlset");
 		expect(body).not.toContain(ORIGIN);
 
-		for (let entry of listPackages()) {
+		for (let entry of listCurrentPackages()) {
 			expect(body).toContain(`https://sdxc.dev/pkg/${entry.directory}`);
 		}
 
@@ -315,7 +315,7 @@ describe("POST /mcp", () => {
 
 		let uris = new Set((body.result.resources as Array<{ uri: string }>).map((entry) => entry.uri));
 
-		for (let entry of listPackages()) {
+		for (let entry of listCurrentPackages()) {
 			expect(uris).toContain(`https://sdxc.dev/pkg/${entry.directory}.md`);
 		}
 

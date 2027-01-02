@@ -169,7 +169,6 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"seo",
 			"highlight",
 			"lazy-route",
-			"lazy-frame",
 			"novel",
 			"pixel-art",
 			"qr",

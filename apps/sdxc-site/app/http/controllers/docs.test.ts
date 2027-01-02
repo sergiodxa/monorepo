@@ -21,7 +21,7 @@ import {
 	sectionGuides,
 } from "~/app/services/docs";
 import { listGeneratedGuides } from "~/app/services/generated-guides";
-import { listPackages } from "~/app/services/packages";
+import { listCurrentPackages } from "~/app/services/packages";
 import { fetchApp } from "~/app/test/router";
 import routes from "~/routes/web";
 
@@ -96,7 +96,7 @@ describe("GET /docs", () => {
 		let body = await (await fetchApp("/docs")).text();
 
 		expect(body).toContain(`href="${routes.pkg.index.href()}"`);
-		expect(body).toContain(`${listPackages().length} packages`);
+		expect(body).toContain(`${listCurrentPackages().length} packages`);
 		expect(body).toContain(`href="${routes.docs.changelog.href()}"`);
 	});
 
@@ -174,7 +174,9 @@ describe("GET /docs/*slug", () => {
 		let body = await (await fetchApp("/docs/getting-started/what-these-are")).text();
 
 		expect(body).not.toContain("$packageCount");
-		expect(body).toContain(`${listPackages().length} packages published under one npm scope`);
+		expect(body).toContain(
+			`${listCurrentPackages().length} packages published under one npm scope`,
+		);
 	});
 
 	test("sends a moved guide and its markdown twin to their new address", async () => {
@@ -234,7 +236,7 @@ describe("GET /pkg", () => {
 	test("lists every published package", async () => {
 		let body = await (await fetchApp("/pkg")).text();
 
-		for (let entry of listPackages()) expect(body).toContain(entry.name);
+		for (let entry of listCurrentPackages()) expect(body).toContain(entry.name);
 	});
 });
 

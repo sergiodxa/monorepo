@@ -25,6 +25,7 @@ function entry(directory: string, description: string): PackageEntry {
 		internalDependencies: [],
 		externalDependencies: [],
 		peers: [],
+		deprecated: null,
 	};
 }
 

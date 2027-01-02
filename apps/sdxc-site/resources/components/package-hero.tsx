@@ -16,7 +16,10 @@ import { media } from "@sdxc/u/responsive";
 import { m, maxIs } from "@sdxc/u/size";
 import { before, when } from "@sdxc/u/state";
 import { font, leading, text, textTransform, tracking, weight } from "@sdxc/u/typography";
+import { Badge, Callout } from "@sdxc/ui";
 import { InstallCommand } from "@sdxc/ui/docs";
+
+import type { PackageDeprecation } from "~/resources/content/deprecated";
 
 import { PACKAGE_MANAGER_KEY, REMEMBERED_TABS } from "~/app/services/remembered-tabs";
 import { CODE_LABELS, TERMINAL_TITLE } from "~/resources/components/docs-labels";
@@ -47,6 +50,8 @@ namespace PackageHero {
 		href: string;
 		/** One-line pitch for the package, drawn under the title. */
 		description: string;
+		/** What to use instead, drawn where the install command goes for a package to move off. */
+		deprecated?: PackageDeprecation;
 		/** Specifiers the install strip offers, peers included. */
 		packages: string[];
 		/** The package manager the cookie last remembered. */
@@ -68,7 +73,8 @@ namespace PackageHero {
  */
 export default function PackageHero(handle: Handle<PackageHero.Props>) {
 	return () => {
-		let { children, description, example, group, href, manager, name, packages } = handle.props;
+		let { children, deprecated, description, example, group, href, manager, name, packages } =
+			handle.props;
 
 		return (
 			<header
@@ -125,6 +131,8 @@ export default function PackageHero(handle: Handle<PackageHero.Props>) {
 								</p>
 							) : null}
 
+							{deprecated ? <Badge color="warning">Deprecated</Badge> : null}
+
 							<h1
 								mix={[
 									m(0),
@@ -145,15 +153,24 @@ export default function PackageHero(handle: Handle<PackageHero.Props>) {
 							</p>
 						</div>
 
-						<InstallCommand
-							packages={packages}
-							persist="local"
-							selected={manager}
-							labels={CODE_LABELS}
-							aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
-						>
-							{TERMINAL_TITLE}
-						</InstallCommand>
+						{deprecated ? (
+							<Callout kind="warning">
+								<Callout.Title>
+									Use <code>{deprecated.replacement}</code> instead
+								</Callout.Title>
+								<p mix={[m(0)]}>{deprecated.reason}</p>
+							</Callout>
+						) : (
+							<InstallCommand
+								packages={packages}
+								persist="local"
+								selected={manager}
+								labels={CODE_LABELS}
+								aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}
+							>
+								{TERMINAL_TITLE}
+							</InstallCommand>
+						)}
 
 						{children}
 

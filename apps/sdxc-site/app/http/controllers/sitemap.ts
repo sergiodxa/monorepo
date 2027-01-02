@@ -18,7 +18,7 @@ import { listCaseStudySlugs } from "~/app/services/case-studies";
 import { listCataloguePages } from "~/app/services/catalogue-pages";
 import { listEveryGuide } from "~/app/services/docs";
 import { findPackageSite } from "~/app/services/package-sites";
-import { listPackages } from "~/app/services/packages";
+import { listCurrentPackages } from "~/app/services/packages";
 import { SITE_URL } from "~/config/constants";
 import routes from "~/routes/web";
 
@@ -35,7 +35,7 @@ const PRIORITY = {
 export default createAction(routes.sitemap, async (ctx) => {
 	return await withBundleCache(ctx.request, async () => {
 		let [guides, catalogue] = await Promise.all([listEveryGuide(), listCataloguePages()]);
-		let sites = listPackages().flatMap((entry) => {
+		let sites = listCurrentPackages().flatMap((entry) => {
 			let site = findPackageSite(entry.directory);
 			return site === null ? [] : [site];
 		});

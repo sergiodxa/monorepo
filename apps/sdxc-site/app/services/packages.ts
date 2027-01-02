@@ -7,7 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { PackageDeprecation } from "~/resources/content/deprecated";
+
 import { APPLICATIONS } from "~/resources/content/apps";
+import { DEPRECATED_PACKAGES } from "~/resources/content/deprecated";
 import { OTHER_GROUP, PACKAGE_GROUPS } from "~/resources/content/groups";
 
 /** The manifest fields the site reads; everything else in the file is ignored. */
@@ -73,6 +76,8 @@ export interface PackageEntry {
 	externalDependencies: string[];
 	/** The peers a project installs beside it, such as `remix`; optional ones are left out. */
 	peers: string[];
+	/** What to use instead, or `null` for a package the site recommends. */
+	deprecated: PackageDeprecation | null;
 }
 
 /** A titled run of packages, as the landing page lists them. */
@@ -155,6 +160,7 @@ function readPublished(): PackageEntry[] {
 			internalDependencies: dependencies.filter(isInternal).map(toDirectory).sort(),
 			externalDependencies: dependencies.filter((name) => !isInternal(name)).sort(),
 			peers: peers.sort(),
+			deprecated: DEPRECATED_PACKAGES[directory] ?? null,
 		});
 	}
 
@@ -162,12 +168,12 @@ function readPublished(): PackageEntry[] {
 }
 
 /**
- * The published packages under the landing page's taxonomy. A group with no member
+ * The current packages under the landing page's taxonomy. A group with no member
  * left is dropped, and anything the taxonomy misses lands in a trailing group, so the
- * page lists every package whether or not the taxonomy was updated with it.
+ * page lists every current package whether or not the taxonomy was updated with it.
  */
 export function listPackageGroups(): PackageGroup[] {
-	let remaining = new Map(readPublished().map((entry) => [entry.directory, entry]));
+	let remaining = new Map(listCurrentPackages().map((entry) => [entry.directory, entry]));
 	let groups: PackageGroup[] = [];
 
 	for (let definition of PACKAGE_GROUPS) {
@@ -191,9 +197,9 @@ export function listPackageGroups(): PackageGroup[] {
 	return groups;
 }
 
-/** The counts the landing copy quotes, counted rather than written down. */
+/** The counts the landing copy quotes, counted over the current packages. */
 export function readPackageFacts(): PackageFacts {
-	let published = readPublished();
+	let published = listCurrentPackages();
 
 	return {
 		published: published.length,
@@ -203,14 +209,19 @@ export function readPackageFacts(): PackageFacts {
 	};
 }
 
-/** One published package, or `null` when no directory answers to that name. */
+/** One published package, deprecated ones included, or `null` when no directory answers to that name. */
 export function findPackage(directory: string): PackageEntry | null {
 	return readPublished().find((entry) => entry.directory === directory) ?? null;
 }
 
-/** Every published package, in the order a reader scans an alphabetical list. */
+/** Every published package, deprecated ones included, in alphabetical order. */
 export function listPackages(): PackageEntry[] {
 	return readPublished().sort((a, b) => a.directory.localeCompare(b.directory));
+}
+
+/** The packages the site recommends, in alphabetical order: what every list and search offers. */
+export function listCurrentPackages(): PackageEntry[] {
+	return listPackages().filter((entry) => entry.deprecated === null);
 }
 
 /** The README of one package, or `null` when the directory publishes none. */

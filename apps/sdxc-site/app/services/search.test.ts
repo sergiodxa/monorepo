@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 
 import { prepareArticle, preparePackageReadme, tableOfContents } from "~/app/services/article";
 import { guideHref, listEveryGuide, MARKDOWN_OPTIONS, readGuide } from "~/app/services/docs";
-import { listPackages, readPackageReadme } from "~/app/services/packages";
+import { listCurrentPackages, readPackageReadme } from "~/app/services/packages";
 import { buildSearchIndex, searchDocs, searchPackages } from "~/app/services/search";
 
 describe("buildSearchIndex", () => {
@@ -21,9 +21,9 @@ describe("buildSearchIndex", () => {
 		let documents = await buildSearchIndex();
 		let pages = new Set(documents.filter((entry) => entry.summary).map((entry) => entry.href));
 
-		for (let entry of listPackages()) expect(pages).toContain(`/pkg/${entry.directory}`);
+		for (let entry of listCurrentPackages()) expect(pages).toContain(`/pkg/${entry.directory}`);
 
-		for (let entry of listPackages()) expect(pages).toContain(`/pkg/${entry.directory}/api`);
+		for (let entry of listCurrentPackages()) expect(pages).toContain(`/pkg/${entry.directory}/api`);
 		for (let guide of await listEveryGuide()) expect(pages).toContain(guideHref(guide));
 	});
 
@@ -56,7 +56,7 @@ describe("buildSearchIndex", () => {
 			expect(fragments(guideHref(guide)), guide.slug).toEqual(rendered);
 		}
 
-		for (let entry of listPackages()) {
+		for (let entry of listCurrentPackages()) {
 			let parsed = Markdown.parse((await readPackageReadme(entry.directory)) ?? "");
 			if (!isSuccess(parsed)) continue;
 
