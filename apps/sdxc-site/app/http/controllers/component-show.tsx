@@ -21,10 +21,33 @@ import { pkgHref, pkgMarkdownHref } from "~/app/services/package-sites";
 import { absoluteUrl } from "~/config/constants";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
 import { findPreview, listExamples } from "~/resources/components/preview-registry.server";
-import demoLinks from "~/resources/generated/demo-links.json";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import ComponentView, { partAnchor } from "~/resources/views/reference/component";
+
+/** One demo card a component page links, as the showcase extractor writes it. */
+interface DemoLink {
+	href: string;
+	title: string;
+	description: string;
+	eyebrow?: string;
+}
+
+/**
+ * The demo cards the showcase extractor writes. A glob keeps typecheck working on a clean
+ * tree, where `resources/generated` does not exist yet.
+ */
+const DEMO_LINK_DOCUMENTS = import.meta.glob<Record<string, DemoLink[]>>(
+	"../../../resources/generated/demo-links.json",
+	{ eager: true, import: "default" },
+);
+
+/** The generated demo cards, grouped by kind. Empty until the extractor has run. */
+const demoLinks: Record<string, DemoLink[]> = Object.values(DEMO_LINK_DOCUMENTS)[0] ?? {
+	landing: [],
+	docs: [],
+	app: [],
+};
 
 /** The heading over a namespace's demo links, where it is not "Demo landings". */
 const DEMOS_TITLES: Partial<Record<string, string>> = {
@@ -57,9 +80,9 @@ export default async function componentPage(ctx: AppContext, site: PackageSite, 
 	let hasExamples = liveExamples.length > 0 || examples.length > 0;
 
 	let demos: Array<{ href: string; title: string; description: string; eyebrow?: string }> = [];
-	if (reference.module === "docs") demos = demoLinks.docs;
-	if (reference.module === "landing") demos = demoLinks.landing;
-	if (reference.module === "app") demos = demoLinks.app;
+	if (reference.module === "docs") demos = demoLinks.docs ?? [];
+	if (reference.module === "landing") demos = demoLinks.landing ?? [];
+	if (reference.module === "app") demos = demoLinks.app ?? [];
 	let demosTitle = DEMOS_TITLES[reference.module] ?? "Demo landings";
 
 	let anchors: Anchor[] = [

@@ -6,10 +6,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import slugs from "~/resources/generated/demo-slugs.json";
-
 /** The shapes a demo comes in, each drawn by its own renderer. */
 export type DemoKind = "landing" | "docs" | "app" | "blog" | "personal";
+
+/**
+ * The slug lists the showcase extractor writes. A glob keeps typecheck working on a clean
+ * tree, where `resources/generated` does not exist yet.
+ */
+const SLUG_DOCUMENTS = import.meta.glob<Record<DemoKind, string[]>>(
+	"../../resources/generated/demo-slugs.json",
+	{ eager: true, import: "default" },
+);
 
 /**
  * The generic names the landing demos had before each took its product's name, so an old
@@ -29,8 +36,14 @@ export const LEGACY_LANDING_SLUGS: Readonly<Record<string, string>> = {
 	studio: "quoin",
 };
 
-/** The generated slug lists, one array per kind. */
-const DEMO_SLUGS = slugs as Record<DemoKind, string[]>;
+/** The generated slug lists, one array per kind. Empty until the extractor has run. */
+const DEMO_SLUGS: Record<DemoKind, string[]> = Object.values(SLUG_DOCUMENTS)[0] ?? {
+	landing: [],
+	docs: [],
+	app: [],
+	blog: [],
+	personal: [],
+};
 
 /**
  * Every demo slug with its kind, read from the document the showcase extractor writes.
