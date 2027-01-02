@@ -9,9 +9,10 @@
 import type { Stories } from "@sdxc/stories";
 
 import { storySponsors } from "~/app/test/stories";
-import Sponsors from "~/resources/components/sponsors";
+import Sponsors, { SponsorsFallback } from "~/resources/components/sponsors";
 
 export default {
+	fallback: () => <SponsorsFallback />,
 	few: () => <Sponsors sponsors={storySponsors(4)} />,
 	many: () => <Sponsors sponsors={storySponsors(30)} />,
 } satisfies Stories;

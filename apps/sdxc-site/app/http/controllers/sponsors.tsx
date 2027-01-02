@@ -16,7 +16,7 @@ import { pageSchema, seo } from "~/app/initializers/seo";
 import { readContent } from "~/app/services/content";
 import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import SiteHeader from "~/resources/components/site-header";
-import { sponsorRosterTags } from "~/resources/components/sponsor-roster";
+import { PastSponsorsFallback, sponsorRosterTags } from "~/resources/components/sponsor-roster";
 import source from "~/resources/content/sponsors.md?raw";
 import DocumentLayout from "~/resources/layouts/document";
 import MarketingView from "~/resources/views/marketing";
@@ -54,11 +54,7 @@ export default createAction(routes.sponsors, async (ctx) => {
 					document={content.data}
 					components={{ ...LANDING_COMPONENTS, ...sponsorRosterTags() }}
 				>
-					<Frame
-						src="/frames/past-sponsors"
-						loading="lazy"
-						fallback={<p>Loading past sponsors…</p>}
-					/>
+					<Frame src="/frames/past-sponsors" loading="lazy" fallback={<PastSponsorsFallback />} />
 				</MarketingView>
 			</DocumentLayout>,
 		);

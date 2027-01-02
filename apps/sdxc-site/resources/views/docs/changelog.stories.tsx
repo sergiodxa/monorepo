@@ -13,7 +13,7 @@ import type { ReleaseEntry } from "~/resources/views/docs/changelog";
 
 import { readContent } from "~/app/services/content";
 import { StoryBlock } from "~/app/test/stories";
-import ChangelogView from "~/resources/views/docs/changelog";
+import ChangelogView, { ChangelogFallback } from "~/resources/views/docs/changelog";
 
 const DESCRIPTION = "What changed in each dated release, newest first.";
 
@@ -49,6 +49,11 @@ const RELEASES: ReleaseEntry[] = [
 ];
 
 export default {
+	fallback: () => (
+		<StoryBlock column>
+			<ChangelogFallback description={DESCRIPTION} />
+		</StoryBlock>
+	),
 	usual: () => (
 		<StoryBlock column>
 			<ChangelogView description={DESCRIPTION} releases={RELEASES} />

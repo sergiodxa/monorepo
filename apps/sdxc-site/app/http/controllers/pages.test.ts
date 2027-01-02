@@ -40,8 +40,9 @@ describe("GET /docs/releases/changelog", () => {
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
-		expect(body).toContain("Loading the changelog");
+		expect(body).toContain("Every dated release of the collection, newest first, with its notes.");
 		expect(body).toContain("/frames/changelog");
+		expect(body).not.toContain("Loading the changelog");
 		expect(body).not.toContain("2026.9.17");
 
 		let frame = await fetchApp("/frames/changelog");

@@ -14,6 +14,7 @@ import { pageSchema, seo, trailSchema } from "~/app/initializers/seo";
 import { buildGuidesNav } from "~/app/services/navigation";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
+import { ChangelogFallback } from "~/resources/views/docs/changelog";
 import routes from "~/routes/web";
 
 const TITLE = "Changelog";
@@ -47,7 +48,11 @@ export default createAction(routes.docs.changelog, async (ctx) => {
 				siteFooter={false}
 			>
 				<DocsLayout tree={tree} activePath={activePath}>
-					<Frame src="/frames/changelog" loading="lazy" fallback={<p>Loading the changelog…</p>} />
+					<Frame
+						src="/frames/changelog"
+						loading="lazy"
+						fallback={<ChangelogFallback description={DESCRIPTION} />}
+					/>
 				</DocsLayout>
 			</DocumentLayout>,
 		),

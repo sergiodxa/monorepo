@@ -13,10 +13,12 @@ import { formatDate } from "@sdxc/dates";
 import { toRemix } from "@sdxc/markdown/remix";
 import { MicroTime, mf } from "@sdxc/microformats/ui";
 import { fg } from "@sdxc/u/color";
+import { raw } from "@sdxc/u/general";
 import { hstack, vstack } from "@sdxc/u/layout";
-import { m } from "@sdxc/u/size";
+import { is, m } from "@sdxc/u/size";
 import { font, text, tracking, weight } from "@sdxc/u/typography";
 import { Callout, Separator, Typeset } from "@sdxc/ui";
+import { Skeleton } from "@sdxc/ui/app/skeleton";
 import { DocsPageHeader } from "@sdxc/ui/docs";
 
 import type { Release } from "~/app/services/changelog";
@@ -38,6 +40,37 @@ export interface ReleaseEntry {
 	notes: Markdown.Document | null;
 }
 
+/** Release blocks the stored page reserves under the header, before the notes arrive. */
+const PLACEHOLDER_RELEASES = 2;
+
+namespace ChangelogHeader {
+	export interface Props {
+		description: string;
+	}
+}
+
+/**
+ * The crumbs, title and description every changelog page opens with. The stored page and
+ * the frame share them, so the heading is already in place when the notes arrive.
+ */
+function ChangelogHeader(handle: Handle<ChangelogHeader.Props>) {
+	return () => (
+		<header mix={[vstack({ gap: 3 })]}>
+			<DocsPageHeader>
+				<DocsPageHeader.Crumbs>
+					<DocsPageHeader.Crumb href={routes.docs.index.href()}>Documentation</DocsPageHeader.Crumb>
+					<DocsPageHeader.Crumb>Releases</DocsPageHeader.Crumb>
+					<DocsPageHeader.Crumb current>{TITLE}</DocsPageHeader.Crumb>
+				</DocsPageHeader.Crumbs>
+				<DocsPageHeader.Title>
+					<span mix={[mf("p-name")]}>{TITLE}</span>
+				</DocsPageHeader.Title>
+				<DocsPageHeader.Description>{handle.props.description}</DocsPageHeader.Description>
+			</DocsPageHeader>
+		</header>
+	);
+}
+
 namespace ChangelogView {
 	export interface Props {
 		description: string;
@@ -52,21 +85,7 @@ export default function ChangelogView(handle: Handle<ChangelogView.Props>) {
 
 		return (
 			<article mix={[mf("h-feed")]}>
-				<header mix={[vstack({ gap: 3 })]}>
-					<DocsPageHeader>
-						<DocsPageHeader.Crumbs>
-							<DocsPageHeader.Crumb href={routes.docs.index.href()}>
-								Documentation
-							</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb>Releases</DocsPageHeader.Crumb>
-							<DocsPageHeader.Crumb current>{TITLE}</DocsPageHeader.Crumb>
-						</DocsPageHeader.Crumbs>
-						<DocsPageHeader.Title>
-							<span mix={[mf("p-name")]}>{TITLE}</span>
-						</DocsPageHeader.Title>
-						<DocsPageHeader.Description>{description}</DocsPageHeader.Description>
-					</DocsPageHeader>
-				</header>
+				<ChangelogHeader description={description} />
 
 				{releases.length === 0 ? (
 					<div mix={[m("2.5rem", 0, 0, 0)]}>
@@ -144,4 +163,41 @@ export default function ChangelogView(handle: Handle<ChangelogView.Props>) {
 			</article>
 		);
 	};
+}
+
+namespace ChangelogFallback {
+	export interface Props {
+		description: string;
+	}
+}
+
+/**
+ * The changelog a stored page shows before the frame lists a release. It keeps the header
+ * and the shape of a release, and leaves the versions, dates and notes out.
+ */
+export function ChangelogFallback(handle: Handle<ChangelogFallback.Props>) {
+	return () => (
+		<article mix={[mf("h-feed")]}>
+			<ChangelogHeader description={handle.props.description} />
+
+			<div aria-hidden="true" mix={[vstack({ gap: 10 }), m("2.5rem", 0, 0, 0)]}>
+				{Array.from({ length: PLACEHOLDER_RELEASES }, (_, index) => (
+					<section key={index} mix={[vstack({ gap: 4 })]}>
+						{index > 0 ? <Separator /> : null}
+
+						<div mix={[vstack({ gap: 1 })]}>
+							<Skeleton mix={[is("8rem"), raw({ blockSize: "1.75rem" })]} />
+							<Skeleton mix={[is("14rem"), raw({ blockSize: "0.875rem" })]} />
+						</div>
+
+						<div mix={[vstack({ gap: 2 })]}>
+							<Skeleton mix={[is("100%")]} />
+							<Skeleton mix={[is("92%")]} />
+							<Skeleton mix={[is("76%")]} />
+						</div>
+					</section>
+				))}
+			</div>
+		</article>
+	);
 }
