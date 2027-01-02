@@ -110,7 +110,7 @@ export default function IconsGalleryView(handle: Handle<IconsGalleryView.Props>)
 
 					<InstallCommand
 						packages={packages}
-						persist="cookie"
+						persist="local"
 						selected={manager}
 						labels={CODE_LABELS}
 						aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}

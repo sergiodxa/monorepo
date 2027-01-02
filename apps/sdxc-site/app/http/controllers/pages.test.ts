@@ -35,25 +35,31 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("GET /docs/releases/changelog", () => {
-	test("lists a release with its date and its notes", async () => {
+	test("leaves the release list to a lazy frame, and the frame lists a release", async () => {
 		let response = await fetchApp("/docs/releases/changelog");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
-		expect(body).toContain("2026.9.17");
-		expect(body).toContain("September 17, 2026");
-		expect(body).toContain("The thing that shipped");
-		expect(body).not.toContain("feat:");
+		expect(body).toContain("Loading the changelog");
+		expect(body).toContain("/frames/changelog");
+		expect(body).not.toContain("2026.9.17");
+
+		let frame = await fetchApp("/frames/changelog");
+		let notes = await frame.text();
+		expect(frame.headers.get("Cache-Control")).toBe("public, max-age=3600");
+		expect(notes).toContain("2026.9.17");
+		expect(notes).toContain("September 17, 2026");
+		expect(notes).toContain("The thing that shipped");
+		expect(notes).not.toContain("feat:");
 	});
 
 	test("keeps answering when GitHub refuses the call", async () => {
 		server.use(http.get(ENDPOINT, () => new HttpResponse(null, { status: 403 })));
 
-		let response = await fetchApp("/docs/releases/changelog");
+		let response = await fetchApp("/frames/changelog");
 		let body = await response.text();
 
 		expect(response.status).toBe(200);
-		expect(body).toContain("Changelog");
 		expect(body).toContain("could not be read just now");
 	});
 

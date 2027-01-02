@@ -9,6 +9,20 @@
 /** Where this site is read, which is the origin every URL it publishes is built on. */
 export const SITE_URL = "https://sdxc.dev";
 
+/** Where every demo runs, so a case study can link a reader straight at the demo host. */
+export const DEMOS_ORIGIN = "https://demo.sdxc.dev";
+
+/**
+ * The address a demo answers on.
+ *
+ * @param slug The demo's slug.
+ * @param page A path under the demo, without a leading slash.
+ */
+export function demoHref(slug: string, page?: string): string {
+	if (page === undefined || page === "") return `${DEMOS_ORIGIN}/${slug}`;
+	return `${DEMOS_ORIGIN}/${slug}/${page}`;
+}
+
 /**
  * Hosts the site answered on before {@link SITE_URL}. The worker still serves them so old
  * links resolve, and redirects a page read there to the same path on the current origin.

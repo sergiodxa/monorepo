@@ -31,9 +31,6 @@ const APP = dirname(dirname(fileURLToPath(import.meta.url)));
 const CONTENT = join(APP, "resources", "content", "showcase");
 const OUTPUT = join(APP, "public", "showcase");
 
-/** The production build `vp preview` serves, which the demos are captured from; `SHOWCASE_ORIGIN` points elsewhere. */
-const ORIGIN = process.env.SHOWCASE_ORIGIN ?? "http://localhost:4317";
-
 /** The two viewports a shot is taken at, at one and a half times the pixels so a crop stays sharp. */
 const VIEWPORTS = {
 	desktop: { width: 1440, height: 900 },
@@ -140,7 +137,8 @@ function addressOf(slug: string, shot: CaseStudyShot): string {
 		return shot.page;
 	}
 	let [path = "", rest = ""] = shot.page.split(/(?=[?#])/, 2);
-	let base = `${ORIGIN}/showcase/${slug}/demo${path === "" ? "" : `/${path}`}`;
+	let demoOrigin = process.env.DEMOS_ORIGIN ?? "http://localhost:3008";
+	let base = `${demoOrigin}/${slug}${path === "" ? "" : `/${path}`}`;
 	return `${base}${rest}`;
 }
 

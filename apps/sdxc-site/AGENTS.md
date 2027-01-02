@@ -83,9 +83,9 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
   renderer, `cop`, cookies, the data-table query API) to Remix's own documentation.
 - **Name a tab strip only where the choice repeats.** A `code-tabs` strip naming a key from
   `app/services/remembered-tabs.ts` syncs with every other strip naming it, site-wide, and
-  remembers the choice in that key's own `ui-code-tabs.<key>` cookie, which the server renders
-  the page from and `app/http/caching.ts` keys a reader's copy on. Adding a key is adding it
-  there, which is also what holds a cookie written by the browser to what the site offers.
+  remembers the choice in `localStorage` under `ui-code-tabs.<key>`. A stored page is rendered
+  for the default manager; an inline script in the document restores the choice before paint
+  and copies a leftover cookie once. Adding a key is adding it there.
 - **Draw docs blocks with `@sdxc/ui`.** Fences, tab strips, install lines, alerts, file trees,
   props tables and section headings are the shared `CodeBlock`, `CodeTabs`, `InstallCommand`,
   `Callout`, `FileTree`, `PropsTable` and `AnchorHeading`; `resources/components/markdown-blocks.tsx`

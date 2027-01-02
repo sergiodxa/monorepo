@@ -170,9 +170,9 @@ now-playing view full screen.
 
 ## Where to start reading
 
-- [`player.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/murmur/player.tsx)
+- [`player.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/murmur/player.tsx)
   — the island that owns the `<audio>`, the queue, the Media Session and the now-playing view.
-- [`data.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/murmur/data.ts)
+- [`data.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/murmur/data.ts)
   — the invented catalogue, each album with the song spec its tracks are synthesized from.
-- [`state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/murmur/state.ts)
+- [`state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/murmur/state.ts)
   — the listener's likes, saves and follows in cookies.

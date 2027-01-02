@@ -32,6 +32,48 @@ export default defineConfig({
 		 */
 		domains: ["sdxc.dev", "sdxc.sergiodxa.com"],
 		/**
+		 * Bundle pages are files of the deploy. A matching file is served without invoking
+		 * the Worker; every live path is named in `runWorkerFirst`, and an unknown path
+		 * answers `404.html`.
+		 */
+		assets: {
+			htmlHandling: "drop-trailing-slash",
+			notFoundHandling: "404-page",
+			runWorkerFirst: [
+				"/stats",
+				"/stats.json",
+				"/stats.md",
+				"/search",
+				"/docs/contact",
+				"/docs/feedback",
+				"/mcp",
+				"/health",
+				"/frames",
+				"/frames/*",
+				"/examples",
+				"/examples/*",
+				"/webhooks/*",
+				"/reports/*",
+				"/showcase",
+				"/showcase/*/demo",
+				"/showcase/*/demo/*",
+				"/showcase/media/*",
+				"/demo",
+				"/demo/*",
+				"/api",
+				"/api/*",
+				"/docs/packages",
+				"/docs/packages/*",
+				"/pkg/icons/gallery",
+				"/pkg/icons/gallery.md",
+				"/*.png",
+				"/*/*.png",
+				"/*/*/*.png",
+				"/*/*/*/*.png",
+				"/*/*/*/*/*.png",
+			],
+		},
+		/**
 		 * The sponsor list is read into KV on a schedule, so a page never waits on GitHub and
 		 * an outage there leaves the previous list standing. GitHub's sponsorship webhook
 		 * refreshes it as soon as a sponsor changes, so the weekly run only catches a missed

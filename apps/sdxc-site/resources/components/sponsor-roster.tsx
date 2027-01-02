@@ -20,6 +20,7 @@ import { when } from "@sdxc/u/state";
 import { leading, text, weight } from "@sdxc/u/typography";
 import { Avatar, LinkButton } from "@sdxc/ui";
 import { SponsorWall } from "@sdxc/ui/landing";
+import { Frame } from "remix/component";
 
 import type { Sponsor, SponsorRoster } from "~/app/services/sponsors";
 import type { MarkdownProps } from "~/resources/components/markdown-props";
@@ -49,7 +50,7 @@ namespace CurrentSponsors {
  * columns, so the ruling never leaves an empty cell. With nobody listed, the window
  * says where a first sponsor will appear instead.
  */
-function CurrentSponsors(handle: Handle<CurrentSponsors.Props>) {
+export function CurrentSponsors(handle: Handle<CurrentSponsors.Props>) {
 	return () => {
 		let { current, past } = handle.props.roster;
 
@@ -247,16 +248,21 @@ export function PastSponsors(handle: Handle<PastSponsors.Props>) {
 }
 
 /**
- * The `current-sponsors` tag as the sponsors page draws it, bound to one request's roster:
- * the window of current sponsors that sits beside the page's pitch.
+ * The `current-sponsors` tag as the sponsors page draws it: a lazy frame whose fallback
+ * stays in the stored HTML, and whose window the browser loads from the roster route.
  *
- * @param roster The stored roster, current and past.
  * @returns The tag's component, to spread over the page's component map.
  */
-export function sponsorRosterTags(roster: SponsorRoster): NonNullable<RemixOptions["components"]> {
+export function sponsorRosterTags(): NonNullable<RemixOptions["components"]> {
 	return {
 		"current-sponsors": function CurrentSponsorsTag(_handle: Handle<MarkdownProps>) {
-			return () => <CurrentSponsors roster={roster} />;
+			return () => (
+				<Frame
+					src="/frames/sponsor-roster"
+					loading="lazy"
+					fallback={<p>Loading the current sponsors…</p>}
+				/>
+			);
 		},
 	};
 }

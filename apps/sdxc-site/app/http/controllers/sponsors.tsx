@@ -8,16 +8,15 @@
  */
 
 import { isFailure } from "@sdxc/result";
+import { Frame } from "remix/component";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
-import { siteCache } from "~/app/initializers/cache";
 import { pageSchema, seo } from "~/app/initializers/seo";
 import { readContent } from "~/app/services/content";
-import { readStoredSponsors, sponsorsTag } from "~/app/services/sponsors";
 import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import SiteHeader from "~/resources/components/site-header";
-import { PastSponsors, sponsorRosterTags } from "~/resources/components/sponsor-roster";
+import { sponsorRosterTags } from "~/resources/components/sponsor-roster";
 import source from "~/resources/content/sponsors.md?raw";
 import DocumentLayout from "~/resources/layouts/document";
 import MarketingView from "~/resources/views/marketing";
@@ -35,37 +34,33 @@ export default createAction(routes.sponsors, async (ctx) => {
 		throw content.error;
 	}
 
-	let roster = await readStoredSponsors(siteCache());
+	return await withBundleCache(ctx.request, async () => {
+		return ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title="Sponsors — sdxc"
+				description={DESCRIPTION}
+				canonical={ctx.url.href}
+				schema={pageSchema({
+					name: "Fund the work behind sdxc",
+					description: DESCRIPTION,
+					url: seo.canonical(ctx.url),
+					cardTitle: "Sponsors — sdxc",
+				})}
+			>
+				<SiteHeader activePath={routes.sponsors.href()} />
 
-	return await withBundleCache(
-		ctx.request,
-		async () => {
-			let response = ctx.render(
-				<DocumentLayout
-					assets={ctx.assets}
-					title="Sponsors — sdxc"
-					description={DESCRIPTION}
-					canonical={ctx.url.href}
-					schema={pageSchema({
-						name: "Fund the work behind sdxc",
-						description: DESCRIPTION,
-						url: seo.canonical(ctx.url),
-						cardTitle: "Sponsors — sdxc",
-					})}
+				<MarketingView
+					document={content.data}
+					components={{ ...LANDING_COMPONENTS, ...sponsorRosterTags() }}
 				>
-					<SiteHeader activePath={routes.sponsors.href()} />
-
-					<MarketingView
-						document={content.data}
-						components={{ ...LANDING_COMPONENTS, ...sponsorRosterTags(roster) }}
-					>
-						<PastSponsors sponsors={roster.past} />
-					</MarketingView>
-				</DocumentLayout>,
-			);
-
-			return response;
-		},
-		sponsorsTag(roster),
-	);
+					<Frame
+						src="/frames/past-sponsors"
+						loading="lazy"
+						fallback={<p>Loading past sponsors…</p>}
+					/>
+				</MarketingView>
+			</DocumentLayout>,
+		);
+	});
 });

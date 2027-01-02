@@ -158,7 +158,7 @@ describe("listShowcaseItems", () => {
 
 	test("links every demo to its address under its case study", async () => {
 		for (let item of await listShowcaseItems()) {
-			if (item.kind === "demo") expect(item.liveHref).toBe(`/showcase/${item.slug}/demo`);
+			if (item.kind === "demo") expect(item.liveHref).toBe(`https://demo.sdxc.dev/${item.slug}`);
 			expect(item.href).toBe(`/showcase/${item.slug}`);
 			expect(item.sourceHref).toMatch(
 				/^https:\/\/github\.com\/sergiodxa\/monorepo\/tree\/main\/apps\//,

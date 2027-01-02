@@ -50,10 +50,17 @@ async function refreshDaily(token: string | undefined) {
 }
 
 export default {
-	/** Handles an incoming request by building the web router and forwarding it. */
-	async fetch(request: Request) {
+	/**
+	 * Handles an incoming request by building the web router and forwarding it. A miss that
+	 * names a stored file, such as a showcase cover the social-card path also ends in `.png`,
+	 * is answered from the asset directory.
+	 */
+	async fetch(request: Request, env: Cloudflare.Env) {
 		let router = createWebRouter();
-		return await router.fetch(request);
+		let response = await router.fetch(request);
+		if (response.status !== 404) return response;
+		let asset = await env.ASSETS.fetch(request);
+		return asset.status === 404 ? response : asset;
 	},
 
 	/**

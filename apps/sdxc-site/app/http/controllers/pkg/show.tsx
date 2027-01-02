@@ -47,7 +47,6 @@ import {
 	pkgMarkdownHref,
 } from "~/app/services/package-sites";
 import { listApplicationsUsing, listPackageGroups } from "~/app/services/packages";
-import { PACKAGE_MANAGER_KEY, rememberedTab } from "~/app/services/remembered-tabs";
 import { absoluteUrl } from "~/config/constants";
 import ApiAnchorForward from "~/resources/components/api-anchor-forward";
 import { isFeedbackSent } from "~/resources/components/docs-feedback-block";
@@ -103,7 +102,7 @@ export default createAction(routes.pkg.show, async (ctx) => {
 async function renderEntry(ctx: AppContext, site: PackageSite) {
 	let { entry, name } = site;
 	let tree = await buildPackageSiteNav(site);
-	let manager = rememberedTab(ctx.request.headers.get("Cookie"), PACKAGE_MANAGER_KEY);
+	let manager = undefined;
 
 	let sections = await listGuides(name);
 	let own = sections.flatMap(sectionGuides);

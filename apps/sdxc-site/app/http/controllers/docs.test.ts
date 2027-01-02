@@ -167,6 +167,7 @@ describe("GET /docs/*slug", () => {
 		expect(response.status).toBe(200);
 		expect(body).toContain("What these are");
 		expect(body).toContain("On this page");
+		expect(body).toContain("DocsFeedbackBlock");
 	});
 
 	test("counts the collection rather than quoting a written-down number", async () => {
@@ -398,24 +399,16 @@ describe("sidebars", () => {
 		expect(input?.closest("[hidden]")).toBeNull();
 	});
 
-	test("draws the tree filtered by the server for a `?filter=` a reader submitted", async () => {
+	test("draws the full tree for a `?filter=`, which the browser applies from the address", async () => {
 		let page = unwrap(parseDocument(await (await fetchApp("/docs?filter=changelog")).text()));
 		let nav = page.querySelector("[data-docs-nav]");
 		let shown = Array.from(nav?.querySelectorAll("nav a") ?? [])
 			.filter((link) => link.closest("[hidden]") === null)
 			.map((link) => link.getAttribute("href"));
 
-		expect(nav?.querySelector('input[name="filter"]')?.getAttribute("value")).toBe("changelog");
-		expect(shown).toEqual(["/docs/releases/changelog"]);
-		expect(nav?.querySelector("[data-docs-nav-empty]")?.hasAttribute("hidden")).toBe(true);
-	});
-
-	test("says nothing matches a server-side filter no title holds", async () => {
-		let page = unwrap(parseDocument(await (await fetchApp("/docs?filter=zzzz")).text()));
-
-		expect(
-			page.querySelector("[data-docs-nav] [data-docs-nav-empty]")?.hasAttribute("hidden"),
-		).toBe(false);
+		expect(nav?.querySelector('input[name="filter"]')?.getAttribute("value") ?? "").toBe("");
+		expect(shown.length).toBeGreaterThan(1);
+		expect(shown).toContain("/docs/releases/changelog");
 	});
 
 	test("draws only guides beside a guide", async () => {

@@ -18,7 +18,7 @@ const SCRIPTS = dirname(fileURLToPath(import.meta.url));
  * The extractors, each run as its own process so it resolves the app's aliases as `bun`
  * does, in the order `dev` and `build` run them.
  */
-const EXTRACTORS = ["extract-catalogue.ts", "extract-delta.ts", "extract-showcase.ts"].map((name) =>
+const EXTRACTORS = ["extract-catalogue.ts", "extract-showcase.ts"].map((name) =>
 	join(SCRIPTS, name),
 );
 

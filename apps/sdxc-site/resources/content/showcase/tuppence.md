@@ -120,7 +120,7 @@ Desktops get an [AppShell](/pkg/ui/components/app-shell) sidebar whose collapsed
 
 ## Where to start reading
 
-- [`tuppence/transactions.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tuppence/transactions.tsx) — the statement, its filters in the query and the edit sheet.
-- [`tuppence/transfer.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tuppence/transfer.tsx) — three steps, each one an address.
-- [`tuppence/budgets.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tuppence/budgets.tsx) — budget bars with the hatched overspend.
-- [`tuppence/state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/tuppence/state.ts) — what one visitor did, kept in their cookies.
+- [`tuppence/transactions.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tuppence/transactions.tsx) — the statement, its filters in the query and the edit sheet.
+- [`tuppence/transfer.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tuppence/transfer.tsx) — three steps, each one an address.
+- [`tuppence/budgets.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tuppence/budgets.tsx) — budget bars with the hatched overspend.
+- [`tuppence/state.ts`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/tuppence/state.ts) — what one visitor did, kept in their cookies.

@@ -221,7 +221,7 @@ export function CodeTabsTag(handle: Handle<CodeTabsTag.Props>) {
 		let selected = preferred !== undefined && labels.includes(preferred) ? preferred : labels[0];
 
 		return (
-			<CodeTabs syncKey={named} persist={named ? "cookie" : undefined} selected={selected}>
+			<CodeTabs syncKey={named} persist={named ? "local" : undefined} selected={selected}>
 				<CodeTabs.List aria-label={named ? REMEMBERED_TABS[named].label : "Code examples"}>
 					{tabs.map((tab) => (
 						<CodeTabs.Tab key={String(tab.props.label)} value={String(tab.props.label)}>
@@ -281,7 +281,7 @@ export function InstallCommandTag(handle: Handle<InstallCommandTag.Props>) {
 			<InstallCommand
 				packages={parsed.packages}
 				dev={parsed.dev}
-				persist="cookie"
+				persist="local"
 				selected={rememberedTab(handle.context.get(RememberedTabsScope), PACKAGE_MANAGER_KEY)}
 				labels={CODE_LABELS}
 				aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}

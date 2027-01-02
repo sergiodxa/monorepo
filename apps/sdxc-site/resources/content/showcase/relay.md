@@ -132,6 +132,6 @@ On a phone the split shows one pane at a time, chosen by the address. The list r
 
 ## Where to start reading
 
-- [`relay/inbox.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/relay/inbox.tsx) — the three-pane screen, with the selection taken from the URL.
-- [`relay/conversation.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/relay/conversation.tsx) — the conversation pane, the frame a reply or an assignment reloads.
-- [`relay/contacts.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/relay/contacts.tsx) — a table whose whole view lives in the query.
+- [`relay/inbox.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/relay/inbox.tsx) — the three-pane screen, with the selection taken from the URL.
+- [`relay/conversation.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/relay/conversation.tsx) — the conversation pane, the frame a reply or an assignment reloads.
+- [`relay/contacts.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/relay/contacts.tsx) — a table whose whole view lives in the query.

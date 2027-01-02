@@ -24,6 +24,7 @@ import { ImportMap } from "remix/component/server";
 import { seo } from "~/app/initializers/seo";
 import { SOCIAL_CARD_SIZE, socialCardAlt, socialCardUrl } from "~/app/services/social-card";
 import { AUTHOR_PROFILES, AUTHOR_URL, SITE_DESCRIPTION, SITE_URL } from "~/config/constants";
+import { PACKAGE_MANAGER_SCRIPT } from "~/config/package-manager-script";
 import { RememberedTabsScope } from "~/resources/components/markdown-blocks";
 import SiteFooter from "~/resources/components/site-footer";
 
@@ -173,6 +174,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						{children}
 						{siteFooter === false ? null : <SiteFooter />}
 					</RememberedTabsScope>
+					<script>{PACKAGE_MANAGER_SCRIPT}</script>
 					<script type="module" async src={script.href}></script>
 					{analytics === false ? null : (
 						<script

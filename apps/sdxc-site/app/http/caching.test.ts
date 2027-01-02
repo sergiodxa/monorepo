@@ -101,7 +101,7 @@ describe(withBundleCache.name, () => {
 		expect(renders).toBe(2);
 	});
 
-	test("renders a reader who picked a tab instead of handing them the shared copy", async () => {
+	test("hands a reader who picked a tab the same shared copy", async () => {
 		vi.stubGlobal("__BUILD_ID__", "b1");
 		vi.stubEnv("PROD", true);
 		vi.stubGlobal("caches", { default: memoryCache() });
@@ -114,15 +114,15 @@ describe(withBundleCache.name, () => {
 		);
 		vi.unstubAllEnvs();
 
-		expect(await picked.text()).toBe("picked");
-		expect(picked.headers.get("Cache-Control")).toContain("private");
+		expect(await picked.text()).toBe("shared");
+		expect(picked.headers.get("Cache-Control")).toContain("public");
 	});
 
 	/**
-	 * A page renders the reader's remembered code tab, so a copy rendered for a reader who
-	 * picked one must stay in their browser and never answer another reader's validator.
+	 * The package-manager choice lives in the browser, so a cookie naming it does not
+	 * split the stored page or its validator.
 	 */
-	test("keeps a page rendered for a remembered tab private to the reader", async () => {
+	test("keeps a page public when a package-manager cookie arrives", async () => {
 		vi.stubGlobal("__BUILD_ID__", "b1");
 		vi.stubEnv("PROD", true);
 		let shared = await withBundleCache(new Request("https://sdxc.com/docs"), page());
@@ -135,9 +135,9 @@ describe(withBundleCache.name, () => {
 		vi.unstubAllEnvs();
 
 		expect(shared.headers.get("Cache-Control")).toContain("public");
-		expect(picked.headers.get("Cache-Control")).toContain("private");
-		expect(picked.headers.get("Vary")?.toLowerCase()).toContain("cookie");
-		expect(picked.headers.get("ETag")).not.toBe(shared.headers.get("ETag"));
+		expect(picked.headers.get("Cache-Control")).toContain("public");
+		expect(picked.headers.get("Vary")?.toLowerCase() ?? "").not.toContain("cookie");
+		expect(picked.headers.get("ETag")).toBe(shared.headers.get("ETag"));
 	});
 });
 

@@ -95,16 +95,7 @@ namespace DocsLayout {
  */
 export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 	return () => {
-		let {
-			activePath,
-			anchors = [],
-			children,
-			feedback,
-			filterQuery,
-			hero,
-			mix,
-			tree,
-		} = handle.props;
+		let { activePath, anchors = [], children, feedback, hero, mix, tree } = handle.props;
 		let docsTree = toDocsTree(tree);
 		let { next, previous } = findNeighbours(docsTree, activePath, { boundary: "section" });
 		let section = previous?.section ?? next?.section;
@@ -115,7 +106,7 @@ export default function DocsLayout(handle: Handle<DocsLayout.Props>) {
 				tree={docsTree}
 				activePath={activePath}
 				collapseGroups={flattenNav(tree).length > FOLD_THRESHOLD}
-				query={filterQuery ?? undefined}
+				query={undefined}
 			>
 				<DocsNav.Filter>
 					<DocsNav.FilterLabel>Filter pages</DocsNav.FilterLabel>

@@ -11,11 +11,8 @@ import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
 
 import { withBundleCache } from "~/app/http/caching";
-import { siteCache } from "~/app/initializers/cache";
 import { homeSchema } from "~/app/initializers/seo";
-import { readChangelog } from "~/app/services/changelog";
 import { readContent } from "~/app/services/content";
-import { readStoredSponsors, sponsorsTag } from "~/app/services/sponsors";
 import { LANDING_COMPONENTS } from "~/resources/components/landing";
 import { releaseTags } from "~/resources/components/release-pin";
 import RuntimeShowcase from "~/resources/components/runtime-showcase";
@@ -38,37 +35,27 @@ export default createAction(routes.home, async (ctx) => {
 		throw content.error;
 	}
 
-	let [roster, releases] = await Promise.all([
-		readStoredSponsors(siteCache()),
-		readChangelog(siteCache()),
-	]);
+	return await withBundleCache(ctx.request, () =>
+		ctx.render(
+			<DocumentLayout
+				assets={ctx.assets}
+				title="sdxc"
+				description={DESCRIPTION}
+				canonical={ctx.url.href}
+				schema={homeSchema()}
+			>
+				<SiteHeader activePath={routes.home.href()} />
 
-	let release = releases[0]?.version ?? "";
-	return await withBundleCache(
-		ctx.request,
-		() =>
-			ctx.render(
-				<DocumentLayout
-					assets={ctx.assets}
-					title="sdxc"
-					description={DESCRIPTION}
-					canonical={ctx.url.href}
-					schema={homeSchema()}
-					cookie={ctx.request.headers.get("Cookie")}
-				>
-					<SiteHeader activePath={routes.home.href()} />
-
-					<MarketingView
-						document={content.data}
-						components={{
-							...LANDING_COMPONENTS,
-							...sponsorTags(roster.current),
-							...releaseTags(releases[0]),
-							"runtime-showcase": RuntimeShowcase,
-						}}
-					/>
-				</DocumentLayout>,
-			),
-		`${sponsorsTag(roster)}:${release}`,
+				<MarketingView
+					document={content.data}
+					components={{
+						...LANDING_COMPONENTS,
+						...sponsorTags(),
+						...releaseTags(),
+						"runtime-showcase": RuntimeShowcase,
+					}}
+				/>
+			</DocumentLayout>,
+		),
 	);
 });

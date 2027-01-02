@@ -196,9 +196,9 @@ same posts and actions.
 
 ## Where to start reading
 
-- [`compose-dialog.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/chorus/compose-dialog.tsx)
+- [`compose-dialog.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/chorus/compose-dialog.tsx)
   — one dialog in the shell whose body is a frame chosen by the control that opened it.
-- [`home.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/chorus/home.tsx)
+- [`home.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/chorus/home.tsx)
   — the timelines and the CSS-only new-posts pill.
-- [`rail.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-site/resources/views/demo-apps/chorus/rail.tsx)
+- [`rail.tsx`](https://github.com/sergiodxa/monorepo/blob/main/apps/sdxc-demos/resources/views/demo-apps/chorus/rail.tsx)
   — cards that stream in over placeholders drawn from their own markup.

@@ -15,11 +15,11 @@ import { readContent } from "~/app/services/content";
 import { readPolicy } from "~/app/services/policy";
 import { STORY_SEARCH_FRAMES, StoryBlock, StoryPage, storySponsors } from "~/app/test/stories";
 import { LANDING_COMPONENTS } from "~/resources/components/landing";
-import { releaseTags } from "~/resources/components/release-pin";
+import ReleasePin from "~/resources/components/release-pin";
 import RuntimeShowcase from "~/resources/components/runtime-showcase";
 import SiteHeader from "~/resources/components/site-header";
-import { PastSponsors, sponsorRosterTags } from "~/resources/components/sponsor-roster";
-import { sponsorTags } from "~/resources/components/sponsors";
+import { CurrentSponsors, PastSponsors } from "~/resources/components/sponsor-roster";
+import Sponsors from "~/resources/components/sponsors";
 import homeSource from "~/resources/content/home.md?raw";
 import maintenanceSource from "~/resources/content/maintenance.md?raw";
 import mcpSource from "~/resources/content/mcp.md?raw";
@@ -32,13 +32,21 @@ import routes from "~/routes/web";
 /** The tags of the home page, with a release and a few sponsors behind them. */
 const HOME_COMPONENTS = {
 	...LANDING_COMPONENTS,
-	...sponsorTags(storySponsors(3)),
-	...releaseTags({
-		version: "2026.12.30",
-		publishedAt: "2026-12-30T09:00:00Z",
-		href: "https://example.com/releases/2026.12.30",
-		notes: "",
-	}),
+	"current-sponsors": function CurrentSponsorsTag() {
+		return () => <Sponsors sponsors={storySponsors(3)} />;
+	},
+	"latest-release": function LatestReleaseTag() {
+		return () => (
+			<ReleasePin
+				release={{
+					version: "2026.12.30",
+					publishedAt: "2026-12-30T09:00:00Z",
+					href: "https://example.com/releases/2026.12.30",
+					notes: "",
+				}}
+			/>
+		);
+	},
 	"runtime-showcase": RuntimeShowcase,
 };
 
@@ -90,7 +98,12 @@ export default {
 			<SiteHeader activePath={routes.philosophy.href()} />
 			<MarketingView
 				document={unwrap(readContent(philosophySource))}
-				components={{ ...LANDING_COMPONENTS, ...sponsorTags(storySponsors(3)) }}
+				components={{
+					...LANDING_COMPONENTS,
+					"current-sponsors": function PhilosophySponsors() {
+						return () => <Sponsors sponsors={storySponsors(3)} />;
+					},
+				}}
 			/>
 		</StoryPage>
 	),
@@ -103,7 +116,11 @@ export default {
 					document={unwrap(readContent(sponsorsSource))}
 					components={{
 						...LANDING_COMPONENTS,
-						...sponsorRosterTags({ current: people.slice(0, 3), past: people.slice(3) }),
+						"current-sponsors": function SponsorsPageRoster() {
+							return () => (
+								<CurrentSponsors roster={{ current: people.slice(0, 3), past: people.slice(3) }} />
+							);
+						},
 					}}
 				>
 					<PastSponsors sponsors={people.slice(3)} />
@@ -116,7 +133,12 @@ export default {
 			<SiteHeader activePath={routes.sponsors.href()} />
 			<MarketingView
 				document={unwrap(readContent(sponsorsSource))}
-				components={{ ...LANDING_COMPONENTS, ...sponsorRosterTags({ current: [], past: [] }) }}
+				components={{
+					...LANDING_COMPONENTS,
+					"current-sponsors": function EmptySponsorsPageRoster() {
+						return () => <CurrentSponsors roster={{ current: [], past: [] }} />;
+					},
+				}}
 			>
 				<PastSponsors sponsors={[]} />
 			</MarketingView>

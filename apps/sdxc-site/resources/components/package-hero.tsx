@@ -147,7 +147,7 @@ export default function PackageHero(handle: Handle<PackageHero.Props>) {
 
 						<InstallCommand
 							packages={packages}
-							persist="cookie"
+							persist="local"
 							selected={manager}
 							labels={CODE_LABELS}
 							aria-label={REMEMBERED_TABS[PACKAGE_MANAGER_KEY].label}

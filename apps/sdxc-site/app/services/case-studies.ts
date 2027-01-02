@@ -20,6 +20,7 @@ import { prepareArticle } from "~/app/services/article";
 import { CASE_STUDY_FRONTMATTER } from "~/app/services/case-study-schema";
 import { TAGS } from "~/app/services/content";
 import { findDemoKind } from "~/app/services/demos";
+import { demoHref } from "~/config/constants";
 import { APPLICATIONS, PRODUCTION_LANDINGS } from "~/resources/content/apps";
 import routes from "~/routes/web";
 
@@ -28,11 +29,11 @@ const REPOSITORY_TREE = "https://github.com/sergiodxa/monorepo/tree/main/apps";
 
 /** Where each kind of demo's folders live under the site's source. */
 const DEMO_FOLDERS: Record<ShowcaseCategory, string> = {
-	landing: "sdxc-site/resources/views/demos",
-	docs: "sdxc-site/resources/views/demo-docs",
-	app: "sdxc-site/resources/views/demo-apps",
-	blog: "sdxc-site/resources/views/demo-blogs",
-	personal: "sdxc-site/resources/views/demo-personal",
+	landing: "sdxc-demos/resources/views/demos",
+	docs: "sdxc-demos/resources/views/demo-docs",
+	app: "sdxc-demos/resources/views/demo-apps",
+	blog: "sdxc-demos/resources/views/demo-blogs",
+	personal: "sdxc-demos/resources/views/demo-personal",
 };
 
 /** The `?kind=` values the showcase filters by, `all` showing everything. */
@@ -243,7 +244,7 @@ function itemLinks(
 	return {
 		kind: "demo",
 		category: demo,
-		liveHref: routes.showcase.demo.href({ slug }),
+		liveHref: demoHref(slug),
 		sourceHref: `${REPOSITORY_TREE}/${DEMO_FOLDERS[demo]}/${slug}`,
 	};
 }
