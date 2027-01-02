@@ -113,6 +113,7 @@ describe("createExecutionContext", () => {
 
 		expect(() => ctx.exports).toThrow(/not implemented/);
 		expect(() => ctx.tracing).toThrow(/not implemented/);
+		expect(() => ctx.mapVirtualHost({} as Fetcher, 8080)).toThrow(/not implemented/);
 	});
 
 	test("gives every context its own isolated record", () => {

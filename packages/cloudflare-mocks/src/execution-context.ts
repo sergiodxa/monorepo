@@ -125,5 +125,17 @@ export function createExecutionContext<Props = unknown>(
 		get tracing(): Tracing {
 			throw new Error("ExecutionContext.tracing is not implemented by @sdxc/cloudflare-mocks");
 		},
+
+		/**
+		 * Rejects virtual-host mapping, which has no in-memory equivalent.
+		 *
+		 * @param _fetcher The Worker the mapped host would reach.
+		 * @param _port The port the mapped host would listen on.
+		 */
+		mapVirtualHost(_fetcher: Fetcher, _port: number): string {
+			throw new Error(
+				"ExecutionContext.mapVirtualHost is not implemented by @sdxc/cloudflare-mocks",
+			);
+		},
 	};
 }
