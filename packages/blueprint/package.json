@@ -21,7 +21,13 @@
 	},
 	"devDependencies": {
 		"@remix-run/data-schema": "1.0.2",
-		"@sdxc/cli": "workspace:*"
+		"@scaffdog/engine": "4.1.0",
+		"@sdxc/bench": "workspace:*",
+		"@sdxc/cli": "workspace:*",
+		"ejs": "7.0.2",
+		"handlebars": "4.7.10",
+		"hygen": "6.2.11",
+		"node-plop": "0.32.3"
 	},
 	"peerDependencies": {
 		"@remix-run/data-schema": "^1.0.2",
