@@ -109,6 +109,13 @@ describe("GET /", () => {
 		expect(body).toContain("Latest release");
 		expect(body).toContain('"status":"lazy"');
 		expect(body).not.toContain("2026.10.30");
+		let page = await landing();
+		let fallback = Array.from(page.querySelectorAll("a"), (link) => link).find((link) =>
+			link.textContent?.includes("Latest release"),
+		);
+		expect(fallback?.getAttribute("href")).toBe("/docs/releases/changelog");
+		expect(fallback?.querySelector("svg")).not.toBeNull();
+		expect(fallback?.querySelector("time")).toBeNull();
 
 		let frame = await (await fetchApp("/frames/latest-release")).text();
 		expect(frame).toContain('href="/docs/releases/changelog#2026.10.30"');

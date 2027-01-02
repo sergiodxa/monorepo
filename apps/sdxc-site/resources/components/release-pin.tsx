@@ -26,6 +26,26 @@ import type { MarkdownProps } from "~/resources/components/markdown-props";
 
 import routes from "~/routes/web";
 
+/**
+ * The pill both the loaded pin and its fallback draw, so the stored page and the frame
+ * share one box and only the date appears when the newest release arrives.
+ */
+const PIN = [
+	hstack({ gap: 2, align: "center" }),
+	raw({ alignSelf: "flex-start", minBlockSize: "2rem" }),
+	p(1, 3),
+	rounded("full"),
+	bg("brand.tint"),
+	border({ color: "brand.border", width: 1, style: "solid" }),
+	text("sm"),
+	fg("brand"),
+	transition("background-color"),
+	when("&:hover", bg("brand.bg-tint-hover")),
+	when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
+	when("& svg", [raw({ flexShrink: "0" }), motionSafe(transition("transform"))]),
+	when("&:hover svg", motionSafe(raw({ transform: "translateX(0.125rem)" }))),
+];
+
 namespace ReleasePin {
 	export interface Props {
 		release: Release;
@@ -41,24 +61,7 @@ export default function ReleasePin(handle: Handle<ReleasePin.Props>) {
 	return () => {
 		let { release } = handle.props;
 		return (
-			<a
-				href={`${routes.docs.changelog.href()}#${release.version}`}
-				mix={[
-					hstack({ gap: 2, align: "center" }),
-					raw({ alignSelf: "flex-start", minBlockSize: "2rem" }),
-					p(1, 3),
-					rounded("full"),
-					bg("brand.tint"),
-					border({ color: "brand.border", width: 1, style: "solid" }),
-					text("sm"),
-					fg("brand"),
-					transition("background-color"),
-					when("&:hover", bg("brand.bg-tint-hover")),
-					when("&:focus-visible", outline({ color: "brand.ring", offset: 2 })),
-					when("& svg", [raw({ flexShrink: "0" }), motionSafe(transition("transform"))]),
-					when("&:hover svg", motionSafe(raw({ transform: "translateX(0.125rem)" }))),
-				]}
-			>
+			<a href={`${routes.docs.changelog.href()}#${release.version}`} mix={PIN}>
 				<span mix={[weight("medium")]}>Latest release</span>
 				<time dateTime={release.publishedAt} mix={[font("mono"), text("xs")]}>
 					{release.version}
@@ -67,6 +70,19 @@ export default function ReleasePin(handle: Handle<ReleasePin.Props>) {
 			</a>
 		);
 	};
+}
+
+/**
+ * The pin a stored page shows before the frame names a release. It keeps the pill and
+ * the arrow, and leaves the date out, since that date is what the frame is for.
+ */
+export function ReleasePinFallback(_handle: Handle) {
+	return () => (
+		<a href={routes.docs.changelog.href()} mix={PIN}>
+			<span mix={[weight("medium")]}>Latest release</span>
+			<ArrowRightIcon size={14} aria-hidden="true" />
+		</a>
+	);
 }
 
 /**
@@ -79,15 +95,7 @@ export function releaseTags(): NonNullable<RemixOptions["components"]> {
 	return {
 		"latest-release": function LatestRelease(_handle: Handle<MarkdownProps>) {
 			return () => (
-				<Frame
-					src="/frames/latest-release"
-					loading="lazy"
-					fallback={
-						<p>
-							<a href={routes.docs.changelog.href()}>Latest release</a>
-						</p>
-					}
-				/>
+				<Frame src="/frames/latest-release" loading="lazy" fallback={<ReleasePinFallback />} />
 			);
 		},
 	};
