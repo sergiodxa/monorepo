@@ -7,9 +7,10 @@
 
 import type { Stories } from "@sdxc/stories";
 
-import ReleasePin from "~/resources/components/release-pin";
+import ReleasePin, { ReleasePinFallback } from "~/resources/components/release-pin";
 
 export default {
+	fallback: () => <ReleasePinFallback />,
 	usual: () => (
 		<ReleasePin
 			release={{
