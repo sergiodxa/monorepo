@@ -58,7 +58,7 @@ export function render(
 ): Result<string, BlueprintError> {
 	let template = templateOf(input, options.source);
 	if (isFailure(template)) return template;
-	let filters = { ...FILTERS, ...options.filters };
+	let filters = options.filters === undefined ? FILTERS : { ...FILTERS, ...options.filters };
 	return renderNodes(template.data.nodes, values, filters, template.data.source, null);
 }
 

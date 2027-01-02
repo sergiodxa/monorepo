@@ -64,6 +64,24 @@ interface OpenBlock {
 	parent: Node[];
 }
 
+/** Whether `text` holds only spaces and tabs from `start` to `end`. */
+function isBlank(text: string, start: number, end: number): boolean {
+	for (let index = start; index < end; index++) {
+		let code = text.charCodeAt(index);
+		if (code !== 32 && code !== 9) return false;
+	}
+	return true;
+}
+
+/** The names in a placeholder's `| one | two` filters, in order. */
+function filterNames(filters: string | undefined): string[] {
+	if (filters === undefined || filters === "") return [];
+	return filters
+		.split("|")
+		.slice(1)
+		.map((filter) => filter.trim());
+}
+
 /**
  * Compiles `body`. Unclosed, unopened and mismatched blocks, and an `each` inside an `each`, fail
  * with the stub and line.
@@ -80,15 +98,10 @@ export function compile(
 	let stack: OpenBlock[] = [];
 	let cursor = 0;
 
-	/** The file line of `offset` in the body. */
-	function lineAt(offset: number): number {
-		let line = firstLine;
-		for (let index = body.indexOf("\n"); index !== -1 && index < offset;) {
-			line += 1;
-			index = body.indexOf("\n", index + 1);
-		}
-		return line;
-	}
+	/** The line the last tag was on, and the first line break after it. */
+	let line = firstLine;
+	let lineBreak = body.indexOf("\n");
+	let lineStart = 0;
 
 	/** Appends text, joining it to text just before. */
 	function text(value: string): void {
@@ -107,13 +120,20 @@ export function compile(
 			cursor = end;
 			continue;
 		}
-		let lineStart = body.lastIndexOf("\n", start - 1) + 1;
-		let lineEndIndex = body.indexOf("\n", end);
-		let lineEnd = lineEndIndex === -1 ? body.length : lineEndIndex;
-		let before = body.slice(Math.max(lineStart, cursor), start);
+		while (lineBreak !== -1 && lineBreak < start) {
+			line += 1;
+			lineStart = lineBreak + 1;
+			lineBreak = body.indexOf("\n", lineStart);
+		}
+		let lineEnd = lineBreak === -1 ? body.length : lineBreak;
+		if (lineEnd < end) {
+			let after = body.indexOf("\n", end);
+			lineEnd = after === -1 ? body.length : after;
+		}
 		let alone =
-			lineStart >= cursor && /^[ \t]*$/.test(before) && body.slice(end, lineEnd).trim() === "";
-		let line = lineAt(start);
+			lineStart >= cursor &&
+			isBlank(body, lineStart, start) &&
+			body.slice(end, lineEnd).trim() === "";
 		let [, openKind, openName, closeKind, valueName, filters] = match;
 
 		if (valueName !== undefined) {
@@ -121,12 +141,9 @@ export function compile(
 			target.push({
 				type: "value",
 				name: valueName,
-				filters: (filters ?? "")
-					.split("|")
-					.map((filter) => filter.trim())
-					.filter((filter) => filter !== ""),
+				filters: filterNames(filters),
 				line,
-				indent: alone ? before : null,
+				indent: alone ? body.slice(lineStart, start) : null,
 			});
 			cursor = end;
 			continue;
