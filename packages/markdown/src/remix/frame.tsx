@@ -16,15 +16,24 @@ import { Frame } from "@remix-run/component";
 /**
  * The tag's children become the frame's fallback, so a tag written with some streams
  * them in the first chunk and a self-closing one holds the page until its content
- * resolves. The renderer resolving frames is the page's own, which `src` is a path on.
+ * resolves. `loading="lazy"` writes only that fallback, so a stored page can leave a
+ * region that reads live data for the browser. The renderer resolving frames is the
+ * page's own, which `src` is a path on.
  *
  * @example toRemix(document, { components: { frame: FrameTag } })
  */
-export function FrameTag(handle: Handle<{ src: string; name?: string; children: RemixNode }>) {
+export function FrameTag(
+	handle: Handle<{
+		src: string;
+		name?: string;
+		loading?: "eager" | "lazy";
+		children: RemixNode;
+	}>,
+) {
 	return () => {
-		let { src, name, children } = handle.props;
+		let { src, name, loading, children } = handle.props;
 		let fallback = hasContent(children) ? <>{children}</> : undefined;
-		return <Frame src={src} name={name} fallback={fallback} />;
+		return <Frame src={src} name={name} loading={loading} fallback={fallback} />;
 	};
 }
 
