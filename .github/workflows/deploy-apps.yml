@@ -32,6 +32,7 @@ on:
           - r3-auth
           - reader
           - sdxc-api
+          - sdxc-demos
           - sdxc-site
           - uptime
           - all
@@ -173,8 +174,8 @@ jobs:
         working-directory: apps/${{ matrix.app }}
 
     steps:
-      # Full history: sdxc-site's build runs extract-delta, which needs non-shallow git log/blame
-      # so the Delta demo ships commits rather than an empty shallow history.
+      # Full history: the demo host's build runs extract-delta, which needs non-shallow git
+      # log/blame so the Delta demo ships commits rather than an empty shallow history.
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -217,7 +218,7 @@ jobs:
       # instead of building for a minute and dying on "exited with 1". books, sdxc-api
       # and sdxc-site have no D1 and skip migrate below.
       - name: Require D1 for apps that migrate
-        if: ${{ matrix.app != 'books' && matrix.app != 'sdxc-api' && matrix.app != 'sdxc-site' }}
+        if: ${{ matrix.app != 'books' && matrix.app != 'sdxc-api' && matrix.app != 'sdxc-site' && matrix.app != 'sdxc-demos' }}
         env:
           D1_OK: ${{ needs.secrets.outputs.d1 }}
         run: |
@@ -260,7 +261,7 @@ jobs:
         run: |
           flags=(--yes)
           case "$APP" in
-            books|sdxc-api|sdxc-site) flags+=(--skip migrate) ;;
+            books|sdxc-api|sdxc-site|sdxc-demos) flags+=(--skip migrate) ;;
           esac
           if [ "$DRY_RUN" = "true" ]; then
             flags+=(--dry-run)

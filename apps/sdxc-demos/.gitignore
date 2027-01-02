@@ -1,0 +1,8 @@
+# Artifacts the root .gitignore does not already cover.
+
+# Folders
+/.cloudflare
+/resources/generated
+
+# Files
+.dev.vars
