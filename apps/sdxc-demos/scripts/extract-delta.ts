@@ -28,6 +28,7 @@ import type {
 import {
 	DELTA_BUDGET_BYTES,
 	DELTA_HISTORY_LIMIT,
+	DELTA_PATCH_COMMIT_LIMIT,
 	DELTA_PATCH_FILE_LIMIT,
 	DELTA_ROOT,
 	DELTA_ROOT_BEFORE_MOVE,
@@ -216,7 +217,7 @@ function readPatches(top: string, commits: DeltaCommit[]): Record<string, DeltaP
 				top,
 			),
 		);
-		patches[commit.sha] = capPatch(output, DELTA_ROOT, DELTA_PATCH_FILE_LIMIT);
+		patches[commit.sha] = capCommitPatch(output);
 	}
 	return patches;
 }
@@ -279,16 +280,119 @@ function readLastCommits(
 	}
 	let last: Record<string, string> = {};
 	for (let path of paths) {
-		let line = git(
-			["log", "-1", `--format=${LAST_FORMAT}`, head, "--", ...deltaPathspecs(path)],
-			top,
-		).trim();
+		let line = lastCommitLine(top, head, path);
 		let [sha = "", author = "", date = "", subject = ""] = line.split("\x1f");
 		if (sha === "") continue;
 		last[path] = sha;
 		cite({ sha, author, date, subject });
 	}
 	return last;
+}
+
+/**
+ * Caps one commit's patch. A patch past {@link DELTA_PATCH_COMMIT_LIMIT} is dropped whole,
+ * which is how the folder copy stays inside the document budget.
+ *
+ * @param patch The commit patch, already rewritten onto {@link DELTA_ROOT}.
+ */
+function capCommitPatch(patch: string): DeltaPatch {
+	if (Buffer.byteLength(patch) <= DELTA_PATCH_COMMIT_LIMIT) {
+		return capPatch(patch, DELTA_ROOT, DELTA_PATCH_FILE_LIMIT);
+	}
+	let dropped = [
+		...new Set(
+			patch.split("\n").flatMap((line) => {
+				let match = /^diff --git a\/(.+?) b\//.exec(line.replaceAll(DELTA_ROOT, ""));
+				return match === null ? [] : [match[1]!];
+			}),
+		),
+	];
+	return { text: "", dropped };
+}
+
+/**
+ * The newest commit that changed `path`. A commit that only copied the folder onto the demo
+ * host is skipped, so the file tree still names the commit that last edited the file.
+ *
+ * @param path A path relative to Delta's root, or `""` for the folder itself.
+ */
+function lastCommitLine(top: string, head: string, path: string): string {
+	if (path === "") {
+		return git(
+			["log", "-1", `--format=${LAST_FORMAT}`, head, "--", ...deltaPathspecs()],
+			top,
+		).trim();
+	}
+	let line = git(
+		["log", "-1", `--format=${LAST_FORMAT}`, head, "--", `${DELTA_ROOT}${path}`],
+		top,
+	).trim();
+	let sha = line.split("\x1f")[0] ?? "";
+	if (sha === "" || !copiedIn(top, sha, path)) return line;
+	let parent = git(["rev-parse", `${sha}^`], top).trim();
+	let before = git(
+		["log", "-1", `--format=${LAST_FORMAT}`, parent, "--", `${DELTA_ROOT_BEFORE_MOVE}${path}`],
+		top,
+	).trim();
+	return before === "" ? line : before;
+}
+
+/**
+ * Whether `sha` introduced `path` at the current root by copying it unchanged from the old
+ * root. A later restore, such as putting the README back, is an edit of the demo host.
+ *
+ * @param path A path relative to Delta's root.
+ */
+function copiedIn(top: string, sha: string, path: string): boolean {
+	let status = git(["show", "--name-status", "--format=", sha, "--", `${DELTA_ROOT}${path}`], top);
+	let rows = status.split("\n").filter((row) => row !== "");
+	if (rows.length === 0 || !rows.every((row) => row.startsWith("A"))) return false;
+	let parent = git(["rev-parse", `${sha}^`], top).trim();
+	let kind = git(["cat-file", "-t", `${sha}:${DELTA_ROOT}${path}`], top).trim();
+	if (kind === "tree") return blobAt(top, parent, `${DELTA_ROOT_BEFORE_MOVE}${path}`) !== undefined;
+	let before = blobAt(top, parent, `${DELTA_ROOT_BEFORE_MOVE}${path}`);
+	let after = blobAt(top, sha, `${DELTA_ROOT}${path}`);
+	return before !== undefined && before === after;
+}
+
+/**
+ * The blob id of `path` at `sha`, or `undefined` when that commit did not hold the path.
+ *
+ * @param path A repository path.
+ */
+function blobAt(top: string, sha: string, path: string): string | undefined {
+	try {
+		return execFileSync("git", ["rev-parse", `${sha}:${path}`], {
+			cwd: top,
+			encoding: "utf8",
+			stdio: ["ignore", "pipe", "ignore"],
+		}).trim();
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Blames one file. An unchanged copy is blamed on the old path at the copy's parent, because
+ * `git blame` on the new path stops at the copy. A file edited after the copy is blamed with
+ * `-C -C`, which follows the copied lines back.
+ *
+ * @param path A path relative to Delta's root.
+ */
+function blameFile(top: string, head: string, path: string): string {
+	let added = git(
+		["log", "-1", "--diff-filter=A", "--format=%H", head, "--", `${DELTA_ROOT}${path}`],
+		top,
+	).trim();
+	if (added !== "") {
+		let parent = git(["rev-parse", `${added}^`], top).trim();
+		let before = blobAt(top, parent, `${DELTA_ROOT_BEFORE_MOVE}${path}`);
+		let current = blobAt(top, head, `${DELTA_ROOT}${path}`);
+		if (before !== undefined && before === current) {
+			return git(["blame", "--porcelain", parent, "--", `${DELTA_ROOT_BEFORE_MOVE}${path}`], top);
+		}
+	}
+	return git(["blame", "-C", "-C", "--porcelain", head, "--", `${DELTA_ROOT}${path}`], top);
 }
 
 /** Blame for every file at `head`, compacted to runs of lines one commit last changed. */
@@ -300,9 +404,7 @@ function readBlame(
 ): Record<string, DeltaBlameRange[]> {
 	let blame: Record<string, DeltaBlameRange[]> = {};
 	for (let file of files) {
-		let reading = compactBlame(
-			git(["blame", "--porcelain", head, "--", `${DELTA_ROOT}${file.path}`], top),
-		);
+		let reading = compactBlame(blameFile(top, head, file.path));
 		blame[file.path] = reading.ranges;
 		for (let commit of reading.commits) cite(commit);
 	}

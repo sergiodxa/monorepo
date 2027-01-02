@@ -25,5 +25,11 @@ export const DELTA_HISTORY_LIMIT = 200;
 /** A file patch larger than this is kept out of the build and drawn as "Large diff not shown". */
 export const DELTA_PATCH_FILE_LIMIT = 64 * 1024;
 
+/**
+ * A commit patch larger than this is kept out of the build. Copying the folder onto the demo
+ * host rewrites every file, and that one patch would otherwise pass the document budget.
+ */
+export const DELTA_PATCH_COMMIT_LIMIT = 256 * 1024;
+
 /** The raw size every generated document may add up to before the build stops. */
 export const DELTA_BUDGET_BYTES = 2.5 * 1024 * 1024;

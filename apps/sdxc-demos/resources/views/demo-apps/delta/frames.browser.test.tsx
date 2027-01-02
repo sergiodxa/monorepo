@@ -19,7 +19,7 @@ import { render } from "remix/component/test";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { readHistory, readTree } from "~/app/services/delta/source";
+import { readHistory, readPatch, readTree } from "~/app/services/delta/source";
 import { demoThemeTokens } from "~/resources/components/demo-theme";
 import delta from "~/resources/views/demo-apps/delta";
 import { RichTextInsertEvent } from "~/resources/views/demo-apps/rich-text-field";
@@ -388,9 +388,17 @@ describe("Delta on a phone", () => {
 
 	test("Load diff paints a large file from its payload and hides the plain fallback", async () => {
 		await page.viewport(1280, 800);
-		let commit = (await readHistory()).commits.find((candidate) =>
-			candidate.files.some((file) => (file.additions ?? 0) + (file.deletions ?? 0) > 400),
-		);
+		let commit;
+		for (let candidate of (await readHistory()).commits) {
+			if (!candidate.files.some((file) => (file.additions ?? 0) + (file.deletions ?? 0) > 400)) {
+				continue;
+			}
+			let patch = await readPatch(candidate.sha);
+			if (patch !== undefined && patch.text !== "") {
+				commit = candidate;
+				break;
+			}
+		}
 		if (commit === undefined) return;
 		let file = commit.files.find(
 			(candidate) => (candidate.additions ?? 0) + (candidate.deletions ?? 0) > 400,

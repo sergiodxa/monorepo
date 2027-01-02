@@ -14,6 +14,7 @@ import {
 	fileHunks,
 	fileLinesAt,
 	readHistory,
+	readPatch,
 	readRange,
 	readTree,
 } from "~/app/services/delta/source";
@@ -256,9 +257,17 @@ describe("Delta's commits", () => {
 	});
 
 	test("draws a large file closed behind Load diff, and its frame answers the lines", async () => {
-		let commit = history.commits.find((candidate) =>
-			candidate.files.some((file) => (file.additions ?? 0) + (file.deletions ?? 0) > 400),
-		);
+		let commit;
+		for (let candidate of history.commits) {
+			if (!candidate.files.some((file) => (file.additions ?? 0) + (file.deletions ?? 0) > 400)) {
+				continue;
+			}
+			let patch = await readPatch(candidate.sha);
+			if (patch !== undefined && patch.text !== "") {
+				commit = candidate;
+				break;
+			}
+		}
 		if (commit === undefined) return;
 		let { body } = await page(`delta/commit/${commit.sha}`);
 		expect(body).toContain("data-large");

@@ -68,11 +68,15 @@ describe("Delta's org page", () => {
 describe("Delta's profiles", () => {
 	test("count the real author's contributions on the days git says", async () => {
 		let { body, status } = await page("u/sergiodxa");
-		let days = new Set(history.commits.map((commit) => commit.date.slice(0, 10)));
+		let written = history.commits.filter(
+			(commit) =>
+				commit.author === "Sergio Xalambrí" || commit.coAuthors.includes("Sergio Xalambrí"),
+		);
+		let days = new Set(written.map((commit) => commit.date.slice(0, 10)));
 
 		expect(status).toBe(200);
 		expect(new Set(busyDays(body))).toEqual(days);
-		expect(body).toContain(`${history.commits.length} contribution`);
+		expect(body).toContain(`${written.length} contribution`);
 		expect([...body.matchAll(/<h1[\s>]/g)]).toHaveLength(1);
 	});
 
