@@ -73,8 +73,8 @@ describe("createSendEmail", () => {
 		await mailer.send({
 			from: "noreply@example.com",
 			to: "user@example.com",
-			raw: "Subject: Raw\r\n\r\nBody",
-		} as EmailMessage);
+			raw: new Blob(["Subject: Raw\r\n\r\nBody"]).stream(),
+		});
 
 		expect(mailer.messages[0]?.raw).toBe("Subject: Raw\r\n\r\nBody");
 		expect(mailer.messages[0]?.subject).toBeUndefined();

@@ -161,6 +161,15 @@ describe("createSqlStorage", () => {
 		expect(sql.databaseSize).toBeGreaterThan(0);
 	});
 
+	test("drops unread rows when the cursor is closed", () => {
+		sql.exec("INSERT INTO users (id, email) VALUES (1, 'a@example.com')");
+		let cursor = sql.exec("SELECT email FROM users");
+
+		cursor.close();
+
+		expect(cursor.toArray()).toEqual([]);
+	});
+
 	test("gives every storage its own isolated database", () => {
 		let other = setup();
 		sql.exec("INSERT INTO users (id, email) VALUES (1, 'a@example.com')");

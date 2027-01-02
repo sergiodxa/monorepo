@@ -126,6 +126,19 @@ export class MockSqlStorageCursor<
 	[Symbol.iterator](): IterableIterator<T> {
 		return this.toArray()[Symbol.iterator]();
 	}
+
+	/**
+	 * Drops every row the cursor has not yet yielded, matching a platform cursor that
+	 * releases its statement.
+	 */
+	close(): void {
+		this.#index = this.#rows.length;
+	}
+
+	/** Closes the cursor when a `using` declaration leaves its scope. */
+	[Symbol.dispose](): void {
+		this.close();
+	}
 }
 
 /** Stands in for the `Statement` constructor a real binding exposes, satisfying type checks only. */
