@@ -51,8 +51,8 @@ jobs:
       signed: ${{ steps.verify.outputs.signed }}
 
     steps:
-      # Full history: apps/sdxc-site's Delta extractor reads git log/blame for the demo, and a
-      # shallow clone leaves those documents empty while still writing the file tree.
+      # Full history: the demo host's Delta extractor reads git log/blame, and a shallow
+      # clone leaves those documents empty while still writing the file tree.
       - &checkout
         name: Checkout
         uses: actions/checkout@v7

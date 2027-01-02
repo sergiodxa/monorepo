@@ -23,6 +23,7 @@ export const CONVERTED_APPS = [
 	"demo",
 	"books",
 	"sdxc-site",
+	"sdxc-demos",
 	"blog",
 	"r3-auth",
 	"uptime",

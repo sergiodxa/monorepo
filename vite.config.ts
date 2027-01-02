@@ -342,6 +342,21 @@ const RTS_GAME_BROWSER_PROJECTS = browserProject("rts-game", {
 	resolve: { tsconfigPaths: true },
 });
 
+const SDXC_DEMOS_BROWSER_PROJECTS = browserProject("sdxc-demos", {
+	root: "apps/sdxc-demos",
+	test: { globalSetup: ["scripts/catalogue.setup.ts"] },
+	plugins: [
+		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
+		clientEntryIdentity() as ReturnType<typeof cloudflareTest>,
+	],
+	resolve: {
+		tsconfigPaths: true,
+		alias: {
+			"@pitlane/assets/manifest": `${import.meta.dirname}/apps/sdxc-demos/app/test/assets-manifest.ts`,
+		},
+	},
+});
+
 const SDXC_SITE_BROWSER_PROJECTS = browserProject("sdxc-site", {
 	root: "apps/sdxc-site",
 	test: { globalSetup: ["scripts/catalogue.setup.ts"] },
@@ -650,6 +665,25 @@ export default defineConfig({
 					testTimeout: 60_000,
 				},
 			},
+			{
+				root: "apps/sdxc-demos",
+				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
+				resolve: {
+					tsconfigPaths: true,
+					alias: {
+						"@pitlane/assets/manifest": `${import.meta.dirname}/apps/sdxc-demos/app/test/assets-manifest.ts`,
+					},
+				},
+				test: {
+					name: "sdxc-demos",
+					include: ["**/*.test.ts?(x)", ".config/sdxc/checks/*.test.ts"],
+					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
+					globalSetup: ["scripts/catalogue.setup.ts"],
+					pool: "threads",
+					testTimeout: 60_000,
+				},
+			},
+			...SDXC_DEMOS_BROWSER_PROJECTS,
 			...SDXC_SITE_BROWSER_PROJECTS,
 			{
 				root: "apps/reader",
