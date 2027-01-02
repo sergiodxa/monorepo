@@ -167,6 +167,16 @@ describe("DocsNav", () => {
 		expect(visibleTitles()).toEqual(["Webhooks"]);
 	});
 
+	test("copies ?filter= from the address into an empty field and applies it", () => {
+		history.replaceState(null, "", "/docs/guide-1?filter=webhook");
+		mountNav({ children: FILTER, collapseGroups: true, activePath: "/docs/guide-1" });
+		expect(document.querySelector<HTMLInputElement>("[data-docs-nav] input")!.value).toBe(
+			"webhook",
+		);
+		expect(visibleTitles()).toEqual(["Webhooks"]);
+		history.replaceState(null, "", "/");
+	});
+
 	test("folds a group the query opened once the reader clears it", () => {
 		mountNav({
 			query: "webhook",

@@ -19,7 +19,8 @@ import { filterWords, titleMatches } from "../utils/docs-filter.js";
  * `aria-current="page"`. When the host holds an `<input>`, typing hides every `li` whose
  * title misses the query, hides sections left empty, opens `<details>` groups holding a
  * match, and shows `[data-docs-nav-empty]` when nothing matches; clearing the field restores
- * every group's own open state. A page reload that resets the tree keeps the query applied,
+ * every group's own open state. An empty field takes `?filter=` from the address, so a stored
+ * page still opens filtered. A page reload that resets the tree keeps the query applied,
  * and the field's form stays on the page, which without script submits to the server instead.
  *
  * @example
@@ -80,6 +81,10 @@ function enhance(host: HTMLElement, signal: AbortSignal) {
 	observer.observe(nav, { subtree: true, childList: true, attributeFilter: ["hidden"] });
 	signal.addEventListener("abort", () => observer.disconnect());
 	input.addEventListener("input", apply, { signal });
+	if (!input.value) {
+		let fromQuery = new URL(location.href).searchParams.get(input.name || "filter");
+		if (fromQuery) input.value = fromQuery;
+	}
 	if (input.value) apply();
 }
 
